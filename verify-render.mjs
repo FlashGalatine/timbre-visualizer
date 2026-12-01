@@ -5669,6 +5669,336 @@ async function main() {
 
     }
 
+    // ── Halloween: a kit scene of three jack-o'-lanterns and their bats, which a thump blows out ──
+    {   // its own block: the names below are Halloween's own
+    // Build the scene afresh, drive the level, the sampler's wide bands and the mic's peak by hand,
+    // and read the canvas and the scene after each step. A step gives level, secs, and bands
+    // ({ bass, mid, treble }, 0..1, before Gain); peak is the raw peak the thump hears (0 unless
+    // given); idle: true has the mic off, off: true has the mic and Idle animation off; knobs sets
+    // settings from that step on; watchEdge: the canvas's four edges are looked at after every frame
+    // of the step, not only its last; gap: milliseconds the page stops drawing for, before the step;
+    // wobble: every other frame comes that share of a frame early and the rest that much late.
+    // Beside the scene, the night is made again here from the arithmetic alone, frame for frame (what
+    // the small lanterns hear, each thump, relighting and reset as the scene reports it, every step,
+    // and everything that is sent to be drawn), and model says how far the scene's own is from it.
+    const JACK = 'halloween-jack';
+    const jackRun = (steps, { fps = 60, knobs = null, hue = null, colorSpeed = null, gain = null, size = null } = {}) => wide.evaluate(({ id, steps, fps, knobs, hue, colorSpeed, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgColorSpeed, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (colorSpeed !== null) cfgColorSpeed = colorSpeed;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreHalloween, N3 = K.LANTERNS.length;
+        const knob = (name, otherwise = 50) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const m = { ok: true, st: K.createNight(K.SEED), clock: 0, thumps: 0, jostles: 0, relights: 0, resets: 0, random: K.rng(7),
+          sent: { lantern: new Float32Array(N3 * 9), bloom: new Float32Array(1), bat: new Float32Array(K.BATS_MAX * 6), puff: new Float32Array(N3 * K.PUFFS * 7) } };
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
+        let now = 100000 + 1000 / 120, last = null;
+        for (const st of steps) {
+          TimbreScene.testLevel = st.level;
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          frequencies = slices = f; micBands = Object.assign({ bass: 0, mid: 0, treble: 0 }, st.bands || {});
+          micPeak = st.peak || 0;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, outMost = 0, outLeast = 99, scareMost = 0, smokeMost = 0, edgeFrames = 0, phases = [], litLeast = [9, 9, 9], lightMost = [0, 0, 0], lowMost = 0, highMost = 0, both = 0, frames = 0;
+          const relitAt = [-1, -1, -1];
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          // Is anything solid drawn in this strip of the canvas? (For a step with watchEdge, the four edges are looked at after every frame.)
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 3; q < b.length; q += 4) if (b[q] >= 25) return true; return false; };
+          if (st.gap) { now += st.gap; m.ok = false; }   // what the machine does about a page that stopped is its own business: the night is not made again past one
+          let prevWant = null;
+          for (let i = 0, n = Math.round(st.secs * fps); i < n; i++) {
+            const dt = (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            currentViz.draw(now, dt);
+            frames++;
+            const live = window.__timbre.scene.state;
+            if (st.watchEdge && (strip(0, H0 - 4, W0, 4) || strip(0, 0, W0, 4) || strip(0, 0, 4, H0) || strip(W0 - 4, 0, 4, H0))) edgeFrames++;
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            if (live.out > outMost) outMost = live.out; if (live.out < outLeast) outLeast = live.out; if (live.scare > scareMost) scareMost = live.scare; if (live.smoke > smokeMost) smokeMost = live.smoke;
+            for (let k = 0; k < N3; k++) { if (live.litOf[k] < litLeast[k]) litLeast[k] = live.litOf[k]; if (live.lights[k] > lightMost[k]) lightMost[k] = live.lights[k]; if (prevWant && !prevWant[k] && live.wantOf[k] && relitAt[k] < 0) relitAt[k] = frames / fps; }
+            prevWant = live.wantOf.slice();
+            if (live.low > lowMost) lowMost = live.low; if (live.high > highMost) highMost = live.high; if (live.low > 0.05 && live.high > 0.05) both++;
+            if (phases[phases.length - 1] !== live.phase) phases.push(live.phase);
+            // The same frame, from the arithmetic alone.
+            const isLive = micActive || cfgIdleAnim;
+            if (isLive) m.clock += dt;
+            const low = micActive ? K.heardOf(micBands, K.LOW_MIX, cfgGain) : cfgIdleAnim ? K.idle(0, m.clock) : 0, high = micActive ? K.heardOf(micBands, K.HIGH_MIX, cfgGain) : cfgIdleAnim ? K.idle(1, m.clock) : 0;
+            if (low !== live.low || high !== live.high) m.ok = false;
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; m.random = K.rng(1000 + m.thumps); K.blowOut(m.st, m.random); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.blowOut(m.st, m.random); }
+            else if (live.relights > m.relights) { m.relights = live.relights; K.relight(m.st); }
+            else if (live.resets > m.resets) { m.resets = live.resets; K.lay(m.st); }
+            if (isLive) K.advance(m.st, dt, { flame: live.flame, kick: live.kick, burst: live.burst, low, high, most: K.mostFor(knob('batCount')) });
+            K.dress(m.sent, m.st, { glow: K.glowFor(knob('candleGlow')), kick: live.kick });
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state;
+          const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
+          // Where a place in the scene falls on the canvas.
+          const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
+          // Each lantern's box on the canvas (its front, from the ground to its shoulders), and the ground in front of it.
+          const boxes = K.LANTERNS.map(([x, z, r]) => { const a = seen(x - 0.9 * r, 0.1 * r, z + r), b = seen(x + 0.9 * r, 1.5 * r, z + r); return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]; });
+          const top = seen(0, K.TOP + 0.1, 0)[1];
+          // solid: pixels something covers. part: pixels half covered. edge: anything solid at the canvas's edge. Light is what is not solid:
+          // light (all of it, in thousands), lightLow (below the lanterns' feet: what lands on the ground), lightHigh (above the big lantern's top).
+          // face: for each lantern, the mean of red + green + blue of the solid pixels in its box. violet: dark violet solid pixels (the bats).
+          let solid = 0, part = 0, edge = 0, light = 0, lightLow = 0, lightHigh = 0, violet = 0, violetY = 0, sx = 0;
+          const face = [0, 0, 0], faceN = [0, 0, 0], foot = seen(0, 0, 1.2)[1];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], r = px[i], g = px[i + 1], b = px[i + 2];
+            if (a >= 250) {
+              solid++; sx += x;
+              if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) edge++;
+              for (let k = 0; k < 3; k++) { const B = boxes[k]; if (x >= B[0] && x <= B[1] && y >= B[2] && y <= B[3]) { face[k] += r + g + b; faceN[k]++; } }
+              if (b > r && b > g && r + g + b < 260) { violet++; violetY += y; }
+            } else {
+              if (a >= 25) { part++; if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) edge++; }
+              const sum = r + g + b;
+              light += sum; if (y < foot) lightLow += sum; if (y > top) lightHigh += sum;
+            }
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          // Where the bats that are out are: how far from the middle of their rounds, and how high, on the mean.
+          const bat = state.sentBat;
+          // Against where each would be at rest at the same place round its round: how much further out (to the side) and how much higher.
+          let batN = 0, batWide = 0, batHigh = 0;
+          const rest = [0, 0, 0, 0], ms0 = m.st;
+          for (let b = 0; b < K.BATS_MAX; b++) if (bat[b * 6 + 5] > 0.05) {
+            const q = b * 10, a = ms0.ang[b] + ms0.angV[b] * ms0.left;
+            K.batPlace(rest, a, ms0.bat[q + 3], ms0.bat[q + 4] + ms0.bat[q + 5] * Math.sin(2 * a + ms0.bat[q + 6]), ms0.bat[q + 1], 0);
+            batN++; batWide += Math.abs(bat[b * 6]) - Math.abs(rest[0]); batHigh += bat[b * 6 + 1] - rest[1];
+          }
+          // The night made again, beside the scene's own.
+          const model = { ok: m.ok, gapSent: 0, gapState: 0 };
+          for (const [mine, theirs] of [[m.sent.lantern, state.sentLantern], [m.sent.bloom, state.sentBloom], [m.sent.bat, state.sentBat], [m.sent.puff, state.sentPuff]])
+            for (let i = 0; i < mine.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(mine[i] - theirs[i]));
+          const ms = m.st;
+          for (let k = 0; k < N3; k++) model.gapState = Math.max(model.gapState, Math.abs(ms.lit[k] - state.litOf[k]), Math.abs(ms.level[k] - state.levels[k]), Math.abs(ms.flare[k] - state.flareOf[k]), ms.want[k] === state.wantOf[k] ? 0 : 1, Math.abs((Number.isFinite(ms.wait[k]) ? ms.wait[k] : -1) - state.waitOf[k]));
+          const pres = state.presenceOf;
+          for (let b = 0; b < K.BATS_MAX; b++) model.gapState = Math.max(model.gapState, Math.abs(ms.presence[b] - pres[b]));
+          model.gapState = Math.max(model.gapState, Math.abs(ms.time - state.time), Math.abs(ms.left - state.left), Math.abs(ms.scare - state.scareOf), ms.out === state.out ? 0 : 1, Math.abs(m.clock - state.clock) > 1e-9 ? 1 : 0);
+          violetY = violet ? violetY / violet : 0;
+          out.push({ state: Object.assign({}, state), sent: { lantern: state.sentLantern, bat: state.sentBat, puff: state.sentPuff }, model, solid, part, edge, edgeFrames, light: light / 1000, lightLow: lightLow / 1000, lightHigh: lightHigh / 1000, violet, violetY, face: face.map((v, k) => (faceN[k] ? v / faceN[k] : 0)), faceN,
+            stepsTaken, stepsMost, stepsLeast, outMost, outLeast, scareMost, smokeMost, litLeast, lightMost, lowMost, highMost, both, relitAt, phases: phases.join(), batN, batWide: batN ? batWide / batN : 0, batHigh: batN ? batHigh / batN : 0,
+            centroidX: solid ? sx / solid : 0, cornerAlpha: px[3], canvas: [w, h], diff, kitCam: s.camera });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgColorSpeed = saved.cfgColorSpeed; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: JACK, steps, fps, knobs, hue, colorSpeed, gain, size });
+    // A picture is as the last one was, but for the stray pixel this GPU allows itself (see the glass prism's block).
+    const same = (r) => r.diff.n <= 8 && r.diff.max <= 1;
+    // The night made again from the arithmetic is the scene's own, to the last digit.
+    const remade = (r) => r.model.ok && r.model.gapSent === 0 && r.model.gapState === 0;
+    const still = { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1 };
+    // A thump, held for three frames; talking; and no sound at all.
+    const thump = { level: 0, secs: 0.05, peak: 1 }, talk = { level: 0.6, bands: { bass: 0.5, mid: 0.6, treble: 0.25 } }, hush = { level: 0 };
+    const round3 = (a) => a.map((v) => +v.toFixed(3));
+    const gapOf = (a, b) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+
+    await activate(JACK);
+    const jkState = await sceneState();
+    const sit = await jackRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still);
+    const ss = sit[1].state, far = 2.1 / Math.tan(Math.PI / 12);
+    check('halloween is a kit scene: three solid lanterns and their bats, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down',
+      !!jkState && jkState.active === true && jkState.targetSize[0] === 1728 && sit[1].solid > 65000 && sit[1].solid < 150000 && sit[1].cornerAlpha === 0 && sit[1].edge === 0
+      && ss.neverCulled === true && ss.smokeAdds === true && JSON.stringify(ss.drawn) === '{"bats":32,"wisps":18}' && ss.shadows.join() === 'true,true,true' && ss.phase === 'whole' && ss.live === true
+      && Math.abs(Math.hypot(sit[1].kitCam[0], sit[1].kitCam[1] - 1.15, sit[1].kitCam[2] - 0.3) - far) < 1e-3 && Math.abs(sit[1].kitCam[1] - 1.15 - far * Math.sin(Math.PI / 20)) < 1e-3,
+      JSON.stringify({ size: jkState && jkState.targetSize, solid: sit[1].solid, part: sit[1].part, edge: sit[1].edge, corner: sit[1].cornerAlpha, drawn: ss.drawn, shadows: ss.shadows, cam: sit[1].kitCam }));
+    check('halloween: in silence every candle is lit, low and flickering (an ember, never dark), three of the twenty bats are out, there is no smoke, each lantern\'s face glows, and the candles\' light lies on the ground in front of them',
+      ss.lit === 1 && ss.lights.every((v) => v > 0.16 && v < 0.21) && ss.out === 3 && ss.smoke === 0 && ss.scare === 0 && sit[1].face[0] > 140 && sit[1].face[1] > 90 && sit[1].face[2] > 90 && sit[1].lightLow > 1650 && sit[1].stepsTaken === 30 && sit.every(remade),
+      JSON.stringify({ lights: ss.lights, out: ss.out, face: round3(sit[1].face), faceN: sit[1].faceN, low: sit[1].lightLow, light: sit[1].light, model: sit[1].model }));
+
+    // The voice, and each lantern its own part of the sound.
+    const loud = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0.9, secs: 1.5 }], still), ls = loud[1].state;
+    check('halloween: the big candle hears the voice: it flares, its face glows brighter and the light it throws on the ground rises, while the small ones, which hear no low or high end, stay at their ember',
+      ls.levels[0] > 0.85 && ls.lights[0] > 0.8 && ls.candles[0] > 30 && loud[1].face[0] > sit[1].face[0] + 40 && loud[1].lightLow > 1.5 * sit[1].lightLow && ls.lights[1] < 0.21 && ls.lights[2] < 0.21 && [1, 2].every((k) => loud[1].face[k] - sit[1].face[k] < 0.4 * (loud[1].face[0] - sit[1].face[0])) && loud.every(remade),
+      JSON.stringify({ levels: ls.levels, lights: ls.lights, candles: ls.candles, face: [round3(sit[1].face), round3(loud[1].face)], low: [sit[1].lightLow, loud[1].lightLow], model: loud[1].model }));
+    const lowR = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands: { bass: 0.7 }, secs: 1 }], still), highR = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands: { treble: 0.45 }, secs: 1 }], still);
+    const [gained] = await jackRun([{ level: 0, bands: { bass: 0.2 }, secs: 1 }], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 3 });
+    check('halloween: the small lanterns are the two ends of the sound: the low end lights the left one and the high end the right, each alone, its face glowing brighter; Gain makes them louder to it',
+      lowR[1].state.levels[1] > 0.85 && lowR[1].state.lights[1] > 0.7 && lowR[1].state.lights[2] < 0.21 && lowR[1].state.lights[0] < 0.21 && lowR[1].face[1] > lowR[0].face[1] + 20 && lowR[1].face[2] - lowR[0].face[2] < 0.5 * (lowR[1].face[1] - lowR[0].face[1])
+      && highR[1].state.levels[2] > 0.85 && highR[1].state.lights[2] > 0.7 && highR[1].state.lights[1] < 0.21 && highR[1].face[2] > highR[0].face[2] + 17 && highR[1].face[1] - highR[0].face[1] < 0.5 * (highR[1].face[2] - highR[0].face[2])
+      && Math.abs(gained.state.levels[1] - 0.78) < 1e-3 && lowR.every(remade) && highR.every(remade) && remade(gained),
+      JSON.stringify({ low: [lowR[1].state.levels, lowR[1].state.lights, round3(lowR[0].face), round3(lowR[1].face)], high: [highR[1].state.levels, highR[1].state.lights, round3(highR[0].face), round3(highR[1].face)], gained: gained.state.levels }));
+    const [spoken] = await jackRun([Object.assign({ secs: 1.5 }, talk)], still);
+    check('halloween: a voice, which has little above 3.77 kHz, lights all three lanterns at once', spoken.state.lights.every((v) => v > 0.5) && remade(spoken), JSON.stringify({ lights: spoken.state.lights, levels: spoken.state.levels }));
+
+    // The bats.
+    const flock = [];
+    for (const n of [0, 50, 100]) flock.push(await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0.9, secs: 3 }, Object.assign({ secs: 6 }, hush)], { knobs: { cameraDrift: 0, batCount: n }, colorSpeed: 0, gain: 1 }));
+    check('halloween: more bats come out the louder the voice, and go again in silence; Bat count is how many there are at most, 8, 20 and 32 at 0, 50 and 100, and the bats are drawn',
+      flock.map((r) => r[0].state.out).join() === '1,3,5' && flock.map((r) => r[1].state.most).join() === '8,20,32' && flock.every((r, k) => r[1].state.out >= Math.round([8, 20, 32][k] * 0.6) && r[1].state.out <= Math.round([8, 20, 32][k] * 0.8)) && flock.every((r) => r[2].state.out === r[0].state.out)
+      && flock[2][1].violet > flock[0][1].violet + 1500 && flock[1][1].violet > flock[1][0].violet + 1000 && flock.every((r) => r.every(remade)),
+      JSON.stringify({ out: flock.map((r) => r.map((x) => x.state.out)), violet: flock.map((r) => r.map((x) => x.violet)) }));
+
+    // The thump.
+    const calm3 = { knobs: { cameraDrift: 0, relightSeconds: 3 }, colorSpeed: 0, gain: 1 };
+    const th = await jackRun([Object.assign({ secs: 1 }, talk), thump, Object.assign({ secs: 0.4 }, hush), Object.assign({ secs: 1.5, watchEdge: true }, hush), Object.assign({ secs: 2.2 }, hush), Object.assign({ secs: 3 }, hush), Object.assign({ secs: 6 }, hush)], calm3);
+    check('halloween: a thump of the mic blows the three candles out: the faces go dark, smoke rises from each lantern, and every bat bolts outward and upward',
+      th[1].state.thumps === 1 && th[1].state.phase === 'pieces' && th[2].litLeast.every((v) => v < 0.01) && th[2].state.lights.every((v) => v < 0.001) && th[3].state.lights.every((v) => v === 0) && th[2].face.every((v, k) => v < 0.6 * th[0].face[k]) && th[2].smokeMost === 9 && th[3].smokeMost === 18 && th[3].lightHigh > sit[1].lightHigh + 300
+      && th[2].scareMost > 0.9 && Math.abs(th[0].batWide) < 1e-5 && Math.abs(th[0].batHigh) < 1e-5 && th[2].batWide > 0.08 && th[2].batHigh > 0.08 && th[2].state.out >= th[0].state.out && th.slice(0, 4).every(remade),
+      JSON.stringify({ thumps: th[1].state.thumps, lit: th[2].litLeast, face: [round3(th[0].face), round3(th[2].face)], smoke: [th[2].smokeMost, th[3].smokeMost], bolt: [th[0].batWide, th[0].batHigh, th[2].batWide, th[2].batHigh], high: [sit[1].lightHigh, th[3].lightHigh], scare: th[2].scareMost, violetY: [th[0].violetY, th[2].violetY], out: th.map((r) => r.state.out), model: th.map((r) => r.model) }));
+    const [r1, r2] = [th[4].relitAt, th[5].relitAt];
+    const relitAt = [0, 1, 2].map((k) => (r1[k] >= 0 ? r1[k] : r2[k] >= 0 ? 2.2 + r2[k] : -1));
+    check('halloween: the candles stay out for the calm wait (Relight seconds) and then catch again with a flare, the big one first, the left 0.55 s after it and the right 0.95 s after it; the bats settle back; nothing solid is drawn at the edge while they are scattered',
+      th[3].litLeast.every((v) => v === 0) && th[3].state.lit === 0 && th[3].edgeFrames === 0 && th.every((r) => r.edge === 0) && th[4].phases.includes('returning') && th[4].state.relights === 1 && relitAt.every((v) => v > 0)
+      && Math.abs(relitAt[1] - relitAt[0] - 0.55) < 0.04 && Math.abs(relitAt[2] - relitAt[0] - 0.95) < 0.04 && Math.min(...th[4].lightMost) > 0.4 && th[6].state.phase === 'whole' && th[6].state.lit === 1 && th[6].state.scare < 0.01 && th[6].state.out === 3 && th.every(remade),
+      JSON.stringify({ relitAt, lit: th.map((r) => r.state.lit), phases: th.map((r) => r.phases), flare: th[4].lightMost, scare: th.map((r) => +r.state.scare.toFixed(3)), out: th.map((r) => r.state.out), edge: th.map((r) => r.edge), model: th.map((r) => r.model.ok) }));
+    const again = await jackRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 1.2 }, hush), thump, Object.assign({ secs: 3.6 }, hush), Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.5 }, hush)], calm3);
+    check('halloween: a peak while the candles are out keeps them out and starts the calm wait again; a peak while they catch again blows them out again',
+      again[3].state.jostles === 1 && again[4].state.relights === 1 && again[3].state.lit === 0 && again[4].phases.includes('returning') && again[5].state.lit > 0.5 && again[6].state.jostles === 2 && again[7].state.lit < 0.05 && again[7].state.wantOf.every((v) => v === 0)
+      && again.every((r) => r.edge === 0) && again.every(remade),
+      JSON.stringify({ jostles: again.map((r) => r.state.jostles), relights: again.map((r) => r.state.relights), lit: again.map((r) => +r.state.lit.toFixed(3)), phases: again.map((r) => r.phases), model: again.map((r) => r.model.ok) }));
+    const watched = (st) => Object.assign({ watchEdge: true }, st), often = [Object.assign({ secs: 0.5 }, hush), watched(thump)];
+    for (let i = 0; i < 6; i++) often.push(watched(Object.assign({ secs: 0.7 }, talk)), watched(thump));
+    often.push(watched(Object.assign({ secs: 1.5 }, talk)));
+    const jostled = await jackRun(often, { knobs: { cameraDrift: 100, relightSeconds: 0, batCount: 100, candleGlow: 100 }, colorSpeed: 0, gain: 1 }), lastJ = jostled[jostled.length - 1];
+    const [smallSize] = await jackRun([Object.assign({ secs: 0.5 }, hush), watched(thump), watched(Object.assign({ secs: 1.5 }, talk))], { knobs: { cameraDrift: 100, batCount: 100 }, colorSpeed: 0, gain: 1, size: 40 }).then((r) => [r[2]]);
+    check('halloween: blown out again and again while it is loud, with the most bats, the candles at their brightest and the camera swaying its furthest, nothing solid leaves the picture: no bat is drawn at the edge of the canvas in any frame; nor at a Scene Size of 40',
+      lastJ.state.jostles + lastJ.state.thumps >= 4 && Math.max(...jostled.map((r) => r.outMost)) >= 25 && jostled.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && jostled.every(remade) && smallSize.edgeFrames === 0 && smallSize.edge === 0 && smallSize.scareMost > 0.4,
+      JSON.stringify({ jostles: lastJ.state.jostles, thumps: lastJ.state.thumps, out: jostled.map((r) => r.outMost), edgeFrames: jostled.map((r) => r.edgeFrames), edge: jostled.map((r) => r.edge), small: [smallSize.edgeFrames, smallSize.edge], model: jostled.map((r) => r.model.ok) }));
+    const stopped = await jackRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.4 }, hush), Object.assign({ secs: 0.1, gap: 4000 }, hush)], calm3);
+    check('halloween: after the page has stopped drawing the night is as it was made: every candle lit, no smoke, no fright', stopped[2].state.phase === 'pieces' && stopped[2].state.lit < 0.01 && stopped[2].state.smoke > 0 && stopped[3].state.phase === 'whole'
+      && stopped[3].state.resets === 1 && stopped[3].state.litOf.every((v) => v === 1) && stopped[3].state.smoke === 0 && stopped[3].state.scare === 0,
+      JSON.stringify({ phase: stopped.map((r) => r.state.phase), lit: stopped.map((r) => r.state.lit), smoke: stopped.map((r) => r.state.smoke), scare: stopped.map((r) => r.state.scare) }));
+    const [, , never] = await jackRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0, blowOutSensitivity: 0 }, colorSpeed: 0, gain: 1 });
+    const darkFor = [];
+    for (const secs of [1, 3]) { const r = await jackRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 6 }, hush)], { knobs: { cameraDrift: 0, relightSeconds: secs }, colorSpeed: 0, gain: 1 }); darkFor.push(r[2].relitAt[0] + 0.05); }
+    check('halloween: Blow out sensitivity 0 never blows the candles out; Relight seconds is the calm wait before they catch again', never.state.thumps === 0 && never.litLeast.every((v) => v === 1) && darkFor[0] > 0.95 && darkFor[0] < 1.2 && darkFor[1] > 2.95 && darkFor[1] < 3.2 && Math.abs(darkFor[1] - darkFor[0] - 2) < 0.05,
+      JSON.stringify({ never: [never.state.thumps, never.litLeast], darkFor }));
+    const [, deaf] = await jackRun([{ level: 0, idle: true, secs: 1 }, { level: 0, idle: true, secs: 0.3, peak: 1 }], still);
+    check('halloween: with the mic off a peak blows nothing out', deaf.state.phase === 'whole' && deaf.state.thumps === 0 && deaf.litLeast.every((v) => v === 1) && deaf.smokeMost === 0 && remade(deaf), JSON.stringify({ phase: deaf.state.phase, thumps: deaf.state.thumps, lit: deaf.litLeast }));
+
+    // The settings.
+    const glows = [];
+    for (const g of [0, 50, 100]) glows.push((await jackRun([{ level: 0.9, bands: { bass: 0.3, treble: 0.15 }, secs: 1.5 }], { knobs: { cameraDrift: 0, candleGlow: g }, colorSpeed: 0, gain: 1 }))[0]);
+    check('halloween: Candle glow is how far the sound swings the candles: not at all at 0 (an ember with a flicker), and further at 100 than at 50', glows[0].state.lights.every((v) => v > 0.16 && v < 0.21) && glows[1].state.lights.every((v) => v > 0.35)
+      && glows[2].state.lights.every((v, k) => v > glows[1].state.lights[k] + 0.1) && glows[2].face[0] > glows[1].face[0] + 5 && glows[1].face[0] > glows[0].face[0] + 30 && glows.every(remade) && glows.every((r) => r.edge === 0),
+      JSON.stringify({ lights: glows.map((r) => r.state.lights), face: glows.map((r) => round3(r.face)) }));
+    const drift = [];
+    for (const d of [0, 50, 100]) drift.push((await jackRun([Object.assign({ secs: 2 }, hush)], { knobs: { cameraDrift: d }, colorSpeed: 0, gain: 1 }))[0]);
+    check('halloween: Camera drift sways the camera: not at all at 0, twice as far at 100 as at 50', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && Math.abs(drift[1].kitCam[0]) > 0.01 && Math.abs(drift[0].kitCam[0]) < 1e-9 && drift.every(remade),
+      JSON.stringify({ orbit: drift.map((r) => r.state.orbit), cam: drift.map((r) => r.kitCam[0]) }));
+    const [hue0] = await jackRun([Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 }), [hue3] = await jackRun([Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 });
+    check('halloween: the palette does not recolour it: Colour hue leaves the pumpkins orange, the candlelight warm and the bats violet', JSON.stringify(hue0.sent.lantern) === JSON.stringify(hue3.sent.lantern) && hue0.solid === hue3.solid && Math.abs(hue0.face[0] - hue3.face[0]) < 1 && hue0.violet === hue3.violet && remade(hue0) && remade(hue3),
+      JSON.stringify({ face: [round3(hue0.face), round3(hue3.face)], solid: [hue0.solid, hue3.solid], violet: [hue0.violet, hue3.violet] }));
+
+    // The mic off; nothing live; frame rates.
+    const idle = await jackRun([{ level: 0.3, idle: true, secs: 14 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    check('halloween: with the mic off and Idle animation on, the big candle breathes with the slow swell and the small ones swell in turn, never together; the bats circle, and nothing blows the candles out',
+      idle[0].lightMost[0] > 0.3 && idle[0].lowMost > 0.3 && idle[0].highMost > 0.3 && idle[0].both === 0 && idle[0].lightMost[1] > 0.4 && idle[0].lightMost[2] > 0.4 && idle[0].stepsTaken === 840 && idle[0].state.out >= 3 && idle[1].state.thumps === 0 && idle[1].state.kick === 0 && idle.every(remade),
+      JSON.stringify({ light: idle[0].lightMost, low: idle[0].lowMost, high: idle[0].highMost, both: idle[0].both, steps: idle[0].stepsTaken, out: idle[0].state.out, model: idle.map((r) => r.model) }));
+    const off = await jackRun([Object.assign({ secs: 1 }, talk), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, Object.assign({ secs: 1 }, hush)], still);
+    check('halloween: with the mic and Idle animation off, nothing moves: the candles stop flickering, the bats hang where they are and, once the afterglow of the last moment has faded, the picture does not change; it goes on when the mic is back',
+      off[1].state.live === false && off[2].stepsTaken === 0 && off[3].stepsTaken === 0 && JSON.stringify(off[2].sent.bat) === JSON.stringify(off[1].sent.bat) && same(off[2]) && same(off[3]) && off[3].state.thumps === 0 && off[4].stepsTaken === 60 && JSON.stringify(off[4].sent.bat) !== JSON.stringify(off[3].sent.bat) && off.every(remade),
+      JSON.stringify({ live: off.map((r) => r.state.live), steps: off.map((r) => r.stepsTaken), diff: off.map((r) => r.diff), model: off.map((r) => r.model.ok) }));
+    const offMid = await jackRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.6 }, hush), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, Object.assign({ secs: 1 }, hush)], calm3);
+    check('halloween: the mic going off while the candles are out and smoking stops the smoke and the bats where they are, and no time passes for the calm wait; they go on when the mic is back', offMid[2].state.smoke > 6 && offMid[3].stepsTaken === 0 && offMid[4].stepsTaken === 0
+      && JSON.stringify(offMid[4].sent.puff) === JSON.stringify(offMid[2].sent.puff) && same(offMid[4]) && offMid[4].state.phase === 'pieces' && offMid[5].state.phase === 'pieces' && offMid[5].state.lit === 0 && offMid.every(remade),
+      JSON.stringify({ smoke: offMid.map((r) => r.state.smoke), steps: offMid.map((r) => r.stepsTaken), phase: offMid.map((r) => r.state.phase), diff: offMid[4].diff, model: offMid.map((r) => r.model.ok) }));
+    const [at60] = await jackRun([Object.assign({ secs: 2 }, talk)], still), [at30] = await jackRun([Object.assign({ secs: 2 }, talk)], Object.assign({ fps: 30 }, still)), [early] = await jackRun([Object.assign({ secs: 1, wobble: 0.2 }, talk)], still), [at50] = await jackRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 1 }, talk)], Object.assign({ fps: 50 }, calm3)), [, , at144] = await jackRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 1 }, talk)], Object.assign({ fps: 144 }, calm3));
+    check('halloween: at 30 frames a second it takes two steps a frame and is the same night as at 60 (to a thousandth: the sound is read once a frame); frames a fifth early and late are still one step each; at 50 and at 144 frames a second, where frames and steps do not keep time, what is drawn is still the arithmetic, drawn as far on as the night is ahead of its steps', at60.stepsTaken === 120 && at30.stepsTaken === 120 && at60.stepsMost === 1 && at30.stepsMost === 2 && at30.stepsLeast === 2
+      && early.stepsMost === 1 && early.stepsLeast === 1 && at30.state.time === at60.state.time && gapOf(at30.sent.lantern, at60.sent.lantern) < 1e-3 && gapOf(at30.sent.bat, at60.sent.bat) < 1e-2 && remade(at60) && remade(at30) && remade(early) && remade(at50) && remade(at144) && at144.stepsLeast === 0 && at144.stepsMost === 1 && at144.state.left !== 0 && at144.state.smoke > 0 && at144.edge === 0,
+      JSON.stringify({ gaps: [gapOf(at30.sent.lantern, at60.sent.lantern), gapOf(at30.sent.bat, at60.sent.bat)], steps: [at60.stepsTaken, at30.stepsTaken, early.stepsTaken], most: [at60.stepsMost, at30.stepsMost, early.stepsMost], time: [at60.state.time, at30.state.time], model: [at60.model, at30.model, early.model, at50.model, at144.model] }));
+    const [, longFrame] = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0, secs: 0.5, peak: 1 }], Object.assign({ fps: 2 }, calm3));
+    check('halloween: a frame that takes half a second is six steps and no more, and the night is still in the picture', longFrame.stepsMost === 6 && longFrame.stepsTaken === 6 && longFrame.edge === 0 && longFrame.state.left === 0 && longFrame.state.thumps === 1,
+      JSON.stringify({ most: longFrame.stepsMost, taken: longFrame.stepsTaken, edge: longFrame.edge, left: longFrame.state.left, thumps: longFrame.state.thumps }));
+    await pushConfig((c) => { c.activeViz = JACK; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placed] = await jackRun([Object.assign({ secs: 1 }, hush)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    check('halloween: Scene placement slides it', placed.centroidX - sit[0].centroidX > 150 && placed.solid > 0.9 * sit[0].solid, JSON.stringify({ x: [sit[0].centroidX, placed.centroidX], solid: [sit[0].solid, placed.solid] }));
+
+    // The small page.
+    const smallJack = await page.evaluate(() => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz['halloween-jack']); window.frame = function () {}; try { perViz['halloween-jack'].cameraDrift = 0; TimbreScene.testLevel = 0; frequencies = slices = new Uint8Array(32); micBands = { bass: 0, mid: 0, treble: 0 }; micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz('halloween-jack');
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      const read = () => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let solid = 0, edge = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 250) { solid++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) edge++; } return { solid, edge }; };
+      let now = 200000;
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const quiet = read();
+      TimbreScene.testLevel = 0.95;
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const loud = read(), big = window.__timbre.scene.state.lights[0];
+      micPeak = 1; TimbreScene.testLevel = 0;
+      for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      micPeak = 0;
+      for (let i = 0; i < 30; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const blown = read(), s2 = window.__timbre.scene.state;
+      return { canvas: [w, h], quiet, loud, big, blown, lit: s2.lit, smoke: s2.smoke, thumps: s2.thumps };
+    } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['halloween-jack'], knobs0); setActiveViz('visualizer'); } });
+    check('halloween: on the small page the lanterns are drawn, the big candle hears the voice, and a thump blows them out, all inside the picture', smallJack.quiet.solid > 300 && smallJack.quiet.edge === 0 && smallJack.big > 0.8 && smallJack.loud.edge === 0
+      && smallJack.thumps === 1 && smallJack.lit < 0.01 && smallJack.smoke > 0 && smallJack.blown.edge === 0,
+      JSON.stringify(smallJack));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+    // Loud, with the most bats, just after a thump (the smoke rising): a frame's script time, and a frame drawn and finished by the GPU.
+    const jkCost = await wide.evaluate(() => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz['halloween-jack']); window.frame = function () {}; try { perViz['halloween-jack'].batCount = 100; perViz['halloween-jack'].relightSeconds = 10; TimbreScene.testLevel = 0.9; frequencies = slices = new Uint8Array(32).fill(150); micBands = { bass: 0.6, mid: 0.6, treble: 0.3 }; micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz('halloween-jack');
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now();
+      for (let i = 0; i < 180; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      let script = 0, whole = 0, scriptLit = 0, wholeLit = 0;
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); scriptLit += performance.now() - t; }
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); wholeLit += performance.now() - t; }
+      const out = window.__timbre.scene.state.out;
+      micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+      for (let i = 0; i < 6; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); script += performance.now() - t; }
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; }
+      return { scriptLit: scriptLit / 60, wholeLit: wholeLit / 60, script: script / 60, whole: whole / 60, out, thumps: window.__timbre.scene.state.thumps, smoke: window.__timbre.scene.state.smoke }; } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['halloween-jack'], knobs0); } });
+    check('halloween: loud with the most bats and its three candles lit, and again just after a thump with the smoke rising, draw() averages under 2 ms of script time, and a frame drawn and finished by the GPU under 7 ms (lit ' + jkCost.scriptLit.toFixed(2) + ' and ' + jkCost.wholeLit.toFixed(2) + ' ms; blown out ' + jkCost.script.toFixed(2) + ' and ' + jkCost.whole.toFixed(2) + ' ms)',
+      jkCost.out >= 19 && jkCost.thumps === 1 && jkCost.smoke > 0 && jkCost.scriptLit < 2 && jkCost.wholeLit < 7 && jkCost.script < 2 && jkCost.whole < 7, JSON.stringify(jkCost));
+
+    // One wisp of smoke alone under its own shader, drawn without perspective: soft, brightest along its middle, gone at its ends and its sides.
+    const loneWisp = await wide.evaluate(() => {
+      const K = TimbreHalloween, N = 240, PX = N / 1.2;
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      const made = [];
+      try {
+        renderer.setPixelRatio(1); renderer.setSize(N, N, false); renderer.setClearColor(0x000000, 0);
+        const gl = renderer.getContext(), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(-0.6, 0.6, 0.6, -0.6, 0.1, 10);
+        cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+        const at = (x, y) => { const c = Math.floor(N / 2 + x * PX), r = Math.floor(N / 2 + y * PX); return px[(r * N + c) * 4]; };
+        // A bar of white down the middle of the map, a quarter of its width.
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(24, 0, 16, 64);
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+        const shot = (how) => {
+          const plane = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+          geo.setAttribute('position', plane.attributes.position); geo.setAttribute('uv', plane.attributes.uv); geo.setIndex(plane.index);
+          geo.setAttribute('iAt', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0.5]), 4)); geo.setAttribute('iHow', new THREE.InstancedBufferAttribute(new Float32Array(how), 3)); geo.instanceCount = 1;
+          const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: K.WISP_VERT, fragmentShader: K.WISP_FRAG, uniforms: { uMap: { value: tex }, uColor: { value: new THREE.Color(1, 0.5, 0.25) } } }));
+          m.frustumCulled = false; made.push(plane, geo, m.material);
+          const sc = new THREE.Scene(); sc.add(m); renderer.render(sc, cam); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        };
+        const out = {};
+        shot([2, 0, 1]); out.upright = { mid: [px[(120 * N + 120) * 4], px[(120 * N + 120) * 4 + 1], px[(120 * N + 120) * 4 + 3]], side: at(0.1, 0), high: at(0, 0.45), above: at(0, 0.55) };
+        shot([2, 0, 0.5]); out.half = at(0, 0);
+        shot([2, Math.PI / 2, 1]); out.lying = { across: at(0.45, 0), up: at(0, 0.1) };
+        return out;
+      } finally { for (const m of made) m.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+    });
+    check('halloween: a wisp of smoke alone is added light of the smoke\'s colour where its map is, as tall as its stretch, scaled by its strength, and turned by its lean',
+      loneWisp.upright.mid[0] > 250 && Math.abs(loneWisp.upright.mid[1] - 128) < 4 && loneWisp.upright.mid[2] === 255 && loneWisp.upright.side === 0 && loneWisp.upright.high > 250 && loneWisp.upright.above === 0 && Math.abs(loneWisp.half - 128) < 4 && loneWisp.lying.across > 250 && loneWisp.lying.up === 0,
+      JSON.stringify(loneWisp));
+
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -5699,7 +6029,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
