@@ -35,7 +35,8 @@ source and the dock; nothing to re-paste into Streamer.bot.
   turning the blossom's pale side to the light. Petals come off where the gust blows, more the
   louder you are, tumble downwind and settle on the mound, and a later gust lifts them off again;
   in silence the tree sways a little and the odd petal falls. Each of the eight main boughs hears
-  one band of the low end of the sound, the lowest bough the lowest band, and its blossom swells
+  one part of the sound, from about 84 Hz for the lowest bough to 4.4 kHz for the highest (where your
+  voice is), and its blossom swells
   and glows while that band sounds. A thump of the mic is a great gust: the tree whips downwind and
   every blossom is stripped into a ring of petals that circles the bare tree; after a calm wait
   (Rebloom seconds) the ring blows away and the tree blossoms again over about three seconds, the

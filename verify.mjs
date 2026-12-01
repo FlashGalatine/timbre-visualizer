@@ -8009,8 +8009,11 @@ await import('./overlay/spring.js');
   // THE SETTINGS AND THE SOUND
   ok([0, 50, 100, undefined, NaN, -5, 400, 25].map(K.shareFor).join() === '0,1,2,1,1,0,2,0.5' && [0, 50, 100, 'x', 250].map(K.windFor).join() === '0,1,2,1,2' && [0, 1, 2, 0.5].map(K.ringFor).join() === '200,400,600,300',
     'Petal density and Wind strength are shares of the usual: none at 0, twice at 100; the ring a thump makes is 400 petals at the usual density, half as many at 0 and half as many again at 100');
-  ok(K.loudness(null, 0, 1) === 0 && K.loudness([255], 3, 1) === 0 && near(K.loudness([51, 255], 0, 1), 0.2) && K.loudness([51, 255], 1, 2) === 1 && near(K.loudness([51], 0, 2), 0.4),
-    'a bough hears its log band, times Gain, at most 1');
+  {
+    const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
+    ok(K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
+      'each bough hears its own run of three log bands, the lowest bough log bands 2 to 4 (84 to 137 Hz) and the highest 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+  }
   {
     let none = true, most = 0;
     for (let b = 0; b < 8; b++) for (let t = 0; t < 30; t += 0.01) { const v = K.idle(b, t); if (v < 0) none = false; most = Math.max(most, v); }
@@ -8466,8 +8469,9 @@ await import('./overlay/spring.js');
       pages.push(pos > html.indexOf('src="scene-kit.js"') && pos > html.indexOf('src="helix.js"') && html.indexOf('src="helix.js"') > 0 && pos < html.indexOf('src="factories/') && html.split('src="spring.js"').length === 2 && html.split('src="factories/spring-blossoms.js"').length === 2);
     }
     const factory = await readFile(resolve(__dirname, 'overlay/factories/spring-blossoms.js'), 'utf8'), source = await readFile(resolve(__dirname, 'overlay/spring.js'), 'utf8');
-    ok(pages.every(Boolean) && /VIZ_FACTORIES\['spring-blossoms'\] = TimbreScene\.factory\(\(\) => TimbreSpring\.definition\(\)\);/.test(factory) && !/WebGLRenderer|fetch\(|ctx\./.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|slices|frequencies\s*\[/.test(source),
-      "all three overlay pages load spring.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the day's definition, with no renderer of its own and nothing drawn on the 2D canvas; the day takes no numbers from Math.random and hears the log bands through loudness(), not the slices or the bands by position");
+    ok(pages.every(Boolean) && /VIZ_FACTORIES\['spring-blossoms'\] = TimbreScene\.factory\(\(\) => TimbreSpring\.definition\(\)\);/.test(factory) && !/WebGLRenderer|fetch\(|ctx\./.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|slices|frequencies\s*\[/.test(source)
+      && JSON.stringify(source.match(/\b(frequencies|heardBands|bins)\s*\[[^\]]*\]/g)) === '["bins[i]"]' && (await import('./tools/input-readers.mjs')).readers.some((r) => r.group === 9 && r.effects.includes('spring-blossoms')),
+      "all three overlay pages load spring.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the day's definition, with no renderer of its own and nothing drawn on the 2D canvas; the day takes no numbers from Math.random and hears the log bands only through loudness(), a run of three to a bough (the one place it indexes them, under any name), not the slices; tools/input-readers.mjs has its readers");
     const old = T.sanitizeConfig({ activeViz: 'spring-blossoms', perViz: { 'spring-blossoms': { petalDensity: 80, windStrength: 30 } } }), odd = T.sanitizeConfig({ perViz: { 'spring-blossoms': { rebloomSeconds: 99, gustSensitivity: -4, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['spring-blossoms']) === '{"petalDensity":50,"windStrength":50,"gustSensitivity":50,"rebloomSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['spring-blossoms']) === '{"rebloomSeconds":10}'
       && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'spring-blossoms' && T.VIZ_USES_3D.includes('spring-blossoms') && T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') === T.ACTIVE_VIZ_NAMES.indexOf('rose') + 1 && !T.VIZ_LABELS['spring-blossoms']

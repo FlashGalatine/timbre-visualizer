@@ -105,7 +105,7 @@ on reads a little differently with it off: Gain is where the streamer evens that
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
-  Spring cherry tree, rebuilt from another, hears the eight lowest log bands (see its section); and
+  Spring cherry tree, rebuilt from another, hears runs of the log bands (see its section); and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -1862,7 +1862,7 @@ Worth knowing:
 
 `overlay/spring.js` is the Spring effect (id `spring-blossoms`), as `globalThis.TimbreSpring`: a
 cherry tree in blossom on a floating grassy mound, which the voice bends as a wind from the left,
-whose eight main boughs are the eight lowest log bands, whose petals blow off, settle and are
+whose eight main boughs are eight runs of the log bands from 84 Hz to 4.4 kHz, whose petals blow off, settle and are
 lifted again, and which a thump of the mic strips into a ring of petals.
 `factories/spring-blossoms.js` is one line,
 `VIZ_FACTORIES['spring-blossoms'] = TimbreScene.factory(() => TimbreSpring.definition())`. It
@@ -1870,12 +1870,14 @@ follows the Halloween lanterns closely. It offers:
 
 - **The sound and the settings.** `shareFor(petalDensity)` and `windFor(windStrength)` are shares
   of the usual: 0 at 0, 1 at 50, 2 at 100. `ringFor(share)` is how many petals a thump makes into
-  its ring: 200, 400 and 600 at Petal density 0, 50 and 100. `loudness(bins, band, gain)` is a
-  band of 255 times Gain, at most 1: bough `b` hears log band `b` of `frequencies` (60 to 226 Hz
-  over the eight), the lowest bough the lowest band. `idle(b, t)` is a bough's swell with the mic
+  its ring: 200, 400 and 600 at Petal density 0, 50 and 100. `runOf(b)` is the run of log bands
+  bough `b` hears, three bands from band `2 + 3b` (`BAND_RUNS`): the lowest bough 84 to 137 Hz, the
+  highest 3.2 to 4.4 kHz, where a speaking voice is, as the phosphor takes its runs. `loudness(bins,
+  band, gain)` is the mean of that run (each 0 to 255) times Gain, at most 1. `idle(b, t)` is a bough's swell with the mic
   off and Idle animation on: the boughs swell in turn, the lowest first, each 1.8 s after the one
   below. The wind is the kit's `audio.flame`; a beat (`audio.kick`) is a sharper puff in it. It
-  reads neither `slices` nor `frequencies` by position. `leastFor(px, visible)` is a petal's
+  does not read `slices`; it reads the log bands only through `loudness`, by runs of three (the scene's
+  one line that hands it `frequencies` is mirrored in `tools/input-readers.mjs`, group 9). `leastFor(px, visible)` is a petal's
   least length in the scene's units, for a canvas `px` pixels tall on the screen that shows
   `visible` units: six pixels.
 - **The tree.** `TREE` is the tree grown once by `growTree(SEED)`, the spike's tree: a trunk on

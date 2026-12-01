@@ -46,7 +46,7 @@ shows over a bright game as well as a dark one.
   unseen ground just past it. A later gust lifts petals lying on the mound off again. In silence
   the tree sways slowly and the odd petal falls.
 - **The spectrum is in the boughs.** Each of the eight main boughs listens to one of the eight
-  lowest log bands (60 to 226 Hz), the lowest bough the lowest band; its blossom swells and
+  runs of the log bands: three bands each from 84 Hz (the lowest bough) to 4.4 kHz (the highest), where a speaking voice is; its blossom swells and
   glows while its band sounds.
 - **A thump is a great gust.** A hard peak of the mic (the shatter machine, as the tree and the
   other thump scenes hear it) whips the tree downwind and strips every blossom, from the windward
@@ -110,7 +110,7 @@ factories. The effect joins `VIZ_USES_3D` and is the last of `VIZ_SCENES`; its p
 - The settings above, in that order: Petal density and Wind strength kept, Gust sensitivity,
   Rebloom seconds (at most 10) and Camera drift new.
 - The wind follows the kit's `audio.flame` through a history, and a beat is a sharper puff in it;
-  the eight boughs read the eight lowest log bands, times Gain, with the idle swell in turn when
+  the eight boughs read runs of three log bands from 84 Hz to 4.4 kHz (the coordinator's call in the review, not the owner's; first built on the eight lowest bands, 60 to 226 Hz), times Gain, with the idle swell in turn when
   the mic is off and Idle animation is on. `spring-blossoms` no longer reads `slices`.
 - The thump keeps the machine's own rule (bare until the level has been calm for Rebloom
   seconds), as the other thump scenes do.
@@ -157,7 +157,7 @@ Also different:
 
 - **The wind follows the kit's voice** (`audio.flame`) through a history of the day's own steps,
   and a beat is a puff in it, taken up over a few steps; the spike followed the raw level.
-- **The boughs read the log bands through `loudness`**, the eight lowest, as the spike did by
+- **The boughs read runs of three log bands through `loudness`**, from 84 Hz to 4.4 kHz; the spike read the eight lowest bands by
   position.
 - **Nothing jumps at a thump.** The spike gave every piece a kick in speed and stripped every
   cluster at once. Here the blast rises toward what the thump asked for (a seventh of it in the

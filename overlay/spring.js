@@ -41,6 +41,7 @@
   const FRONT_DX = 0.8;                     // the gust's front: how much more it blows at a place than this far downwind
   const BANDS = 8, LEVEL_RATE = [18, 4];    // the boughs' bands, and how fast a bough follows its band, up and down, a second
   const LOOK_RATE = 6;                      // how fast the gust's comb and flash follow Wind strength when it is moved, a second
+  const BAND_RUNS = [2, 3];                 // the log bands a bough hears: the lowest bough from band 2 (84 Hz), each bough three bands, so the highest ends with band 25 (4.4 kHz): where a speaking voice is
   const IDLE = [0.5, 0.5, 0.9, 0.15];       // with the mic off and Idle animation on: a swell this high, this fast, this far behind from bough to bough, less this
   const LEAST_PX = 6;                       // a petal is drawn at least this many pixels of the canvas on the screen
 
@@ -62,10 +63,17 @@
   function ringFor(share) {
     return Math.round(WHIRL * (0.5 + 0.5 * clamp(share, 0, 2)));
   }
-  // How loud a band is: its value of 255, times Gain, at most 1.
+  // The run of log bands bough b hears: its first, and the one after its last. Null if b is not one of the eight.
+  function runOf(b) {
+    return Number.isInteger(b) && b >= 0 && b < BANDS ? [BAND_RUNS[0] + BAND_RUNS[1] * b, BAND_RUNS[0] + BAND_RUNS[1] * (b + 1)] : null;
+  }
+  // How loud bough b's band is, 0..1: the mean of its run of log bands (each 0 to 255), times Gain, at most 1.
   function loudness(bins, band, gain) {
-    if (!bins || band >= bins.length) return 0;
-    return Math.min(1, (bins[band] / 255) * gain);
+    const run = runOf(band);
+    if (!bins || !run || bins.length < run[1]) return 0;
+    let sum = 0;
+    for (let i = run[0]; i < run[1]; i++) sum += bins[i];
+    return Math.min(1, (sum / ((run[1] - run[0]) * 255)) * gain);
   }
   // With the mic off and Idle animation on, the boughs swell in turn, from the lowest up.
   function idle(b, t) {
@@ -1001,12 +1009,12 @@
   }
 
   globalThis.TimbreSpring = {
-    MOUND, DOME, SEED, STEP, STEPS_MAX, FLEX, SPRING, DAMP, TAPER, WEST, EAST, GUST_S, HISTORY, PUFF, BREEZE_RATE, IDLE_AIR, WIND, FRONT_DX, BANDS, LEVEL_RATE, IDLE, LEAST_PX, WHIRL, PINKS, TREE,
+    MOUND, DOME, SEED, STEP, STEPS_MAX, FLEX, SPRING, DAMP, TAPER, WEST, EAST, GUST_S, HISTORY, PUFF, BREEZE_RATE, IDLE_AIR, WIND, FRONT_DX, BANDS, LEVEL_RATE, BAND_RUNS, IDLE, LEAST_PX, WHIRL, PINKS, TREE,
     FLUTTER, BLAST_RATE, BLAST_FALL, JOSTLE, REGROW, STRIP_S, STRIP_CROSS, STRIP_LEAST, OPEN_RATE, REBLOOM, POOL, AIR_MOST, GROUND_MOST, PETAL, SPAWN, ACCEPT, PW, DRAG, LEE, LEE_BRAKE, WEST_MOST, CEIL, ZSOFT, ZPULL, ZMOST, FALL, LIFT, LAND_S, SINK_S, OFF_LIE, RISE,
     RING_R, RING_H, RING_W, RING_Z, RING_TILT, RING_K, RING_C, RING_EASE, BURST, WHIRL_RATE, WHIRL_FALL, WHIRL_LEAST, RELEASE_FALL, MODES, CATCH, DOWN, KEEP, PUFF_RATE, LOOK_RATE,
     OPEN_BUMP, SWELL, GLOW, BRIGHT, COMB, COMB_RATE, FLASH, FLASH_BREEZE, FLASH_GLOW, PALE_SHARE, PALE, BUD, SWAY, ORBIT_RATE, FOV, TILT, FRAME, SUN_AT, SUN_TO, SUN, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS,
     BUNCH, BLOSSOM_LOOK, PETAL_LOOK, BARK, MOUND_GRID,
-    shareFor, windFor, ringFor, loudness, idle, leastFor, settle, rng, moundQ, moundHeight, qMul, qAxis, qTurn, qBetween, qEuler, compose, growTree, poseTree,
+    shareFor, windFor, ringFor, runOf, loudness, idle, leastFor, settle, rng, moundQ, moundHeight, qMul, qAxis, qTurn, qBetween, qEuler, compose, growTree, poseTree,
     idleAir, leeOf, createDay, lay, rand, heard, gustAt, frontAt, windAt, clusterAt, lyingRot, strip, rebloom, jostleOf, swing, spawnRate, stepDay, advance, createSheet, dress, swayFor, orbitAt,
     woodGeometry, bunchGeometry, petalGeometry, blossomShader, petalShader, petalMaterial, blossomMaterial, paintFlowers, paintDapple, paintGrass, moundGrid, definition,
   };

@@ -10,7 +10,8 @@
 import '../overlay/helix.js';
 import '../overlay/chladni.js';
 import '../overlay/phosphor.js';
-const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor;
+import '../overlay/spring.js';
+const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring;
 
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const avg = (f, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += f[i]; return sum / ((to - from) * 255); };
@@ -90,6 +91,13 @@ export const readers = [
     mirrors: [['overlay/phosphor.js', 'if (micActive) v = loudness(frequencies, b, cfgGain);']],
     old: (t) => { if (!t.s) return NaN; let sum = 0; for (let b = 0; b < DECK.K; b++) sum += Math.min(1, t.s[b] / 255) * DECK.weight(b); return sum; },
     new: (t) => { let sum = 0; for (let b = 0; b < DECK.K; b++) sum += DECK.loudness(t.f, b, 1) * DECK.weight(b); return sum; } },
+
+  // Group 9: Spring's eight boughs. Bough b was log band b alone (60 to 226 Hz over the eight); it is the mean of a run of three log
+  // bands (runOf(b)), from 84 Hz for the lowest bough to 4.4 kHz for the highest, as its loudness() has it. Different on purpose, so
+  // they have no limit: `--steps state --only spring-blossoms --watch levels` reads the boughs as the scene follows them.
+  ...Array.from({ length: SPRING.BANDS }, (_, b) => ({ group: 9, name: `spring's bough ${b} (was log band ${b}, now log bands ${SPRING.runOf(b)[0]}-${SPRING.runOf(b)[1] - 1})`, effects: ['spring-blossoms'],
+    mirrors: b === 0 ? [['overlay/spring.js', 'for (let b = 0; b < BANDS; b++) bands[b] = micActive ? loudness(heardBands, b, cfgGain) : cfgIdleAnim ? idle(b, s.clock) : 0;']] : undefined,
+    old: (t) => Math.min(1, t.f[b] / 255), new: (t) => SPRING.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is
