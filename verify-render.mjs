@@ -6057,7 +6057,7 @@ async function main() {
     // alone, frame for frame (what the boughs hear, each thump, peak, reblooming and reset as the scene
     // reports it, every step, and everything that is sent to be drawn), and model says how far the scene's
     // own is from it.
-    const SPRING_ID = 'spring-blossoms';
+    const SPRING_ID = 'spring-blossoms', SPRING_SUN = await wide.evaluate(() => [TimbreSpring.SUN_AT, TimbreSpring.SUN_TO]);
     const springRun = (steps, { fps = 60, knobs = null, hue = null, colorSpeed = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, colorSpeed, gain, size }) => {
       window.frame = function () {};
       const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgColorSpeed, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
@@ -6084,7 +6084,7 @@ async function main() {
           if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
           frequencies = slices = f; micBands = TimbreHelix.wide(f);
           micPeak = st.peak || 0;
-          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, phases = [], frames = 0, airMost = 0, spinMost = 0, groundMost = 0, blink = 0, bloomLeast = 9, launched0 = null;
+          let blastMost = 0, stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, phases = [], frames = 0, airMost = 0, spinMost = 0, groundMost = 0, blink = 0, bloomLeast = 9, launched0 = null;
           const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
           // Is anything solid drawn in this strip of the canvas? (For a step with watchEdge, the four edges are looked at after every frame.)
           const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 3; q < b.length; q += 4) if (b[q] >= 25) return true; return false; };
@@ -6099,7 +6099,7 @@ async function main() {
             if (launched0 === null) launched0 = live.launched;
             if (st.watchEdge && (strip(0, H0 - 4, W0, 4) || strip(0, 0, W0, 4) || strip(0, 0, 4, H0) || strip(W0 - 4, 0, 4, H0))) edgeFrames++;
             stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
-            if (live.air > airMost) airMost = live.air; if (live.spinning > spinMost) spinMost = live.spinning; if (live.onMound > groundMost) groundMost = live.onMound; if (live.bloom < bloomLeast) bloomLeast = live.bloom;
+            if (live.blast > blastMost) blastMost = live.blast; if (live.air > airMost) airMost = live.air; if (live.spinning > spinMost) spinMost = live.spinning; if (live.onMound > groundMost) groundMost = live.onMound; if (live.bloom < bloomLeast) bloomLeast = live.bloom;
             if (phases[phases.length - 1] !== live.phase) phases.push(live.phase);
             // No petal blinks out: a petal drawn in the last frame is drawn no smaller than its sinking takes it (its whole size over SINK_S, a step).
             const petal = live.sentPetal, liveDay = live.day;
@@ -6141,6 +6141,9 @@ async function main() {
           // The light on the unseen ground at a place (the mean of red + green + blue over a small square of pixels, where nothing solid is drawn).
           const lightAt = (x, z, r = 3) => { const [cx, cy] = seen(x, 0, z); let sum = 0, n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const k = ((cy + dy) * w + cx + dx) * 4; if (k < 0 || k >= px.length || px[k + 3] >= 250) continue; sum += px[k] + px[k + 1] + px[k + 2]; n++; } return n ? sum / n : -1; };
           // The mound's colour at a place on it (the mean of red + green + blue over a small square of solid pixels).
+          // The trunk just above its foot, in front of its middle: the bark (red + green + blue, and whether it is solid).
+          const [bx, by] = seen(0, 0.85, 0.14), bk = (by * w + bx) * 4, bark = [px[bk] + px[bk + 1] + px[bk + 2], px[bk + 3]];
+          let flash = 0; for (let c = 0; c < C; c++) flash = Math.max(flash, state.sentGlow[2 * c + 1]);
           const moundAt = (x, z, r = 2) => { const [cx, cy] = seen(x, K.moundHeight(x, z), z); let sum = 0, n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const k = ((cy + dy) * w + cx + dx) * 4; if (k < 0 || k >= px.length || px[k + 3] < 250) continue; sum += px[k] + px[k + 1] + px[k + 2]; n++; } return n ? sum / n : -1; };
           const rows = []; for (let y = 0; y < h; y++) { let sum = 0; for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; sum += px[k] + px[k + 1] + px[k + 2] + px[k + 3]; } rows.push(sum); }
           const diff = { n: 0, max: 0 };
@@ -6165,7 +6168,7 @@ async function main() {
           const boughSize = [0, 0, 0, 0, 0, 0, 0, 0]; for (let c = 0; c < C; c++) boughSize[K.TREE.clusters[c].band] += sizeOf(state.sentBlossom, 16 * c) / K.TREE.clusters[c].r / perBand[K.TREE.clusters[c].band];
           out.push({ state: Object.assign({}, state), model, solid, part, edge, edgeFrames, pink, half: half.map(([n, sum]) => [n, n ? sum / n : 0]), rows, diff,
             ground: { foot: [0.2, 0.3, 0.45].map((d) => moundAt(0.74 * d, 0.68 * d)), open: moundAt(-1.2, 0.6), rim: lightAt(1.03 * K.MOUND[0], 0, 2), lit: lightAt(-0.5 * 1.03 * K.MOUND[0], 0.866 * 1.03 * K.MOUND[2], 2) },
-            stepsTaken, stepsMost, stepsLeast, phases: phases.join(), frames, airMost, spinMost, groundMost, blink, bloomLeast, launched: state.launched - (launched0 || 0),
+            bark, flash, blastMost, sunView: state.sunView, view: state.view, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), frames, airMost, spinMost, groundMost, blink, bloomLeast, launched: state.launched - (launched0 || 0),
             byBand: byBand.map((v, b) => v / perBand[b]), boughSize, ringA: ringN ? ringA / ringN : 0, ringN,
             centroidX: solid ? sx / solid : 0, cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, screen: state.screen, least: state.least, sentWood: state.sentWood, sentPetal: st.keep ? state.sentPetal : null, puff: state.day.puff });
         }
@@ -6193,11 +6196,14 @@ async function main() {
     const spState = await sceneState();
     const quiet = await springRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still);
     const qs = quiet[1].state, far = 2.25 / Math.tan(Math.PI / 12);
-    check('spring is a kit scene: a solid tree in blossom on its mound, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the wood, the blossom (where, colour, glow) and the petals are sent to the GPU every frame; the sun is a practical light whose shadow the mound, the wood, the blossom (through dapples) and the petals cast',
+    // How far the sun's direction the shaders are handed is from the sun's direction as the camera saw the frame (from SUN_AT to SUN_TO, turned by the view).
+    const sunSeen = (r) => { const d = [0, 1, 2].map((k) => SPRING_SUN[0][k] - SPRING_SUN[1][k]), l = Math.hypot(...d), v = r.view, t = [0, 1, 2].map((k) => v[k] * d[0] / l + v[4 + k] * d[1] / l + v[8 + k] * d[2] / l), tl = Math.hypot(...t); return Math.max(...t.map((x, k) => Math.abs(x / tl - r.sunView[k]))); };
+    check('spring is a kit scene: a solid tree in blossom on its mound, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the trunk is drawn from its foot up; the shaders have the sun\'s direction as the camera sees it; the wood, the blossom (where, colour, glow) and the petals are sent to the GPU every frame; the sun is a practical light whose shadow the mound, the wood, the blossom (through dapples) and the petals cast',
       !!spState && spState.active === true && spState.targetSize[0] === 1728 && quiet[1].solid > 70000 && quiet[1].solid < 170000 && quiet[1].pink > 25000 && quiet[1].cornerAlpha === 0 && quiet[1].edge === 0
       && qs.neverCulled === true && qs.uploads.every((v) => v === qs.uploads[0]) && qs.uploads[0] >= 90 && qs.shadows.join() === 'true,true,true,true,true,true,true,true' && qs.dappled === true && qs.sun.practical === true && qs.phase === 'whole' && qs.live === true
+      && quiet[1].bark[1] === 255 && quiet[1].bark[0] < 300 && sunSeen(quiet[1]) < 1e-5
       && Math.abs(Math.hypot(quiet[1].kitCam[0], quiet[1].kitCam[1] - 1.3, quiet[1].kitCam[2] - 0.2) - far) < 1e-3 && Math.abs(quiet[1].kitCam[1] - 1.3 - far * Math.sin(Math.PI / 20)) < 1e-3 && quiet.every(remade),
-      JSON.stringify({ size: spState && spState.targetSize, solid: quiet[1].solid, pink: quiet[1].pink, part: quiet[1].part, edge: quiet[1].edge, corner: quiet[1].cornerAlpha, uploads: qs.uploads, shadows: qs.shadows, culled: qs.neverCulled, dappled: qs.dappled, sun: qs.sun, phase: qs.phase, live: qs.live, cam: quiet[1].kitCam, model: quiet[1].model }));
+      JSON.stringify({ bark: quiet[1].bark, sunView: quiet[1].sunView, sunSeen: sunSeen(quiet[1]), size: spState && spState.targetSize, solid: quiet[1].solid, pink: quiet[1].pink, part: quiet[1].part, edge: quiet[1].edge, corner: quiet[1].cornerAlpha, uploads: qs.uploads, shadows: qs.shadows, culled: qs.neverCulled, dappled: qs.dappled, sun: qs.sun, phase: qs.phase, live: qs.live, cam: quiet[1].kitCam, model: quiet[1].model }));
     check('spring: in silence the tree is in full bloom and stands nearly still, the odd petal falls, and its shadow lies on the mound and the ground in front of it, reaching the trunk\'s foot (no light under it); the sun\'s shadow bias is the one chosen by measuring (the mound alone, below)',
       qs.bloom > 1 - 1e-9 && qs.thumps === 0 && quiet[1].ground.foot.every((v) => v > 0 && v < 0.75 * quiet[1].ground.open) && quiet[1].ground.lit > 120 && qs.sun.bias === -0.0015 && qs.sun.normalBias === 0.025 && qs.sun.map === 2048,
       JSON.stringify({ bloom: qs.bloom, ground: quiet[1].ground, air: qs.air }));
@@ -6235,9 +6241,9 @@ async function main() {
       JSON.stringify({ bloom: th.slice(-8).map((r) => +r.state.bloom.toFixed(3)), byBand: [round3(tBack1.byBand), round3(tBack2.byBand)], phases: th.slice(-8).map((r) => r.phases), spinning: tBack1.state.spinning }));
     const again = await springRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 1.2 }, hush), thump, Object.assign({ secs: 2.0 }, hush), Object.assign({ secs: 2.2 }, hush), thump, Object.assign({ secs: 1 }, hush)], calm3);
     check('spring: a peak while the tree is bare spins the ring up and starts the calm wait again; a peak while it blossoms again strips it again',
-      again[3].state.jostles === 1 && again[3].state.whirl > again[2].state.whirl && again[4].state.reblooms === 0 && again[4].state.bloom === 0 && again[5].state.reblooms === 1 && again[5].state.bloom > 0.05 && again[5].state.phase === 'returning' && again[6].state.jostles === 2 && again[7].state.bloom < 0.02 && again[7].spinMost > 20
+      again[3].state.jostles === 1 && again[3].state.whirl > again[2].state.whirl && again[4].state.reblooms === 0 && again[4].state.bloom === 0 && again[5].state.reblooms === 1 && again[5].state.bloom > 0.05 && again[5].state.phase === 'returning' && again[6].state.jostles === 2 && again[7].state.bloom < 0.02 && again[7].spinMost > 20 && Math.max(again[6].blastMost, again[7].blastMost) > 0.48 && Math.max(again[3].blastMost, again[4].blastMost) < 0.6
       && again.every((r) => r.edge === 0) && again.every(remade),
-      JSON.stringify({ jostles: again.map((r) => r.state.jostles), thumps: again.map((r) => r.state.thumps), reblooms: again.map((r) => r.state.reblooms), bloom: again.map((r) => +r.state.bloom.toFixed(3)), whirl: again.map((r) => +r.state.whirl.toFixed(3)), phases: again.map((r) => r.phases), model: again.map((r) => r.model.ok) }));
+      JSON.stringify({ jostles: again.map((r) => r.state.jostles), thumps: again.map((r) => r.state.thumps), reblooms: again.map((r) => r.state.reblooms), bloom: again.map((r) => +r.state.bloom.toFixed(3)), whirl: again.map((r) => +r.state.whirl.toFixed(3)), blast: again.map((r) => +r.blastMost.toFixed(3)), phases: again.map((r) => r.phases), model: again.map((r) => r.model.ok) }));
     const stopped = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.8 }, hush), Object.assign({ secs: 0.1, gap: 4000 }, hush)], calm3);
     check('spring: after the page has stopped drawing the day is as it was made: the tree in full bloom, no ring, no petal', stopped[2].state.phase === 'pieces' && stopped[2].state.bloom === 0 && stopped[3].state.phase === 'whole' && stopped[3].state.resets === 1 && stopped[3].state.bloom > 1 - 1e-9 && stopped[3].state.spinning === 0 && stopped[3].state.air <= 1,
       JSON.stringify({ phase: stopped.map((r) => r.state.phase), bloom: stopped.map((r) => r.state.bloom), spinning: stopped.map((r) => r.state.spinning) }));
@@ -6249,12 +6255,15 @@ async function main() {
     check('spring: Petal density is how many petals the wind takes and how many may lie on the mound: none at 0, about twice as many at 100 as at 50; they settle on the mound and the most there follows it too',
       took[0] === 0 && took[1] > 30 && took[2] > 1.5 * took[1] && lying[0] === 0 && lying[1] > 5 && lying[1] <= 140 && lying[2] > lying[1] && lying[2] <= 280 && counts.every((r) => r.every(remade)),
       JSON.stringify({ took, lying, air: counts.map((r) => r.map((x) => x.airMost)) }));
+    const rings = [];
+    for (const d of [0, 100]) rings.push((await springRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 1 }, hush)], { knobs: { cameraDrift: 0, petalDensity: d }, colorSpeed: 0, gain: 1 }))[2].spinMost);
+    check('spring: the ring a thump makes follows Petal density: 200 petals at 0, 600 at 100', rings[0] === 200 && rings[1] === 600, JSON.stringify(rings));
     const winds = [];
     for (const v of [0, 50, 100]) winds.push((await springRun([Object.assign({ secs: 1 }, hush), ...talking(1.2)], { knobs: { cameraDrift: 0, windStrength: v }, colorSpeed: 0, gain: 1 })).pop());
     const bend = (r) => r.sentWood.reduce((a, v, i) => (i % 16 === 12 ? a + v : a), 0);
-    check('spring: Wind strength is how far the sound bends the tree and carries the petals: not at all at 0, further at 100 than at 50',
-      bend(winds[1]) > bend(winds[0]) + 0.5 && bend(winds[2]) > bend(winds[1]) + 0.5 && winds.every(remade),
-      JSON.stringify({ bend: winds.map((r) => +bend(r).toFixed(3)) }));
+    check('spring: Wind strength is how far the sound bends the tree and carries the petals: not at all at 0 (and no gust turns the blossom pale), further at 100 than at 50',
+      bend(winds[1]) > bend(winds[0]) + 0.5 && bend(winds[2]) > bend(winds[1]) + 0.5 && winds[0].flash === 0 && winds[1].flash > 0.1 && winds.every(remade),
+      JSON.stringify({ bend: winds.map((r) => +bend(r).toFixed(3)), flash: winds.map((r) => r.flash) }));
     const [, , never] = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0, gustSensitivity: 0 }, colorSpeed: 0, gain: 1 });
     const bareFor = [];
     for (const secs of [1, 3]) { const r = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 6 }, hush)], { knobs: { cameraDrift: 0, rebloomSeconds: secs }, colorSpeed: 0, gain: 1 }); bareFor.push(r[2].phases); }
@@ -6273,7 +6282,7 @@ async function main() {
     // The mic off; nothing live; frame rates.
     const idle = await springRun([{ level: 0.3, idle: true, secs: 14 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
     check('spring: with the mic off and Idle animation on, the slow swell is a breeze that comes and goes and the boughs swell in turn; nothing strips the tree',
-      idle[0].stepsTaken === 840 && idle[0].state.breeze > 0.05 && idle[1].state.thumps === 0 && idle[1].state.kick === 0 && idle[1].bloomLeast > 1 - 1e-9 && idle.every(remade),
+      idle[0].stepsTaken === 840 && idle[0].state.breeze > 0.05 && Math.max(...idle[0].state.levels) > 0.25 && idle[1].state.thumps === 0 && idle[1].state.kick === 0 && idle[1].bloomLeast > 1 - 1e-9 && idle.every(remade),
       JSON.stringify({ steps: idle[0].stepsTaken, breeze: idle[0].state.breeze, levels: round3(idle[0].state.levels), model: idle.map((r) => r.model) }));
     const off = await springRun([...talking(1.2), { level: 0, off: true, secs: 2, keep: true }, { level: 0, off: true, secs: 0.5, keep: true }, { level: 0, off: true, secs: 0.3, peak: 1 }, Object.assign({ secs: 1 }, hush)], still), offAt = (k) => off[off.length - 4 + k];
     check('spring: with the mic and Idle animation off, nothing moves: the tree stops swaying, the petals hang where they are and, once the afterglow of the last moment has faded, the picture does not change; it goes on when the mic is back',
@@ -6378,11 +6387,12 @@ async function main() {
       try {
         renderer.setPixelRatio(1); renderer.setSize(N, N, false); renderer.setClearColor(0x000000, 0);
         const gl = renderer.getContext(), px = new Uint8Array(N * N * 4), uniforms = { sunView: { value: new THREE.Vector3(0, 0, 1) }, sunCol: { value: new THREE.Color(1.0, 0.72, 0.45) } };
-        const shot = (mesh, light, eye, half) => {
+        const shot = (mesh, light, eye, half, power = 3, sunAside = false) => {
           const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 20);
           cam.position.set(eye[0], eye[1], eye[2]); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
-          const sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(light[0], light[1], light[2]); sc.add(sun, mesh);
+          const sun = new THREE.DirectionalLight(0xffffff, power); sun.position.set(light[0], light[1], light[2]); sc.add(sun, mesh);
           uniforms.sunView.value.set(light[0], light[1], light[2]).normalize().transformDirection(cam.matrixWorldInverse);
+          if (sunAside) uniforms.sunView.value.set(1, 0, 0);   // the shader's sun across the picture: no glint, no light through, the lit material alone
           renderer.render(sc, cam); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
           // The two halves of the picture (left and right): the mean of red + green + blue where something is drawn, and how many pixels.
           const halves = [[0, 0], [0, 0]]; let lo = 9999, hi = 0;
@@ -6390,14 +6400,15 @@ async function main() {
           return { halves: halves.map(([s, n]) => [n ? +(s / n).toFixed(1) : 0, n]), lo, hi };
         };
         // A petal, its face up, lit from straight above; seen from above its face and from below its back (turned over by a positive rotation, never a negative scale).
-        const pmat = K.petalShader(new THREE.MeshStandardMaterial(Object.assign({ color: 0xffd0dc, metalness: 0, side: THREE.DoubleSide }, K.PETAL_LOOK)), uniforms), pgeo = K.petalGeometry(THREE); made.push(pmat, pgeo);
+        const pmat = K.petalMaterial(THREE, uniforms), pgeo = K.petalGeometry(THREE); made.push(pmat, pgeo);
         const petal = (flip) => { const m = new THREE.InstancedMesh(pgeo, pmat, 1), o = new THREE.Object3D(); o.rotation.set(flip ? Math.PI / 2 : -Math.PI / 2, 0, 0); o.updateMatrix(); m.setMatrixAt(0, o.matrix); made.push(m); return m; };
-        const face = shot(petal(false), [0, 10, 0.001], [0, 5, 0.001], 0.7), back = shot(petal(true), [0, 10, 0.001], [0, 5, 0.001], 0.7), under = shot(petal(false), [0, -10, 0.001], [0, 5, 0.001], 0.7);
+        // (The shader's own sun put across the picture for the first two, and the light weak, so that the petal is not white all over and its two sides can be told apart.)
+        const face = shot(petal(false), [0, 10, 0.001], [0, 5, 0.001], 0.7, 0.6, true), back = shot(petal(true), [0, 10, 0.001], [0, 5, 0.001], 0.7, 0.6, true), under = shot(petal(false), [0, -10, 0.001], [0, 5, 0.001], 0.7, 0.6);
         // A cluster, lit from the left: its left half brighter than its right; with its band sounding both halves glow brighter; it shows its flowers (light and dark within it).
         const c = document.createElement('canvas'); c.width = 512; c.height = 256; K.paintFlowers(c.getContext('2d'), 512, 256, K.rng(3));
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; made.push(tex);
         const bgeo = K.bunchGeometry(THREE), glow = new THREE.InstancedBufferAttribute(new Float32Array([K.GLOW[0], 0]), 2); bgeo.setAttribute('iGlow', glow);
-        const bmat = K.blossomShader(new THREE.MeshStandardMaterial(Object.assign({ map: tex, metalness: 0 }, K.BLOSSOM_LOOK)), uniforms); made.push(bgeo, bmat);
+        const bmat = K.blossomMaterial(THREE, tex, uniforms); made.push(bgeo, bmat);
         const bunch = () => { const m = new THREE.InstancedMesh(bgeo, bmat, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K.PINKS[0]), 3); made.push(m); return m; };
         const left = shot(bunch(), [-10, 0.001, 0.5], [0, 0, 5], 1.2);
         glow.array[0] = K.GLOW[0] + K.GLOW[1]; glow.needsUpdate = true;
@@ -6415,13 +6426,16 @@ async function main() {
         const below = (x, z) => { const top = new THREE.OrthographicCamera(-0.05, 0.05, 0.05, -0.05, 0.1, 20); top.position.set(x, 8, z); top.up.set(0, 0, -1); top.lookAt(x, 0, z); top.updateMatrixWorld(true); renderer.render(sc, top); gl.readPixels(N / 2, N / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] + px[1] + px[2]; };
         const band = (ang, from, to) => { const c = Math.cos(ang * Math.PI / 180), s = Math.sin(ang * Math.PI / 180); let sum = 0; for (let k = 0; k < 20; k++) { const d = from + (to - from) * k / 19; sum += below(K.MOUND[0] * c + c * d, K.MOUND[2] * s + s * d); } return Math.round(sum / 20); };
         const rim = [0, 30, 60].map((ang) => [band(ang, 0.005, 0.04), band(ang, 0.05, 0.15)]); sun.shadow.dispose();
-        return { face, back, under, left, glowing, rim };
+        const wg = K.woodGeometry(THREE); wg.computeBoundingBox(); const wood = [wg.boundingBox.min.y, wg.boundingBox.max.y, wg.boundingBox.max.x]; made.push(wg);
+        return { face, back, under, left, glowing, rim, wood };
       } finally { for (const m of made) m.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
     });
-    check('spring: a petal alone, under the scene\'s own shader: its face and its back are lit alike from above, and the sun shines through it from below; a cluster alone, lit from the left, is brighter on its left, glows brighter on both sides while its band sounds, and shows its flowers; the mound alone, under the scene\'s sun with its shadow bias, leaves the ground just past its lee rim lit like the ground a little further out (a bias too small draws a dark line of the mound\'s own shadow along its rim)',
-      lone.face.halves[0][1] > 1500 && Math.abs(lone.face.halves[0][1] - lone.back.halves[0][1]) < 0.03 * lone.face.halves[0][1] && Math.abs(lone.face.halves[0][0] - lone.back.halves[0][0]) < 0.05 * lone.face.halves[0][0] && lone.under.halves[0][0] > 0.15 * lone.face.halves[0][0]
+    // A petal's light over both its halves (turned over, its cupped halves change sides).
+    const petalLit = (r) => (r.halves[0][0] * r.halves[0][1] + r.halves[1][0] * r.halves[1][1]) / (r.halves[0][1] + r.halves[1][1]);
+    check('spring: a petal alone, under the scene\'s own shader: its face and its back are lit alike from above, and the sun shines through it from below; a cluster alone, lit from the left, is brighter on its left, glows brighter on both sides while its band sounds, and shows its flowers; the mound alone, under the scene\'s sun with its shadow bias, leaves the ground just past its lee rim lit like the ground a little further out (a bias too small draws a dark line of the mound\'s own shadow along its rim); a piece of wood is a column from its foot to its top, as its instance matrix places it',
+      lone.face.halves[0][1] > 1500 && petalLit(lone.face) < 700 && Math.abs(lone.face.halves[0][1] - lone.back.halves[0][1]) < 0.03 * lone.face.halves[0][1] && Math.abs(petalLit(lone.face) - petalLit(lone.back)) < 0.03 * petalLit(lone.face) && lone.under.halves[0][0] > 0.15 * petalLit(lone.face)
       && lone.left.halves[0][0] > lone.left.halves[1][0] + 30 && lone.glowing.halves.every(([v], k) => v > lone.left.halves[k][0] + 15) && lone.left.hi - lone.left.lo > 200
-      && lone.rim.every(([near, further]) => further > 150 && near > 0.95 * further),
+      && lone.rim.every(([near, further]) => further > 150 && near > 0.95 * further) && lone.wood[0] === 0 && lone.wood[1] === 1 && lone.wood[2] > 0.95 && lone.wood[2] <= 1,
       JSON.stringify(lone));
 
     }

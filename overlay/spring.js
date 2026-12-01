@@ -677,6 +677,12 @@
   // A cluster of blossom: seven balls, where (in its radii) and how large, so that its outline is lumpy.
   const BUNCH = [[0, 0.05, 0, 0.58], [0.5, -0.08, 0.12, 0.46], [-0.44, -0.12, 0.3, 0.45], [-0.1, -0.06, -0.52, 0.46], [0.22, 0.42, -0.12, 0.42], [-0.3, 0.36, -0.2, 0.4], [0.18, -0.24, 0.5, 0.4]];
   const BLOSSOM_LOOK = { roughness: 0.75 }, PETAL_LOOK = { roughness: 0.5, emissive: 0x3a1822 }, BARK = { color: 0x5b4036, roughness: 0.85 };
+  // A piece of wood, from the THREE it is handed: a tapered column from its foot (y 0) to its top (y 1), one unit across at its foot.
+  function woodGeometry(THREE) {
+    const g = new THREE.CylinderGeometry(TAPER, 1, 1, 9, 1);
+    g.translate(0, 0.5, 0);
+    return g;
+  }
   // A cluster of blossom, from the THREE it is handed: the balls of BUNCH, each a sphere of three.js's with its own map round it.
   function bunchGeometry(THREE) {
     const pos = [], nrm = [], uv = [], idx = [];
@@ -727,6 +733,13 @@
     };
     material.customProgramCacheKey = () => 'timbre-spring-petal';
     return material;
+  }
+  // The petals' material and the blossom's, as the scene makes them: three.js's standard material with the look and the shader above.
+  function petalMaterial(THREE, uniforms) {
+    return petalShader(new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, metalness: 0, side: THREE.DoubleSide }, PETAL_LOOK)), uniforms);
+  }
+  function blossomMaterial(THREE, map, uniforms) {
+    return blossomShader(new THREE.MeshStandardMaterial(Object.assign({ map, metalness: 0 }, BLOSSOM_LOOK)), uniforms);
   }
   // The flowers a cluster is covered in, on a 2D context of w by h (twice as wide as tall, as a sphere's map is): five-petalled
   // blossoms, white to pale pink, each with a deep pink eye and its stamens, close together over a darker pink.
@@ -845,15 +858,13 @@
       scene.add(mound);
 
       // The wood: one tapered column per piece, from its foot (y 0) to its top (y 1).
-      const cyl = k.keep(new THREE.CylinderGeometry(TAPER, 1, 1, 9, 1));
-      cyl.translate(0, 0.5, 0);
-      wood = new THREE.InstancedMesh(cyl, std(BARK), S);
+      wood = new THREE.InstancedMesh(k.keep(woodGeometry(THREE)), std(BARK), S);
       // The blossom: lumpy clusters covered in flowers, coloured and glowing each its own.
       const flowers = painted(k, 512, 256, (x, w, h) => paintFlowers(x, w, h, rng(3)), true);
       const bunch = k.keep(bunchGeometry(THREE));
       glowAttr = new THREE.InstancedBufferAttribute(new Float32Array(2 * C), 2).setUsage(THREE.DynamicDrawUsage);
       bunch.setAttribute('iGlow', glowAttr);
-      blossom = new THREE.InstancedMesh(bunch, blossomShader(std(Object.assign({ map: flowers }, BLOSSOM_LOOK)), uniforms), C);
+      blossom = new THREE.InstancedMesh(bunch, k.keep(blossomMaterial(THREE, flowers, uniforms)), C);
       blossom.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3 * C), 3).setUsage(THREE.DynamicDrawUsage);
       // Its shadow lets some sun through: the shadow is drawn through dapples with holes in them.
       const dapple = painted(k, 128, 128, (x, w) => paintDapple(x, w, rng(5)), false);
@@ -863,7 +874,7 @@
       // draws, and the kit then drops the map; this runs after both and puts the dapples back.
       blossom.onBeforeShadow = (r, o, cam, shadowCam, geo, depthMaterial) => { if (depthMaterial === shade) { shade.alphaMap = dapple; shade.alphaTest = 0.5; } };
       // The petals: one pool for those in the air, lying, sinking away and in the ring.
-      petals = new THREE.InstancedMesh(k.keep(petalGeometry(THREE)), petalShader(std(Object.assign({ color: 0xffffff, side: THREE.DoubleSide }, PETAL_LOOK)), uniforms), POOL);
+      petals = new THREE.InstancedMesh(k.keep(petalGeometry(THREE)), k.keep(petalMaterial(THREE, uniforms)), POOL);
       const pc = new THREE.Color();
       for (let i = 0; i < POOL; i++) { const t = PINKS[i % PINKS.length]; pc.setRGB(t[0], t[1] * 0.97, t[2] * 0.98); petals.setColorAt(i, pc); }
       for (const m of [wood, blossom, petals]) {
@@ -958,7 +969,7 @@
           neverCulled: wood.frustumCulled === false && blossom.frustumCulled === false && petals.frustumCulled === false,
           shadows: [sun.castShadow, mound.castShadow, wood.castShadow, blossom.castShadow, petals.castShadow, mound.receiveShadow, wood.receiveShadow, blossom.receiveShadow],
           dappled: blossom.customDepthMaterial === shade && shade.alphaTest === 0.5 && !!shade.alphaMap,   // as the last shadow pass left it
-          sun: { map: sun.shadow.mapSize.x, bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, practical: sun.layers.isEnabled(1) },
+          sun: { map: sun.shadow.mapSize.x, bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, practical: sun.layers.isEnabled(1) }, sunView: uniforms.sunView.value.toArray(),
           // How the scene stands and how the camera saw the last frame, so that a check can say where on the canvas a thing was drawn.
           view: camera.matrixWorldInverse.toArray(), proj: camera.projectionMatrix.toArray(),
         }, s);
@@ -984,6 +995,6 @@
     BUNCH, BLOSSOM_LOOK, PETAL_LOOK, BARK, MOUND_GRID,
     shareFor, windFor, ringFor, loudness, idle, leastFor, settle, rng, moundQ, moundHeight, qMul, qAxis, qTurn, qBetween, qEuler, compose, growTree, poseTree,
     idleAir, leeOf, createDay, lay, rand, heard, gustAt, frontAt, windAt, clusterAt, lyingRot, strip, rebloom, jostleOf, swing, spawnRate, stepDay, advance, createSheet, dress, swayFor, orbitAt,
-    bunchGeometry, petalGeometry, blossomShader, petalShader, paintFlowers, paintDapple, paintGrass, moundGrid, definition,
+    woodGeometry, bunchGeometry, petalGeometry, blossomShader, petalShader, petalMaterial, blossomMaterial, paintFlowers, paintDapple, paintGrass, moundGrid, definition,
   };
 })();
