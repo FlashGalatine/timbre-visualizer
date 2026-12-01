@@ -10,6 +10,11 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.235] — 2026-11-30
+
+Halloween is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every
+Timbre source and the dock; nothing to re-paste into Streamer.bot.
+
 ### Added
 
 - **Halloween settings**: `candleGlow` (0 to 100, default 50: how far the sound swings the
@@ -1108,7 +1113,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.226...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.235...main
+[1.0.235]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.226...v1.0.235
 [1.0.226]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.216...v1.0.226
 [1.0.216]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.200...v1.0.216
 [1.0.200]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.198...v1.0.200
