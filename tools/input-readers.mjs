@@ -102,9 +102,9 @@ export const readers = [
 
   // Group 10: Summer's eight bands of depth. The 2D tide's waves all heard its bass (bandAverage(0, 0.18), values 0-4); band of depth b
   // is the mean of a run of three log bands (runOf(b)), from 84 Hz for the farthest to 4.4 kHz for the nearest, as its loudness() has
-  // it. Different on purpose, so they have no limit: `--steps state --only summer-tide --watch rows` reads the rows as the scene makes them.
+  // it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit: `--steps state --only summer-tide --watch rows` reads the rows as the scene makes them.
   ...Array.from({ length: SUMMER.ROWS }, (_, b) => ({ group: 10, name: `summer's band of depth ${b} (was the bass, values 0-4; now log bands ${SUMMER.runOf(b)[0]}-${SUMMER.runOf(b)[1] - 1})`, effects: ['summer-tide'],
-    mirrors: b === 0 ? [['overlay/summer.js', 'for (let b = 0; b < ROWS; b++) bands[b] = micActive ? loudness(heardBands, b, cfgGain) : 0;']] : undefined,
+    mirrors: b === 0 ? [['overlay/summer.js', 'for (let b = 0; b < ROWS; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;']] : undefined,
     old: (t) => avg(t.f, 0, 5), new: (t) => SUMMER.loudness(t.f, b, 1) })),
 ];
 

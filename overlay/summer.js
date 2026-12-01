@@ -1136,7 +1136,7 @@
       mist = new THREE.Points(mg, shader(MIST_VERT, MIST_FRAG, { depthTest: false }));   // a veil: cut by nothing
       mist.renderOrder = 5;
       // A distant sail, crossing slowly along the horizon: dark against the sunset.
-      const dark = shader(FLAT_VERT, FLAT_FRAG);
+      const dark = shader(FLAT_VERT, FLAT_FRAG, { depthWrite: true });   // drawn after the sea, into its depth: in front of the far sea, behind the nearer swell
       sail = new THREE.Group();
       const hull = new THREE.Mesh(k.keep(new THREE.BoxGeometry(0.62, 0.08, 0.16)), dark); hull.position.y = 0.02; sail.add(hull);
       const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0.02, 0.62); tri.lineTo(0.3, 0.04); tri.lineTo(0, 0);
@@ -1144,7 +1144,7 @@
       const jib = new THREE.Shape(); jib.moveTo(0, 0); jib.lineTo(0, 0.5); jib.lineTo(-0.22, 0.02); jib.lineTo(0, 0);
       const jibM = new THREE.Mesh(k.keep(new THREE.ShapeGeometry(jib)), dark); jibM.position.set(-0.1, 0.08, 0); sail.add(jibM);
       for (const m of [sky, glow, sea, sheet, spray, mist, hull, main, jibM]) m.frustumCulled = false;
-      for (const m of [hull, main, jibM]) m.renderOrder = 2;
+      for (const m of [hull, main, jibM]) m.renderOrder = 2.5;
       scene.add(sky, glow, sea, sheet, spray, mist, sail);
       show();
     }
@@ -1179,10 +1179,11 @@
       // After the page has stopped drawing for a while, the ear starts again (the shatter machine says so too, if it was busy).
       if (lastNow !== null && now - lastNow > GAP_S * 1000) { s.gaps++; heedGap(day, false); }
       lastNow = now;
-      // The sound: each band of depth's run of log bands; the sampler's treble and bass; the kit's level and voice.
+      // The sound: each band of depth's run of log bands, without Gain (the voice's pattern is the same however loud it comes in: the
+      // kit's level, which carries Gain, raises the whole sea); the sampler's treble and bass (none without the sampler); the kit's level and voice.
       const heardBands = micActive && typeof frequencies !== 'undefined' ? frequencies : null;
-      for (let b = 0; b < ROWS; b++) bands[b] = micActive ? loudness(heardBands, b, cfgGain) : 0;
-      const wide = micActive ? (typeof micBands !== 'undefined' && micBands ? micBands : heardBands ? HX.wide(heardBands) : null) : null;
+      for (let b = 0; b < ROWS; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;
+      const wide = micActive && typeof micBands !== 'undefined' && micBands ? micBands : null;
       s.level = how.level = audio.level; s.flame = how.flame = audio.flame;
       how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = wide ? wide.treble : 0; how.bass = wide ? wide.bass : 0; how.gain = cfgGain;
       readSettings();
@@ -1206,7 +1207,8 @@
       // The sky faces the camera; the drops' streaks and the mist's puffs are sized for the canvas.
       sky.lookAt(camera.position.x, sky.position.y, camera.position.z);
       glow.lookAt(camera.position);
-      const ch = typeof canvas3d !== 'undefined' && canvas3d ? canvas3d.clientHeight : 300;
+      // (the canvas's height as the kit last sized the camera to it, not read from the page every frame; the page only before the first)
+      const ch = camera.view && camera.view.fullHeight > 0 ? camera.view.fullHeight : typeof canvas3d !== 'undefined' && canvas3d ? canvas3d.clientHeight : 300;
       s.screen = ch;
       U.uAspect.value = camera.aspect || 2;
       U.uMinR.value = SPRAY_LOOK[1] / Math.max(ch, 1);
