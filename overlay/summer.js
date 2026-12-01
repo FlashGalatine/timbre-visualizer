@@ -23,7 +23,7 @@
   const ROWS = 8, ZONE_SPAN = ROWS / 0.9;   // eight bands of depth fill the sea from the horizon to 0.9 of the way to the frame's foot
   const HORIZON_E = -CAM0[1] / Math.hypot(D_FAR, CAM0[1]);   // the sine of the horizon's elevation, from the camera
   const SKY_SPAN = Math.sin((FOV / 2 - TILT) * RAD) - HORIZON_E;   // from the horizon to the frame's top, in the same sines
-  const WINDOW = [0.9, 0.9, 3, 0.09];     // the window: its half width (u) and half height (v) in the frame's halves, how square its corners are, and how far in it fades
+  const WINDOW = [0.9, 0.92, 3, 0.09, 0.02];   // the window: its half width (u) and half height (v) in the frame's halves, how square its corners are, how far in it fades, and how far up its middle is (room above the great wave's peak)
 
   // ── Small things ────────────────────────────────────────────────────────────
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -34,7 +34,7 @@
   // How much of the scene is shown at a place in the camera's view: u across (1 at the frame's
   // side), v up (1 at the frame's top). 1 inside a rounded oval, fading over its last WINDOW[3].
   function windowAt(u, v) {
-    const r = Math.pow(Math.pow(Math.abs(u) / WINDOW[0], WINDOW[2]) + Math.pow(Math.abs(v) / WINDOW[1], WINDOW[2]), 1 / WINDOW[2]);
+    const r = Math.pow(Math.pow(Math.abs(u) / WINDOW[0], WINDOW[2]) + Math.pow(Math.abs(v - WINDOW[4]) / WINDOW[1], WINDOW[2]), 1 / WINDOW[2]);
     return 1 - ease((r - (1 - WINDOW[3])) / WINDOW[3]);
   }
 
@@ -105,7 +105,7 @@
       avg: new Float64Array(ROWS), spread: new Float64Array(ROWS), size: 0, gate: 0, voice: 0, tone: new Float64Array(ROWS), rows: new Float64Array(ROWS),
       lookAmp: 0, lookSun: 0, lookSpark: 0, lookSky: 0, lookDrift: 0,
       sea: 0, lift: 0, amps: new Float64Array(ROWS), exc: new Float64Array(ROWS), swell: 0, cross: 0, trebleFloor: 0, bassFloor: 0, sparkle: 0, breath: 0, twinkle: 0, churn: 0,
-      waveOn: false, waveT: 0, waveS: 0, waveWant: 0, boost: 0, mist: 0, lace: 0, settle: 0, settleWanted: false, settleAt: Infinity, broke: new Uint8Array(SPRAY_COLS), puffed: new Uint8Array(PUFF_X.length),
+      waveOn: false, waveT: 0, waveS: 0, waveWant: 0, boost: 0, churnOld: 0, mist: 0, lace: 0, settle: 0, settleWanted: false, settleAt: Infinity, broke: new Uint8Array(SPRAY_COLS), puffed: new Uint8Array(PUFF_X.length),
       sprayOn: new Uint8Array(SPRAY_MOST), sprayPos: new Float64Array(3 * SPRAY_MOST), sprayVel: new Float64Array(3 * SPRAY_MOST), spraySize: new Float64Array(SPRAY_MOST), sprayAge: new Float64Array(SPRAY_MOST), sprayLife: new Float64Array(SPRAY_MOST), sprayOp: new Float64Array(SPRAY_MOST), sprayNext: 0, sprayN: 0,
       mistOn: new Uint8Array(MIST_MOST), mistPos: new Float64Array(3 * MIST_MOST), mistVel: new Float64Array(3 * MIST_MOST), mistSize: new Float64Array(MIST_MOST), mistGrow: new Float64Array(MIST_MOST), mistAge: new Float64Array(MIST_MOST), mistLife: new Float64Array(MIST_MOST), mistPeak: new Float64Array(MIST_MOST), mistN: 0,
     };
@@ -119,7 +119,7 @@
     st.lookAmp = 0.5; st.lookSun = 0.5; st.lookSpark = 0.5; st.lookSky = 1; st.lookDrift = 1;
     st.sea = 0; st.lift = 0; st.amps.fill(0); st.exc.fill(0); st.swell = 0; st.cross = 0; st.trebleFloor = 0; st.bassFloor = 0; st.sparkle = 0; st.breath = 0; st.twinkle = 0; st.churn = 0;
     for (let b = 0; b < ROWS; b++) st.amps[b] = ZONE_D[b] * (WAVE_AMP[0] + WAVE_AMP[1] * st.lookAmp) * AMP[0];
-    st.waveOn = false; st.waveT = 0; st.waveS = 0; st.waveWant = 0; st.boost = 0; st.mist = 0; st.lace = 0; st.settle = 0; st.settleWanted = false; st.settleAt = Infinity; st.broke.fill(0); st.puffed.fill(0);
+    st.waveOn = false; st.waveT = 0; st.waveS = 0; st.waveWant = 0; st.boost = 0; st.churnOld = 0; st.mist = 0; st.lace = 0; st.settle = 0; st.settleWanted = false; st.settleAt = Infinity; st.broke.fill(0); st.puffed.fill(0);
     for (const a of [st.sprayOn, st.sprayPos, st.sprayVel, st.spraySize, st.sprayAge, st.sprayLife, st.sprayOp, st.mistOn, st.mistPos, st.mistVel, st.mistSize, st.mistGrow, st.mistAge, st.mistLife, st.mistPeak]) a.fill(0);
     st.sprayNext = 0; st.sprayN = 0; st.mistN = 0;
   }
@@ -214,7 +214,7 @@
     for (let b = 0; b < ROWS; b++) {
       const m = clamp(1 + st.rows[b], ROW_SPAN[0], ROW_SPAN[1]);
       st.amps[b] = follow(st.amps[b], ZONE_D[b] * wa * (AMP[0] + (AMP[1] * st.sea + AMP[2] * st.lift) * m), AMP_RATE[0], AMP_RATE[1]);
-      const e = clamp((CAPS[0] * st.sea + CAPS[1] * st.rows[b] - CAPS[2]) * CAPS[3], 0, CAPS[4]) * (idleOn ? CAPS[5] : 1) * (1 - st.churn);
+      const e = clamp((CAPS[0] * st.sea + CAPS[1] * st.rows[b] - CAPS[2]) * CAPS[3], 0, CAPS[4]) * (idleOn ? CAPS[5] : 1) * (1 - Math.max(st.churn, st.churnOld));
       st.exc[b] = settle(follow(st.exc[b], e, EXC_RATE[0], EXC_RATE[1]));
     }
     const period = PERIOD[0] + (PERIOD[1] - PERIOD[0]) * clamp(st.sea * 1.2, 0, 1), turn = 2 * Math.PI;
@@ -239,15 +239,17 @@
   const T1 = WAVE_T[0], T2 = T1 + WAVE_T[1], T3 = T2 + WAVE_T[2], T4 = T3 + WAVE_T[3], TB = T3 + 0.2, TDONE = TB + WAVE_T[5] + 1.2;   // risen, steep, curled, plunged; broken; done with
   const Z_START = -15.5, Z_BREAK = -3.4, V_END = (Z_BREAK - Z_START) * 0.8 / T3;   // where it rises and where it breaks; how fast it goes on after, slowing to a stop
   const PEEL = 0.09, PEAK_X = -1.2;         // it breaks first at x = PEAK_X and peels to both sides, so many seconds a unit
-  const HMAX = 1.8, WAVE_H = [0.85, 0.3];   // its height where it is highest, at the usual strength; Wave amplitude's share of it: this at 0 and this much more at 100
+  const HMAX = 1.7, WAVE_H = [0.88, 0.24]; // its height where it is highest, at the usual strength; Wave amplitude's share of it: this at 0 and this much more at 100 (so that its crest stands inside the window)
   const RIB_W = 10.5;                       // its sheet reaches this far either way across
   const NCOL = 48, COL_X = [-12, 24 / (NCOL - 1)];   // the wave as the sea and its sheet are told it: so many columns across, from x = -12, so far apart
   const WAVE_RATE = 2, BOOST = [0.25, 0.5]; // how fast a wave's strength follows a stronger thump's while it rises; a thump while it breaks churns the sea this much more, which dies at this rate a second
-  const CHURN = [4, 0.45, 0.5, 0.7];        // the churned sea: rises at, falls at, is held at until the sea settles, and falls at then, a second
+  const CHURN = [4, 0.45, 0.5, 0.7];        // the churned sea: rises at, falls at, is held at until the sea settles, and falls at then, a second (what a new wave finds churned fades at the second, or the fourth while the sea settles)
   const MIST = [3, 0.35, 0.32, 0.6];        // the mist: the same
   const LACE = [0.25, 0.8, 1.5];             // the foam begins to break into lace this long into the run-in, at this rate a second; it mends at this rate once the sea is calm
   const HOLD_S = 1.6, SETTLE_S = 4.5, UNSETTLE_S = 0.6;   // the sea stays churned this long after the run at least; it settles over this long; a new wave takes it back over this long
   const SNAP = 2e-3;                        // churn, mist and lace this small are none
+  const JOSTLE = [0.65, 0.8];               // a peak of the mic while the sea is churned is a wave this strong, or this much while one still rises
+  const GAP_S = 1;                          // the page stopping for longer than this (as the shatter machine counts it) is a gap
   // Spray and mist.
   const SPRAY_MOST = 1200, SPRAY_COLS = 81, MIST_MOST = 48;   // drops in the pool, the columns that throw them, puffs of mist at most
   const GRAVITY = 6.5, SPRAY_DRAG = 0.6, SPRAY_IN = 0.1, SPRAY_OUT = 0.25;   // a drop falls so fast, is slowed so much, comes in over this long and goes out over this long, in seconds
@@ -265,7 +267,7 @@
     if (tau <= T3) { const u = clamp(tau / T3, 0, 1); zc = Z_START + (Z_BREAK - Z_START) * u * (1.2 - 0.2 * u); }
     else { const d = Math.min(tau - T3, 2); zc = Z_BREAK + V_END * d * (1 - 0.25 * d); }
     out[0] = g; out[1] = steep; out[2] = curl; out[3] = plunge; out[4] = coll;
-    out[5] = hc * Math.pow(g, 1.4) * (1 - 0.25 * plunge) * (1 - 0.88 * coll); out[6] = zc;
+    out[5] = hc * Math.pow(g, 1.4) * (1 - 0.25 * plunge) * (1 - 0.88 * coll) * (1 - sstep(TDONE - 1, TDONE, tau)); out[6] = zc;   // what is left of it sinks away before it is done with
     return out;
   }
   // How far ahead of its crest's foot the lip's tip reaches.
@@ -308,7 +310,7 @@
   // The wave's full height at x across: its strength, Wave amplitude's share, lower at its sides, its crest uneven.
   function hcOf(st, x) {
     return HMAX * st.waveS * (WAVE_H[0] + WAVE_H[1] * st.lookAmp) * (1 - 0.72 * sstep(5, 11, Math.abs(x - 0.4 * PEAK_X))) * (0.93 + 0.07 * Math.cos(0.9 * x + 0.4))
-      * (1 + 0.05 * Math.sin(1.7 * x + 0.3) + 0.035 * Math.sin(3.1 * x + 1.9));
+      * (1 + 0.03 * Math.sin(1.7 * x + 0.3) + 0.02 * Math.sin(3.1 * x + 1.9));
   }
   // The wave's own time at x across (later at its sides).
   function tauOf(st, x) {
@@ -336,7 +338,7 @@
       if (on) whiteFront(WF, tau, hc);
       cb[o] = WV[3]; cb[o + 1] = WV[4]; cb[o + 2] = on ? WF[0] : Z_NEAR + 4; cb[o + 3] = on ? WF[1] : 0;
       cc[o] = st.churn * (on ? sstep(TB - 0.1, TB + 0.5, tau) : 1) * (1 - sstep(7, 11, Math.abs(x)));
-      cc[o + 1] = on ? (1 - sstep(0.1, 0.6, WV[4])) * sstep(0, 0.08, H) : 0; cc[o + 2] = 0; cc[o + 3] = 0;
+      cc[o + 1] = on ? (1 - sstep(0.1, 0.6, WV[4])) * sstep(0, 0.08, H) : 0; cc[o + 2] = st.churnOld * (1 - sstep(7, 11, Math.abs(x))); cc[o + 3] = 0;
     }
   }
 
@@ -387,6 +389,8 @@
     st.settleWanted = false; st.settleAt = Infinity;
     if (st.waveOn && st.waveT < TB) { st.waveWant = Math.max(st.waveWant, strength); return; }
     if (st.waveOn && st.waveT < TDONE) { st.boost = Math.min(1, st.boost + BOOST[0] * strength); burst(st, strength); return; }
+    // What is churned stays where it is and fades, whatever the new wave's front; the new wave churns the sea behind its own.
+    st.churnOld = Math.max(st.churnOld, st.churn); st.churn = 0;
     st.waveOn = true; st.waveT = 0; st.waveS = strength; st.waveWant = strength; st.broke.fill(0); st.puffed.fill(0);
   }
   // The calm wait is over: the sea settles once the wave has run in and the sea stayed churned a moment.
@@ -445,7 +449,7 @@
         st.waveOn = false;
         if (st.settleAt === Infinity) st.settleAt = st.clock + HOLD_S;
       }
-    } else if (st.churn > 0.02 && st.settle < 1) { churnT = CHURN[2]; mistT = MIST[2]; }
+    } else if (Math.max(st.churn, st.churnOld) > 0.02 && st.settle < 1) { churnT = CHURN[2]; mistT = MIST[2]; }
     churnT = Math.min(1, churnT + st.boost);
     st.boost = settle(st.boost * Math.exp(-BOOST[1] * STEP));
     // The sea settles after the calm wait, once the water has run in and stayed churned a moment.
@@ -453,9 +457,11 @@
     if (settling) { st.settle = Math.min(1, st.settle + STEP / SETTLE_S); churnT = 0; mistT = 0; }
     else if (st.waveOn) st.settle = Math.max(0, st.settle - STEP / UNSETTLE_S);
     st.churn = follow(st.churn, churnT, CHURN[0], settling ? CHURN[3] : CHURN[1]);
+    st.churnOld = st.churnOld * Math.exp(-(settling ? CHURN[3] : CHURN[1]) * STEP);
+    if (st.churnOld < SNAP) st.churnOld = 0;
     st.mist = follow(st.mist, mistT, MIST[0], settling ? MIST[3] : MIST[1]);
-    if (st.waveOn ? st.waveT >= TB + LACE[0] : st.churn > SNAP && !settling) st.lace = follow(st.lace, 1, LACE[1], LACE[1]);
-    else if (settling && st.churn < 0.01) st.lace = follow(st.lace, 0, LACE[2], LACE[2]);
+    if (st.waveOn ? st.waveT >= TB + LACE[0] : Math.max(st.churn, st.churnOld) > SNAP && !settling) st.lace = follow(st.lace, 1, LACE[1], LACE[1]);
+    else if (settling && Math.max(st.churn, st.churnOld) < 0.01) st.lace = follow(st.lace, 0, LACE[2], LACE[2]);
     if (st.churn < SNAP && churnT === 0) st.churn = 0;
     if (st.mist < SNAP && mistT === 0) st.mist = 0;
     if (st.lace < SNAP && settling) st.lace = 0;
@@ -560,7 +566,7 @@
     out.glowSize = 2 * R * sd * (SUN_LOOK[2] + SUN_LOOK[3] * st.breath); out.glowA = (SUN_LOOK[4] + SUN_LOOK[5] * st.breath) * (SUN_LOOK[6] + (1 - SUN_LOOK[6]) * vis);
     out.skyA = st.lookSky;
     out.sparkle = twinkleOf(st.sparkle, st.lookSpark); out.twinkle = Math.floor(st.twinkle); out.lace = st.lace;
-    out.cap = clamp((st.sea - CAP_ALL[0]) * CAP_ALL[1], 0, CAP_ALL[2]) * (1 - st.churn);
+    out.cap = clamp((st.sea - CAP_ALL[0]) * CAP_ALL[1], 0, CAP_ALL[2]) * (1 - Math.max(st.churn, st.churnOld));
     out.orbit = orbitAt(t, st.lookDrift);
     // The spray and the mist.
     let top = 0;
@@ -624,6 +630,7 @@
     #define INV_SPAN ${glf(INV_SPAN)}
     #define ZONE_SPAN ${glf(ZONE_SPAN)}
     uniform vec4 uWin;
+    uniform float uWinY;
     uniform vec2 uTan;
     uniform vec4 uPh[5];
     uniform vec2 uSc[${SCROLL.length}];
@@ -635,7 +642,7 @@
     // How much of the scene is shown at a place: a rounded oval in the camera's own view.
     float windowView(vec3 v) {
       float d = max(-v.z, 1e-3);
-      vec2 q = abs(vec2(v.x / (d * uTan.x), v.y / (d * uTan.y))) / uWin.xy;
+      vec2 q = abs(vec2(v.x / (d * uTan.x), v.y / (d * uTan.y) - uWinY)) / uWin.xy;
       float r = pow(pow(q.x, uWin.z) + pow(q.y, uWin.z), 1.0 / uWin.z);
       return 1.0 - smoothstep(1.0 - uWin.w, 1.0, r);
     }
@@ -715,7 +722,8 @@
       float sw = swellAt(p, prof);
       float dz = p.y - a.x, hs = clamp(a.y / 0.5, 0.0, 1.0) * (1.0 - b.y);
       float nearWave = hs * exp(-dz * dz / (dz < 0.0 ? 24.0 : 6.0));
-      churn = c.x * smoothstep(${glf(Z_BREAK - 2.6)}, ${glf(Z_BREAK - 1.2)}, p.y) * (1.0 - smoothstep(b.z - 0.3, b.z + 0.4, p.y));
+      float behind = smoothstep(${glf(Z_BREAK - 2.6)}, ${glf(Z_BREAK - 1.2)}, p.y);
+      churn = max(c.x * behind * (1.0 - smoothstep(b.z - 0.3, b.z + 0.4, p.y)), c.z * behind);
       float calm = clamp(1.0 - 0.85 * nearWave - 0.72 * churn, 0.08, 1.0);
       // the trough the wave draws down in front of its face; the whitewater's tumbling roller at its front
       float draw = -0.24 * hs * exp(-(dz - 0.6) * (dz - 0.6) / 0.8);
@@ -1046,7 +1054,7 @@
   }
 
   function definition() {
-    const ID = 'summer-tide', GAP_MS = 1000, JOSTLE = [0.65, 0.8];
+    const ID = 'summer-tide';
     // A setting, read live so the control panel's sliders apply at once.
     const knob = (name, otherwise = 50) => {
       const v = typeof perViz !== 'undefined' && perViz[ID];
@@ -1077,7 +1085,7 @@
       dress(sent, day);
       const scene = k.scene, C = (hex) => new THREE.Color(hex);
       U = {
-        uWin: { value: new THREE.Vector4(WINDOW[0], WINDOW[1], WINDOW[2], WINDOW[3]) }, uTan: { value: new THREE.Vector2(TAN_W, TAN_V) },
+        uWin: { value: new THREE.Vector4(WINDOW[0], WINDOW[1], WINDOW[2], WINDOW[3]) }, uWinY: { value: WINDOW[4] }, uTan: { value: new THREE.Vector2(TAN_W, TAN_V) },
         uPh: { value: sent.ph }, uSc: { value: sent.sc }, uCa: { value: sent.ca }, uCb: { value: sent.cb }, uCc: { value: sent.cc }, uAmp: { value: sent.amps }, uExc: { value: sent.exc },
         uSwellK: { value: 0 }, uCross: { value: 0 }, uSparkle: { value: 0 }, uLace: { value: 0 }, uCap: { value: 0 }, uTwinkle: { value: 0 },
         uSunPos: { value: new THREE.Vector3(0, 0.6, SUN_Z) }, uSunR: { value: 0.045 }, uSunBright: { value: 1 }, uSunVis: { value: 1 }, uSkyA: { value: 1 }, uGlowA: { value: 0.5 },
@@ -1161,7 +1169,7 @@
       s.live = !!(micActive || cfgIdleAnim);
       if (s.live) s.clock += dt;
       // After the page has stopped drawing for a while, the ear starts again (the shatter machine says so too, if it was busy).
-      if (lastNow !== null && now - lastNow > GAP_MS) { s.gaps++; heedGap(day, false); }
+      if (lastNow !== null && now - lastNow > GAP_S * 1000) { s.gaps++; heedGap(day, false); }
       lastNow = now;
       // The sound: each band of depth's run of log bands; the sampler's treble and bass; the kit's level and voice.
       const heardBands = micActive && typeof frequencies !== 'undefined' ? frequencies : null;
@@ -1231,7 +1239,7 @@
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE,
     SEA_RATE, LIFT_RATE, AMP_RATE, AMP, ROW_SPAN, WAVE_AMP, IDLE_SEA, PERIOD, CROSS, LAW, KC, KP, CAPS, EXC_RATE, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BREATH_RATE, BREATH, IDLE_LIGHT, TWINKLE, LOOK_RATE,
     WAVE_T, T1, T2, T3, T4, TB, TDONE, Z_START, Z_BREAK, V_END, PEEL, PEAK_X, HMAX, WAVE_H, RIB_W, NCOL, COL_X, WAVE_RATE, BOOST, CHURN, MIST, LACE, HOLD_S, SETTLE_S, UNSETTLE_S, SNAP,
-    SPRAY_MOST, SPRAY_COLS, MIST_MOST, GRAVITY, SPRAY_DRAG, SPRAY_IN, SPRAY_OUT, DRIFT_P, BURST_N, FRONT_P, HAZE_P, PUFF_X, FACE, CURL,
+    JOSTLE, GAP_S, SPRAY_MOST, SPRAY_COLS, MIST_MOST, GRAVITY, SPRAY_DRAG, SPRAY_IN, SPRAY_OUT, DRIFT_P, BURST_N, FRONT_P, HAZE_P, PUFF_X, FACE, CURL,
     PH_RATES, SCROLL, NOISE_PERIOD, LEN_K, SUN_Z, SUN_E_OVER, SUN_R, SUN_LOOK, CAP_ALL, SWAY, SAIL, SWELL_TURNS, SEA_GRID, SHEET_GRID, SPRAY_LOOK, COLORS,
     SEA_VERT, SEA_FRAG, SHEET_VERT, SHEET_FRAG, SKY_FRAG, SPRAY_VERT, SPRAY_FRAG,
     windowAt, shareOf, skyOf, driftOf, runOf, loudness, idle, phasesOf, sunRadius, orbitAt, zoneAmp, swellHeight, createSheet, dress, seaGrid, sheetGrid, definition, settle, rng, createSea, lay, resetEar, rand, hear, stepSea, advance, zoneD, twinkleOf, follow, looks, snapLooks, swell,
