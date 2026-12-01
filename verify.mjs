@@ -246,7 +246,7 @@ console.log('\n[1] table consistency');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['thanksgiving-harvest']) === '{"candleGlow":50,"leafDensity":50,"cameraDrift":50}', 'thanksgiving knobs');
   ok(T.VIZ_SCENES.indexOf('winter-aurora') === 1 && T.VIZ_SCENES.indexOf('thanksgiving-harvest') === 0, 'winter-aurora is the second kit scene');
   const FLAG_IDS = ['pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes'];
-  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
+  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['pride-ribbon']) === '{"wind":50,"heartRate":50,"stripeStyle":0,"cameraDrift":50}'
     && ['bi', 'ace', 'trans'].every((p) => JSON.stringify(T.DEFAULT_PER_VIZ[p + '-pride-ribbon']) === '{"wind":50,"heartRate":50,"cameraDrift":50}'), 'pride flag knobs');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['july-fourth-stripes']) === '{"wind":50,"starTwinkle":50,"burstChance":50,"cameraDrift":50}', 'fourth of july flag knobs');
@@ -7621,9 +7621,322 @@ await import('./overlay/christmas-tree.js');
       "all three overlay pages load christmas-tree.js once, after the scene kit and rose.js and before the factories, and the shatter machine it uses; the effect is the kit's factory around the tree's definition, with no renderer of its own and nothing drawn on the 2D canvas; and the tree takes no numbers from Math.random");
     const old = T.sanitizeConfig({ activeViz: 'christmas-tree', perViz: { 'christmas-tree': { lightDensity: 80, snowSpeed: 20, starGlow: 10, resettleSeconds: 99, shakeSensitivity: -4, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['christmas-tree']) === '{"lightDensity":60,"starGlow":50,"snowfall":50,"shakeSensitivity":50,"resettleSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['christmas-tree']) === '{"resettleSeconds":10}'
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'christmas-tree' && T.VIZ_USES_3D.includes('christmas-tree') && T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') === T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') + 1
+      && T.VIZ_SCENES[T.VIZ_SCENES.length - 2] === 'christmas-tree' && T.VIZ_USES_3D.includes('christmas-tree') && T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') === T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') + 1
       && old.activeViz === 'christmas-tree' && JSON.stringify(old.perViz['christmas-tree']) === '{"lightDensity":80,"starGlow":10,"snowfall":50,"shakeSensitivity":0,"resettleSeconds":10,"cameraDrift":50}',
-      'the Christmas tree is a kit scene, the last listed, in its old place in the list of effects; its settings are Light density (60), Star glow, Snowfall, Shake sensitivity, Resettle seconds (3, at most 10) and Camera drift; a saved Light density and Star glow are kept, and the retired Snow speed is dropped');
+      'the Christmas tree is a kit scene, listed just before Halloween, in its old place in the list of effects; its settings are Light density (60), Star glow, Snowfall, Shake sensitivity, Resettle seconds (3, at most 10) and Camera drift; a saved Light density and Star glow are kept, and the retired Snow speed is dropped');
+  }
+}
+
+console.log('\n[26b] halloween lanterns');
+await import('./overlay/halloween.js');
+{
+  const K = globalThis.TimbreHalloween, KIT = globalThis.TimbreScene;
+  const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const TAU = Math.PI * 2, N3 = K.LANTERNS.length, P = N3 * K.PUFFS;
+  const finite = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; return true; };
+  const how = (over = {}) => Object.assign({ flame: 0, kick: 0, burst: 0, low: 0, high: 0, most: 20 }, over);
+  const mk = () => K.createNight(K.SEED);
+  const run = (st, secs, h, fps = 60) => { let steps = 0; for (let i = 0, m = Math.round(secs * fps); i < m; i++) steps += K.advance(st, 1 / fps, h); return steps; };
+  const steps = (st, n, h) => { for (let i = 0; i < n; i++) K.stepNight(st, h); };
+  const sheet = () => ({ lantern: new Float32Array(N3 * 9), bloom: new Float32Array(1), bat: new Float32Array(K.BATS_MAX * 6), puff: new Float32Array(P * 7) });
+  const look = (over = {}) => Object.assign({ glow: 1, kick: 0 }, over);
+  const snapshot = (st) => [st.level, st.lit, st.want, st.wait, st.flare, st.bat, st.ang, st.beat, st.presence, st.angV, st.beatV, st.age, st.life, st.puff, [st.time, st.left, st.scare, st.fright, st.out]].map((a) => Array.from(a).join()).join('|');
+  const flickAt = (t) => K.FLICK[0] + K.FLICK[1] * (0.5 + 0.5 * Math.sin(t * K.FLICK[2]) * Math.sin(t * K.FLICK[3] + 1.3));
+
+  // THE LANTERNS' SHAPE
+  {
+    const p = [0, 0, 0], q = [0, 0, 0];
+    // Round the middle: fourteen lobes, the front one's middle at u = 0.25, the creases this much further in.
+    const ring = []; for (let i = 0; i < 1400; i++) { K.skinPoint(p, i / 1400, 0.5, 1); ring.push(Math.hypot(p[0], p[2])); }
+    let tops = 0; for (let i = 0; i < 1400; i++) if (ring[i] > ring[(i + 1399) % 1400] && ring[i] >= ring[(i + 1) % 1400]) tops++;
+    K.skinPoint(p, 0.25, 0.5, 1); const front = [p[0], p[1], p[2]];
+    const most = Math.max(...ring), least = Math.min(...ring);
+    let inside = true, mirrored = true, matches = true;
+    for (let i = 0; i <= 40; i++) for (let j = 0; j <= 20; j++) {
+      K.skinPoint(p, i / 40, j / 20, 0.9); if (!(Math.hypot(p[0], p[2]) <= K.WIDE * 0.9 + 1e-9 && Math.abs(p[1]) <= K.SQUAT * 0.9 + 1e-9)) inside = false;
+      K.skinPoint(q, 0.5 - i / 40, j / 20, 0.9); if (!(near(p[0], -q[0], 1e-9) && near(p[1], q[1], 1e-9) && near(p[2], q[2], 1e-9))) mirrored = false;
+    }
+    const g = K.skinGrid(0.93, 16, 8);
+    for (let j = 0; j <= 8; j++) for (let i = 0; i <= 16; i++) { K.skinPoint(p, i / 16, 1 - j / 8, 0.93); const at = (j * 17 + i) * 3; if (!(near(g[at], p[0], 1e-6) && near(g[at + 1], p[1], 1e-6) && near(g[at + 2], p[2], 1e-6))) matches = false; }
+    K.skinPoint(p, 0.3, 0.97, 1); const nearTop = p[1]; K.skinPoint(p, 0.3, 0.75, 1); const shoulder = p[1];
+    ok(tops === 14 && near(most, K.WIDE, 1e-3) && near(least / most, 1 - K.CREASE, 0.01) && near(front[0], 0, 1e-9) && near(front[2], K.WIDE, 1e-3) && inside && mirrored && matches && g.length === 17 * 9 * 3
+      && nearTop < shoulder + 0.25 && K.SQUAT / K.WIDE < 0.8,
+      'a lantern is squat and boxy, wider than it is tall, with fourteen fat lobes and sharp creases between them, one lobe in the middle of its front (toward the viewer), dented round the stem; the grid three.js draws is these points');
+    K.skinPoint(p, 0.25, 0.75, 1); const shoulder2 = [p[0], p[1], p[2]]; K.skinPoint(p, 0.25, 1, 1); const crown = p[1]; K.skinPoint(p, 0.25, 0, 1); const sole = p[1];
+    ok(near(least / most, 0.85, 0.005) && near(shoulder2[2], 1.12 * Math.pow(Math.SQRT1_2, 0.58), 1e-6) && near(shoulder2[1], Math.pow(Math.SQRT1_2, 0.8) * 0.86 * (1 - 0.22 * Math.exp(-0.5 / 0.04)), 1e-6) && near(crown, 0.86 * 0.78, 1e-9) && near(sole, -0.86 * 0.78, 1e-9),
+      'the shape in numbers, as the spike drew it: a crease 0.85 as far out as a lobe; halfway up the front 0.916 out and 0.652 up; the top and the foot dented to 0.671 from the middle');
+    ok(near(K.TOP, K.SIT + K.STEM[3] + K.STEM[2] / 2, 1e-9) && K.LANTERNS[0][2] === 1 && K.LANTERNS[1][0] < -1.5 && K.LANTERNS[2][0] > 1.5 && K.LANTERNS[1][2] < 0.5 && K.LANTERNS[2][2] < 0.5 && K.LANTERNS[1][1] > 0.5 && K.LANTERNS[2][1] > 0.5
+      && K.LANTERNS.map((l) => l[5]).join() === '0,0.55,0.95' && K.LANTERNS.map((l) => l[4]).join() === 'grin,round,sly',
+      'a big lantern in the middle and a small one a little in front on each side, faces grin, round and sly; a lantern\'s top is its stem\'s');
+  }
+  {
+    const sym = (face) => { const fix = (v) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(6), key = (poly) => poly.map(([x, y]) => `${fix(x)},${fix(y)}`).sort().join(';'); const a = K.faceHoles(face).map(key).sort(), b = K.faceHoles(face).map((poly) => key(poly.map(([x, y]) => [-x, y]))).sort(); return a.join('|') === b.join('|'); };
+    let onShell = true;
+    for (const face of ['grin', 'round', 'sly']) for (const poly of K.faceHoles(face)) for (const [x, y] of poly) { const [u, v] = K.onMap(x, y); if (!(u > 0.01 && u < 0.49 && v > 0.25 && v < 0.75)) onShell = false; }
+    const centre = (poly) => [poly.reduce((s, [x]) => s + x, 0) / poly.length, poly.reduce((s, [, y]) => s + y, 0) / poly.length];
+    const holesCut = ['grin', 'round', 'sly'].every((face) => K.faceHoles(face).every((poly) => K.cut(face, ...centre(poly))));
+    const map0 = K.onMap(0, 0), map1 = K.onMap(1, 1);
+    ok(K.faceHoles('grin').length === 6 && K.faceHoles('round').length === 4 && K.faceHoles('sly').length === 3 && K.faceHoles('nothing').length === 0 && sym('grin') && sym('round') && sym('sly') && onShell && holesCut
+      && !K.cut('grin', 0, -0.6) && !K.cut('grin', 0.8, 0) && K.cut('grin', -K.STAR[0], K.STAR[1]) && K.cut('grin', K.STAR[0], K.STAR[1]) && !K.cut('round', 0, 0.2) && !K.cut('sly', 0, 0)
+      && near(map0[0], 0.25) && near(map0[1], 490 / 1024) && near(map1[0] - map0[0], 340 / 2048) && near(map1[1] - map0[1], 380 / 1024) && K.faceHoles('grin')[4].length === 10 && K.faceHoles('round')[0].length === K.ROUND_STEPS,
+      'three faces: the grin (two eyes, a nose, a toothed mouth and a star on each side), the round one (round eyes and mouth) and the sly one (slanting eyes and a jagged mouth); each is the same both sides, cut where its openings are and nowhere else, and lies on the front of the shell');
+  }
+
+  // THE SETTINGS AND THE SOUND
+  ok(K.mostFor(0) === 8 && K.mostFor(50) === 20 && K.mostFor(100) === 32 && K.mostFor(25) === 14 && K.mostFor(undefined) === 20 && K.mostFor(NaN) === 20 && K.mostFor(-5) === 8 && K.mostFor(400) === 32 && K.mostFor(37) === 17
+    && K.glowFor(0) === 0 && K.glowFor(50) === 1 && K.glowFor(100) === 2 && K.glowFor('x') === 1 && K.glowFor(250) === 2,
+    'Bat count is how many bats there are at most: 8 at 0, 20 at 50, 32 at 100; Candle glow is a share of the usual swing: none at 0, twice at 100');
+  {
+    const voice = { bass: 0.52, mid: 0.6, treble: 0.26 }, band = { bass: 0.92, mid: 0.55, treble: 0.21 }, hiss = { bass: 0, mid: 0.05, treble: 0.4 };
+    ok(K.LOW_MIX.join() === '1.3,0,0' && K.HIGH_MIX.join() === '0,0.4,2' && K.heardOf(null, K.LOW_MIX, 1) === 0 && near(K.heardOf({ bass: 0.5, mid: 0.5, treble: 0.1 }, K.LOW_MIX, 1), 0.65, 1e-12) && near(K.heardOf({ bass: 0.5, mid: 0.5, treble: 0.1 }, K.HIGH_MIX, 1), 0.4, 1e-12)
+      && near(K.heardOf({ bass: 0.2, mid: 0, treble: 0 }, K.LOW_MIX, 2), 0.52, 1e-12) && K.heardOf({ bass: 1, mid: 1, treble: 1 }, K.HIGH_MIX, 1) === 1 && K.heardOf({ bass: NaN, mid: 0, treble: 0 }, K.LOW_MIX, 1) === 0 && K.heardOf({ bass: -1, mid: 0, treble: 0 }, K.LOW_MIX, 1) === 0
+      && K.heardOf(voice, K.LOW_MIX, 1) > 0.6 && K.heardOf(voice, K.HIGH_MIX, 1) > 0.6 && K.heardOf(band, K.LOW_MIX, 1) > K.heardOf(band, K.HIGH_MIX, 1) + 0.25 && K.heardOf(hiss, K.HIGH_MIX, 1) > 0.8 && K.heardOf(hiss, K.LOW_MIX, 1) === 0,
+      'the small lanterns hear the sampler\'s wide bands times Gain, at most 1: the left 1.3 of the bass, the right 0.4 of the middle and twice the treble; a voice lights both, a band (strong bass) the left more, a hiss the right alone');
+    let turns = true, mostIdle = 0, both = 0;
+    for (let t = 0; t < 40; t += 0.01) { const a = K.idle(0, t), b = K.idle(1, t); if (a < 0 || b < 0) turns = false; if (a > 0 && b > 0) both++; mostIdle = Math.max(mostIdle, a, b); }
+    ok(turns && both === 0 && near(mostIdle, 0.35, 1e-3) && K.idle(0, Math.PI) > 0.3 && K.idle(1, Math.PI) === 0, 'with the mic off the two small lanterns swell in turn, never together, at most 0.35');
+  }
+
+  // THE NIGHT'S STATE
+  {
+    const st = mk(), again = mk();
+    let own = true;
+    for (let i = 0; i < K.BATS_MAX; i++) {
+      const q = i * 10, b = st.bat;
+      if (!(b[q] >= 0 && b[q] < TAU && Math.abs(b[q + 1]) === 1 && b[q + 2] >= K.BAT_SPEED[0] && b[q + 2] <= K.BAT_SPEED[0] + K.BAT_SPEED[1] && b[q + 3] >= K.BAT_R[0] && b[q + 3] <= K.BAT_R[0] + K.BAT_R[1] && b[q + 4] >= K.BAT_H[0] && b[q + 4] <= K.BAT_H[0] + K.BAT_H[1]
+        && b[q + 5] >= K.BAT_BOB[0] && b[q + 5] <= K.BAT_BOB[0] + K.BAT_BOB[1] && b[q + 7] >= K.BAT_SIZE[0] && b[q + 7] <= K.BAT_SIZE[0] + K.BAT_SIZE[1] && b[q + 8] >= K.FLAP[0] && b[q + 8] <= K.FLAP[0] + K.FLAP[1] && st.ang[i] === b[q] && st.beat[i] === b[q + 9])) own = false;
+    }
+    let dirs = 0; for (let i = 0; i < K.BATS_MAX; i++) dirs += st.bat[i * 10 + 1];
+    ok(Array.from(st.lit).every((v) => v === 1) && Array.from(st.want).every((v) => v === 1) && st.scare === 0 && st.out === 0 && Array.from(st.presence).every((v) => v === 0) && Array.from(st.life).every((v) => v === 0) && st.time === 0 && st.left === 0
+      && own && Math.abs(dirs) < K.BATS_MAX && snapshot(st) === snapshot(again),
+      'a new night has every candle lit, no smoke, no fright and no bat out yet, each bat with its own ways (some round one way, some the other); the same night every time');
+    const t60 = mk(), t30 = mk(), h = how({ flame: 0.6, low: 0.4, high: 0.3, burst: 0.3 });
+    const s60 = run(t60, 2, h, 60), s30 = run(t30, 2, h, 30), slow = mk(), early = mk();
+    const big = K.advance(slow, 0.5, h), afterBig = slow.left, one = K.advance(early, 0.8 / 60, h), two = K.advance(early, 0.8 / 60, h);
+    ok(s60 === 120 && s30 === 120 && snapshot(t60) === snapshot(t30) && near(t60.time, 2, 1e-9) && big === K.STEPS_MAX && afterBig === 0 && one === 1 && two === 1 && near(early.left, 1.6 / 60 - 2 / 60, 1e-12),
+      'the night is stepped 60 times a second whatever the frame rate, a step being taken once half of it is due: the same at 30 and at 60 frames a second; a frame of half a second is six steps and the rest is let go');
+  }
+  {
+    // Each candle hears its own part of the sound, up quickly and down slowly.
+    const st = mk(); K.stepNight(st, how({ flame: 1 }));
+    const a = Array.from(st.level), up = 1 - Math.exp(-K.LEVEL_RATE[0] / 60);
+    const lo = mk(); K.stepNight(lo, how({ low: 1 })); const hi = mk(); K.stepNight(hi, how({ high: 1 }));
+    steps(st, 60, how({ flame: 1 })); const full = st.level[0]; steps(st, 30, how());
+    const quiet = mk(); steps(quiet, 10, how({ flame: 1, low: 1, high: 1 })); steps(quiet, 600, how());
+    ok(near(a[0], up, 1e-6) && a[1] === 0 && a[2] === 0 && lo.level[0] === 0 && near(lo.level[1], up, 1e-6) && lo.level[2] === 0 && hi.level[1] === 0 && near(hi.level[2], up, 1e-6)
+      && near(full, 1, 1e-6) && near(st.level[0], Math.exp(-K.LEVEL_RATE[1] * 30 / 60), 1e-5) && Array.from(quiet.level).every((v) => v === 0),
+      'the big candle hears the voice, the left the low end and the right the high end, each its own; a candle rises to what it hears quickly and falls slowly, and in silence comes to rest');
+  }
+  {
+    // The thump: out, smoke, fright; and the calm wait relights them, the big one first.
+    const st = mk(); steps(st, 30, how({ flame: 0.5 }));
+    K.blowOut(st, K.rng(1001));
+    const out = { want: Array.from(st.want).join(), wait: Array.from(st.wait).every((v) => v === Infinity), scare: st.scare };
+    let column = true;
+    for (let i = 0; i < N3; i++) {
+      const [x, z, r] = K.LANTERNS[i];
+      for (let k = 0; k < K.PUFFS; k++) {
+        const p = i * K.PUFFS + k, q = p * 6;
+        if (!(near(st.age[p], -k * K.PUFF_GAP, 1e-6) && near(st.life[p], K.SMOKE_LIFE[0] + K.SMOKE_LIFE[1] * k / (K.PUFFS - 1), 1e-6) && Math.abs(st.puff[q] - x) <= K.SMOKE_FROM[2] * r / 2 + 1e-6 && near(st.puff[q + 1], K.SMOKE_FROM[0] * r, 1e-6) && near(st.puff[q + 2], z + K.SMOKE_FROM[1] * r, 1e-6)
+          && Math.abs(st.puff[q + 3]) <= K.SMOKE_DRIFT && st.puff[q + 5] >= r * K.SMOKE_GROW[0] - 1e-6 && st.puff[q + 5] <= r * (K.SMOKE_GROW[0] + K.SMOKE_GROW[1]) + 1e-6)) column = false;
+      }
+    }
+    steps(st, 600, how());
+    const stillOut = Array.from(st.lit).every((v) => v === 0) && Array.from(st.want).every((v) => v === 0) && st.scare >= K.SCARE_DARK && Array.from(st.life).every((v) => v === 0);
+    K.relight(st);
+    const firsts = [-1, -1, -1];
+    for (let n = 1; n <= 120; n++) { K.stepNight(st, how()); for (let i = 0; i < N3; i++) if (firsts[i] < 0 && st.want[i]) { firsts[i] = n; if (!near(st.flare[i], Math.exp(-K.FLARE_FALL / 60), 1e-6)) column = false; } }
+    const relit = Array.from(st.lit).every((v) => v > 0.99) && st.scare < 0.5;
+    steps(st, 600, how());
+    ok(out.want === '0,0,0' && out.wait && out.scare === 1 && column && stillOut && firsts[0] === 1 && firsts[1] === Math.round(0.55 * 60) && firsts[2] === Math.round(0.95 * 60) && relit && st.scare === 0 && Array.from(st.lit).every((v) => v === 1) && Array.from(st.flare).every((v) => v === 0),
+      'a thump blows every candle out and a column of six wisps of smoke starts from the top of each, one after another; the bats take fright; the candles stay out (and the fright stays) until they are relit, then catch with a flare when the calm wait is over, the big one at once (the next step), the left 0.55 s and the right 0.95 s after it, and the fright passes: steps ' + firsts.join(' '));
+    const st2 = mk(); steps(st2, 5, how());
+    K.blowOut(st2, K.rng(1)); steps(st2, 20, how()); const smoke1 = Array.from(st2.puff).join(), ages1 = Array.from(st2.age).join();
+    K.relight(st2); steps(st2, 10, how()); const bigBack = st2.lit[0];
+    K.blowOut(st2, K.rng(2));
+    ok(Array.from(st2.puff).join() === smoke1 && Array.from(st2.age).join() !== ages1 && bigBack > 0.3 && st2.want[0] === 0 && st2.want[2] === 0 && Array.from(st2.wait).every((v) => v === Infinity),
+      'a second thump while the candles catch again blows them out again; smoke still rising from the first is left where it is, and none starts over it');
+    const st3 = mk(); st3.lit.fill(0.2); K.blowOut(st3, K.rng(3));
+    ok(Array.from(st3.life).every((v) => v === 0) && st3.scare === 1, 'a candle that is (all but) out gives no smoke when blown');
+    // Going out is quick, catching slower.
+    const st4 = mk(); K.blowOut(st4, K.rng(4)); K.stepNight(st4, how()); const goes = st4.lit[0]; K.relight(st4); K.stepNight(st4, how()); const back = st4.lit[0];
+    ok(near(goes, Math.exp(-K.LIT_RATE[1] / 60), 1e-6) && near(back, goes + (1 - goes) * (1 - Math.exp(-K.LIT_RATE[0] / 60)), 1e-6), 'a candle goes out quickly and catches more slowly');
+    const sd = mk(); sd.scare = 0.5; sd.want.fill(0); sd.wait.fill(Infinity); sd.lit.fill(0.45); K.stepNight(sd, how());
+    const sl = mk(); sl.scare = 0.5; sl.lit.fill(0.55); K.stepNight(sl, how());
+    ok(sd.scare === 0.5 && near(sl.scare, 0.5 * Math.exp(-K.SCARE_FALL[0] / 60), 1e-9), 'the fright cannot pass below half while the candles are less than half lit on the mean, and passes once they are more');
+    const rl = mk(); rl.want[1] = 0; rl.wait[1] = Infinity; K.relight(rl);
+    ok(rl.wait[0] === 0 && rl.wait[2] === 0 && near(rl.wait[1], 0.55, 1e-12), 'relighting sets only the candles that are out to catch again');
+  }
+  {
+    // The bats.
+    ok(K.batsOut(20, 0, 0, 0) === 3 && K.batsOut(20, 1, 0, 0) === 13 && K.batsOut(20, 1, 1, 0) === 20 && K.batsOut(20, 0, 0, 1) === 13 && K.batsOut(8, 1, 1, 1) === 8 && K.batsOut(32, 0.5, 0, 0) === 13,
+      'how many bats are out: 15% of Bat count\'s bats in silence, half of them more for a full voice, beats lately and a fright, never more than Bat count\'s');
+    const st = mk(); steps(st, 600, how({ flame: 1, most: 20 }));
+    const out13 = st.out, p0 = st.presence[0], p13 = st.presence[13];
+    steps(st, 600, how({ most: 20 }));
+    const left3 = st.out;
+    const st2 = mk(); K.stepNight(st2, how({ most: 20 }));
+    const v0 = st2.angV[0], q = 0, pace = K.BAT_PACE[0];
+    const sc = mk(); sc.scare = 1; K.stepNight(sc, how({ flame: 1, kick: 1, most: 20 }));
+    ok(out13 === 13 && p0 === 1 && p13 === 0 && left3 === 3 && near(st2.presence[0], 1 - Math.exp(-K.PRESENCE_RATE[0] / 60), 1e-6) && st2.presence[5] === 0
+      && near(v0, st2.bat[q + 1] * st2.bat[q + 2] * pace, 1e-6) && near(st2.ang[0], st2.bat[0] + v0 / 60, 1e-9) && near(sc.angV[0] / v0, (K.BAT_PACE[0] + K.BAT_PACE[1] + K.BAT_PACE[2] + K.BAT_PACE[3] * sc.scare) / pace, 1e-4)
+      && near(sc.beatV[0], sc.bat[8] * (1 + K.FLAP_PACE[0] + K.FLAP_PACE[1] * sc.scare), 1e-4) && sc.scare < 1,
+      'bats come out with the voice and go again in silence, each its own way round; they go round faster for the voice, a beat and a fright, and beat their wings faster for a beat and a fright');
+  }
+  {
+    // A thump makes the bats bolt, not jump: no bat moves further in the step of a thump, or of a
+    // peak while the candles are out, than 1.5 times the most a bat moves in a step of the flight
+    // that follows; and that is less than a quarter of a unit.
+    const pos = (st) => { const o = sheet(); K.dress(o, st, look()); return Array.from(o.bat); };
+    const moved = (a, b) => { let most = 0; for (let i = 0; i < K.BATS_MAX; i++) most = Math.max(most, Math.hypot(a[i * 6] - b[i * 6], a[i * 6 + 1] - b[i * 6 + 1], a[i * 6 + 2] - b[i * 6 + 2])); return most; };
+    const st = mk(), h = how({ flame: 0.5, most: 32 });
+    st.presence.fill(1); steps(st, 60, h);
+    let before = pos(st), quiet = 0, cruise = 0;
+    const fly = (n) => { let most = 0; for (let i = 0; i < n; i++) { K.stepNight(st, h); const p = pos(st); most = Math.max(most, moved(before, p)); before = p; } return most; };
+    quiet = fly(30);
+    K.blowOut(st, K.rng(1)); const atThump = fly(1);
+    cruise = fly(90);
+    K.blowOut(st, K.rng(2)); const atPeak = fly(1);
+    cruise = Math.max(cruise, fly(60));
+    const fr = mk(); K.blowOut(fr, K.rng(3)); K.stepNight(fr, how());
+    ok(atThump <= 1.5 * cruise && atPeak <= 1.5 * cruise && cruise < 0.25 && quiet < cruise && K.FRIGHT_RATE === 8 && near(fr.fright, fr.scare * (1 - Math.exp(-8 / 60)), 1e-9),
+      'a thump makes every bat bolt, not jump (where it flies follows the fright at 8 a second, most of the way in a quarter of a second): in the step of a thump a bat moves at most ' + atThump.toFixed(3) + ', and of a peak while the candles are out ' + atPeak.toFixed(3) + ', against ' + cruise.toFixed(3) + ' in a step of the frightened flight that follows and ' + quiet.toFixed(3) + ' before it');
+  }
+
+  // WHAT IS DRAWN
+  {
+    const st = mk(), o = sheet();
+    K.dress(o, st, look());
+    let ember = true;
+    for (let i = 0; i < N3; i++) { const f = flickAt(K.FLICK[4] * i); if (!near(o.lantern[i * 9], K.EMBER * f, 1e-6)) ember = false; }
+    // The flicker never takes a lit candle below 0.84 of its ember, nor above it.
+    // The flicker as the module draws it: each candle's light over its ember, through thirty seconds of the night's time.
+    let fl = 9, fh = 0;
+    { const sw = mk(), os = sheet(); for (let t = 0; t < 30; t += 0.005) { sw.time = t; K.dress(os, sw, look()); for (let k = 0; k < N3; k++) { const f = os.lantern[k * 9] / K.EMBER; fl = Math.min(fl, f); fh = Math.max(fh, f); } } }
+    // A beat flares every candle alike, by KICK (at Candle glow 50).
+    let kickAll = true;
+    { const a = mk(), b = sheet(), c = sheet(); a.time = 1.3; K.dress(b, a, look()); K.dress(c, a, look({ kick: 1 })); for (let k = 0; k < N3; k++) if (!near(c.lantern[k * 9] - b.lantern[k * 9], K.KICK, 1e-6)) kickAll = false; }
+    st.level[0] = 1; st.level[1] = 0.4; K.dress(o, st, look());
+    const voiced = o.lantern[0], lowLit = o.lantern[9];
+    K.dress(o, st, look({ glow: 0, kick: 1 })); const none = [o.lantern[0], o.lantern[9]];
+    K.dress(o, st, look({ glow: 2 })); const most = o.lantern[0];
+    st.level[0] = 0; st.level[1] = 0; K.dress(o, st, look({ kick: 1 })); const kicked = o.lantern[0];
+    st.flare[2] = 1; K.dress(o, st, look()); const flared = o.lantern[18];
+    st.lit[1] = 0; st.flare[1] = 1; K.dress(o, st, look({ kick: 1 })); const dark = o.lantern.slice(9, 18);
+    const f0 = flickAt(0), f1 = flickAt(K.FLICK[4]), f2 = flickAt(2 * K.FLICK[4]);
+    ok(ember && kickAll && near(fl, 0.84, 2e-3) && near(fh, 1, 2e-3) && near(voiced, Math.min(K.LIGHT_MOST, f0), 1e-6) && near(lowLit, (K.EMBER + (1 - K.EMBER) * 0.4) * f1, 1e-6)
+      && near(none[0], K.EMBER * f0, 1e-6) && near(none[1], K.EMBER * f1, 1e-6) && near(most, (K.EMBER + (1 - K.EMBER) * K.MOST) * f0, 1e-6) && near(kicked, K.EMBER * f0 + K.KICK, 1e-6) && near(flared, K.EMBER * f2 + K.FLARE, 1e-6) && Array.from(dark).slice(0, 2).every((v) => v === 0) && dark[7] === 0,
+      'a lit candle never goes dark: an ember of 0.2 with a flicker (0.84 to 1 of it), and its sound on top by Candle glow (not at all at 0); a beat flares all three alike, and a relighting flare adds to it; a candle that is out gives nothing (the flicker measured through the module\'s own dress, over thirty seconds)');
+    {
+      // A bat's parts as the scene poses them: every scale positive; the left wing the right one turned half round the body.
+      const part = () => ({ position: { set(...v) { this.v = v; } }, rotation: { set(...v) { this.v = v; } }, scale: { set(...v) { this.v = v; } } });
+      const bat = [0.5, 1.2, -0.3, 0.7, 0.4, 0.45], R = K.batPose(part(), bat, 0, 1), Lw = K.batPose(part(), bat, 0, -1), B = K.batPose(part(), bat, 0, 0);
+      ok([R, Lw, B].every((o) => o.scale.v.every((v) => near(v, 0.45, 1e-12)) && o.position.v.join() === '0.5,1.2,-0.3' && near(o.rotation.v[0], K.BAT_TILT, 1e-12) && near(o.rotation.v[1], 0.7, 1e-12))
+        && near(R.rotation.v[2], 0.4, 1e-12) && near(Lw.rotation.v[2], Math.PI - 0.4, 1e-12) && B.rotation.v[2] === 0,
+        'a bat is posed with every scale positive: its left wing is its right wing turned half round the body (the wing is flat, so that is its mirror), never a negative scale, which three shades as the underside');
+    }
+    st.lit.fill(1); st.flare.fill(0); st.level[0] = 0.5; st.time = 0.3; K.dress(o, st, look());
+    const L = o.lantern[0], r1 = K.LANTERNS[1][2];
+    ok(near(o.lantern[2], K.CANDLE_LIGHT[0] + K.CANDLE_LIGHT[1] * L, 1e-4) && near(o.lantern[3], K.INNER[0] + K.INNER[1] + K.INNER[2] * L, 1e-5) && near(o.lantern[4], K.SHELL_GLOW[0] + K.SHELL_GLOW[1] * L, 1e-5) && near(o.lantern[5], K.FLESH_GLOW[0] + K.FLESH_GLOW[1], 1e-6)
+      && near(o.lantern[6], K.FLAME[0] + K.FLAME[1] * L, 1e-6) && near(o.lantern[7], Math.min(1, K.FLAME[2] + L), 1e-6) && near(o.lantern[9 + 2], (K.CANDLE_LIGHT[0] + K.CANDLE_LIGHT[1] * o.lantern[9]) * r1 * r1, 1e-4)
+      && near(o.bloom[0], Math.min(1, K.BLOOM[0] + K.BLOOM[1] * L), 1e-6) && near(o.lantern[8], K.WANDER[1] * Math.sin(0.3 * K.WANDER[0]), 1e-7) && near(o.lantern[17], K.WANDER[1] * Math.sin((0.3 + K.FLICK[4]) * K.WANDER[0]), 1e-7),
+      'a candle\'s light is the light it throws (less for a smaller lantern, by its area), the glow of its inside, its shell and its flame, and the candle wanders a little, each in its own time; the big candle has a bloom');
+  }
+  {
+    const st = mk(), o = sheet(), at = [0, 0, 0, 0];
+    st.presence[0] = 1; st.presence[1] = 0.4; st.presence[2] = 0; st.left = 0.01; st.angV[0] = 0.5; st.beatV[0] = 6;
+    K.dress(o, st, look());
+    const b = st.bat, a0 = st.ang[0] + 0.005;
+    K.batPlace(at, a0, b[3], b[4] + b[5] * Math.sin(2 * a0 + b[6]), b[1], 0);
+    ok(near(o.bat[0], at[0], 1e-5) && near(o.bat[1], at[1], 1e-5) && near(o.bat[2], at[2], 1e-5) && near(o.bat[3], at[3], 1e-5) && near(o.bat[4], K.FLAP_MOST * Math.sin(st.beat[0] + 0.06), 1e-5) && near(o.bat[5], b[7], 1e-6)
+      && near(o.bat[6 + 5], b[17] * 0.6, 1e-6) && o.bat[12 + 5] === 0,
+      'a bat is drawn where its round takes it, as far on as the night is ahead of its steps, its wings swinging; it is its own size once well out, smaller coming and going, and nothing when it is not out');
+    // Its round, its heading, and rising over a lantern.
+    const p = [0, 0, 0, 0], p2 = [0, 0, 0, 0];
+    K.batPlace(p, 0, 2, 1.2, 1, 0);
+    const far = near(p[0], 2, 1e-9) && near(p[1], 1.2, 1e-9) && near(p[2], K.BAT_Z, 1e-9);
+    K.batPlace(p, 1.2, 2.3, 1.1, -1, 0); K.batPlace(p2, 1.2 - 1e-4, 2.3, 1.1, -1, 0);
+    const heading = [-Math.sin(p[3]), -Math.cos(p[3])], moved = [p2[0] - p[0], p2[2] - p[2]], ml = Math.hypot(...moved);
+    K.batPlace(p, Math.PI / 2, 1.0, 0.9, 1, 0); const overBig = p[1];
+    K.batPlace(p, 0, 2, 0.9, 1, 1); const scared = [p[0], p[1], p[2]]; K.batPlace(p, Math.PI / 2, 2, 2.5, 1, 1); const shallow = p[2];
+    ok(far && near(heading[0], moved[0] / ml, 1e-3) && near(heading[1], moved[1] / ml, 1e-3) && near(overBig, K.TOP + K.CLEAR[2], 1e-6) && near(scared[0], 2 * (1 + K.FRIGHT[0]), 1e-9) && near(scared[1], 0.9 + K.FRIGHT[1], 1e-9) && near(shallow, K.BAT_Z + 2 * (1 + K.FRIGHT[0]) * (K.BAT_DEEP[0] - K.BAT_DEEP[1]), 1e-9),
+      'a bat flies a flat oval round the lanterns, nose first; one that would pass through a lantern rises clear over it; a fright sends it wider, higher and less far toward and away from the viewer');
+  }
+  {
+    const st = mk(), o = sheet();
+    K.blowOut(st, K.rng(9));
+    const ofPuff = (p) => Array.from(o.puff.slice(p * 7, p * 7 + 7));
+    K.dress(o, st, look()); const before = ofPuff(1);
+    steps(st, 30, how()); K.dress(o, st, look()); const early = ofPuff(0), q = 0, age = st.age[0], u = age / st.life[0];
+    const want = [st.puff[q] + st.puff[q + 3] * age + K.SMOKE_SWAY[0] * st.puff[q + 5] * Math.sin(K.SMOKE_SWAY[1] * age + st.puff[q + 4]), st.puff[q + 1] + (K.RISE[0] + K.RISE[1]) * age, st.puff[q + 2], st.puff[q + 5] * (K.SMOKE_SIZE[0] + K.SMOKE_SIZE[1] * u), K.STRETCH[0] - K.STRETCH[1] * u, K.SMOKE_TILT * Math.cos(K.SMOKE_SWAY[1] * age + st.puff[q + 4]), K.SMOKE_A * Math.sin(Math.PI * Math.sqrt(u))];
+    steps(st, 60, how()); K.dress(o, st, look()); const later = ofPuff(0);
+    let peak = 0; const ok2 = []; for (let i = 0; i < 1000; i++) { const uu = i / 1000; const a = K.SMOKE_A * Math.sin(Math.PI * Math.sqrt(uu)); peak = Math.max(peak, a); ok2.push(a); }
+    steps(st, 200, how()); K.dress(o, st, look());
+    ok(before.every((v) => v === 0) && early.every((v, i) => near(v, want[i], 1e-5)) && later[1] > early[1] + 0.3 && later[3] > early[3] && later[4] < early[4] && ok2[0] === 0 && near(peak, K.SMOKE_A, 1e-4) && Array.from(o.puff).every((v) => v === 0),
+      'smoke rises from each lantern as wisps that sway, lean with their sway, grow and stretch less as they rise, come in and fade away; a wisp not yet started or done is not drawn');
+  }
+  {
+    const st = mk(), o = sheet(); K.blowOut(st, K.rng(9)); steps(st, 30, how());
+    K.dress(o, st, look()); const y0 = o.puff[1]; st.left = 0.01; K.dress(o, st, look()); const y1 = o.puff[1];
+    const done = mk(); done.life[0] = 0.04; done.age[0] = 0; steps(done, 3, how());
+    ok(near(y1 - y0, (K.RISE[0] + K.RISE[1]) * 0.01, 1e-5) && done.life[0] === 0 && done.age[0] === 0, 'smoke is drawn as far on as the night is ahead of its steps; a wisp is done on the step its life runs out');
+  }
+
+  // INSIDE THE PICTURE
+  {
+    // Where a point falls on the canvas, as the kit places the camera (-1 to 1 each way), at a Scene Size (zoom) of 1.
+    const see = (p, aspect, orbit) => {
+      const d = KIT.fitDistance(K.FRAME.width, K.FRAME.height, K.FOV, aspect), tilt = K.TILT * Math.PI / 180, c = K.FRAME.center;
+      const cam = [c[0] + d * Math.sin(orbit) * Math.cos(tilt), c[1] + d * Math.sin(tilt), c[2] + d * Math.cos(orbit) * Math.cos(tilt)];
+      const f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]].map((v) => v / d), r = [-f[2], 0, f[0]], rl = Math.hypot(r[0], r[2]);
+      const right = [r[0] / rl, 0, r[2] / rl], up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
+      const v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], t = Math.tan(K.FOV * Math.PI / 360);
+      return [(v[0] * right[0] + v[2] * right[2]) / depth / (t * aspect), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / t];
+    };
+    const reach = (pts) => { let worst = 0; for (const p of pts) for (const aspect of [1728 / 624, 16 / 9, 4 / 3, 300 / 220]) for (const part of [-1, -0.5, 0, 0.5, 1]) { const [x, y] = see(p, aspect, part * 2 * K.SWAY); worst = Math.max(worst, Math.abs(x), Math.abs(y)); } return worst; };
+    // The lanterns: their skins and stems.
+    const lant = [], p = [0, 0, 0];
+    for (const [x, z, r, turn] of K.LANTERNS) for (let i = 0; i < 24; i++) for (let j = 0; j <= 8; j++) { K.skinPoint(p, i / 24, j / 8, r); const c = Math.cos(turn), s = Math.sin(turn); lant.push([x + p[0] * c + p[2] * s, K.SIT * r + p[1], z - p[0] * s + p[2] * c]); }
+    for (const [x, z, r] of K.LANTERNS) lant.push([x, K.TOP * r, z]);
+    // The bats: every bat of the night and the widest, highest, largest a bat may be, at every place round its round, at rest and in a fright, as a box as wide as its wings reach.
+    const bats = [], at = [0, 0, 0, 0], st = mk(), b = st.bat;
+    const ways = [];
+    for (let i = 0; i < K.BATS_MAX; i++) ways.push([b[i * 10 + 3], b[i * 10 + 4], b[i * 10 + 5], b[i * 10 + 7]]);
+    ways.push([K.BAT_R[0] + K.BAT_R[1], K.BAT_H[0] + K.BAT_H[1], K.BAT_BOB[0] + K.BAT_BOB[1], K.BAT_SIZE[0] + K.BAT_SIZE[1]], [K.BAT_R[0], K.BAT_H[0] + K.BAT_H[1], K.BAT_BOB[0] + K.BAT_BOB[1], K.BAT_SIZE[0] + K.BAT_SIZE[1]], [K.BAT_R[0] + K.BAT_R[1], K.BAT_H[0], K.BAT_BOB[0] + K.BAT_BOB[1], K.BAT_SIZE[0] + K.BAT_SIZE[1]]);
+    let lowest = 9;
+    for (const [R, h, bob, size] of ways) for (const scare of [0, 0.5, 1]) for (let a = 0; a < 96; a++) for (const s of [-1, 1]) {
+      K.batPlace(at, (a / 96) * TAU, R, h + s * bob, 1, scare);
+      lowest = Math.min(lowest, at[1] - size);
+      for (const dx of [-size, size]) for (const dy of [-size, size]) for (const dz of [-size, size]) bats.push([at[0] + dx, at[1] + dy, at[2] + dz]);
+    }
+    const wl = reach(lant), wb = reach(bats);
+    ok(wl < 0.95 && wb < 0.95 && wb > 0.75 && lowest > 0,
+      'the lanterns, and every bat at rest and in a fright with its wings at their widest, keep inside the picture on every page with the camera swaying its furthest (Camera drift 100), with a margin: the furthest a lantern reaches is ' + wl.toFixed(3) + ' and a bat ' + wb.toFixed(3) + ' of the way to an edge (at a Scene Size below 100 everything is nearer the middle); no bat flies into the ground');
+    // No bat flies through a lantern: wherever a round passes over one, the bat is above its top.
+    let through = 0;
+    for (const [R, h, bob, size] of ways) for (const scare of [0, 1]) for (let a = 0; a < 360; a++) for (const s of [-1, 1]) {
+      K.batPlace(at, (a / 360) * TAU, R, h + s * bob, 1, scare);
+      for (const [lx, lz, r] of K.LANTERNS) if (Math.hypot(at[0] - lx, at[2] - lz) < K.WIDE * r && at[1] - 0.3 * size < K.TOP * r) through++;
+    }
+    ok(through === 0, 'no bat flies through a lantern: over one, it is above the lantern\'s top (' + through + ' places that are not)');
+    ok(K.swayFor(0) === 0 && near(K.swayFor(50), K.SWAY) && near(K.swayFor(100), 2 * K.SWAY) && near(K.swayFor(undefined), K.SWAY) && K.orbitAt(0, 50) === 0 && near(K.orbitAt(Math.PI / 2 / K.ORBIT_RATE, 50), K.SWAY) && near(K.orbitAt(3, 100), 2 * K.SWAY * Math.sin(3 * K.ORBIT_RATE)),
+      'the camera sways 0.2 radians each way at Camera drift 50, not at all at 0 and twice as far at 100, once in about 29 seconds');
+  }
+  {
+    // The files and the settings.
+    const pages = [];
+    for (const name of ['mic-visualizers-1920x1080.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-300x220.html']) {
+      const html = await readFile(resolve(__dirname, 'overlay', name), 'utf8'), pos = html.indexOf('src="halloween.js"');
+      pages.push(pos > html.indexOf('src="scene-kit.js"') && pos > html.indexOf('src="helix.js"') && html.indexOf('src="helix.js"') > 0 && pos < html.indexOf('src="factories/') && html.split('src="halloween.js"').length === 2 && html.split('src="factories/halloween-jack.js"').length === 2);
+    }
+    const factory = await readFile(resolve(__dirname, 'overlay/factories/halloween-jack.js'), 'utf8'), source = await readFile(resolve(__dirname, 'overlay/halloween.js'), 'utf8');
+    ok(pages.every(Boolean) && /VIZ_FACTORIES\['halloween-jack'\] = TimbreScene\.factory\(\(\) => TimbreHalloween\.definition\(\)\);/.test(factory) && !/WebGLRenderer|fetch\(|ctx\./.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|slices|frequencies/.test(source),
+      "all three overlay pages load halloween.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the night's definition, with no renderer of its own and nothing drawn on the 2D canvas; the night takes no numbers from Math.random and hears micBands, not the slices or the bands by position");
+    const old = T.sanitizeConfig({ activeViz: 'halloween-jack', perViz: { 'halloween-jack': { faceExpression: 80, batCount: 70, spiderChance: 10, relightSeconds: 99, blowOutSensitivity: -4, bogus: 1 } } });
+    ok(JSON.stringify(T.DEFAULT_PER_VIZ['halloween-jack']) === '{"batCount":50,"candleGlow":50,"blowOutSensitivity":50,"relightSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['halloween-jack']) === '{"relightSeconds":10}'
+      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'halloween-jack' && T.VIZ_USES_3D.includes('halloween-jack') && T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') === T.ACTIVE_VIZ_NAMES.indexOf('winter-aurora') + 1 && !T.VIZ_LABELS['halloween-jack']
+      && old.activeViz === 'halloween-jack' && JSON.stringify(old.perViz['halloween-jack']) === '{"batCount":70,"candleGlow":50,"blowOutSensitivity":0,"relightSeconds":10,"cameraDrift":50}',
+      'Halloween is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Bat count, Candle glow, Blow out sensitivity, Relight seconds (3, at most 10) and Camera drift; a saved Bat count is kept, and the retired Face expression and Spider chance are dropped');
   }
 }
 
@@ -8940,8 +9253,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const byPosition = files.filter((f) => !['overlay/audio-capture.js', 'overlay/core.js', 'overlay/scene-kit.js'].includes(f) && /frequencies\s*\[/.test(text(f)));
     ok(files.length > 70 && byPosition.length === 0, `no effect file and no scene module reads \`frequencies\` by position (frequencies[...]): the log bands are read through TimbreHelix.spread, bandMean and levels, or summed up as micBands ${byPosition.join(' ')}`);
     const sliceReaders = files.filter((f) => /loudness\(slices,|(?<![.\w])slices(\.length|\[)|\? slices :/.test(text(f)) && !['overlay/audio-capture.js', 'overlay/core.js'].includes(f)).map((f) => f.replace(/^overlay\/(factories\/)?|\.js$/g, '')).sort();
-    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'halloween-jack', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'spring-blossoms', 'st-patricks-shamrocks', 'summer-tide', 'sunburst', 'valentines-hearts'].join(),
-      `the slices are read by 11 scene modules, the ten seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate and the phosphor hear the log bands): ${sliceReaders.join(' ')}`);
+    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'spring-blossoms', 'st-patricks-shamrocks', 'summer-tide', 'sunburst', 'valentines-hearts'].join(),
+      `the slices are read by 11 scene modules, the nine seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate and the phosphor hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).includes(line));
