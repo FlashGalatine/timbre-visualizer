@@ -64,7 +64,8 @@
   const INNER = [0.035, 0.27, 1.5], SHELL_GLOW = [0.05, 0.9], FLESH_GLOW = [0.02, 0.28];   // the glowing inside, the shell round the cut and the flesh of the cut: at nothing, lit, and for the light
   const FLAME = [0.35, 0.35, 0.4], WANDER = [19, 0.02];   // the flame: its size, how much more for its light, its least strength; how fast and how far the candle wanders
   const BLOOM = [0.08, 0.36];               // the big candle's bloom: for being lit, and for its light
-  const SHADOW_MAP = [1024, 512];           // the candles' shadow maps: the big one's and a small one's
+  const SHADOW_MAP = [1024, 512];           // the candles' shadow maps: the big one's and a small one's, each a face of a cube (three lays the six out on a sheet four by two)
+  const SHADOW_BIAS = [-0.0005, 0.005];     // a candle's shadow bias (three takes it as a share of the light's reach, 22: about a hundredth of a unit) and its normal bias in radii
   const SMOKE_LIT = 0.3;                    // a candle lit more than this smokes when it is blown out
 
   // ── The smoke ───────────────────────────────────────────────────────────────
@@ -86,6 +87,7 @@
   const CLEAR = [1.2, 0.35, 0.3, 0.7];      // a bat rises over a lantern within this many radii and this much more of its middle, to this much above its top; it starts to rise at this share of the way in
   const FRIGHT = [0.2, 0.3];                // a fright makes a bat's round this much wider and this much higher
   const SCARE_FALL = [0.9, 1.2], SCARE_DARK = 0.5;   // how fast a fright passes, with the candles lit and out; while they are out it stays at least this
+  const FRIGHT_RATE = 8;                    // how fast a bat's flight follows the fright (it bolts and settles), a second: most of the way in a quarter of a second
 
   // ── The camera ──────────────────────────────────────────────────────────────
   const SWAY = 0.2, ORBIT_RATE = 0.22;      // how far the camera sways each way at Camera drift 50, in radians, and how fast
@@ -192,7 +194,7 @@
 
   // A night, made from a seed.
   //   level: what each candle hears, followed   lit: how lit each is (0 to 1)   want: whether it should be   wait: how long before it catches again   flare: a relit candle's flare
-  //   scare: the bats' fright (0 to 1)
+  //   scare: the bats' fright (0 to 1), which sets how fast they fly and how many come out   fright: the same followed, which sets where they fly, so that a fright makes them bolt, not jump
   //   bat: each bat's own ways (the way round it starts, its way round (±1), its speed, width, height, rise and fall, its place in that, size, wing beat and place in it)
   //   ang, beat, presence: where each bat is round its round and in its wing beat, and how far out it is; angV, beatV: how fast they went in the last step
   //   puff: each wisp of smoke (its age, how long it lasts (0: none), where it started, its drift, its place in its sway, its size)
@@ -200,7 +202,7 @@
     const n = LANTERNS.length, P = n * PUFFS;
     const st = {
       seed, time: 0, left: 0,
-      level: new Float32Array(n), lit: new Float32Array(n), want: new Uint8Array(n), wait: new Float64Array(n), flare: new Float32Array(n), scare: 0,
+      level: new Float32Array(n), lit: new Float32Array(n), want: new Uint8Array(n), wait: new Float64Array(n), flare: new Float32Array(n), scare: 0, fright: 0,
       bat: new Float32Array(BATS_MAX * 10), ang: new Float64Array(BATS_MAX), beat: new Float64Array(BATS_MAX), presence: new Float32Array(BATS_MAX), angV: new Float32Array(BATS_MAX), beatV: new Float32Array(BATS_MAX),
       age: new Float32Array(P), life: new Float32Array(P), puff: new Float32Array(P * 6), out: 0,
     };
@@ -210,7 +212,7 @@
   // The night laid again whole, as it was made: every candle lit, no smoke, no fright, the bats where they start, none of them out.
   function lay(st) {
     const r = rng(st.seed);
-    st.time = 0; st.left = 0; st.scare = 0;
+    st.time = 0; st.left = 0; st.scare = 0; st.fright = 0;
     st.level.fill(0); st.lit.fill(1); st.want.fill(1); st.wait.fill(0); st.flare.fill(0);
     for (let i = 0; i < BATS_MAX; i++) {
       const b = st.bat, q = i * 10;
@@ -270,6 +272,8 @@
     }
     // The fright passes, but not while the candles are out.
     st.scare = lit < 0.5 ? Math.max(SCARE_DARK, st.scare * Math.exp(-SCARE_FALL[1] * STEP)) : settle(st.scare * Math.exp(-SCARE_FALL[0] * STEP));
+    st.fright += (st.scare - st.fright) * (1 - Math.exp(-FRIGHT_RATE * STEP));
+    if (st.scare === 0) st.fright = settle(st.fright);
     // The bats.
     const target = batsOut(how.most, how.flame, how.burst, st.scare), pace = BAT_PACE[0] + BAT_PACE[1] * how.flame + BAT_PACE[2] * how.kick + BAT_PACE[3] * st.scare, flap = 1 + FLAP_PACE[0] * how.kick + FLAP_PACE[1] * st.scare;
     let out = 0;
@@ -345,7 +349,7 @@
     out.bloom[0] = Math.min(1, BLOOM[0] * st.lit[0] + BLOOM[1] * out.lantern[0]);
     for (let i = 0; i < BATS_MAX; i++) {
       const b = st.bat, q = i * 10, w = i * 6, a = st.ang[i] + st.angV[i] * left;
-      batPlace(at, a, b[q + 3], b[q + 4] + b[q + 5] * Math.sin(2 * a + b[q + 6]), b[q + 1], st.scare);
+      batPlace(at, a, b[q + 3], b[q + 4] + b[q + 5] * Math.sin(2 * a + b[q + 6]), b[q + 1], st.fright);
       out.bat[w] = at[0]; out.bat[w + 1] = at[1]; out.bat[w + 2] = at[2]; out.bat[w + 3] = at[3];
       out.bat[w + 4] = FLAP_MOST * Math.sin(st.beat[i] + st.beatV[i] * left);
       out.bat[w + 5] = b[q + 7] * Math.min(1, 1.5 * st.presence[i]);
@@ -375,6 +379,35 @@
   }
   function orbitAt(t, drift) {
     return swayFor(drift) * Math.sin(ORBIT_RATE * t);
+  }
+
+  // ── A bat as it is drawn ─────────────────────────────────────────────────────
+
+  // A bat's look: its colour, how rough it is, and the little light of its own.
+  const BAT_LOOK = { color: 0x5b4a7a, roughness: 0.7, emissive: 0x1a1230 };
+  // A bat's right wing, from the THREE it is handed: flat, its span along x (one unit), its nose toward -z.
+  function wingGeometry(THREE) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.14);
+    sh.quadraticCurveTo(0.42, 0.46, 1.0, 0.10);
+    sh.quadraticCurveTo(0.82, -0.02, 0.74, -0.22);
+    sh.quadraticCurveTo(0.58, -0.02, 0.44, -0.20);
+    sh.quadraticCurveTo(0.30, -0.03, 0.10, -0.18);
+    sh.lineTo(0, -0.24);
+    sh.closePath();
+    const g = new THREE.ShapeGeometry(sh, 6);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }
+  // A bat's part posed on an Object3D (o): the right wing (side 1), the left (-1) or the body (0), for the
+  // bat at w in a dressed list (x, y, z, heading, the wings' swing, size). It leans BAT_TILT, faces its heading
+  // and rolls its wing up by the swing. Every scale is positive.
+  function batPose(o, bat, w, side) {
+    const size = bat[w + 5], fl = bat[w + 4];
+    o.position.set(bat[w], bat[w + 1], bat[w + 2]);
+    if (side < 0) { o.rotation.set(BAT_TILT, bat[w + 3], Math.PI - fl); o.scale.set(size, size, size); }   // the left wing: the right one turned half round the body (the wing is flat, so this is its mirror), never a negative scale, which three would shade as the wing's underside
+    else { o.rotation.set(BAT_TILT, bat[w + 3], side > 0 ? fl : 0); o.scale.set(size, size, size); }
+    return o;
   }
 
   // ── The shaders ─────────────────────────────────────────────────────────────
@@ -465,19 +498,6 @@
       g.computeVertexNormals();
       return k.keep(g);
     }
-    function wingGeometry(k) {
-      const sh = new THREE.Shape();
-      sh.moveTo(0, 0.14);
-      sh.quadraticCurveTo(0.42, 0.46, 1.0, 0.10);
-      sh.quadraticCurveTo(0.82, -0.02, 0.74, -0.22);
-      sh.quadraticCurveTo(0.58, -0.02, 0.44, -0.20);
-      sh.quadraticCurveTo(0.30, -0.03, 0.10, -0.18);
-      sh.lineTo(0, -0.24);
-      sh.closePath();
-      const g = new THREE.ShapeGeometry(sh, 6);
-      g.rotateX(-Math.PI / 2);   // lie flat: span along x, nose toward -z
-      return k.keep(g);
-    }
 
     function build(k) {
       THREE = k.THREE;
@@ -527,7 +547,7 @@
         const size = SHADOW_MAP[n ? 1 : 0];
         candle.shadow.mapSize.set(size, size);
         candle.shadow.camera.near = 0.05 * rr; candle.shadow.camera.far = CANDLE_REACH;
-        candle.shadow.bias = -0.003; candle.shadow.normalBias = 0.03;
+        candle.shadow.bias = SHADOW_BIAS[0]; candle.shadow.normalBias = SHADOW_BIAS[1] * rr;
         g.add(candle);
         const flame = new THREE.Sprite(k.keep(k.addLight(new THREE.SpriteMaterial({ map: glowTex }))));
         flame.position.set(FLAME_AT[0], FLAME_AT[1], FLAME_AT[2]);
@@ -541,8 +561,8 @@
       scene.add(bloom);
 
       // The bats: two wings and a body each, dark violet, casting shadows in the candles' light.
-      const batMat = std({ color: 0x5b4a7a, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x1a1230, emissiveIntensity: 1 });
-      const wg = wingGeometry(k), bg = k.keep(new THREE.SphereGeometry(0.1, 8, 6));
+      const batMat = std({ color: BAT_LOOK.color, roughness: BAT_LOOK.roughness, side: THREE.DoubleSide, emissive: BAT_LOOK.emissive, emissiveIntensity: 1 });
+      const wg = k.keep(wingGeometry(THREE)), bg = k.keep(new THREE.SphereGeometry(0.1, 8, 6));
       bg.scale(1, 0.8, 2.4);
       wingR = new THREE.InstancedMesh(wg, batMat, BATS_MAX);
       wingL = new THREE.InstancedMesh(wg, batMat, BATS_MAX);
@@ -582,14 +602,10 @@
       }
       bloom.material.opacity = sent.bloom[0];
       for (let i = 0; i < BATS_MAX; i++) {
-        const w = i * 6, size = sent.bat[w + 5], fl = sent.bat[w + 4];
-        dummy.position.set(sent.bat[w], sent.bat[w + 1], sent.bat[w + 2]);
-        dummy.rotation.set(BAT_TILT, sent.bat[w + 3], fl); dummy.scale.set(size, size, size); dummy.updateMatrix();
-        wingR.setMatrixAt(i, dummy.matrix);
-        dummy.rotation.set(BAT_TILT, sent.bat[w + 3], -fl); dummy.scale.set(-size, size, size); dummy.updateMatrix();
-        wingL.setMatrixAt(i, dummy.matrix);
-        dummy.rotation.set(BAT_TILT, sent.bat[w + 3], 0); dummy.scale.set(size, size, size); dummy.updateMatrix();
-        bodies.setMatrixAt(i, dummy.matrix);
+        const w = i * 6;
+        batPose(dummy, sent.bat, w, 1).updateMatrix(); wingR.setMatrixAt(i, dummy.matrix);
+        batPose(dummy, sent.bat, w, -1).updateMatrix(); wingL.setMatrixAt(i, dummy.matrix);
+        batPose(dummy, sent.bat, w, 0).updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
       }
       wingR.instanceMatrix.needsUpdate = true; wingL.instanceMatrix.needsUpdate = true; bodies.instanceMatrix.needsUpdate = true;
       for (let p = 0; p < P; p++) {
@@ -666,7 +682,7 @@
           time: night.time, left: night.left, look: { glow: look.glow, kick: look.kick },
           levels: Array.from(night.level), litOf: Array.from(night.lit), wantOf: Array.from(night.want), waitOf: Array.from(night.wait, (v) => (Number.isFinite(v) ? v : -1)), flareOf: Array.from(night.flare),
           lights: Array.from({ length: N }, (v, i) => sent.lantern[i * 9]), candles: lamps.map((L) => L.candle.intensity), shadows: lamps.map((L) => L.candle.castShadow), smoke,
-          drawn: { bats: wingR.count, wisps: wisps.geometry.instanceCount },
+          drawn: { bats: wingR.count, wisps: wisps.geometry.instanceCount }, batShadows: [wingR.castShadow, wingL.castShadow, bodies.castShadow],
           // How many times each list that changes every frame has been sent to the GPU: the bats' wings and bodies, and the wisps.
           uploads: [wingR.instanceMatrix.version, wingL.instanceMatrix.version, bodies.instanceMatrix.version, wispAt.version, wispHow.version],
           neverCulled: wingR.frustumCulled === false && wingL.frustumCulled === false && bodies.frustumCulled === false && wisps.frustumCulled === false,
@@ -677,7 +693,7 @@
         // The long lists, made only when asked for.
         const list = (name, get) => Object.defineProperty(d, name, { get });
         list('sentLantern', () => Array.from(sent.lantern)); list('sentBloom', () => Array.from(sent.bloom)); list('sentBat', () => Array.from(sent.bat)); list('sentPuff', () => Array.from(sent.puff));
-        list('presenceOf', () => Array.from(night.presence)); list('scareOf', () => night.scare);
+        list('presenceOf', () => Array.from(night.presence)); list('scareOf', () => night.scare); list('frightOf', () => night.fright);
         return d;
       },
     };
@@ -686,10 +702,10 @@
   globalThis.TimbreHalloween = {
     LANTERNS, SIT, SKINS, GRID, LOBES, LOBE_SHARP, CREASE, WIDE, SQUAT, DENT, STEM, TOP, CANDLE_AT, FLAME_AT, SEED, STEP, STEPS_MAX,
     FACE_MAP, EYE, MOUTH, STAR, ROUND_EYE, ROUND_MOUTH, ROUND_STEPS, SLY_EYE, SLY_MOUTH, NOSE, ROUND_NOSE, MAP_SIZE, GLOW_SIZE, GLOW_BLUR,
-    LOW_MIX, HIGH_MIX, IDLE, LEVEL_RATE, LIT_RATE, FLARE_FALL, EMBER, MOST, LIGHT_MOST, FLICK, KICK, FLARE, CANDLE_LIGHT, CANDLE_REACH, INNER, SHELL_GLOW, FLESH_GLOW, FLAME, WANDER, BLOOM, SHADOW_MAP, SMOKE_LIT,
+    LOW_MIX, HIGH_MIX, IDLE, LEVEL_RATE, LIT_RATE, FLARE_FALL, EMBER, MOST, LIGHT_MOST, FLICK, KICK, FLARE, CANDLE_LIGHT, CANDLE_REACH, INNER, SHELL_GLOW, FLESH_GLOW, FLAME, WANDER, BLOOM, SHADOW_MAP, SHADOW_BIAS, SMOKE_LIT,
     PUFFS, PUFF_GAP, SMOKE_LIFE, RISE, SMOKE_FROM, SMOKE_DRIFT, SMOKE_SWAY, SMOKE_TILT, SMOKE_SIZE, SMOKE_GROW, STRETCH, SMOKE_A,
-    BATS_MAX, BATS_LEAST, PRESENT, PRESENCE_RATE, BAT_R, BAT_H, BAT_BOB, BAT_Z, BAT_DEEP, BAT_SPEED, BAT_PACE, FLAP, FLAP_PACE, FLAP_MOST, BAT_TILT, BAT_SIZE, CLEAR, FRIGHT, SCARE_FALL, SCARE_DARK,
-    SWAY, ORBIT_RATE, FOV, TILT, FRAME, WISP_VERT, WISP_FRAG,
+    BATS_MAX, BATS_LEAST, PRESENT, PRESENCE_RATE, BAT_R, BAT_H, BAT_BOB, BAT_Z, BAT_DEEP, BAT_SPEED, BAT_PACE, FLAP, FLAP_PACE, FLAP_MOST, BAT_TILT, BAT_SIZE, CLEAR, FRIGHT, SCARE_FALL, SCARE_DARK, FRIGHT_RATE,
+    SWAY, ORBIT_RATE, FOV, TILT, FRAME, WISP_VERT, WISP_FRAG, BAT_LOOK, wingGeometry, batPose,
     mostFor, glowFor, heardOf, idle, settle, rng, skinPoint, skinGrid, faceHoles, onMap, cut, createNight, lay, batsOut, blowOut, relight, stepNight, advance, batPlace, dress, swayFor, orbitAt, definition,
   };
 })();

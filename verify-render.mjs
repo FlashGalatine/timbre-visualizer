@@ -5766,6 +5766,12 @@ async function main() {
               light += sum; if (y < foot) lightLow += sum; if (y > top) lightHigh += sum;
             }
           }
+          // The light at the pixels a region of the ground falls on (each pixel once), where nothing solid is drawn.
+          const groundLight = (inside, lx, lz, r) => { const done = new Set(); let sum = 0; for (let x = lx - 4 * r; x <= lx + 4 * r; x += r / 60) for (let z = lz; z <= lz + 4 * r; z += r / 60) { if (!inside(Math.hypot(x - lx, z - lz) / r, Math.abs(x - lx) / r, (z - lz) / r)) continue; const [cx, cy] = seen(x, 0, z); if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue; const k = cy * w + cx; if (done.has(k)) continue; done.add(k); if (px[k * 4 + 3] >= 250) continue; sum += px[k * 4] + px[k * 4 + 1] + px[k * 4 + 2]; } return sum / 1000; };
+          const rim = K.LANTERNS.map(([x, z, r]) => groundLight((d) => d >= 0.55 && d <= 1.15, x, z, r)), facing = K.LANTERNS.map(([x, z, r]) => groundLight((d, ax, dz) => dz >= 1.25 && dz <= 3.5 && ax <= 1.6, x, z, r));
+          let lineHi = 0, lineLo = 1e9;
+          for (let x = -1.2; x <= 1.2; x += 0.02) { const [cx, cy] = seen(x, 0, 2.0); let sum = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const k = ((cy + dy) * w + cx + dx) * 4; sum += px[k] + px[k + 1] + px[k + 2]; } lineHi = Math.max(lineHi, sum); lineLo = Math.min(lineLo, sum); }
+          const rows = []; for (let y = 0; y < h; y++) { let sum = 0; for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; sum += px[k] + px[k + 1] + px[k + 2] + px[k + 3]; } rows.push(sum); }
           const diff = { n: 0, max: 0 };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
           last = px;
@@ -5787,9 +5793,9 @@ async function main() {
           for (let k = 0; k < N3; k++) model.gapState = Math.max(model.gapState, Math.abs(ms.lit[k] - state.litOf[k]), Math.abs(ms.level[k] - state.levels[k]), Math.abs(ms.flare[k] - state.flareOf[k]), ms.want[k] === state.wantOf[k] ? 0 : 1, Math.abs((Number.isFinite(ms.wait[k]) ? ms.wait[k] : -1) - state.waitOf[k]));
           const pres = state.presenceOf;
           for (let b = 0; b < K.BATS_MAX; b++) model.gapState = Math.max(model.gapState, Math.abs(ms.presence[b] - pres[b]));
-          model.gapState = Math.max(model.gapState, Math.abs(ms.time - state.time), Math.abs(ms.left - state.left), Math.abs(ms.scare - state.scareOf), ms.out === state.out ? 0 : 1, Math.abs(m.clock - state.clock) > 1e-9 ? 1 : 0);
+          model.gapState = Math.max(model.gapState, Math.abs(ms.time - state.time), Math.abs(ms.left - state.left), Math.abs(ms.scare - state.scareOf), Math.abs(ms.fright - state.frightOf), ms.out === state.out ? 0 : 1, Math.abs(m.clock - state.clock) > 1e-9 ? 1 : 0);
           violetY = violet ? violetY / violet : 0;
-          out.push({ state: Object.assign({}, state), sent: { lantern: state.sentLantern, bat: state.sentBat, puff: state.sentPuff }, model, solid, part, edge, edgeFrames, light: light / 1000, lightLow: lightLow / 1000, lightHigh: lightHigh / 1000, violet, violetY, face: face.map((v, k) => (faceN[k] ? v / faceN[k] : 0)), faceN,
+          out.push({ state: Object.assign({}, state), sent: { lantern: state.sentLantern, bat: state.sentBat, puff: state.sentPuff }, model, solid, part, edge, edgeFrames, light: light / 1000, lightLow: lightLow / 1000, lightHigh: lightHigh / 1000, rim, facing, line: [lineLo, lineHi], rows, violet, violetY, face: face.map((v, k) => (faceN[k] ? v / faceN[k] : 0)), faceN,
             stepsTaken, stepsMost, stepsLeast, outMost, outLeast, scareMost, smokeMost, litLeast, lightMost, lowMost, highMost, both, relitAt, phases: phases.join(), batN, batWide: batN ? batWide / batN : 0, batHigh: batN ? batHigh / batN : 0,
             centroidX: solid ? sx / solid : 0, cornerAlpha: px[3], canvas: [w, h], diff, kitCam: s.camera });
         }
@@ -5815,20 +5821,20 @@ async function main() {
     const jkState = await sceneState();
     const sit = await jackRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still);
     const ss = sit[1].state, far = 2.1 / Math.tan(Math.PI / 12);
-    check('halloween is a kit scene: three solid lanterns and their bats, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the bats\' wings and bodies and the smoke are sent to the GPU every frame',
+    check('halloween is a kit scene: three solid lanterns and their bats, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the bats\' wings and bodies and the smoke are sent to the GPU every frame, and the bats cast shadows',
       !!jkState && jkState.active === true && jkState.targetSize[0] === 1728 && sit[1].solid > 65000 && sit[1].solid < 150000 && sit[1].cornerAlpha === 0 && sit[1].edge === 0
-      && ss.neverCulled === true && ss.smokeAdds === true && ss.uploads.every((v) => v === ss.uploads[0]) && ss.uploads[0] >= 90 && JSON.stringify(ss.drawn) === '{"bats":32,"wisps":18}' && ss.shadows.join() === 'true,true,true' && ss.phase === 'whole' && ss.live === true
+      && ss.neverCulled === true && ss.smokeAdds === true && ss.uploads.every((v) => v === ss.uploads[0]) && ss.uploads[0] >= 90 && ss.batShadows.join() === 'true,true,true' && ss.phase === 'whole' && ss.live === true
       && Math.abs(Math.hypot(sit[1].kitCam[0], sit[1].kitCam[1] - 1.15, sit[1].kitCam[2] - 0.3) - far) < 1e-3 && Math.abs(sit[1].kitCam[1] - 1.15 - far * Math.sin(Math.PI / 20)) < 1e-3,
-      JSON.stringify({ size: jkState && jkState.targetSize, solid: sit[1].solid, part: sit[1].part, edge: sit[1].edge, corner: sit[1].cornerAlpha, drawn: ss.drawn, shadows: ss.shadows, uploads: ss.uploads, cam: sit[1].kitCam }));
-    check('halloween: in silence every candle is lit, low and flickering (an ember, never dark), three of the twenty bats are out, there is no smoke, each lantern\'s face glows, and the candles\' light lies on the ground in front of them',
-      ss.lit === 1 && ss.lights.every((v) => v > 0.16 && v < 0.21) && ss.out === 3 && ss.smoke === 0 && ss.scare === 0 && sit[1].face[0] > 140 && sit[1].face[1] > 90 && sit[1].face[2] > 90 && sit[1].lightLow > 1650 && sit[1].stepsTaken === 30 && sit.every(remade),
-      JSON.stringify({ lights: ss.lights, out: ss.out, face: round3(sit[1].face), faceN: sit[1].faceN, low: sit[1].lightLow, light: sit[1].light, model: sit[1].model }));
+      JSON.stringify({ size: jkState && jkState.targetSize, solid: sit[1].solid, part: sit[1].part, edge: sit[1].edge, corner: sit[1].cornerAlpha, batShadows: ss.batShadows, uploads: ss.uploads, cam: sit[1].kitCam }));
+    check('halloween: in silence every candle is lit, low and flickering (an ember, never dark), three of the twenty bats are out, there is no smoke, each lantern\'s face glows, and each candle throws its face on the ground in front of it (the light broken by the shell\'s shadow between the openings), while the ground round each lantern\'s foot, which its shell shades, is far darker',
+      ss.lit === 1 && ss.lights.every((v) => v > 0.16 && v < 0.21) && ss.out === 3 && ss.smoke === 0 && ss.scare === 0 && sit[1].face[0] > 140 && sit[1].face[1] > 90 && sit[1].face[2] > 90 && sit[1].facing[0] > 430 && sit[1].facing[1] > 140 && sit[1].facing[2] > 150 && sit[1].rim.every((v, k) => v < 0.45 * sit[1].facing[k]) && sit[1].line[1] > 35 && sit[1].line[1] > 3 * sit[1].line[0] && sit[1].stepsTaken === 30 && sit.every(remade),
+      JSON.stringify({ lights: ss.lights, out: ss.out, face: round3(sit[1].face), faceN: sit[1].faceN, facing: round3(sit[1].facing), rim: round3(sit[1].rim), line: sit[1].line, low: sit[1].lightLow, light: sit[1].light, model: sit[1].model }));
 
     // The voice, and each lantern its own part of the sound.
     const loud = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0.9, secs: 1.5 }], still), ls = loud[1].state;
     check('halloween: the big candle hears the voice: it flares, its face glows brighter and the light it throws on the ground rises, while the small ones, which hear no low or high end, stay at their ember',
-      ls.levels[0] > 0.85 && ls.lights[0] > 0.8 && ls.candles[0] > 30 && loud[1].face[0] > sit[1].face[0] + 40 && loud[1].lightLow > 1.5 * sit[1].lightLow && ls.lights[1] < 0.21 && ls.lights[2] < 0.21 && [1, 2].every((k) => loud[1].face[k] - sit[1].face[k] < 0.4 * (loud[1].face[0] - sit[1].face[0])) && loud.every(remade),
-      JSON.stringify({ levels: ls.levels, lights: ls.lights, candles: ls.candles, face: [round3(sit[1].face), round3(loud[1].face)], low: [sit[1].lightLow, loud[1].lightLow], model: loud[1].model }));
+      ls.levels[0] > 0.85 && ls.lights[0] > 0.8 && ls.candles[0] > 30 && loud[1].face[0] > sit[1].face[0] + 40 && loud[1].facing[0] > 1.5 * sit[1].facing[0] && ls.lights[1] < 0.21 && ls.lights[2] < 0.21 && [1, 2].every((k) => loud[1].face[k] - sit[1].face[k] < 0.4 * (loud[1].face[0] - sit[1].face[0])) && loud.every(remade),
+      JSON.stringify({ levels: ls.levels, lights: ls.lights, candles: ls.candles, face: [round3(sit[1].face), round3(loud[1].face)], facing: [sit[1].facing[0], loud[1].facing[0]], model: loud[1].model }));
     const lowR = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands: { bass: 0.7 }, secs: 1 }], still), highR = await jackRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands: { treble: 0.45 }, secs: 1 }], still);
     const [gained] = await jackRun([{ level: 0, bands: { bass: 0.2 }, secs: 1 }], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 3 });
     check('halloween: the small lanterns are the two ends of the sound: the low end lights the left one and the high end the right, each alone, its face glowing brighter; Gain makes them louder to it',
@@ -5838,6 +5844,11 @@ async function main() {
       JSON.stringify({ low: [lowR[1].state.levels, lowR[1].state.lights, round3(lowR[0].face), round3(lowR[1].face)], high: [highR[1].state.levels, highR[1].state.lights, round3(highR[0].face), round3(highR[1].face)], gained: gained.state.levels }));
     const [spoken] = await jackRun([Object.assign({ secs: 1.5 }, talk)], still);
     check('halloween: a voice, which has little above 3.77 kHz, lights all three lanterns at once', spoken.state.lights.every((v) => v > 0.5) && remade(spoken), JSON.stringify({ lights: spoken.state.lights, levels: spoken.state.levels }));
+
+    const [beatBefore, beatAt] = await jackRun([Object.assign({ secs: 1 }, hush), { level: 0.5, secs: 1 / 60 }], Object.assign({}, still, { knobs: { cameraDrift: 0, candleGlow: 50 } }));
+    check('halloween: a beat flares all three candles: in its frame every candle is brighter by the beat and every face glows brighter, the small ones hearing nothing else',
+      beatAt.state.kick === 1 && beatAt.state.levels[1] === 0 && beatAt.state.levels[2] === 0 && beatAt.state.lights.every((v, k) => v > beatBefore.state.lights[k] + 0.2) && beatAt.face.every((v, k) => v > beatBefore.face[k] + 20) && remade(beatBefore) && remade(beatAt),
+      JSON.stringify({ kick: beatAt.state.kick, lights: [beatBefore.state.lights, beatAt.state.lights], face: [round3(beatBefore.face), round3(beatAt.face)] }));
 
     // The bats.
     const flock = [];
@@ -5896,9 +5907,10 @@ async function main() {
     for (const d of [0, 50, 100]) drift.push((await jackRun([Object.assign({ secs: 2 }, hush)], { knobs: { cameraDrift: d }, colorSpeed: 0, gain: 1 }))[0]);
     check('halloween: Camera drift sways the camera: not at all at 0, twice as far at 100 as at 50', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && Math.abs(drift[1].kitCam[0]) > 0.01 && Math.abs(drift[0].kitCam[0]) < 1e-9 && drift.every(remade),
       JSON.stringify({ orbit: drift.map((r) => r.state.orbit), cam: drift.map((r) => r.kitCam[0]) }));
-    const [hue0] = await jackRun([Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 }), [hue3] = await jackRun([Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 });
-    check('halloween: the palette does not recolour it: Colour hue leaves the pumpkins orange, the candlelight warm and the bats violet', JSON.stringify(hue0.sent.lantern) === JSON.stringify(hue3.sent.lantern) && hue0.solid === hue3.solid && Math.abs(hue0.face[0] - hue3.face[0]) < 1 && hue0.violet === hue3.violet && remade(hue0) && remade(hue3),
-      JSON.stringify({ face: [round3(hue0.face), round3(hue3.face)], solid: [hue0.solid, hue3.solid], violet: [hue0.violet, hue3.violet] }));
+    const [hue0] = await jackRun([Object.assign({ secs: 0.5 }, talk)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 }), [hue3] = await jackRun([Object.assign({ secs: 0.5 }, talk)], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 });
+    const rowGap = hue0.rows.reduce((most, v, y) => Math.max(most, Math.abs(v - hue3.rows[y])), 0);
+    check('halloween: the palette does not recolour it: under Colour hue 0 and 3, while it talks, the picture is the same, row for row (the pumpkins orange, the candlelight warm, the bats violet)', rowGap <= 200 && hue0.solid === hue3.solid && Math.abs(hue0.face[0] - hue3.face[0]) < 1 && hue0.violet === hue3.violet && remade(hue0) && remade(hue3),
+      JSON.stringify({ rowGap, face: [round3(hue0.face), round3(hue3.face)], solid: [hue0.solid, hue3.solid], violet: [hue0.violet, hue3.violet] }));
 
     // The mic off; nothing live; frame rates.
     const idle = await jackRun([{ level: 0.3, idle: true, secs: 14 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
@@ -5964,6 +5976,39 @@ async function main() {
       return { scriptLit: scriptLit / 60, wholeLit: wholeLit / 60, script: script / 60, whole: whole / 60, out, thumps: window.__timbre.scene.state.thumps, smoke: window.__timbre.scene.state.smoke }; } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['halloween-jack'], knobs0); } });
     check('halloween: loud with the most bats and its three candles lit, and again just after a thump with the smoke rising, draw() averages under 2 ms of script time, and a frame drawn and finished by the GPU under 7 ms (lit ' + jkCost.scriptLit.toFixed(2) + ' and ' + jkCost.wholeLit.toFixed(2) + ' ms; blown out ' + jkCost.script.toFixed(2) + ' and ' + jkCost.whole.toFixed(2) + ' ms)',
       jkCost.out >= 19 && jkCost.thumps === 1 && jkCost.smoke > 0 && jkCost.scriptLit < 2 && jkCost.wholeLit < 7 && jkCost.script < 2 && jkCost.whole < 7, JSON.stringify(jkCost));
+
+    // One bat alone, drawn as the scene draws it (its wings, its look, its pose), under a light straight above it and
+    // seen from above and in front, without perspective: its two wings are lit alike, cover alike, and rise alike when they beat up.
+    const loneBat = await wide.evaluate(() => {
+      const K = TimbreHalloween, N = 240;
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      const made = [];
+      try {
+        renderer.setPixelRatio(1); renderer.setSize(N, N, false); renderer.setClearColor(0x000000, 0);
+        const gl = renderer.getContext(), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 20);
+        cam.position.set(0, 6, 3); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+        const mat = new THREE.MeshStandardMaterial({ color: K.BAT_LOOK.color, roughness: K.BAT_LOOK.roughness, metalness: 0, side: THREE.DoubleSide, emissive: K.BAT_LOOK.emissive, emissiveIntensity: 1 });
+        const wing = K.wingGeometry(THREE); made.push(mat, wing);
+        const shot = (flap) => {
+          const sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(0, 10, 0); sc.add(sun);
+          const bat = [0, 0, 0, 0, flap, 1], o = new THREE.Object3D();
+          for (const side of [1, -1]) { const m = new THREE.InstancedMesh(wing, mat, 1); K.batPose(o, bat, 0, side).updateMatrix(); m.setMatrixAt(0, o.matrix); sc.add(m); made.push(m); }
+          renderer.render(sc, cam); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          // Each half of the picture (left and right of the body): the mean of red + green + blue the wing is drawn in, how many pixels it covers, and its highest row.
+          const half = [[0, 0, -1], [0, 0, -1]];
+          for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const i = (r * N + c) * 4; if (px[i + 3] < 250) continue; const h = c < N / 2 ? 0 : 1; half[h][0] += px[i] + px[i + 1] + px[i + 2]; half[h][1]++; if (r > half[h][2]) half[h][2] = r; }
+          return half.map(([sum, n, top]) => [n ? +(sum / n).toFixed(1) : 0, n, top]);
+        };
+        return { flat: shot(0), up: shot(0.6) };
+      } finally { for (const m of made) m.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+    });
+    {
+      const [[fl, fln, flt], [fr, frn, frt]] = loneBat.flat, [[ul, uln, ult], [ur, urn, urt]] = loneBat.up;
+      check('halloween: a bat alone: its two wings are lit alike from above, cover as much of the picture as each other, and rise alike when they beat up',
+        fln > 2000 && Math.abs(fln - frn) < 0.03 * fln && fr > 60 && Math.abs(fl - fr) < 0.05 * fr && Math.abs(ul - ur) < 0.05 * ur && Math.abs(uln - urn) < 0.03 * uln && Math.abs(ult - urt) <= 2 && uln < 0.9 * fln,
+        JSON.stringify(loneBat));
+    }
 
     // One wisp of smoke alone under its own shader, drawn without perspective: soft, brightest along its middle, gone at its ends and its sides.
     const loneWisp = await wide.evaluate(() => {

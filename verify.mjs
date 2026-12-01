@@ -7640,7 +7640,7 @@ await import('./overlay/halloween.js');
   const steps = (st, n, h) => { for (let i = 0; i < n; i++) K.stepNight(st, h); };
   const sheet = () => ({ lantern: new Float32Array(N3 * 9), bloom: new Float32Array(1), bat: new Float32Array(K.BATS_MAX * 6), puff: new Float32Array(P * 7) });
   const look = (over = {}) => Object.assign({ glow: 1, kick: 0 }, over);
-  const snapshot = (st) => [st.level, st.lit, st.want, st.wait, st.flare, st.bat, st.ang, st.beat, st.presence, st.angV, st.beatV, st.age, st.life, st.puff, [st.time, st.left, st.scare, st.out]].map((a) => Array.from(a).join()).join('|');
+  const snapshot = (st) => [st.level, st.lit, st.want, st.wait, st.flare, st.bat, st.ang, st.beat, st.presence, st.angV, st.beatV, st.age, st.life, st.puff, [st.time, st.left, st.scare, st.fright, st.out]].map((a) => Array.from(a).join()).join('|');
   const flickAt = (t) => K.FLICK[0] + K.FLICK[1] * (0.5 + 0.5 * Math.sin(t * K.FLICK[2]) * Math.sin(t * K.FLICK[3] + 1.3));
 
   // THE LANTERNS' SHAPE
@@ -7783,6 +7783,25 @@ await import('./overlay/halloween.js');
       && near(sc.beatV[0], sc.bat[8] * (1 + K.FLAP_PACE[0] + K.FLAP_PACE[1] * sc.scare), 1e-4) && sc.scare < 1,
       'bats come out with the voice and go again in silence, each its own way round; they go round faster for the voice, a beat and a fright, and beat their wings faster for a beat and a fright');
   }
+  {
+    // A thump makes the bats bolt, not jump: no bat moves further in the step of a thump, or of a
+    // peak while the candles are out, than 1.5 times the most a bat moves in a step of the flight
+    // that follows; and that is less than a quarter of a unit.
+    const pos = (st) => { const o = sheet(); K.dress(o, st, look()); return Array.from(o.bat); };
+    const moved = (a, b) => { let most = 0; for (let i = 0; i < K.BATS_MAX; i++) most = Math.max(most, Math.hypot(a[i * 6] - b[i * 6], a[i * 6 + 1] - b[i * 6 + 1], a[i * 6 + 2] - b[i * 6 + 2])); return most; };
+    const st = mk(), h = how({ flame: 0.5, most: 32 });
+    st.presence.fill(1); steps(st, 60, h);
+    let before = pos(st), quiet = 0, cruise = 0;
+    const fly = (n) => { let most = 0; for (let i = 0; i < n; i++) { K.stepNight(st, h); const p = pos(st); most = Math.max(most, moved(before, p)); before = p; } return most; };
+    quiet = fly(30);
+    K.blowOut(st, K.rng(1)); const atThump = fly(1);
+    cruise = fly(90);
+    K.blowOut(st, K.rng(2)); const atPeak = fly(1);
+    cruise = Math.max(cruise, fly(60));
+    const fr = mk(); K.blowOut(fr, K.rng(3)); K.stepNight(fr, how());
+    ok(atThump <= 1.5 * cruise && atPeak <= 1.5 * cruise && cruise < 0.25 && quiet < cruise && K.FRIGHT_RATE === 8 && near(fr.fright, fr.scare * (1 - Math.exp(-8 / 60)), 1e-9),
+      'a thump makes every bat bolt, not jump (where it flies follows the fright at 8 a second, most of the way in a quarter of a second): in the step of a thump a bat moves at most ' + atThump.toFixed(3) + ', and of a peak while the candles are out ' + atPeak.toFixed(3) + ', against ' + cruise.toFixed(3) + ' in a step of the frightened flight that follows and ' + quiet.toFixed(3) + ' before it');
+  }
 
   // WHAT IS DRAWN
   {
@@ -7791,7 +7810,12 @@ await import('./overlay/halloween.js');
     let ember = true;
     for (let i = 0; i < N3; i++) { const f = flickAt(K.FLICK[4] * i); if (!near(o.lantern[i * 9], K.EMBER * f, 1e-6)) ember = false; }
     // The flicker never takes a lit candle below 0.84 of its ember, nor above it.
-    let fl = 9, fh = 0; for (let t = 0; t < 30; t += 0.005) { const f = flickAt(t); fl = Math.min(fl, f); fh = Math.max(fh, f); }
+    // The flicker as the module draws it: each candle's light over its ember, through thirty seconds of the night's time.
+    let fl = 9, fh = 0;
+    { const sw = mk(), os = sheet(); for (let t = 0; t < 30; t += 0.005) { sw.time = t; K.dress(os, sw, look()); for (let k = 0; k < N3; k++) { const f = os.lantern[k * 9] / K.EMBER; fl = Math.min(fl, f); fh = Math.max(fh, f); } } }
+    // A beat flares every candle alike, by KICK (at Candle glow 50).
+    let kickAll = true;
+    { const a = mk(), b = sheet(), c = sheet(); a.time = 1.3; K.dress(b, a, look()); K.dress(c, a, look({ kick: 1 })); for (let k = 0; k < N3; k++) if (!near(c.lantern[k * 9] - b.lantern[k * 9], K.KICK, 1e-6)) kickAll = false; }
     st.level[0] = 1; st.level[1] = 0.4; K.dress(o, st, look());
     const voiced = o.lantern[0], lowLit = o.lantern[9];
     K.dress(o, st, look({ glow: 0, kick: 1 })); const none = [o.lantern[0], o.lantern[9]];
@@ -7800,9 +7824,17 @@ await import('./overlay/halloween.js');
     st.flare[2] = 1; K.dress(o, st, look()); const flared = o.lantern[18];
     st.lit[1] = 0; st.flare[1] = 1; K.dress(o, st, look({ kick: 1 })); const dark = o.lantern.slice(9, 18);
     const f0 = flickAt(0), f1 = flickAt(K.FLICK[4]), f2 = flickAt(2 * K.FLICK[4]);
-    ok(ember && near(fl, K.FLICK[0], 1e-3) && near(fh, 1, 1e-3) && near(voiced, Math.min(K.LIGHT_MOST, f0), 1e-6) && near(lowLit, (K.EMBER + (1 - K.EMBER) * 0.4) * f1, 1e-6)
+    ok(ember && kickAll && near(fl, 0.84, 2e-3) && near(fh, 1, 2e-3) && near(voiced, Math.min(K.LIGHT_MOST, f0), 1e-6) && near(lowLit, (K.EMBER + (1 - K.EMBER) * 0.4) * f1, 1e-6)
       && near(none[0], K.EMBER * f0, 1e-6) && near(none[1], K.EMBER * f1, 1e-6) && near(most, (K.EMBER + (1 - K.EMBER) * K.MOST) * f0, 1e-6) && near(kicked, K.EMBER * f0 + K.KICK, 1e-6) && near(flared, K.EMBER * f2 + K.FLARE, 1e-6) && Array.from(dark).slice(0, 2).every((v) => v === 0) && dark[7] === 0,
-      'a lit candle never goes dark: an ember of 0.2 with a flicker (0.84 to 1 of it), and its sound on top by Candle glow (not at all at 0); a beat and a relighting flare add to it; a candle that is out gives nothing');
+      'a lit candle never goes dark: an ember of 0.2 with a flicker (0.84 to 1 of it), and its sound on top by Candle glow (not at all at 0); a beat flares all three alike, and a relighting flare adds to it; a candle that is out gives nothing (the flicker measured through the module\'s own dress, over thirty seconds)');
+    {
+      // A bat's parts as the scene poses them: every scale positive; the left wing the right one turned half round the body.
+      const part = () => ({ position: { set(...v) { this.v = v; } }, rotation: { set(...v) { this.v = v; } }, scale: { set(...v) { this.v = v; } } });
+      const bat = [0.5, 1.2, -0.3, 0.7, 0.4, 0.45], R = K.batPose(part(), bat, 0, 1), Lw = K.batPose(part(), bat, 0, -1), B = K.batPose(part(), bat, 0, 0);
+      ok([R, Lw, B].every((o) => o.scale.v.every((v) => near(v, 0.45, 1e-12)) && o.position.v.join() === '0.5,1.2,-0.3' && near(o.rotation.v[0], K.BAT_TILT, 1e-12) && near(o.rotation.v[1], 0.7, 1e-12))
+        && near(R.rotation.v[2], 0.4, 1e-12) && near(Lw.rotation.v[2], Math.PI - 0.4, 1e-12) && B.rotation.v[2] === 0,
+        'a bat is posed with every scale positive: its left wing is its right wing turned half round the body (the wing is flat, so that is its mirror), never a negative scale, which three shades as the underside');
+    }
     st.lit.fill(1); st.flare.fill(0); st.level[0] = 0.5; st.time = 0.3; K.dress(o, st, look());
     const L = o.lantern[0], r1 = K.LANTERNS[1][2];
     ok(near(o.lantern[2], K.CANDLE_LIGHT[0] + K.CANDLE_LIGHT[1] * L, 1e-4) && near(o.lantern[3], K.INNER[0] + K.INNER[1] + K.INNER[2] * L, 1e-5) && near(o.lantern[4], K.SHELL_GLOW[0] + K.SHELL_GLOW[1] * L, 1e-5) && near(o.lantern[5], K.FLESH_GLOW[0] + K.FLESH_GLOW[1], 1e-6)
