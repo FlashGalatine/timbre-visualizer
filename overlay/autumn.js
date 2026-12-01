@@ -156,7 +156,7 @@
     const st = {
       seed, rand: 0, clock: 0, left: 0,
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES),
-      sea: 0, lift: 0, trebleFloor: 0, bassFloor: 0, sparkle: 0, bas: 0,
+      sea: 0, lift: 0, trebleFloor: 0, bassFloor: 0, sparkle: 0, bas: 0, twinkle: 0,
       lookDensity: 1, lookVortex: 0.3, lookGlow: 1, lookDrift: 1,
       grow: new Float64Array(VOICES), frontGrow: 0, d: new Float64Array(NM), dFrom: new Float64Array(NM), dTo: new Float64Array(NM), dAt: new Float64Array(NM), dDur: new Float64Array(NM), rise: new Uint8Array(NM), kicked: new Uint8Array(NM),
       sq: new Float64Array(NM), sqUntil: 0, wob: new Float64Array(NM), wv: new Float64Array(NM),
@@ -165,8 +165,8 @@
       mode: new Uint8Array(POOL), pos: new Float64Array(3 * POOL), vel: new Float64Array(3 * POOL), q: new Float64Array(4 * POOL), qFrom: new Float64Array(4 * POOL), qTo: new Float64Array(4 * POOL), spin: new Float64Array(3 * POOL),
       rockAx: new Float64Array(2 * POOL), leafS: new Float64Array(POOL), fall: new Float64Array(POOL), seedOf: new Float64Array(POOL), age: new Float64Array(POOL), landAge: new Float64Array(POOL), landed: new Float64Array(POOL),
       liftAt: new Float64Array(POOL), orbit: new Float64Array(4 * POOL), rel: new Float64Array(POOL), home: new Int16Array(POOL), toad: new Int16Array(POOL), local: new Float64Array(3 * POOL),
-      hold: new Float64Array(POOL), slide: new Float64Array(POOL), slideA: new Float64Array(POOL), slideIn: new Uint8Array(POOL), fresh: new Uint8Array(POOL), fromGust: new Uint8Array(POOL),
-      leafNext: 0, spawned: 0, spawnDue: 0, vanished: 0, whirlWant: 0, whirlUntil: -Infinity, air: 0, ground: 0, swirl: 0, cap: 0, sinking: 0,
+      born: new Float64Array(POOL), hold: new Float64Array(POOL), slide: new Float64Array(POOL), slideA: new Float64Array(POOL), slideIn: new Uint8Array(POOL), fresh: new Uint8Array(POOL), fromGust: new Uint8Array(POOL),
+      leafNext: 0, spawned: 0, spawnDue: 0, vanished: 0, wasMode: new Uint8Array(POOL), whirlWant: 0, whirlUntil: -Infinity, air: 0, ground: 0, swirl: 0, cap: 0, sinking: 0,
       sporeOn: new Uint8Array(SPORE_POOL), sporePos: new Float64Array(3 * SPORE_POOL), sporeVel: new Float64Array(3 * SPORE_POOL), sporeAge: new Float64Array(SPORE_POOL), sporeLife: new Float64Array(SPORE_POOL),
       sporeSize: new Float64Array(SPORE_POOL), sporeGrow: new Float64Array(SPORE_POOL), sporePeak: new Float64Array(SPORE_POOL), sporeKind: new Uint8Array(SPORE_POOL), sporeRoom: new Float64Array(SPORE_POOL), sporeNext: 0, spores: 0, share,
     };
@@ -177,7 +177,7 @@
   function lay(st) {
     st.rand = (st.seed * 2654435761) >>> 0; st.clock = 0; st.left = 0;
     resetEar(st); st.gate = 0; st.voice = 0; st.tone.fill(0); st.rows.fill(0);
-    st.sea = 0; st.lift = 0; st.trebleFloor = 0; st.bassFloor = 0; st.sparkle = 0; st.bas = 0;
+    st.sea = 0; st.lift = 0; st.trebleFloor = 0; st.bassFloor = 0; st.sparkle = 0; st.bas = 0; st.twinkle = 0;
     st.lookDensity = 1; st.lookVortex = 0.3; st.lookGlow = 1; st.lookDrift = 1;
     st.grow.fill(0); st.frontGrow = 0; st.d.fill(0); st.dFrom.fill(0); st.dTo.fill(0); st.dAt.fill(0); st.dDur.fill(1); st.rise.fill(0); st.kicked.fill(0);
     st.sq.fill(0); st.sqUntil = 0; st.wob.fill(0); st.wv.fill(0);
@@ -242,6 +242,7 @@
     const tre = how.mic ? clamp((how.treble - st.trebleFloor) * TREBLE * how.gain, 0, 1) : idleOn ? IDLE_LIGHT[0] + IDLE_LIGHT[1] * Math.sin(IDLE_LIGHT[2] * st.clock) : 0;
     const bas = how.mic ? clamp((how.bass - st.bassFloor) * BASS * how.gain, 0, 1) : 0;
     st.sparkle = settle(follow(st.sparkle, tre, SPARKLE_RATE[0], SPARKLE_RATE[1]));
+    st.twinkle = (st.twinkle + STEP * (MOTE[3] + MOTE[4] * st.sparkle)) % 1000;
     st.bas = settle(follow(st.bas, bas, BAS_RATE[0], BAS_RATE[1]));
   }
   // ── Turns (quaternions: x, y, z, w) and matrices ────────────────────────────
@@ -413,7 +414,7 @@
   const LIFT_AT = [0.05, 0.4, 0.1];         // a lying leaf is lifted this long after a thump, this much later at the ring's edge, and up to this much later again
   const HOME_N = 2;                         // leaves that come down on each ducked cap as the whirl lets go
   const CAP_HOLD = [2.5, 3.5], SLIDE_A = 1.6, SHAKE = [1.5, 1.2], LEAF_SPEED_MOST = 2.5;   // a leaf on a cap stays this long and up to this much more, then slides off (in its radii a second, a second); a cap whose voice swells faster than this a second sheds its leaves at once, from this speed; a leaf leaves a cap no faster than this
-  const CAP_REST = 0.03;                    // a leaf on a cap lies this far over it, in the cap's heights
+  const CAP_REST = 0.03, SETTLE = 12;       // a leaf on a cap lies this far over it, in the cap's heights, settling onto it at this rate a second
   // A new leaf, or -1.
   function freeLeaf(st) {
     for (let n = 0; n < POOL; n++) { const i = (st.leafNext + n) % POOL; if (st.mode[i] === OFF) { st.leafNext = (i + 1) % POOL; return i; } }
@@ -429,7 +430,7 @@
     const i = freeLeaf(st);
     if (i < 0) return -1;
     const o = 3 * i;
-    st.mode[i] = AIR; st.age[i] = 0; st.fresh[i] = 1; st.fromGust[i] = 0; st.home[i] = -1; st.toad[i] = -1; st.liftAt[i] = Infinity;
+    st.mode[i] = AIR; st.age[i] = 0; st.fresh[i] = 1; st.born[i] = st.clock; st.fromGust[i] = 0; st.home[i] = -1; st.toad[i] = -1; st.liftAt[i] = Infinity;
     st.pos[o] = x; st.pos[o + 1] = y; st.pos[o + 2] = z; st.vel[o] = 0; st.vel[o + 1] = 0; st.vel[o + 2] = 0;
     for (let k = 0; k < 3; k++) st.spin[o + k] = (rand(st) - 0.5) * 3;
     randomTurn(st, i);
@@ -468,9 +469,10 @@
   // Leaf i comes down on member m's cap at (lx, lz) of its radii: it rides it from now on, easing flat on it.
   const LC = new Float64Array(3);
   function capLeaf(st, i, m, lx, lz) {
-    const T = MEMBERS[m], r = Math.hypot(lx, lz), k = r > 0.8 ? 0.8 / r : 1, o = 3 * i, q4 = 4 * i;
-    st.mode[i] = CAP; st.toad[i] = m; st.home[i] = -1; st.landAge[i] = 0; st.fresh[i] = 0;
-    st.local[o] = lx * k; st.local[o + 2] = lz * k; st.local[o + 1] = capTop(T.kind, r * k) + CAP_REST;
+    const T = MEMBERS[m], r = Math.hypot(lx, lz), k = 1, o = 3 * i, q4 = 4 * i;
+    st.mode[i] = CAP; st.toad[i] = m; st.home[i] = -1; st.landAge[i] = 0;
+    onCapAt(LC, st, m, st.pos[o], st.pos[o + 1], st.pos[o + 2]);
+    st.local[o] = lx; st.local[o + 2] = lz; st.local[o + 1] = LC[1];
     st.hold[i] = CAP_HOLD[0] + CAP_HOLD[1] * rand(st); st.slide[i] = 0; st.slideIn[i] = 0; st.slideA[i] = r * k > 0.05 ? Math.atan2(lz, lx) : rand(st) * Math.PI * 2;
     CQ[0] = -st.capQ[4 * m]; CQ[1] = -st.capQ[4 * m + 1]; CQ[2] = -st.capQ[4 * m + 2]; CQ[3] = st.capQ[4 * m + 3];
     qMul(st.qFrom, q4, CQ, 0, st.q, q4);
@@ -482,7 +484,7 @@
   // Leaf i into the thump's whirl, from where it is.
   function toSwirl(st, i, strength) {
     const o = 3 * i, KZ = RING[3] / RING[2], dx = st.pos[o] - RING[0], dz = (st.pos[o + 2] - RING[1]) / KZ, d = Math.hypot(dx, dz), q = 4 * i;
-    st.mode[i] = SWIRL; st.age[i] = 0; st.fromGust[i] = 1; st.home[i] = -1; st.toad[i] = -1; st.fresh[i] = 0; st.liftAt[i] = Infinity;
+    st.mode[i] = SWIRL; st.age[i] = 0; st.fromGust[i] = 1; st.home[i] = -1; st.toad[i] = -1; st.liftAt[i] = Infinity;
     st.orbit[q] = Math.atan2(dz, dx); st.orbit[q + 1] = clamp(d * (0.75 + 0.5 * rand(st)), WHIRL_ORBIT[0], WHIRL_ORBIT[1]);
     st.orbit[q + 2] = WHIRL_H[0] + (WHIRL_H[1] - WHIRL_H[0]) * Math.pow(rand(st), 0.9); st.orbit[q + 3] = (0.75 + 0.6 * rand(st)) * (WHIRL_V[0] + WHIRL_V[1] * st.lookVortex) * (0.6 + 0.4 * strength);
     st.rel[i] = 0.06 + 0.3 * rand(st);
@@ -494,13 +496,13 @@
     const m = st.mode[i];
     if (m === OFF) return 0;
     let s = st.leafS[i];
-    if (m === AIR && st.fresh[i]) s *= ease((st.age[i] + left) / GROW_IN);
+    if (st.fresh[i]) s *= ease((st.clock + left - st.born[i]) / GROW_IN);
     if (m === SINK) s *= Math.max(0, 1 - (st.age[i] + left) / SINK_S);
     return s;
   }
   // The leaves laid as at the start: so many lying already (for Leaf density's share), clear of the toadstools; each leaf's own size, speed and rocking.
   function layLeaves(st, share) {
-    for (const a of [st.mode, st.pos, st.vel, st.q, st.qFrom, st.qTo, st.spin, st.age, st.landAge, st.landed, st.orbit, st.rel, st.local, st.hold, st.slide, st.slideA, st.slideIn, st.fresh, st.fromGust]) a.fill(0);
+    for (const a of [st.mode, st.pos, st.vel, st.q, st.qFrom, st.qTo, st.spin, st.age, st.landAge, st.landed, st.orbit, st.rel, st.local, st.born, st.hold, st.slide, st.slideA, st.slideIn, st.fresh, st.fromGust]) a.fill(0);
     st.home.fill(-1); st.toad.fill(-1); st.liftAt.fill(Infinity);
     for (let i = 0; i < POOL; i++) {
       st.leafS[i] = LEAF[0] + LEAF[1] * rand(st); st.fall[i] = FALL[0] + FALL[1] * rand(st); st.seedOf[i] = rand(st);
@@ -568,11 +570,12 @@
       st.vel[3 * i + 1] = -0.5 * st.fall[i]; st.spawned++;
     }
     let oldest = -1;
+    st.wasMode.set(st.mode);
     for (let i = 0; i < POOL; i++) {
       const m = st.mode[i], o = 3 * i;
       if (m === OFF) continue;
       st.age[i] += STEP;
-      if (st.fresh[i] && st.age[i] >= GROW_IN) st.fresh[i] = 0;
+      if (st.fresh[i] && st.clock - st.born[i] >= GROW_IN - 1e-9) st.fresh[i] = 0;
       if (m === AIR) {
         const x = st.pos[o], z = st.pos[o + 2], dx = x - RING[0], dz = (z - RING[1]) / KZ, r = Math.hypot(dx, dz) || 1e-6, seed = st.seedOf[i];
         const vt = omega * Math.min(r, VORT[3]), vr = VORT_IN * omega * r + (r > KEEP[0] ? (r - KEEP[0]) * KEEP[2] : 0), rock = ROCK[0] * Math.cos(ROCK[1] * t + seed * 40);
@@ -592,7 +595,7 @@
           if ((nx - st.capP[3 * k]) * (nx - st.capP[3 * k]) + (nz - st.capP[3 * k + 2]) * (nz - st.capP[3 * k + 2]) > 1.2 * R * R || !(st.vel[o + 1] < 0 || h === k)) continue;
           onCapAt(PL, st, k, nx, ny, nz);
           const rl = Math.hypot(PL[0], PL[2]), surf = capTop(MEMBERS[k].kind, rl) + CAP_REST;
-          if (rl < 0.84 && PL[1] <= surf && PL[1] > surf - 0.25) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; }
+          if (rl < 0.8 && PL[1] <= surf && PL[1] > surf - 0.15) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; }
         }
         if (!landed && ny <= floorY(nx, nz) + 0.012) lieLeaf(st, i, false);
       } else if (m === GROUND) {
@@ -633,12 +636,21 @@
           st.slideA[i] = inA + clamp(off, -Math.PI / 3, Math.PI / 3); st.slideIn[i] = 1;
         }
         let r = Math.hypot(st.local[o], st.local[o + 2]);
+        // (it settles onto the cap's top, at SETTLE a second)
+        st.local[o + 1] += (capTop(T.kind, Math.min(r, 1)) + CAP_REST - st.local[o + 1]) * (1 - Math.exp(-SETTLE * STEP));
         if (st.slide[i] > 0) {
           st.slide[i] += SLIDE_A * STEP;
+          const r0 = Math.min(r, 1);
           st.local[o] += Math.cos(st.slideA[i]) * st.slide[i] * STEP; st.local[o + 2] += Math.sin(st.slideA[i]) * st.slide[i] * STEP;
-          r = Math.hypot(st.local[o], st.local[o + 2]); st.local[o + 1] = capTop(T.kind, Math.min(r, 1)) + CAP_REST;
+          r = Math.hypot(st.local[o], st.local[o + 2]); st.local[o + 1] += capTop(T.kind, Math.min(r, 1)) - capTop(T.kind, r0);
         }
         fromCap(LC, st, k, st.local[o], st.local[o + 1], st.local[o + 2]);
+        if (LC[1] <= floorY(LC[0], LC[2]) + 0.012) {
+          // a ducked cap: where it slides down to the litter, it lies
+          st.pos[o] = LC[0]; st.pos[o + 2] = LC[2]; capTurn(st, st, SQ, i, k, 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j];
+          lieLeaf(st, i, false);
+          continue;
+        }
         if (r >= 1) {
           // off the rim: into the air at the speed it had, its turn as it lay
           let vx = (LC[0] - st.pos[o]) / STEP, vy = (LC[1] - st.pos[o + 1]) / STEP, vz = (LC[2] - st.pos[o + 2]) / STEP;
@@ -652,6 +664,8 @@
         if (st.age[i] >= SINK_S - 1e-9) st.mode[i] = OFF;
       }
     }
+    // (a leaf goes only by sinking into the litter: one gone from anywhere else is counted, and should never be)
+    for (let i = 0; i < POOL; i++) if (st.mode[i] === OFF && st.wasMode[i] !== OFF && st.wasMode[i] !== SINK) st.vanished++;
     countLeaves(st);
     // Too many lying: the one that landed first sinks into the litter.
     if (st.ground > LIE[1] * st.lookDensity && oldest >= 0) { st.mode[oldest] = SINK; st.age[oldest] = 0; countLeaves(st); }
@@ -729,11 +743,12 @@
     }
     st.spores = on;
   }
-  const MOTES = 90, MOTE = [0.15, 0.3, 3.0];   // motes in the shaft; how bright: always, and for their twinkle, and more for the treble
+  const MOTES = 90, MOTE = [0.15, 0.3, 2.0, 1.5, 4];   // motes in the shaft; how bright: always, and for their twinkle, and more for the treble; how fast they twinkle (a second, in turns of their own), and more for the treble
   // Each mote's place and its own numbers (four), made once from its seed.
   const MOTE_BASE = (() => { const r = rng(SEED + 9), b = new Float64Array(7 * MOTES); for (let i = 0; i < MOTES; i++) { b[7 * i] = -3.0 + 6.0 * r(); b[7 * i + 1] = 0.35 + 0.65 * r(); b[7 * i + 2] = -2.2 + 2.6 * r(); for (let j = 0; j < 4; j++) b[7 * i + 3 + j] = r(); } return b; })();
-  // The motes at time t, for the treble's twinkle and the shaft from (sx, sy, sz): where each is, how opaque and how large, into out.
-  function motes(out, t, sparkle, sx, sy, sz) {
+  // The motes at time t, their twinkle at `phase` (carried on at MOTE[3] and MOTE[4] of the treble a second), the treble's twinkle and the shaft
+  // from (sx, sy, sz): where each is, how opaque and how large, into out.
+  function motes(out, t, phase, sparkle, sx, sy, sz) {
     const ax = SPOT_TO[0] - sx, ay = SPOT_TO[1] - sy, az = SPOT_TO[2] - sz, al = Math.hypot(ax, ay, az);
     for (let i = 0; i < MOTES; i++) {
       const b = 7 * i, o = 3 * i, rise = (0.045 * t + MOTE_BASE[b + 3]) % 1;
@@ -741,7 +756,7 @@
       const y = Math.min(MOTE_BASE[b + 1] + 0.5 * (rise - 0.5) + 0.12 * Math.sin(0.21 * t + 6.28 * MOTE_BASE[b + 5]), ceilAt(x, z) - CEIL_MARGIN);
       out.mote[o] = x; out.mote[o + 1] = y; out.mote[o + 2] = z;
       const px = x - sx, py = y - sy, pz = z - sz, along = (px * ax + py * ay + pz * az) / al, off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - along * along));
-      const tw = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MOTE_BASE[b + 5] * 7 + t * (1.5 + 9 * sparkle) * (0.7 + 0.6 * MOTE_BASE[b + 6])), 6);
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MOTE_BASE[b + 5] * 7 + phase * (0.7 + 0.6 * MOTE_BASE[b + 6])), 4);
       out.moteA[i] = (1 - sstep(0.9, 2.4, off)) * sstep(0.02, 0.14, rise) * (1 - sstep(0.84, 0.98, rise)) * (MOTE[0] + MOTE[1] * tw + MOTE[2] * sparkle * tw);
       out.moteS[i] = 0.028 + 0.02 * MOTE_BASE[b + 4];
     }
@@ -835,7 +850,7 @@
     // The shaft of light as the canopy sways, its beams and its motes; the camera's drift.
     spotAt(out.spot, t, st.sea);
     for (let k = 0; k < BEAMS.length; k++) out.beam[k] = beamOf(k, t);
-    motes(out, t, st.sparkle, out.spot[0], out.spot[1], out.spot[2]);
+    motes(out, t, st.twinkle + left * (MOTE[3] + MOTE[4] * st.sparkle), st.sparkle, out.spot[0], out.spot[1], out.spot[2]);
     for (let i = 0; i < MOTES; i++) out.moteS[i] = Math.max(out.moteS[i], 0.4 * least);
     out.orbit = orbitAt(t, st.lookDrift);
   }
@@ -1415,7 +1430,7 @@
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
-    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
+    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, BEAM_HAZE, SPORE_ROOM, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();
