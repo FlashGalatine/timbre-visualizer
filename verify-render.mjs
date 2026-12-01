@@ -6115,7 +6115,7 @@ async function main() {
             else if (live.reblooms > m.reblooms) { m.reblooms = live.reblooms; K.rebloom(m.st); }
             else if (live.resets > m.resets) { m.resets = live.resets; K.lay(m.st); }
             if (isLive) K.advance(m.st, dt, { flame: live.flame, kick: live.kick, bands: m.bands, share, wind });
-            K.dress(m.sent, m.st, { least: live.least, wind });
+            K.dress(m.sent, m.st, { least: live.least });
           }
           const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
           gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas

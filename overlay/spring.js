@@ -40,6 +40,7 @@
   const WIND = [0.45, 1.0, 1.3];            // the wind that bends the tree: so much of the breeze, the gust and a thump's blast
   const FRONT_DX = 0.8;                     // the gust's front: how much more it blows at a place than this far downwind
   const BANDS = 8, LEVEL_RATE = [18, 4];    // the boughs' bands, and how fast a bough follows its band, up and down, a second
+  const LOOK_RATE = 6;                      // how fast the gust's comb and flash follow Wind strength when it is moved, a second
   const IDLE = [0.5, 0.5, 0.9, 0.15];       // with the mic off and Idle animation on: a swell this high, this fast, this far behind from bough to bough, less this
   const LEAST_PX = 6;                       // a petal is drawn at least this many pixels of the canvas on the screen
 
@@ -300,9 +301,9 @@
 
   // A day, made from a seed.
   //   rand: its own generator's state      hist, histAt: the voice (and beats) at each of its last steps
-  //   breeze: the steady breeze   puff: a beat, as the gust takes it   blast, blastWant: a thump's blast and what it asks for   release: the push of the ring letting go   whirl, whirlWant: the ring's spin
+  //   breeze: the steady breeze   puff: a beat, as the gust takes it   windLook: Wind strength's share as the gust's look follows it   blast, blastWant: a thump's blast and what it asks for   release: the push of the ring letting go   whirl, whirlWant: the ring's spin
   //   level: each band, followed    th, thv: each piece's bend and its speed   fl: its flutter   q, p: the tree as it stood at the last step
-  //   bloom, want, wait: each cluster's blossom (0 to 1), whether it should be in bloom, how long before it opens again (Infinity: bare)
+  //   comb: how far the gust combs each cluster (taken up at COMB_RATE)   bloom, want, wait: each cluster's blossom (0 to 1), whether it should be in bloom, how long before it opens again (Infinity: bare)
   //   stripping, stripT, from, owed, given: a cluster being stripped, for how long (below 0: the great gust has not reached it yet), its bloom then, its petals for the ring and how many it has given
   //   petals: mode, pos, vel, rot (Euler angles), spin, size, age, fall, seedOf, ring (its angle round, how wide, how high, how fast), landRot (its turn as it landed), landed (when), off (lying off the mound)
   //   next: where to look for a free petal; air, ground, onMound, spinning, sinking: how many there are of each; launched, stripped: how many the wind and the thumps have taken
@@ -310,9 +311,9 @@
     const S = TREE.segs.length, C = TREE.clusters.length, P = POOL;
     const st = {
       seed, rand: 0, time: 0, left: 0, hist: new Float64Array(HISTORY), histAt: 0,
-      breeze: 0, puff: 0, blast: 0, blastWant: 0, release: 0, whirl: 0, whirlWant: 0, level: new Float64Array(BANDS),
+      breeze: 0, puff: 0, windLook: 1, blast: 0, blastWant: 0, release: 0, whirl: 0, whirlWant: 0, level: new Float64Array(BANDS),
       th: new Float64Array(S), thv: new Float64Array(S), fl: new Float64Array(S), q: new Float64Array(4 * S), p: new Float64Array(3 * S),
-      bloom: new Float64Array(C), want: new Uint8Array(C), wait: new Float64Array(C), stripping: new Uint8Array(C), stripT: new Float64Array(C), from: new Float64Array(C), owed: new Int32Array(C), given: new Int32Array(C),
+      comb: new Float64Array(C), bloom: new Float64Array(C), want: new Uint8Array(C), wait: new Float64Array(C), stripping: new Uint8Array(C), stripT: new Float64Array(C), from: new Float64Array(C), owed: new Int32Array(C), given: new Int32Array(C),
       mode: new Uint8Array(P), pos: new Float64Array(3 * P), vel: new Float64Array(3 * P), rot: new Float64Array(3 * P), spin: new Float64Array(3 * P), size: new Float64Array(P), age: new Float64Array(P), fall: new Float64Array(P), seedOf: new Float64Array(P),
       ring: new Float64Array(4 * P), landRot: new Float64Array(3 * P), landed: new Float64Array(P), off: new Uint8Array(P),
       next: 0, air: 0, ground: 0, onMound: 0, spinning: 0, sinking: 0, launched: 0, stripped: 0,
@@ -323,9 +324,9 @@
   // The day laid again whole, as it was made: the tree in bloom and at rest, no wind, no petal off it.
   function lay(st) {
     st.rand = (st.seed * 2654435761) >>> 0; st.time = 0; st.left = 0; st.hist.fill(0); st.histAt = 0;
-    st.breeze = 0; st.puff = 0; st.blast = 0; st.blastWant = 0; st.release = 0; st.whirl = 0; st.whirlWant = 0; st.level.fill(0);
+    st.breeze = 0; st.puff = 0; st.windLook = 1; st.blast = 0; st.blastWant = 0; st.release = 0; st.whirl = 0; st.whirlWant = 0; st.level.fill(0);
     st.th.fill(0); st.thv.fill(0); st.fl.fill(0); poseTree(st.q, st.p, st.th, st.fl);
-    st.bloom.fill(1); st.want.fill(1); st.wait.fill(0); st.stripping.fill(0); st.stripT.fill(0); st.from.fill(0); st.owed.fill(0); st.given.fill(0);
+    st.comb.fill(0); st.bloom.fill(1); st.want.fill(1); st.wait.fill(0); st.stripping.fill(0); st.stripT.fill(0); st.from.fill(0); st.owed.fill(0); st.given.fill(0);
     for (const a of [st.mode, st.pos, st.vel, st.rot, st.spin, st.size, st.age, st.fall, st.seedOf, st.ring, st.landRot, st.landed, st.off]) a.fill(0);
     st.next = 0; st.air = 0; st.ground = 0; st.onMound = 0; st.spinning = 0; st.sinking = 0; st.launched = 0; st.stripped = 0;
   }
@@ -445,6 +446,8 @@
     st.hist[st.histAt] = clamp(how.flame + PUFF * st.puff, 0, 1.5); st.histAt = (st.histAt + 1) % HISTORY;
     st.breeze += (how.flame - st.breeze) * (1 - Math.exp(-(how.flame > st.breeze ? BREEZE_RATE[0] : BREEZE_RATE[1]) * STEP));
     if (how.flame === 0) st.breeze = settle(st.breeze);
+    st.windLook += (how.wind - st.windLook) * (1 - Math.exp(-LOOK_RATE * STEP));
+    if (Math.abs(st.windLook - how.wind) < 1e-4) st.windLook = how.wind;
     for (let b = 0; b < BANDS; b++) {
       const v = how.bands[b];
       st.level[b] += (v - st.level[b]) * (1 - Math.exp(-(v > st.level[b] ? LEVEL_RATE[0] : LEVEL_RATE[1]) * STEP));
@@ -464,8 +467,10 @@
       st.fl[i] = FLUTTER * flex * (0.15 + gust + 0.8 * st.blast) * Math.sin(g.flutRate * t + g.flutAt);
     }
     poseTree(st.q, st.p, st.th, st.fl);
-    // The blossom: stripped, waiting, or opening.
+    // The blossom: combed by the gust, taken up at COMB_RATE; stripped, waiting, or opening.
+    const combK = 1 - Math.exp(-COMB_RATE * STEP), combW = Math.min(1, st.windLook);
     for (let c = 0; c < C; c++) {
+      st.comb[c] += (Math.min(1.2, combW * gustAt(st, TREE.clusters[c].rest[0])) - st.comb[c]) * combK;
       if (st.stripping[c]) {
         st.stripT[c] += STEP;
         if (st.stripT[c] >= 0) {
@@ -613,7 +618,7 @@
   // ── What is drawn ───────────────────────────────────────────────────────────
   const OPEN_BUMP = 0.22;                   // a cluster opening grows a little past its share of the way, and back
   const SWELL = 0.3, GLOW = [0.03, 0.4], BRIGHT = 0.2;   // a cluster while its band sounds: how much larger, its glow (always, and for its band) and how much brighter
-  const COMB = [0.25, 0.07];                 // a gust combs a cluster in bloom this far downwind and up, for a gust of 1
+  const COMB = [0.25, 0.07], COMB_RATE = 8;                 // a gust combs a cluster in bloom this far downwind and up, for a gust of 1; a cluster takes up the gust's comb this fast, a second
   const FLASH = 3, FLASH_BREEZE = 0.95, FLASH_GLOW = 0.8, PALE_SHARE = 0.95;   // the pale, sunlit flash of a gust: for the gust over this much of the breeze, times FLASH; how much sunlight it adds and how far it turns a cluster's colour pale
   const PALE = [1.0, 0.96, 0.88], BUD = [0.86, 0.32, 0.46];   // a cluster's pale side, and a bud's colour
 
@@ -629,7 +634,7 @@
   // each piece bent by its speed that much further and fluttering at that time; each cluster as
   // large as its bloom and its band ask, combed by the gust, coloured and glowing; each petal where
   // it is (in the air and in the ring, as far on as its speed takes it), turned, and at least
-  // `look.least` long. `look.wind` is Wind strength's share.
+  // `look.least` long. The gust's comb and flash follow Wind strength as the day's `windLook` has it.
   const DR_Q = [0, 0, 0, 0], DR_V = [0, 0, 0], DR_R = [0, 0, 0];
   function dress(out, st, look) {
     const segs = TREE.segs, S = segs.length, C = TREE.clusters.length, left = st.left, t = st.time + left;
@@ -640,11 +645,11 @@
     }
     poseTree(out.q, out.p, out.th, out.fl);
     for (let i = 0; i < S; i++) { const g = segs[i]; compose(out.wood, 16 * i, out.p[3 * i], out.p[3 * i + 1], out.p[3 * i + 2], out.q, 4 * i, g.r, g.len * 1.02, g.r); }
-    const calmGust = Math.min(1, look.wind);
+    const calmGust = Math.min(1, st.windLook);
     for (let c = 0; c < C; c++) {
       const cl = TREE.clusters[c], open = st.bloom[c], lv = st.level[cl.band], o = 16 * c;
       const k = open > 0 ? (open + OPEN_BUMP * Math.sin(Math.PI * open)) * (1 + SWELL * lv) : 0;
-      const gust = gustAt(st, cl.rest[0]), comb = Math.min(1.2, calmGust * gust + st.blast) * open;
+      const gust = gustAt(st, cl.rest[0]), comb = Math.min(1.2, st.comb[c] + st.blast) * open;
       clusterAt(DR_V, out.q, out.p, c);
       qMul(DR_Q, 0, out.q, 4 * cl.seg, cl.q, 0);
       compose(out.blossom, o, DR_V[0] + COMB[0] * comb, DR_V[1] + COMB[1] * comb, DR_V[2], DR_Q, 0, cl.r * k, 0.82 * cl.r * k, cl.r * k);
@@ -815,7 +820,7 @@
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(BANDS);
     const how = { flame: 0, kick: 0, bands, share: 1, wind: 1 };
-    const look = { least: 0, wind: 1 };
+    const look = { least: 0 };
     let THREE = null, HX = null, machine = null, camera = null, sun = null, mound = null, wood = null, blossom = null, petals = null, glowAttr = null, uniforms = null, sunDir = null, shade = null;
     // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the thump's (whole, pieces or returning).
     // screen, visible: the canvas's height on the screen in pixels, and how many units it shows; least: the least petal it asks.
@@ -949,7 +954,6 @@
       s.screen = typeof canvas3d !== 'undefined' && canvas3d && canvas3d.getBoundingClientRect ? canvas3d.getBoundingClientRect().height : 0;
       s.visible = Math.max(FRAME.height, FRAME.width / (camera.aspect || 1)) / (camera.zoom || 1);
       look.least = s.least = leastFor(s.screen, s.visible);
-      look.wind = how.wind;
       show();
       // The sun, as the shaders need it: its direction as the camera sees it.
       uniforms.sunView.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
@@ -997,8 +1001,8 @@
   globalThis.TimbreSpring = {
     MOUND, DOME, SEED, STEP, STEPS_MAX, FLEX, SPRING, DAMP, TAPER, WEST, EAST, GUST_S, HISTORY, PUFF, BREEZE_RATE, IDLE_AIR, WIND, FRONT_DX, BANDS, LEVEL_RATE, IDLE, LEAST_PX, WHIRL, PINKS, TREE,
     FLUTTER, BLAST_RATE, BLAST_FALL, JOSTLE, REGROW, STRIP_S, STRIP_CROSS, STRIP_LEAST, OPEN_RATE, REBLOOM, POOL, AIR_MOST, GROUND_MOST, PETAL, SPAWN, ACCEPT, PW, DRAG, LEE, LEE_BRAKE, WEST_MOST, CEIL, ZSOFT, ZPULL, ZMOST, FALL, LIFT, LAND_S, SINK_S, OFF_LIE, RISE,
-    RING_R, RING_H, RING_W, RING_Z, RING_TILT, RING_K, RING_C, RING_EASE, BURST, WHIRL_RATE, WHIRL_FALL, WHIRL_LEAST, RELEASE_FALL, MODES, CATCH, DOWN, KEEP, PUFF_RATE,
-    OPEN_BUMP, SWELL, GLOW, BRIGHT, COMB, FLASH, FLASH_BREEZE, FLASH_GLOW, PALE_SHARE, PALE, BUD, SWAY, ORBIT_RATE, FOV, TILT, FRAME, SUN_AT, SUN_TO, SUN, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS,
+    RING_R, RING_H, RING_W, RING_Z, RING_TILT, RING_K, RING_C, RING_EASE, BURST, WHIRL_RATE, WHIRL_FALL, WHIRL_LEAST, RELEASE_FALL, MODES, CATCH, DOWN, KEEP, PUFF_RATE, LOOK_RATE,
+    OPEN_BUMP, SWELL, GLOW, BRIGHT, COMB, COMB_RATE, FLASH, FLASH_BREEZE, FLASH_GLOW, PALE_SHARE, PALE, BUD, SWAY, ORBIT_RATE, FOV, TILT, FRAME, SUN_AT, SUN_TO, SUN, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS,
     BUNCH, BLOSSOM_LOOK, PETAL_LOOK, BARK, MOUND_GRID,
     shareFor, windFor, ringFor, loudness, idle, leastFor, settle, rng, moundQ, moundHeight, qMul, qAxis, qTurn, qBetween, qEuler, compose, growTree, poseTree,
     idleAir, leeOf, createDay, lay, rand, heard, gustAt, frontAt, windAt, clusterAt, lyingRot, strip, rebloom, jostleOf, swing, spawnRate, stepDay, advance, createSheet, dress, swayFor, orbitAt,

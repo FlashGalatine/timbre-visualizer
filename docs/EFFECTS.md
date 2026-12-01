@@ -1942,9 +1942,11 @@ follows the Halloween lanterns closely. It offers:
 - **What is drawn.** `createSheet()` is the arrays `dress(out, st, look)` fills: the instance
   matrix of every piece, cluster and petal, each cluster's colour and its glow (its band's, and the
   gust's flash). A cluster is as large as its bloom (a deeper pink while small), swells and glows
-  while its band sounds, and is combed downwind by the gust it is in; a gust turns its pale, sunlit
+  while its band sounds, and is combed downwind by the gust it is in (taking it up at 8 a second,
+  `COMB_RATE`); a gust turns its pale, sunlit
   side to the eye by how much the gust blows over the breeze, so steady music does not turn the
-  canopy white. A petal is drawn at least `look.least` long. What moves is drawn as far on as the
+  canopy white; the comb and the flash follow Wind strength at 6 a second (`LOOK_RATE`, the day's
+  `windLook`), so moving it does not jump the canopy. A petal is drawn at least `look.least` long. What moves is drawn as far on as the
   day is ahead of its steps.
 - **As drawn.** `woodGeometry(THREE)` is a piece of wood, a tapered column from its foot to its
   top; `bunchGeometry(THREE)` is a cluster: seven balls, so its outline is lumpy;

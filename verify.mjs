@@ -8213,7 +8213,7 @@ await import('./overlay/spring.js');
   }
 
   // WHAT IS DRAWN
-  const look = (over = {}) => Object.assign({ least: 0, wind: 1 }, over);
+  const look = (over = {}) => Object.assign({ least: 0 }, over);
   const col = (m, o, k) => [m[o + 4 * k], m[o + 4 * k + 1], m[o + 4 * k + 2]];   // a matrix's column k (three numbers)
   const place = (m, o) => [m[o + 12], m[o + 13], m[o + 14]];
   const sizeOf = (m, o) => Math.hypot(...col(m, o, 0));
@@ -8256,12 +8256,12 @@ await import('./overlay/spring.js');
     let wf = 0, wn = 0, lf = 0, ln = 0, comb = 0;
     for (let c = 0; c < C; c++) { const x = TR.clusters[c].rest[0]; if (x < -1) { wf += out.glow[2 * c + 1]; wn++; } else if (x > 0.8) { lf += out.glow[2 * c + 1]; ln++; } }
     const cw = TR.clusters.findIndex((cl) => cl.rest[0] < -1.2 && cl.rest[0] > -1.6);
-    { const p = K.createSheet(); const st2 = mk(); steps(st2, 30, (i) => how({ flame: i < 20 ? 1 : 0 })); K.dress(p, st2, look({ wind: 0 })); comb = out.blossom[16 * cw + 12] - p.blossom[16 * cw + 12]; }
+    { const p = K.createSheet(), st2 = K.createDay(K.SEED + 1); for (const k of Object.keys(st)) { if (ArrayBuffer.isView(st[k])) st2[k].set(st[k]); else st2[k] = st[k]; } st2.comb.fill(0); K.dress(p, st2, look()); comb = out.blossom[16 * cw + 12] - p.blossom[16 * cw + 12]; }
     // Steady loud music: the whole canopy does not go white.
     const mus = mk(), om = K.createSheet(); steps(mus, 600, how({ flame: 0.8, kick: 0 })); K.dress(om, mus, look());
     let most = 0; for (let c = 0; c < C; c++) most = Math.max(most, om.glow[2 * c + 1]);
-    ok(wf / wn > 0.5 && lf === 0 && near(comb, K.COMB[0] * Math.min(1.2, K.gustAt(st, TR.clusters[cw].rest[0])), 1e-5) && most < 0.15,
-      'a gust combs the clusters it reaches downwind and turns their pale, sunlit side to the eye: half a second after a syllable began the windward clusters flash ' + (wf / wn).toFixed(2) + ' on the mean and the lee ones not at all; under a steady loud voice the canopy does not go white (the most any cluster flashes is ' + most.toFixed(3) + ')');
+    ok(wf / wn > 0.5 && lf === 0 && near(comb, K.COMB[0] * Math.min(1.2, st.comb[cw] + st.blast), 1e-5) && st.comb[cw] > 0.5 && st.comb[cw] < Math.min(1.2, K.gustAt(st, TR.clusters[cw].rest[0])) && most < 0.15,
+      'a gust combs the clusters it reaches downwind, taking it up at ' + K.COMB_RATE + ' a second, and turns their pale, sunlit side to the eye: half a second after a syllable began the windward clusters flash ' + (wf / wn).toFixed(2) + ' on the mean and the lee ones not at all; under a steady loud voice the canopy does not go white (the most any cluster flashes is ' + most.toFixed(3) + ')');
   }
   {
     // A petal drawn: where it is (as far on as the day is ahead), turned, at least the least size; lying flat once landed; shrinking away as it sinks.
@@ -8333,6 +8333,9 @@ await import('./overlay/spring.js');
     const ev = moved.events, [op, oc, ot] = moved.ordinary;
     ok(ev.length === 5 && ev.every(([, mp, mc, mt]) => mp <= 1.5 * op && mc <= 1.5 * oc && mt <= 1.5 * ot),
       'nothing jumps when a thump strikes, a peak comes while the tree is bare or blossoms again, or the wait ends: in those steps the most a petal, a cluster and a piece of the tree moves is no more than 1.5 times the most in any other step of the day (' + ev.map(([e, a, b, c]) => e + ' ' + [a, b, c].map((v) => v.toFixed(3)).join('/')).join(', ') + '; otherwise ' + [op, oc, ot].map((v) => v.toFixed(3)).join('/') + ')');
+    // The look follows Wind strength at LOOK_RATE.
+    const lk = mk(); steps(lk, 30, how({ flame: 1 })); K.stepDay(lk, how({ flame: 1, wind: 0 }));
+    ok(near(lk.windLook, Math.exp(-K.LOOK_RATE / 60), 1e-12), 'how far a gust combs the blossom and turns it pale follows Wind strength at ' + K.LOOK_RATE + ' a second, not at once');
   }
 
   // WHAT BREAKING THE ARITHMETIC SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
@@ -8420,7 +8423,7 @@ await import('./overlay/spring.js');
     ok(near(K.gustAt(gl, K.EAST + 9), K.heard(gl, 90), 1e-12) && K.heard(gl, 90) !== K.heard(gl, 60), 'beyond the lee edge the gust is the voice up to a crossing and a half ago');
     // The gust's flash: none at Wind strength 0, no more at 100 than at 50.
     const fw = mk(); steps(fw, 30, (i) => how({ flame: i < 20 ? 0.3 : 0 })); const o0 = K.createSheet(), o1 = K.createSheet(), o2 = K.createSheet();
-    const oh = K.createSheet(); K.dress(o0, fw, look({ wind: 0 })); K.dress(o1, fw, look({ wind: 1 })); K.dress(o2, fw, look({ wind: 2 })); K.dress(oh, fw, look({ wind: 0.5 }));
+    const oh = K.createSheet(); fw.windLook = 0; K.dress(o0, fw, look()); fw.windLook = 1; K.dress(o1, fw, look()); fw.windLook = 2; K.dress(o2, fw, look()); fw.windLook = 0.5; K.dress(oh, fw, look());
     let f0 = 0, f1 = 0, f2 = 0, fh = 0; for (let c = 0; c < C; c++) { f0 += o0.glow[2 * c + 1]; f1 += o1.glow[2 * c + 1]; f2 += o2.glow[2 * c + 1]; fh += oh.glow[2 * c + 1]; }
     ok(f0 === 0 && f1 > 10 && f2 === f1 && fh < 0.9 * f1 && fh > 0.2 * f1, 'at Wind strength 0 a gust turns no cluster pale, at 25 less than at 50, and at 100 no paler than at 50');
   }
