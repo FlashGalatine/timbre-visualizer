@@ -89,9 +89,9 @@
   // one or for music. The common part, the loudness, raises the whole sea (below).
   const STEP = 1 / 60, STEPS_MAX = 6;       // the sea's step, in seconds, and the most taken in one frame
   const SEED = 20260621;                    // what the sea's day is made from
-  const NORM = [0.25, 0.25, 0.004, 0.08];   // how fast a band's average and spread follow it, a second; the least spread (as a square); the level below which the ear learns nothing
+  const NORM = [0.25, 0.25, 0.02, 0.08];    // how fast a band's average and spread follow it, a second; the least spread (as a square: a sound held steady does not make a small change huge); the level below which the ear learns nothing
   const EAR0 = [0.3, 0.01, 0.2];            // a new ear: each band's average, its spread (as a square), and the size of the voice's shape
-  const SHAPE = [0.5, 0.1, 0.55, -1, 1.3];  // the shape: how fast its size is learnt, a second; the least size; how far a row stands out at one size; the least and most a row is
+  const SHAPE = [0.5, 0.12, 0.55, -1, 1.3]; // the shape: how fast its size is learnt, a second; the least size; how far a row stands out at one size; the least and most a row is
   const TONE = [1.0, 0.1];                  // the voice's colour: its share in a row, and the least mean average it is taken against
   const GATE = [0.15, 8, 12];               // the shape shows while the level is over this: coming in, and going, at so many a second
   const VOICE_RATE = [3, 0.6];              // the voice's colour shows while it talks: coming in, and going (more slowly, so that it holds between syllables), a second
@@ -165,7 +165,7 @@
   // by its row. The sun breathes with the bass and the voice; treble sets glints twinkling.
   const SEA_RATE = [2.2, 0.6], LIFT_RATE = [14, 3], AMP_RATE = [5, 2];   // how fast the sea follows the level, the lift the voice, and a band's swell what it is asked, up and down, a second
   const AMP = [0.0062, 0.0125, 0.0105];     // a band's swell as a share of its distance: in silence, and more for the level and for the voice
-  const ROW_SPAN = [0.2, 2.6];              // a band swells at least and at most this share of the whole sea's, by its row
+  const ROW_LEAST = 0.2;                    // a band swells 1 and its row times the whole sea's, at least this (at most 2.3, as a row is held to 1.3)
   const WAVE_AMP = [0.4, 1.2];              // Wave amplitude's share of the swell: this at 0, and this much more at 100
   const IDLE_SEA = [0.3, 0.2];              // with the mic off and Idle animation on, the sea swells as if to this level and this voice
   const PERIOD = [3.4, 2.3], CROSS = 0.8;   // seconds between crests, calm and loud; the cross swell goes round at this share of the swell's pace
@@ -211,7 +211,7 @@
     st.sea = settle(st.sea); st.lift = settle(st.lift);
     const wa = WAVE_AMP[0] + WAVE_AMP[1] * st.lookAmp;
     for (let b = 0; b < ROWS; b++) {
-      const m = clamp(1 + st.rows[b], ROW_SPAN[0], ROW_SPAN[1]);
+      const m = Math.max(ROW_LEAST, 1 + st.rows[b]);
       st.amps[b] = follow(st.amps[b], ZONE_D[b] * wa * (AMP[0] + (AMP[1] * st.sea + AMP[2] * st.lift) * m), AMP_RATE[0], AMP_RATE[1]);
       const e = clamp((CAPS[0] * st.sea + CAPS[1] * st.rows[b] - CAPS[2]) * CAPS[3], 0, CAPS[4]) * (idleOn ? CAPS[5] : 1) * (1 - Math.max(st.churn, st.churnOld));
       st.exc[b] = settle(follow(st.exc[b], e, EXC_RATE[0], EXC_RATE[1]));
@@ -393,14 +393,13 @@
     st.churnOld = Math.max(st.churnOld, st.churn); st.churn = 0;
     st.waveOn = true; st.waveT = 0; st.waveS = strength; st.waveWant = strength; st.broke.fill(0); st.puffed.fill(0);
   }
-  // The calm wait is over: the sea settles once the wave has run in and the sea stayed churned a moment.
+  // The calm wait is over: the sea settles once the wave has run in and the sea stayed churned a moment (the wave's end sets when).
   function calm(st) {
     st.settleWanted = true;
-    if (!st.waveOn && st.settleAt === Infinity) st.settleAt = st.clock + HOLD_S;
   }
-  // The page stopped drawing for a while: the ear starts again; and if the shatter machine started again too, the sea settles in its own time.
+  // The page stopped drawing for a while: if the shatter machine started again, the sea settles in its own time. The ear keeps what it
+  // has learnt (starting it again made a burst of rows at their limits); nothing of it moves with time.
   function heedGap(st, reset) {
-    resetEar(st);
     if (reset) calm(st);
   }
   // One step of the great wave, its spray and its mist, and of the churned sea.
@@ -1244,7 +1243,7 @@
   globalThis.TimbreSummer = {
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, TAN_W, Z_FAR, Z_NEAR, D_FAR, D_LOW, INV_FAR, INV_SPAN, ROWS, ZONE_SPAN, HORIZON_E, SKY_SPAN, WINDOW, BAND_RUNS, IDLE,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE,
-    SEA_RATE, LIFT_RATE, AMP_RATE, AMP, ROW_SPAN, WAVE_AMP, IDLE_SEA, PERIOD, CROSS, LAW, KC, KP, CAPS, EXC_RATE, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BREATH_RATE, BREATH, IDLE_LIGHT, TWINKLE, LOOK_RATE,
+    SEA_RATE, LIFT_RATE, AMP_RATE, AMP, ROW_LEAST, WAVE_AMP, IDLE_SEA, PERIOD, CROSS, LAW, KC, KP, CAPS, EXC_RATE, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BREATH_RATE, BREATH, IDLE_LIGHT, TWINKLE, LOOK_RATE,
     WAVE_T, T1, T2, T3, T4, TB, TDONE, T_OFF, Z_START, Z_BREAK, V_END, PEEL, PEAK_X, HMAX, WAVE_H, RIB_W, NCOL, COL_X, WAVE_RATE, BOOST, CHURN, MIST, LACE, HOLD_S, SETTLE_S, UNSETTLE_S, SNAP,
     JOSTLE, GAP_S, SPRAY_MOST, SPRAY_COLS, MIST_MOST, GRAVITY, SPRAY_DRAG, SPRAY_IN, SPRAY_OUT, DRIFT_P, BURST_N, FRONT_P, HAZE_P, PUFF_X, FACE, CURL,
     PH_RATES, SCROLL, NOISE_PERIOD, LEN_K, SUN_Z, SUN_E_OVER, SUN_R, SUN_LOOK, CAP_ALL, SWAY, SAIL, SWELL_TURNS, SEA_GRID, SHEET_GRID, SPRAY_LOOK, COLORS,

@@ -8560,11 +8560,11 @@ await import('./overlay/summer.js');
   }
   {
     // The ear, one step, worked out here from the design's numbers: an average and a spread that follow a band at a quarter a second, the
-    // spread at least 0.004 (as a square), learnt only while the level is over 0.08.
+    // spread at least 0.02 (as a square), learnt only while the level is over 0.08.
     const st = mk(), x = [0.9, 0.5, 0.1, 0.3, 0.3, 0.7, 0.2, 0.6];
     K.stepSea(st, how({ level: 0.5, bands: x }));
     const k = 1 - Math.exp(-0.25 / 60), avg = x.map((v) => 0.3 + (v - 0.3) * k), spread = x.map((v, b) => 0.01 + ((v - avg[b]) ** 2 - 0.01) * k);
-    const z = x.map((v, b) => (v - avg[b]) / Math.sqrt(spread[b] + 0.004)), mean = z.reduce((s, v) => s + v, 0) / 8, size = 0.2 + (Math.sqrt(z.reduce((s, v) => s + (v - mean) ** 2, 0) / 8) - 0.2) * (1 - Math.exp(-0.5 / 60));
+    const z = x.map((v, b) => (v - avg[b]) / Math.sqrt(spread[b] + 0.02)), mean = z.reduce((s, v) => s + v, 0) / 8, size = 0.2 + (Math.sqrt(z.reduce((s, v) => s + (v - mean) ** 2, 0) / 8) - 0.2) * (1 - Math.exp(-0.5 / 60));
     ok(avg.every((v, b) => near(st.avg[b], v, 1e-12)) && spread.every((v, b) => near(st.spread[b], v, 1e-12)) && near(st.size, size, 1e-12),
       'the ear follows each band\'s average and spread at a quarter a second, and the size of the voice\'s shape (how far the bands stand apart, each against its own) at half a second');
     const quiet = mk(); steps(quiet, 120, how({ level: 0.07, bands: x })); const off = mk(); steps(off, 120, how({ mic: false, level: 0.9, bands: x }));
@@ -8576,27 +8576,35 @@ await import('./overlay/summer.js');
     const st = mk(); let most = 0;
     steps(st, 1800, (i) => { const v = 0.5 + 0.45 * Math.sin(i * 0.11) * Math.sin(i * 0.013); return how({ level: 0.2 + 0.7 * Math.abs(Math.sin(i * 0.05)), flame: 0.5, bands: new Array(8).fill(v) }); }, (s) => { for (let b = 0; b < 8; b++) most = Math.max(most, Math.abs(s.rows[b])); });
     ok(most < 1e-9 && st.gate > 0.5, 'a sound as loud in every band (rising and falling as it likes) stands no row out: the most any row moved in thirty seconds is ' + most.toExponential(1));
-    // Two voices: their rows differ, most in the farthest band, below the 220 Hz voice's pitch.
+    // Two voices: their rows differ, most in the farthest band, below the 220 Hz voice's pitch. (These stand-ins for the recorded voices
+    // made 0.33 with the ear's least spread at 0.004 and 0.27 at 0.02; the recordings themselves, in the render suite, 0.34 and 0.38.)
     const meanRows = (which) => { const s = mk(), sum = new Float64Array(8); let n = 0; const v = speaking(which, 2400); steps(s, 2400, (i) => v[i], (q, i) => { if (i >= 1200) { for (let b = 0; b < 8; b++) sum[b] += q.rows[b]; n++; } }); return Array.from(sum, (x) => x / n); };
     const lo = meanRows('low'), hi = meanRows('high'), gap = lo.map((v, b) => v - hi[b]);
-    ok(gap[0] > 0.3 && Math.abs(gap[0]) === Math.max(...gap.map(Math.abs)) && lo.every((v) => v > -1 && v < 1.3) && hi.every((v) => v > -1 && v < 1.3),
+    ok(gap[0] > 0.25 && Math.abs(gap[0]) === Math.max(...gap.map(Math.abs))&& lo.every((v) => v > -1 && v < 1.3) && hi.every((v) => v > -1 && v < 1.3),
       'two voices with the recorded speech\'s shape make different rows: the 220 Hz voice, with little below its pitch, keeps the farthest band ' + gap[0].toFixed(2) + ' calmer than the 150 Hz voice does (rows on the mean over the second twenty seconds: ' + lo.map((v) => v.toFixed(2)).join(' ') + ' against ' + hi.map((v) => v.toFixed(2)).join(' ') + ')');
   }
   {
-    // In silence nothing blows up; the rows let go; a steady voice (no spread at all) does not make a small change huge.
+    // In silence nothing blows up; the rows let go; a steady sound (no spread at all) does not make a small change huge.
     const st = mk(), v = speaking('low', 600); steps(st, 600, (i) => v[i]);
     const after = Array.from(st.rows); steps(st, 3600, how());
     const finite = Object.keys(st).every((k) => { const x = st[k]; return ArrayBuffer.isView(x) ? Array.from(x).every((y) => Number.isFinite(y)) : typeof x !== 'number' || Number.isFinite(x) || x === Infinity; });
-    const flat = mk(); steps(flat, 3600, how({ level: 0.6, bands: [0.4, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6] })); const sd = Math.max(...Array.from(flat.spread));
-    let worst = 0; steps(flat, 60, how({ level: 0.6, bands: [0.41, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6] }), (s) => { for (let b = 0; b < 8; b++) worst = Math.max(worst, Math.abs(s.rows[b])); });
-    ok(after.some((r) => Math.abs(r) > 0.05) && Array.from(st.rows).every((r) => r === 0) && st.gate === 0 && finite && sd < 1e-6 && worst < 1.31 && Number.isFinite(worst),
-      'in a minute of silence after talking every number stays a number and the rows come to rest at 0; a voice steady for a minute (its spread ' + sd.toExponential(1) + ') and then one band a hundredth louder moves a row no further than the most a row may (' + worst.toFixed(3) + ')');
+    ok(after.some((r) => Math.abs(r) > 0.05) && Array.from(st.rows).every((r) => r === 0) && st.gate === 0 && finite, 'in a minute of silence after talking every number stays a number and the rows come to rest at 0');
+    // A sound held steady for a minute (its spread all but gone), then one band a hundredth louder: a row moves less than 0.3 (of the
+    // 2.3 a row spans); speech still swings its rows near enough as far (0.20 on these stand-ins with the old floors, 0.19 now).
+    const flat = mk(), steady = [0.4, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6]; steps(flat, 3600, how({ level: 0.6, bands: steady })); const sd = Math.max(...Array.from(flat.spread)), before = Array.from(flat.rows);
+    let worst = 0; steps(flat, 120, how({ level: 0.6, bands: [0.41, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6] }), (s) => { for (let b = 0; b < 8; b++) worst = Math.max(worst, Math.abs(s.rows[b] - before[b])); });
+    const swing = (() => { const s = mk(), sp = speaking('low', 2400), sum = new Float64Array(8), sq = new Float64Array(8); let n = 0; steps(s, 2400, (i) => sp[i], (q, i) => { if (i >= 1200) { for (let b = 0; b < 8; b++) { sum[b] += q.rows[b]; sq[b] += q.rows[b] ** 2; } n++; } }); return Array.from(sq, (x, b) => Math.sqrt(x / n - (sum[b] / n) ** 2)).reduce((a, x) => a + x, 0) / 8; })();
+    ok(sd < 1e-4 && worst < 0.3 && Number.isFinite(worst) && swing > 0.17,
+      'a sound held steady for a minute (its spread down to ' + sd.toExponential(1) + ') and then one band a hundredth louder moves a row ' + worst.toFixed(3) + ' (less than 0.3); speech still swings each row by ' + swing.toFixed(2) + ' on the mean');
     // The rows show only while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12.
     const g = mk(); K.stepSea(g, how({ level: 0.5, bands: [0.5, 0, 0, 0, 0, 0, 0, 0] })); const g1 = g.gate; K.stepSea(g, how({ level: 0.1 })); const g2 = g.gate;
     ok(near(g1, 1 - Math.exp(-8 / 60), 1e-12) && near(g2, g1 * Math.exp(-12 / 60), 1e-12), 'the rows show while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12');
-    // After a gap the ear starts again.
-    K.resetEar(st); const fresh = mk();
-    ok(['avg', 'spread'].every((k) => Array.from(st[k]).join() === Array.from(fresh[k]).join()) && st.size === fresh.size, 'when the page has stopped drawing for a while the ear starts again, as new');
+    // After a gap the ear keeps what it has learnt (starting it again made a burst of rows at their limits): a sea that heard a gap
+    // in the middle of talking is, three seconds on, the sea that heard none.
+    const gk = mk(), twin = mk(), gv = speaking('low', 900); steps(gk, 600, (i) => gv[i]); steps(twin, 600, (i) => gv[i]);
+    const learnt = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]); K.heedGap(gk, false); const kept = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]) === learnt;
+    steps(gk, 300, (i) => gv[600 + i]); steps(twin, 300, (i) => gv[600 + i]);
+    ok(kept && snapshot(gk) === snapshot(twin), 'when the page has stopped drawing for a while the ear keeps what it has learnt: three seconds on, the sea is the sea that heard no gap');
     // With the mic off and Idle animation on the rows rise in turn.
     const id = mk(); let follows = true; steps(id, 600, how({ mic: false, idle: true }), (s) => { if (s.clock > 3) for (let b = 0; b < 8; b++) if (Math.abs(s.rows[b] - K.idle(b, s.clock)) > 0.25) follows = false; });
     ok(follows && Math.max(...Array.from(id.rows)) > 0.2, 'with the mic off and Idle animation on the rows follow the bands of depth rising in turn');
@@ -8610,10 +8618,10 @@ await import('./overlay/summer.js');
     K.stepSea(st, how()); const s2 = st.sea, l2 = st.lift;
     ok(near(s1, 0.8 * (1 - Math.exp(-2.2 / 60)), 1e-12) && near(l1, 0.6 * (1 - Math.exp(-14 / 60)), 1e-12) && near(s2, s1 * Math.exp(-0.6 / 60), 1e-12) && near(l2, l1 * Math.exp(-3 / 60), 1e-12),
       'the whole sea rises with the level (at 2.2 a second, and falls at 0.6) and is lifted by each syllable (at 14 a second, falling at 3)');
-    // Held long enough, each band's swell is its share of its distance: 0.0062 in silence, and 0.0125 of the level and 0.0105 of the voice more, times its row (a fifth to 2.6 times), times Wave amplitude's share (0.4, and 1.2 more for all of it).
+    // Held long enough, each band's swell is its share of its distance: 0.0062 in silence, and 0.0125 of the level and 0.0105 of the voice more, times one and its row (at least a fifth; at most 2.3, as a row is held to 1.3), times Wave amplitude's share (0.4, and 1.2 more for all of it).
     const held = (over, n = 2400) => { const s = mk(); steps(s, n, how(over)); return s; };
     const loud = held({ level: 0.7, flame: 0.5, amp: 1 }), calm = held({ amp: 0 }), mid = held({ level: 0.7, flame: 0.5 });
-    const want = (s, wa) => [0, 1, 2, 3, 4, 5, 6, 7].map((b) => zoneD(b) * wa * (0.0062 + (0.0125 * s.sea + 0.0105 * s.lift) * Math.max(0.2, Math.min(2.6, 1 + s.rows[b]))));
+    const want = (s, wa) => [0, 1, 2, 3, 4, 5, 6, 7].map((b) => zoneD(b) * wa * (0.0062 + (0.0125 * s.sea + 0.0105 * s.lift) * Math.max(0.2, 1 + s.rows[b])));
     ok(want(loud, 1.6).every((v, b) => near(loud.amps[b], v, 1e-6)) && want(calm, 0.4).every((v, b) => near(calm.amps[b], v, 1e-9)) && want(mid, 1.0).every((v, b) => near(mid.amps[b], v, 1e-6)) && near(loud.sea, 0.7, 1e-6) && loud.amps[0] > loud.amps[7] * 3,
       'held long enough, each band of depth swells by its share of its distance (long and slow far out, short near), for the level, the voice and its row, times Wave amplitude\'s share: ' + Array.from(mid.amps, (v) => v.toFixed(4)).join(' '));
     const low = mk(); steps(low, 600, how({ level: 0.7, flame: 0.5 })); low.rows[3] = -3; steps(low, 1200, how({ level: 0.7, flame: 0.5 }), (s) => { s.rows[3] = -3; });
@@ -8740,9 +8748,9 @@ await import('./overlay/summer.js');
     const runs = [[0, 2], [0, 3], [0, 6], [0.4, 3], [3, 3]].map(([c, h]) => viaMachine(c, h));
     ok(runs.every((r) => !r.st.waveOn && r.st.churn === 0 && r.st.mist === 0 && r.st.lace === 0 && r.st.sprayN === 0 && r.st.settle === 1 && r.events.startsWith('s') && r.events.includes('r')) && runs[0].returnAt > 0.3 && runs[0].returnAt < 0.42 && runs[3].returnAt < 0.5,
       'through the shatter machine, at Settle seconds 0, at a pushed 0.4 and at 3, the thump held for two, three or six frames: the calm wait ends ' + runs.map((r) => r.returnAt.toFixed(2)).join(', ') + ' s after the thump and the sea still settles whole, nothing left churned, misted or in the air (' + runs.map((r) => r.events).join(' ') + ')');
-    // After a gap the machine resets: the ear starts again and the sea settles in its own time (nothing is snatched away).
-    const gp = mk(); K.thump(gp, 1); steps(gp, 300, how()); const churnBefore = gp.churn; K.heedGap(gp, true); const churnAfter = gp.churn; steps(gp, 1800, how());
-    ok(churnBefore > 0.3 && churnAfter === churnBefore && gp.settleWanted && !gp.waveOn && gp.churn === 0 && gp.lace === 0, 'after the page has stopped drawing, the ear starts again and the sea settles in its own time, without a jump');
+    // After a gap the machine resets: the sea settles in its own time (nothing is snatched away), and the ear keeps what it learnt.
+    const gp = mk(); K.thump(gp, 1); steps(gp, 300, how()); const churnBefore = gp.churn, earBefore = Array.from(gp.avg).join(); K.heedGap(gp, true); const churnAfter = gp.churn, earAfter = Array.from(gp.avg).join(); steps(gp, 1800, how());
+    ok(churnBefore > 0.3 && churnAfter === churnBefore && earAfter === earBefore && gp.settleWanted && !gp.waveOn && gp.churn === 0 && gp.lace === 0, 'after the page has stopped drawing, the sea settles in its own time, without a jump, and the ear keeps what it learnt');
   }
   {
     // Spray and mist: as many drops as the pool holds at most, each born unseen and fading out as it ends, even where it falls into the water.
@@ -8793,10 +8801,11 @@ await import('./overlay/summer.js');
   // NOTHING JUMPS, AT ANY FRAME RATE
   // A day with every event: talking; a thump; the calm wait over early (as Settle seconds 0 has it); a second thump while the wave rises;
   // a third while it breaks; the calm wait over; every setting moved in one go; a thump while the sea is still churned after the wave;
-  // the wait over; the page stopping for a while; the mic off (Idle animation on) and on again; talking and silence. Events are at
+  // the wait over; the page stopping for a while; the mic off (Idle animation on), a thump late in that wave's break, and the mic on again;
+// talking and silence. Events are at
   // seconds, the sound holds for each thirtieth of a second (as the sampler's looks do).
   const DAY = [[5, 'thump'], [5.5, 'calm'], [6, 'thump', 0.8], [8, 'thump', 0.8], [8.7, 'calm'], [11.7, 'amp'], [12.7, 'sun'], [13.3, 'sparkle'], [14.3, 'sky'], [15, 'drift'],
-    [17, 'thump'], [18, 'calm'], [19, 'gap'], [20, 'micOff'], [23.3, 'micOn'], [40, 'end']];
+    [17, 'thump'], [18, 'calm'], [19, 'gap'], [20, 'micOff'], [21.5, 'thump', 0.8], [23.3, 'micOn'], [40, 'end']];
   const dayHow = (t, set) => { const k = Math.floor(t * 30 + 1e-6), tq = k / 30, talkOn = (tq < 5 || (tq > 24 && tq < 30)) && k % 9 < 6, own = lcg(1000 + Math.floor(k / 9));
     const bands = VOICES.low[0].map((m, b) => Math.max(0, Math.min(1, talkOn ? m + VOICES.low[1][b] * (0.4 + 0.9 * (own() - 0.5)) : 0)));
     return how(Object.assign({ mic: !set.off, idle: true, level: talkOn ? 0.85 : 0.04, flame: talkOn ? 0.8 : 0.1, bands, treble: talkOn ? 0.3 + 0.2 * (k % 3) : 0.05, bass: talkOn ? 0.5 : 0.05 }, set.knobs)); };
@@ -8835,7 +8844,7 @@ await import('./overlay/summer.js');
           const d = Math.hypot(now.sprayA[o4] - prev.sprayA[o4], now.sprayA[o4 + 1] - prev.sprayA[o4 + 1], now.sprayA[o4 + 2] - prev.sprayA[o4 + 2]), v = Math.max(Math.hypot(prev.sprayB[o4], prev.sprayB[o4 + 1], prev.sprayB[o4 + 2]), Math.hypot(now.sprayB[o4], now.sprayB[o4 + 1], now.sprayB[o4 + 2]));
           see('spray', d - v / 60 - SLACK, t); see('sprayAlpha', Math.abs(now.sprayB[o4 + 3] - prev.sprayB[o4 + 3]), t); }
         for (let i = 0; i < K.MIST_MOST; i++) { const o4 = 4 * i; if (!(prev.mistB[i] > 0 && now.mistB[i] > 0)) continue; see('mist puff', Math.hypot(now.mistA[o4] - prev.mistA[o4], now.mistA[o4 + 1] - prev.mistA[o4 + 1], now.mistA[o4 + 2] - prev.mistA[o4 + 2]) - Math.hypot(0.06, 0.16, 0.4) / 60, t); see('mist size', Math.abs(now.mistA[o4 + 3] - prev.mistA[o4 + 3]) - 0.42 / 60, t); see('mist alpha', Math.abs(now.mistB[i] - prev.mistB[i]), t); }
-        for (let b = 0; b < 8; b++) { see('amps', Math.abs(now.amps[b] - prev.amps[b]) / (zoneD(b) * 1.6 * (0.0062 + 0.023 * 2.6)), t); see('exc', Math.abs(now.exc[b] - prev.exc[b]), t); }
+        for (let b = 0; b < 8; b++) { see('amps', Math.abs(now.amps[b] - prev.amps[b]) / (zoneD(b) * 1.6 * (0.0062 + 0.023 * 2.3)), t); see('exc', Math.abs(now.exc[b] - prev.exc[b]), t); }
       }
       prev = now; prevSt = { mist: st.mist }; steps0++;
     });
@@ -8870,13 +8879,13 @@ await import('./overlay/summer.js');
         for (const orbit of [-0.126, 0, 0.126]) { const [u, v] = view([x, prof[2 * top + 1], w.zc + prof[2 * top]], orbit), win = Math.abs(u) < 0.45 ? K.windowAt(u, v) : 1; if (win < least) { least = win; where = 't ' + t.toFixed(2) + ' x ' + x + ' orbit ' + orbit; } } } }
     ok(least > 0.97, 'at Wave amplitude 100 the great wave\'s crest, across the middle third of the window, stays inside its clear part wherever the camera drifts (Camera drift 100): the window frames its peak and does not crop it (its shoulders it does, as a window would): the least of the window over the crest there is ' + least.toFixed(3) + ' (' + where + ')');
     // The numbers the design gives.
-    ok(K.WINDOW.join() === '0.9,0.92,3,0.09,0.02' && K.NORM.join() === '0.25,0.25,0.004,0.08' && K.EAR0.join() === '0.3,0.01,0.2' && K.SHAPE.join() === '0.5,0.1,0.55,-1,1.3' && K.TONE.join() === '1,0.1' && K.GATE.join() === '0.15,8,12' && K.VOICE_RATE.join() === '3,0.6' && K.ROW_RATE.join() === '9,3.5'
-      && K.SEA_RATE.join() === '2.2,0.6' && K.LIFT_RATE.join() === '14,3' && K.AMP_RATE.join() === '5,2' && K.AMP.join() === '0.0062,0.0125,0.0105' && K.ROW_SPAN.join() === '0.2,2.6' && K.WAVE_AMP.join() === '0.4,1.2' && K.PERIOD.join() === '3.4,2.3' && K.CROSS === 0.8 && K.LAW.join() === '2.7,16,1.35'
+    ok(K.WINDOW.join() === '0.9,0.92,3,0.09,0.02' && K.NORM.join() === '0.25,0.25,0.02,0.08' && K.EAR0.join() === '0.3,0.01,0.2' && K.SHAPE.join() === '0.5,0.12,0.55,-1,1.3' && K.TONE.join() === '1,0.1' && K.GATE.join() === '0.15,8,12' && K.VOICE_RATE.join() === '3,0.6' && K.ROW_RATE.join() === '9,3.5'
+      && K.SEA_RATE.join() === '2.2,0.6' && K.LIFT_RATE.join() === '14,3' && K.AMP_RATE.join() === '5,2' && K.AMP.join() === '0.0062,0.0125,0.0105' && K.ROW_LEAST === 0.2 && K.WAVE_AMP.join() === '0.4,1.2' && K.PERIOD.join() === '3.4,2.3' && K.CROSS === 0.8 && K.LAW.join() === '2.7,16,1.35'
       && K.CAPS.join() === '0.5,0.9,0.45,2.2,0.9,0.5' && K.EXC_RATE.join() === '6,2.5' && K.FLOOR_RATE.join() === '3,0.05' && K.TREBLE === 14 && K.BASS === 3.5 && K.SPARKLE_RATE.join() === '10,3' && K.BREATH_RATE.join() === '6,1.5' && K.LOOK_RATE === 6
       && K.WAVE_T.join() === '1.6,0.55,0.6,0.45,0.55,1.8' && K.Z_START === -15.5 && K.Z_BREAK === -3.4 && K.PEEL === 0.09 && K.PEAK_X === -1.2 && K.HMAX === 1.7 && K.WAVE_H.join() === '0.88,0.24' && K.WAVE_RATE === 2 && K.BOOST.join() === '0.25,0.5'
       && K.CHURN.join() === '4,0.45,0.5,0.7' && K.MIST.join() === '3,0.35,0.32,0.6' && K.LACE.join() === '0.25,0.8,1.5' && K.HOLD_S === 1.6 && K.SETTLE_S === 4.5 && K.SPRAY_MOST === 1200 && K.MIST_MOST === 48 && K.GRAVITY === 6.5 && K.SPRAY_IN === 0.1 && K.SPRAY_OUT === 0.25
       && K.SUN_R.join() === '0.018,0.054,0.05' && K.SUN_E_OVER === 0.72 && K.SWAY.join() === '0.045,0.09,0.018,0.23,1' && K.CAP_ALL.join() === '0.55,2.2,0.8' && K.JOSTLE.join() === '0.65,0.8' && K.GAP_S === 1 && K.STEPS_MAX === 6,
-      'the numbers the design gives: the window; the ear (its rates, its least spread and level, the shape\'s and the colour\'s shares, the gate); the swell (its rates, its share of the distance, the rows\' span, Wave amplitude\'s share, its periods and law); the whitecaps, the floors, the glints and the breath; the look\'s rate; the great wave\'s life, place, peel, height and strengths; the churn, the mist, the lace and the calm; the spray and mist pools; the sun; the drift; a peak\'s strength; the gap; the most steps a frame');
+      'the numbers the design gives: the window; the ear (its rates, its least spread and level, the shape\'s and the colour\'s shares, the gate); the swell (its rates, its share of the distance, a row\'s least share, Wave amplitude\'s share, its periods and law); the whitecaps, the floors, the glints and the breath; the look\'s rate; the great wave\'s life, place, peel, height and strengths; the churn, the mist, the lace and the calm; the spray and mist pools; the sun; the drift; a peak\'s strength; the gap; the most steps a frame');
     // The files and the settings.
     const pages = [];
     for (const name of ['mic-visualizers-1920x1080.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-300x220.html']) {
@@ -8978,6 +8987,55 @@ await import('./overlay/summer.js');
     let endStep = -1, endJump = Infinity;
     for (let i = 0; i < 900 && endStep < 0; i++) { const was = shown(); K.stepSea(en, how()); if (!en.waveOn) { endStep = i; const now = shown(); endJump = Math.max(...now.map((v, k) => Math.abs(v - was[k]))); } }
     ok(endStep > 0 && near(endStep / 60, 5.95 + 0.09 * 13.2, 0.02) && endJump < 1e-4, 'the wave is done with once its furthest column (at x = 12, 13.2 from where it breaks first) has sunk away, 5.95 s and 0.09 s a unit after the thump, so nothing of it goes in one step (the most any column changes then is ' + endJump.toExponential(1) + ')');
+  }
+
+  // WHAT A REVIEW'S BREAKS SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    // The voice's colour is taken against the mean of the eight averages, but never against less than 0.1: a quiet voice's colour is not blown up.
+    const tq = mk(); tq.avg.set([0.05, 0.02, 0.01, 0, 0, 0.01, 0.03, 0.04]); K.hear(tq, how({ level: 0.05 }));
+    const m8 = 0.16 / 8;
+    ok(Array.from(tq.tone).every((v, b) => near(v, (tq.avg[b] - m8) / 0.1, 1e-12)), 'a quiet voice\'s colour is taken against at least 0.1, not against the little its bands average (' + m8.toFixed(3) + ')');
+    // A row rises toward what it is asked at 9 a second and falls at 3.5 (with the mic off and Idle animation on, what it is asked is known).
+    const rr = mk(); for (let b = 0; b < 8; b++) rr.rows[b] = b % 2 ? -1 : 1; K.stepSea(rr, how({ mic: false, idle: true }));
+    ok([0, 1, 2, 3, 4, 5, 6, 7].every((b) => { const want = K.idle(b, 1 / 60), from = b % 2 ? -1 : 1; return near(rr.rows[b], from + (want - from) * (1 - Math.exp(-(want > from ? 9 : 3.5) / 60)), 1e-12); }),
+      'a row rises toward what it is asked at 9 a second and falls at 3.5');
+    // The sun breathes with the bass over its floor, times Gain, as the glints twinkle with the treble.
+    const bg = mk(); K.stepSea(bg, how({ bass: 0.02, gain: 2, level: 0.5 })); const bf = 0.02 * (1 - Math.exp(-3 / 60));
+    ok(near(bg.breath, 0.55 * Math.min(1, (0.02 - bf) * 3.5 * 2) * (1 - Math.exp(-6 / 60)), 1e-12), 'Gain makes a soft bass make the sun breathe more');
+    // With the mic off and Idle animation on, whitecaps break half as readily.
+    const capOf = (mic) => { const s = mk(); s.sea = 0.3; s.rows.fill(1); K.swell(s, how(mic ? { level: 0.3 } : { mic: false, idle: true })); return s.exc[2]; };
+    const capIdle = capOf(false), capMic = capOf(true);
+    ok(capMic > 0 && near(capIdle, capMic / 2, 1e-12), 'with the mic off and Idle animation on, whitecaps break half as readily (' + capIdle.toFixed(4) + ' against ' + capMic.toFixed(4) + ')');
+    // A thump late in the break, after the whitewater has run in (4.5 s), churns the sea more; it does not start a new wave.
+    const late = mk(); K.thump(late, 1); steps(late, Math.round(4.5 * 60), how()); const lateBefore = [late.waveT, late.sprayN]; K.thump(late, 0.8);
+    ok(late.waveOn && late.waveT === lateBefore[0] && near(late.boost, 0.2, 1e-12) && late.sprayN === Math.min(1200, lateBefore[1] + 48), 'a thump late in the break (4.5 s on) churns the sea more and throws ' + (late.sprayN - lateBefore[1]) + ' drops; it does not start a new wave');
+    // A thump's extra churn dies away at half a second.
+    const bo = mk(); bo.boost = 0.4; K.stepSea(bo, how());
+    ok(near(bo.boost, 0.4 * Math.exp(-0.5 / 60), 1e-12), 'what a thump while the wave breaks adds to the churn dies away at 0.5 a second');
+    // A burst throws sixty drops for a full thump, fewer for a softer one.
+    const bu = mk(); K.thump(bu, 1); K.burst(bu, 0.5); const half = bu.sprayN; K.burst(bu, 1);
+    ok(half === 30 && bu.sprayN === 90, 'a burst throws sixty drops for a full thump and thirty for half of one');
+    // Mist: every puff drifts out to sea and comes in from nothing; the whitewater's front throws spray only while it runs in; every
+    // column breaks, even at Wave amplitude 0 where the wave's sides are lowest.
+    const ms = mk(); ms.lookAmp = 0; K.thump(ms, 1); ms.lookAmp = 0; let inward = 0, bornMist = 0, lateFront = 0, puffs = 0; const mOn = new Uint8Array(K.MIST_MOST), sOn = new Uint8Array(K.SPRAY_MOST);
+    steps(ms, Math.round(7.2 * 60), how({ amp: 0 }), (s) => {
+      for (let i = 0; i < K.MIST_MOST; i++) { if (s.mistOn[i] && !mOn[i]) { puffs++; if (K.mistAlpha(s, i) > 0.02) bornMist++; } if (s.mistOn[i] && s.mistVel[3 * i + 2] >= 0) inward++; mOn[i] = s.mistOn[i]; }
+      for (let i = 0; i < K.SPRAY_MOST; i++) { if (s.sprayOn[i] && !sOn[i] && s.sprayOp[i] === 0.7 && s.waveT > 2.95 + 1.8 + 0.09 * 13.2 + 0.05) lateFront++; sOn[i] = s.sprayOn[i]; } });
+    const shouldBreak = Array.from({ length: K.SPRAY_COLS }, (_, i) => K.hcOf(ms, -10.5 + 21 * i / 80) >= 0.05);
+    ok(puffs > 10 && inward === 0 && bornMist === 0, 'every puff of mist drifts back out to sea and comes in from nothing (' + puffs + ' puffs, ' + bornMist + ' seen at birth, ' + inward + ' drifting in)');
+    ok(lateFront === 0 && shouldBreak.every((want, i) => !want || ms.broke[i] === 1) && shouldBreak.filter(Boolean).length === K.SPRAY_COLS && Math.min(...shouldBreak.map((w, i) => K.hcOf(ms, -10.5 + 21 * i / 80))) < 0.5,
+      'at Wave amplitude 0 every column breaks, the wave\'s lowest sides too; the whitewater\'s front throws spray only while it runs in (' + lateFront + ' drops after)');
+    // The whitecaps are lowered by any churn, the earlier wave's too.
+    const wc2 = mk(); steps(wc2, 1200, how({ level: 1, flame: 1 })); wc2.churn = 0.1; wc2.churnOld = 0.5; const o2 = K.createSheet(); K.dress(o2, wc2);
+    ok(near(o2.cap, Math.max(0, Math.min(0.8, (wc2.sea - 0.55) * 2.2)) * (1 - 0.5), 1e-12) && o2.cap > 0.3, 'whitecaps on a loud sea are lowered by an earlier wave\'s churn as by the wave in hand\'s (' + o2.cap.toFixed(3) + ')');
+    // The sail pitches with the swell's slope as the sea's shader shapes it: up toward the swell that is nearer.
+    const sl = mk(); steps(sl, 300, how({ level: 0.8, flame: 0.6, amp: 1 })); const o3 = K.createSheet(); K.dress(o3, sl);
+    const hAt = (x, z) => K.swellHeight(sl.amps, o3.swellK, o3.cross, o3.ph, x, z);
+    ok(o3.sail[5] === 1 && near(o3.sail[3], Math.atan2(hAt(o3.sail[0], -12.2 + 0.3) - hAt(o3.sail[0], -12.2), 0.3) * 0.6, 1e-12) && Math.abs(o3.sail[3]) > 1e-4, 'the sail pitches with the swell\'s slope toward the camera (' + o3.sail[3].toFixed(4) + ')');
+    // The wave's columns are drawn as far on as the sea is ahead of its steps, worked out here from the wave's life.
+    const ah = mk(); K.thump(ah, 1); steps(ah, Math.round(2.4 * 60), how()); ah.left = 0.009; const o4 = K.createSheet(); K.dress(o4, ah);
+    let aheadWorst = 0; for (let c = 0; c < K.NCOL; c++) { const x = -12 + 24 * c / 47, w = wave(ah.waveT + 0.009 - 0.09 * Math.abs(x + 1.2), K.hcOf(ah, x)); aheadWorst = Math.max(aheadWorst, Math.abs(o4.ca[4 * c] - w.zc), Math.abs(o4.ca[4 * c + 1] - w.H)); }
+    ok(aheadWorst < 1e-5, 'the wave\'s columns are drawn as far on as the sea is ahead of its steps (' + aheadWorst.toExponential(1) + ')');
   }
 }
 
