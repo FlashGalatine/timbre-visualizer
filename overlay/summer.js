@@ -241,6 +241,7 @@
   const HMAX = 1.7, WAVE_H = [0.88, 0.24]; // its height where it is highest, at the usual strength; Wave amplitude's share of it: this at 0 and this much more at 100 (so that its crest stands inside the window)
   const RIB_W = 10.5;                       // its sheet reaches this far either way across
   const NCOL = 48, COL_X = [-12, 24 / (NCOL - 1)];   // the wave as the sea and its sheet are told it: so many columns across, from x = -12, so far apart
+  const T_OFF = TDONE + PEEL * Math.max(Math.abs(COL_X[0] - PEAK_X), Math.abs(COL_X[0] + COL_X[1] * (NCOL - 1) - PEAK_X));   // it is done with once its furthest column's own time is past TDONE
   const WAVE_RATE = 2, BOOST = [0.25, 0.5]; // how fast a wave's strength follows a stronger thump's while it rises; a thump while it breaks churns the sea this much more, which dies at this rate a second
   const CHURN = [4, 0.45, 0.5, 0.7];        // the churned sea: rises at, falls at, is held at until the sea settles, and falls at then, a second (what a new wave finds churned fades at the second, or the fourth while the sea settles)
   const MIST = [3, 0.35, 0.32, 0.6];        // the mist: the same
@@ -444,7 +445,7 @@
       const tc = st.waveT;   // the wave's own time where it breaks first
       churnT = tc >= TB && tc < TB + WAVE_T[5] ? 1 : tc >= TB ? CHURN[2] : 0;
       mistT = tc >= TB && tc < TB + 1.2 ? 1 : tc >= TB ? MIST[2] : 0;
-      if (st.waveT > TDONE + PEEL * 12) {
+      if (st.waveT > T_OFF) {
         st.waveOn = false;
         if (st.settleAt === Infinity) st.settleAt = st.clock + HOLD_S;
       }
@@ -504,7 +505,7 @@
   const LEN_K = [2 * Math.PI * 23 / 64, 2 * Math.PI * 17 / 64];   // how a crest's length is drawn from the one before: a whole number of turns in 64 crests
   const SUN_Z = -19.5, SUN_E_OVER = 0.72;   // the sun's distance, and how many of its radii its middle stands over the horizon
   const SUN_R = [0.018, 0.054, 0.05];       // its radius (a share of its distance): this at Sun size 0, this much more at 100; a breath makes it this share larger
-  const SUN_LOOK = [0.22, 0.7, 2.8, 1.0, 0.45, 0.3, 0.2];   // a breath makes it brighter by this; the mist dims it by this; its glow is so many radii across and more for a breath, so strong and more for a breath, less when dimmed
+  const SUN_LOOK = [0.22, 0.7, 2.8, 1.0, 0.45, 0.3, 0.2];   // a breath makes it brighter by this; the mist dims it by this; its glow is so many of its widths across and more for a breath, so strong and more for a breath, less when dimmed
   const CAP_ALL = [0.55, 2.2, 0.8];         // whitecaps on every crest: as the sea rises over this, times this, at most this
   const SWAY = [0.045, 0.09, 0.018, 0.23, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
   const SAIL = [150, 110, 35, -14, 28, -12.2];  // a distant sail: its round, how long it takes to cross, where in its round it starts, where it starts across and how far it goes, how far off
@@ -885,6 +886,8 @@
       float bits = 0.65 * vnoise(vP.xz * vec2(3.0, 4.0) + uSc[8]) + 0.35 * vnoise(vP.xy * 9.0 + uSc[9]);
       float keep = vInfo.z * 1.08 - 0.04 - bits;
       if (keep < 0.0) discard;
+      // its back (behind the crest) goes as soon as it starts to dissolve, so that no dark back shows through the holes
+      if (vXS.y < 2.0 && vInfo.z < 0.97) discard;
       // its foot frays into the sea in foam
       if (vP.y < (0.42 * bits - 0.04) * smoothstep(0.2, 0.7, vInfo.y)) discard;
       float a = windowOf(vP) * smoothstep(0.0, 0.24, vP.y) * smoothstep(0.0, 0.1, keep + 0.1 * smoothstep(0.9, 1.0, vInfo.z));
@@ -1022,7 +1025,8 @@
       vec2 pc = gl_PointCoord - 0.5;
       float d = length(pc) * 2.0;
       float a = vAlpha * pow(clamp(1.0 - d, 0.0, 1.0), 1.6) * windowView(vView + vec3(pc.x, -pc.y, 0.0) * vSize);
-      a *= mix(uSkyA, 1.0, smoothstep(0.02, -0.03, normalize(vDir).y - ${glf(HORIZON_E)}));   // above the horizon, only as much as there is sky
+      vec3 fv = vView + vec3(pc.x, -pc.y, 0.0) * vSize;
+      a *= mix(1.0, uSkyA, smoothstep(-0.004, 0.012, fv.y / max(-fv.z, 1e-3) - ${glf(Math.tan(TILT * RAD + Math.asin(HORIZON_E)))}));   // above the horizon, only as much as there is sky
       if (a < 0.004) discard;
       // haze: the sky's own light, paler, so that it veils without blotting
       gl_FragColor = vec4(mix(skyBase(normalize(vDir)), uMistC, 0.45) * (0.75 + 0.25 * uSunVis), a);

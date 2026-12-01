@@ -8694,7 +8694,7 @@ await import('./overlay/summer.js');
     const st = mk(); steps(st, 120, how()); K.thump(st, 1);
     let worst = 0, n = 0;
     for (const at of [1.0, 2.6, 3.1, 3.5, 4.0, 5.0, 6.5]) {
-      while (st.waveT < at - 1e-9) K.stepSea(st, how());
+      for (let g = 0; st.waveT < at - 1e-9 && g < 1200; g++) K.stepSea(st, how());
       const ca = new Float32Array(4 * K.NCOL), cb = new Float32Array(4 * K.NCOL), cc = new Float32Array(4 * K.NCOL); K.waveCols(ca, cb, cc, st, 0);
       for (let c = 0; c < K.NCOL; c++) {
         const x = -12 + 24 * c / 47, tau = st.waveT - 0.09 * Math.abs(x + 1.2), hc = K.hcOf(st, x), w = wave(tau, hc), f = new Float64Array(2); K.whiteFront(f, tau, hc);
@@ -8725,7 +8725,8 @@ await import('./overlay/summer.js');
     const early = life(20), late = life(Math.round(9 * 60)), never = life(-1);
     const settledBy = (lg) => lg.findIndex(([on, c, m, l]) => !on && c === 0 && m === 0 && l === 0);
     const settledAt = settledBy(early.log) / 60, firstSettle = early.log.findIndex((r) => r[4] > 0) / 60;
-    ok(firstSettle > 5.95 + 0.09 * 12 + 1.6 - 0.05 && firstSettle < 5.95 + 0.09 * 12 + 1.6 + 0.05 && settledAt > 0 && settledAt < 20 && early.st.sprayN === 0 && early.st.mistN === 0 && early.st.settleWanted === true,
+    // (The wave is done with once its furthest column, at x = 12, 13.2 from where it breaks first, has sunk away: 5.95 s and 0.09 s a unit.)
+    ok(firstSettle > 5.95 + 0.09 * 13.2 + 1.6 - 0.05 && firstSettle < 5.95 + 0.09 * 13.2 + 1.6 + 0.05 && settledAt > 0 && settledAt < 20 && early.st.sprayN === 0 && early.st.mistN === 0 && early.st.settleWanted === true,
       'when the calm wait is over while the wave still rises (as soon as 0.3 s after the thump) the sea still waits for the wave to run in and stay churned 1.6 s, and then settles: calm again ' + settledAt.toFixed(1) + ' s after the thump, no spray, no mist, nothing left');
     const lateSettle = late.log.findIndex((r) => r[4] > 0) / 60;
     ok(Math.abs(lateSettle - 9) < 0.02 && never.log.every((r) => r[4] === 0) && never.st.churn > 0.3 && never.st.lace > 0.9,
@@ -8891,6 +8892,92 @@ await import('./overlay/summer.js');
       && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'summer-tide' && T.VIZ_USES_3D.includes('summer-tide') && T.ACTIVE_VIZ_NAMES.indexOf('summer-tide') === T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') + 1 && !T.VIZ_LABELS['summer-tide']
       && old.activeViz === 'summer-tide' && JSON.stringify(old.perViz['summer-tide']) === '{"waveAmplitude":80,"sunSize":20,"sparkleRate":65,"skyGlow":100,"waveSensitivity":50,"settleSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['summer-tide']) === '{"waveAmplitude":50,"sunSize":50,"sparkleRate":50,"skyGlow":100,"waveSensitivity":0,"settleSeconds":10,"cameraDrift":50}',
       'Summer is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Wave amplitude, Sun size, Sparkle rate, Sky glow (all of it by default), Wave sensitivity, Settle seconds (3, at most 10) and Camera drift; a saved Wave amplitude, Sun size and Sparkle rate are kept');
+  }
+
+  // WHAT BREAKING THE ARITHMETIC SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    const k6 = 1 - Math.exp(-6 / 60);
+    ok(K.settle(5e-4) === 5e-4 && K.settle(-5e-4) === -5e-4 && K.settle(9e-5) === 0 && K.settle(-9e-5) === 0, 'what dies away comes to rest once it is under a ten-thousandth, and not before');
+    const lk = mk(); lk.lookAmp = 0.995; K.looks(lk, how({ amp: 1 }));
+    ok(near(lk.lookAmp, 0.995 + 0.005 * k6, 1e-12), 'a setting moved a little is followed too, not put on at once: only within a ten-thousandth is the look put on its setting');
+    // Whitecaps go down on a sea churned by an earlier wave as well as under the wave in hand.
+    const wc = mk(), loud = how({ level: 0.95, flame: 0.9 }); steps(wc, 600, loud, (s) => { s.rows[3] = 1.2; }); const capsBefore = wc.exc[3]; wc.churnOld = 0.8; steps(wc, 30, loud, (s) => { s.rows[3] = 1.2; });
+    ok(capsBefore > 0.5 && wc.exc[3] < 0.75 * capsBefore, 'whitecaps go down on a sea churned by an earlier wave too (' + capsBefore.toFixed(2) + ' to ' + wc.exc[3].toFixed(2) + ' in half a second), not only under the wave in hand');
+    const tg = mk(); K.stepSea(tg, how({ treble: 0.02, gain: 2, level: 0.5 })); const tf = 0.02 * (1 - Math.exp(-3 / 60));
+    ok(near(tg.sparkle, Math.min(1, (0.02 - tf) * 14 * 2) * (1 - Math.exp(-10 / 60)), 1e-12), 'Gain makes a soft treble set the glints twinkling more');
+    const r0 = mk(), r1 = mk(); K.snapLooks(r0, how({ sparkle: 0 })); K.snapLooks(r1, how({ sparkle: 1 })); K.stepSea(r0, how({ sparkle: 0 })); K.stepSea(r1, how({ sparkle: 1 }));
+    ok(near(r0.twinkle, (3 + 7 * 0.15 * 0.3) / 60, 1e-12) && near(r1.twinkle, (3 + 7 * 0.15 * 1.7) / 60, 1e-12), 'the glints change more often at Sparkle rate 100 than at 0, even with no treble');
+    ok(K.twinkleOf(1, 1) === 1.3 && near(K.twinkleOf(0.5, 0.5), 0.575, 1e-12) && near(K.twinkleOf(0, 0), 0.045, 1e-12), 'what is shown of the twinkling is 0.15 of it and 0.85 more for the treble, times 0.3 and 1.4 more for Sparkle rate, at most 1.3');
+    // The profile through its points by Catmull-Rom, each stretch from the point before it (its own at the start).
+    const cp = new Float64Array([0, 0, 1, 2, 3, 1, 4, 3, 6, 0]), pr = new Float64Array(64), sg = new Float64Array(32), mm = K.sampleProfile(cp, 5, 4, pr, sg);
+    const crs = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    ok(mm === 17 && near(pr[10], crs(0, 1, 3, 4, 0.25), 1e-12) && near(pr[11], crs(0, 2, 1, 3, 0.25), 1e-12) && near(pr[4], crs(0, 0, 1, 3, 0.5), 1e-12) && near(pr[29], crs(1, 3, 0, 0, 0.5), 1e-12) && near(sg[5], 1.25, 1e-12),
+      'the sheet is drawn through its points by Catmull-Rom, each stretch shaped by the point before it and the point after (the ends their own neighbours)');
+    const hs = mk(); K.thump(hs, 1); hs.lookAmp = 0.5; const sideOf = (x) => (1 - 0.72 * ease((Math.abs(x + 0.48) - 5) / 6)) * (0.93 + 0.07 * Math.cos(0.9 * x + 0.4)) * (1 + 0.03 * Math.sin(1.7 * x + 0.3) + 0.02 * Math.sin(3.1 * x + 1.9));
+    ok([7, 8.5, -9, 10.5].every((x) => near(K.hcOf(hs, x), 1.7 * sideOf(x), 1e-12)), 'the great wave is lower at its sides, from 5 to 11 either way of where it is highest, to 0.28 of its height');
+    // The whitewater's front, worked out here: from where the lip lands to past the sea's near edge (3.4) in 1.8 s, slowing; on at 0.6 a unit a second after.
+    const wf = new Float64Array(2), z0 = (hc) => { const w = wave(2.95, hc); return w.zc + K.tipOf(w); };
+    let fronts = true;
+    for (const [tau, hc] of [[3.4, 1.7], [3.85, 1.5], [4.75, 1.7], [5.5, 1.2], [2.5, 1.7]]) {
+      K.whiteFront(wf, tau, hc);
+      const u = (tau - 2.95) / 1.8, w = wave(tau, hc), want = tau < 2.95 ? [w.zc + K.tipOf(w), 0] : [z0(hc) + (4.4 - z0(hc)) * (1 - Math.pow(1 - Math.min(1, u), 3)) + Math.max(0, tau - 4.75) * 0.6, 0.14 * hc * ease((u - 0.06) / 0.24) * Math.pow(1 - Math.min(1, u), 0.8)];
+      if (!(near(wf[0], want[0], 1e-9) && near(wf[1], want[1], 1e-12))) fronts = false;
+    }
+    ok(fronts, 'the whitewater runs in from where the lip lands to a unit past the sea\'s near edge in 1.8 s, slowing, and on at 0.6 a unit a second after; a roller 0.14 of the wave\'s height at its front at most, rising quickly and dying as it goes');
+    const sw = mk(); K.thump(sw, 1); K.calm(sw); const wanted = sw.settleWanted; K.thump(sw, 0.8);
+    ok(wanted && !sw.settleWanted && sw.settleAt === Infinity, 'a peak starts the calm wait again: the sea no longer means to settle until the machine says the wait is over once more');
+    const hold = mk(); K.thump(hold, 1); steps(hold, 1500, how());
+    ok(near(hold.churn, 0.5, 1e-3) && near(hold.mist, 0.32, 1e-3) && !hold.waveOn, 'until the calm wait is over the churned sea is held at a half and its mist at 0.32');
+    const sr = mk(); K.thump(sr, 1); K.calm(sr); let startAt = -1, doneAt = -1; steps(sr, 1500, how(), (s, i) => { if (startAt < 0 && s.settle > 0) startAt = i; if (doneAt < 0 && s.settle === 1) doneAt = i; });
+    ok(startAt > 0 && Math.abs(doneAt - startAt - 269.5) <= 0.5, 'the sea settles over 4.5 s from when it begins (' + (doneAt - startAt) + ' steps)');
+    const co = mk(); K.thump(co, 1); K.calm(co); steps(co, 600, how()); co.churnOld = 0.5; K.stepSea(co, how());
+    ok(co.settle > 0 && near(co.churnOld, 0.5 * Math.exp(-0.7 / 60), 1e-12), 'what an earlier wave left churned fades at 0.7 a second while the sea settles');
+    const cs = mk(); cs.boost = 0.001; K.stepSea(cs, how());
+    ok(cs.churn > 0 && near(cs.churn, 0.001 * (1 - Math.exp(-4 / 60)), 1e-15), 'a churn still rising, however little, is not taken for none');
+    const la = mk(); K.thump(la, 1); K.calm(la); let laceAtStart = -1, droppedEarly = false;
+    steps(la, 1500, how(), (s) => { if (s.settle > 0 && laceAtStart < 0) laceAtStart = s.lace; if (laceAtStart >= 0 && Math.max(s.churn, s.churnOld) >= 0.01 && s.lace < laceAtStart - 1e-9) droppedEarly = true; });
+    ok(laceAtStart > 0.5 && !droppedEarly && la.lace === 0, 'while the sea settles its lace holds until the churn has all but gone, and then mends');
+    const gr = mk(), g0 = K.drop(gr, 0, 2, -3, 0, 1, 0, 0.02, 5, 0.5); K.stepSea(gr, how());
+    ok(near(gr.sprayVel[3 * g0 + 1], 1 - 6.5 / 60, 1e-12) && near(gr.sprayPos[3 * g0 + 1], 2 + (1 - 6.5 / 60) / 60, 1e-12), 'a drop of spray falls at 6.5 a second each second');
+    const cp2 = mk(); steps(cp2, 1200, how({ level: 1, flame: 1 })); const so = K.createSheet(); K.dress(so, cp2);
+    ok(near(cp2.sea, 1, 1e-6) && near(so.cap, 0.8, 1e-9), 'on a loud sea whitecaps break on every crest, at most 0.8 of the way');
+    // The swell's height for what rides on it (the sail), worked out here as the sea's shader works it out.
+    const swellOwn = (amps, swellK, cross, ph, x, z) => { const D = Math.max(K.CAM0[2] - z, 0.5), q = (1 / D - 1 / dFar) / (1 / dLow - 1 / dFar) * (8 / 0.9), chop = ease((q - 2.5) / 5), dk = Math.pow(D, -0.35), KC = (TAU / 2.7) * Math.pow(16, 1.35) / 0.35;
+      const pp = -KC * dk + TAU * swellK + 0.7 * Math.sin(0.31 * x + ph[0]) + 0.35 * Math.sin(0.73 * x + ph[1] + 1.3) + 0.5 * Math.sin(0.13 * x + 0.9), prof = Math.exp(1.6 * (Math.cos(pp) - 1)), kk = pp / TAU;
+      const len = 0.5 + 0.5 * Math.sin(0.37 * x + TAU * 23 / 64 * kk + 0.4) * Math.sin(0.23 * x - TAU * 17 / 64 * kk + 2.1);
+      let along = (0.84 + 0.16 * Math.sin(0.45 * x + 1.7 + ph[2])) * (0.15 + 0.85 * len); const seg = 0.5 + 0.5 * Math.sin(2.3 * x + 0.9 * Math.sin(1.7 * z) + ph[3]); along *= 1 + (0.25 + 0.95 * seg - 1) * chop * 0.8;
+      const xsw = 0.38 * Math.sin(-KC * 0.62 * dk + 1.9 * x / D * 6 + cross + 1.1), ch = chop * 0.35 * Math.sin(9 * (0.55 * x + 0.83 * z) + ph[4]) * Math.sin(7 * (-0.6 * x + 0.8 * z) + ph[5]);
+      const qc = Math.max(0, Math.min(7, q - 0.5)), i = Math.floor(qc), j = Math.min(i + 1, 7), amp = amps[i] + (amps[j] - amps[i]) * ease(qc - i);
+      return amp * (along * (prof - 0.3) + xsw + ch); };
+    const sh = mk(); steps(sh, 300, how({ level: 0.8, flame: 0.6 })); const so2 = K.createSheet(); K.dress(so2, sh);
+    let worstSwell = 0; for (const [x, z] of [[-3, -12.2], [0.5, -8], [2, -2], [-1, 1.5]]) worstSwell = Math.max(worstSwell, Math.abs(K.swellHeight(sh.amps, so2.swellK, so2.cross, so2.ph, x, z) - swellOwn(sh.amps, so2.swellK, so2.cross, so2.ph, x, z)));
+    ok(worstSwell < 1e-9 && so2.sail[5] === 1 && near(so2.sail[1], swellOwn(sh.amps, so2.swellK, so2.cross, so2.ph, so2.sail[0], -12.2) - 0.03, 1e-9),
+      'what rides the swell (the sail) rides it as the sea\'s shader shapes it: crests that come and go along their length, the cross swell, the chop near');
+    ok(Array.from(mk().amps).every((v, b) => near(v, zoneD(b) * (0.4 + 1.2 * 0.5) * 0.0062, 1e-12)), 'a new sea starts at the swell of silence, so it does not grow from flat when the scene starts');
+    const us = mk(); K.thump(us, 1); K.calm(us); steps(us, 720, how()); const s0 = us.settle; K.thump(us, 1); K.stepSea(us, how());
+    ok(s0 > 0.5 && s0 < 1 && near(us.settle, s0 - 1 / 36, 1e-12), 'a new wave takes a settling sea back from settled at 1/0.6 a second');
+    const br = mk(); K.stepSea(br, how({ flame: 0.6, level: 0.2 }));
+    ok(near(br.breath, 0.45 * 0.6 * (1 - Math.exp(-6 / 60)), 1e-12), 'the sun breathes with the voice (the kit\'s flame), not with the level');
+    const sd = mk(), d0 = K.drop(sd, 0, 3, -3, 0, 0, 0, 0.02, 0.5, 0.5); let goneAt = -1; steps(sd, 60, how(), (s, i) => { if (goneAt < 0 && !s.sprayOn[d0]) goneAt = i + 1; });
+    ok(goneAt === 30 && sd.sprayN === 0, 'a drop is gone the step its life ends: none lingers in the pool unseen');
+    let hazeWhileSettling = 0;
+    for (let n = 1; n <= 8; n++) { const hz = K.createSea(K.SEED + n), was = new Uint8Array(K.MIST_MOST); K.thump(hz, 1); K.calm(hz); steps(hz, 1500, how(), (s) => { for (let i = 0; i < K.MIST_MOST; i++) { if (!was[i] && s.mistOn[i] && s.settle > 0) hazeWhileSettling++; was[i] = s.mistOn[i]; } }); }
+    ok(hazeWhileSettling === 0, 'once the sea settles no more haze rises (eight days)');
+    const bt = mk(); K.thump(bt, 1); let first = -1; steps(bt, 240, how(), (s) => { if (first < 0 && s.broke[35]) first = s.waveT; });
+    const tau35 = (t) => t - 0.09 * Math.abs(-10.5 + 21 * 35 / 80 + 1.2);
+    ok(first > 0 && tau35(first) >= 2.95 - 1e-9 && tau35(first - 1 / 60) < 2.95, 'the lip throws its spray where it lands: a column bursts the step its own time reaches 2.95 s');
+    const sp = mk(); K.thump(sp, 1); let late = 0, drift = 0; const on0 = new Uint8Array(K.SPRAY_MOST);
+    steps(sp, 300, how(), (s) => { for (let i = 0; i < K.SPRAY_MOST; i++) { if (!on0[i] && s.sprayOn[i] && s.sprayOp[i] === 0.3) { drift++; const tau = s.waveT - 0.09 * Math.abs(s.sprayPos[3 * i] + 1.2); if (ease((tau - 2.65) / 0.55) > 0.53) late++; } on0[i] = s.sprayOn[i]; } });
+    ok(drift > 50 && late === 0, 'spindrift is blown off the crest as it rears and curls, and stops once its plunge is half done (' + drift + ' drops, ' + late + ' after)');
+    // Once the whitewater has run in (1.8 s after the lip lands at 2.95 s) the churn is held at a half while the wave is still on, as after it.
+    const hw = mk(); K.thump(hw, 1); steps(hw, Math.round(5.2 * 60), how()); hw.churn = 0.5; hw.mist = 0.32; K.stepSea(hw, how());
+    ok(hw.waveOn && hw.waveT > 4.75 && hw.churn === 0.5 && hw.mist === 0.32, 'once the whitewater has run in, the churned sea is held at a half and its mist at 0.32 while the wave is still on, as after it');
+    // When the wave is done with, every column of it has already sunk away: nothing of it goes in one step.
+    const en = mk(); K.thump(en, 1); const ea = new Float32Array(4 * K.NCOL), eb = new Float32Array(4 * K.NCOL), ec = new Float32Array(4 * K.NCOL);
+    const shown = () => { K.waveCols(ea, eb, ec, en, 0); const v = []; for (let c = 0; c < K.NCOL; c++) v.push(ea[4 * c + 1], eb[4 * c + 3], ec[4 * c + 1]); return v; };   // its height, its front's and how much of its sheet is left
+    let endStep = -1, endJump = Infinity;
+    for (let i = 0; i < 900 && endStep < 0; i++) { const was = shown(); K.stepSea(en, how()); if (!en.waveOn) { endStep = i; const now = shown(); endJump = Math.max(...now.map((v, k) => Math.abs(v - was[k]))); } }
+    ok(endStep > 0 && near(endStep / 60, 5.95 + 0.09 * 13.2, 0.02) && endJump < 1e-4, 'the wave is done with once its furthest column (at x = 12, 13.2 from where it breaks first) has sunk away, 5.95 s and 0.09 s a unit after the thump, so nothing of it goes in one step (the most any column changes then is ' + endJump.toExponential(1) + ')');
   }
 }
 
