@@ -39,7 +39,7 @@ source and the dock; nothing to re-paste into Streamer.bot.
   voice is), and its blossom swells
   and glows while that band sounds. A thump of the mic is a great gust: the tree whips downwind and
   every blossom is stripped into a ring of petals that circles the bare tree; after a calm wait
-  (Rebloom seconds) the ring blows away and the tree blossoms again over about three seconds, the
+  (Rebloom seconds) the ring blows away and the tree blossoms again over about three and a half seconds, the
   low boughs first. A petal is never taken away in the air: it settles, and the oldest on the
   mound sink into the grass. In a small source a petal is drawn at least six pixels long. The scene
   keeps its own spring colours and does not follow the palette, as before. Everything but the

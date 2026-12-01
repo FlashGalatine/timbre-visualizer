@@ -280,7 +280,7 @@
   const REBLOOM = [0.15, 0.25, 0.5];        // when a cluster begins to open again after the calm wait: this, and this for each band up, and this for its reach (0 at the trunk's foot, 1 furthest out)
   const POOL = 1200, AIR_MOST = 160, GROUND_MOST = 140;   // petals in all; in the air and on the mound at most, at the usual Petal density (not counting a thump's ring)
   const PETAL = [0.115, 0.75, 0.5];         // a petal's length: this, times from 0.75 to 1.25
-  const SPAWN = [1.9, 90, 120];             // petals the wind takes a second: in silence, for the gust over the canopy, for its front (times Petal density's share)
+  const SPAWN = [1.9, 90, 120];             // petals the wind tries for a second: in still air, for the gust over the canopy, for its front (times Petal density's share); a cluster refuses most in still air (ACCEPT), so there about 0.4 a second come off
   const ACCEPT = [0.04, 0.5, 1.2];          // the chance a cluster gives one up: in still air, and more for the gust and for its front there
   const PW = [0.1, 0.35, 1.2, 2.0, 0.9];   // the wind that carries a petal: always, and of the breeze, the gust, the blast and the ring letting go
   const DRAG = 1.9, CATCH = [0.35, 0.9];   // how fast a petal takes the wind's speed, a second; how much of the wind a petal catches: this, and up to this much more, each its own

@@ -120,7 +120,7 @@ Inputs the spec implies and no single task's first checks cover:
 87 one-line breaks of `overlay/spring.js` (the tree's growth and pose, the settings, the wind, the
 springs, the blossom's strip and opening, the spawning, every petal's flight, landing, lying,
 sinking and ring, the cap, what is drawn, the camera) against the Node section, run on their own
-(`sp-breaks.mjs`, six at a time): 54 caught at first, 32 slipped past and one was not found (a
+(a runner of its own, outside the repository, six at a time): 54 caught at first, 32 slipped past and one was not found (a
 line that had moved). Each of the 32 has a check now:
 
 - **Numbers the checks took from the module itself** (the twig's FLEX, the spring's damping, the

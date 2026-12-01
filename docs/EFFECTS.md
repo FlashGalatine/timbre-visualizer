@@ -1923,8 +1923,8 @@ follows the Halloween lanterns closely. It offers:
   so the tree whips quickly but not at once; each piece springs toward `FLEX` times how far across
   the wind it lies times its wind (`windAt`), in two half steps of a damped spring (`swing`, damped 0.3), and
   flutters; each cluster is
-  stripped, waits or opens (4 a second); the wind takes petals (`spawnRate`: about two a second in
-  still air, many more for the gust over the canopy and for its front, times Petal density's share,
+  stripped, waits or opens (4 a second); the wind takes petals (`spawnRate`: 1.9 a second tried in
+  still air, most of them refused (about 0.4 a second come off), many more for the gust over the canopy and for its front, times Petal density's share,
   while fewer than 160 times that share are in the air), each from a cluster in bloom, most
   likely where the gust blows and most of all at its front; and every petal moves. `advance(st,
   dt, how)` takes the steps that are due, a step once half of it is due and six at most. `how` is

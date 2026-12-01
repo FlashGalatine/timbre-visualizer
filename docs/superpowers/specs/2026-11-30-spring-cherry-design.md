@@ -53,7 +53,7 @@ shows over a bright game as well as a dark one.
   side to the lee in a third of a second, into a tilted ring of petals circling the bare tree. A
   peak during the wait spins the ring up again. The tree stays bare until the level has been calm
   for Rebloom seconds, the machine's own rule: a peak meanwhile starts the wait again. Then the
-  ring lets go downwind and the tree blossoms again over about three seconds, the low boughs
+  ring lets go downwind and the tree blossoms again over about three and a half seconds, the low boughs
   first and each from the trunk outward. A peak while it blossoms again strips it again.
 - **The camera sways slowly.**
 
