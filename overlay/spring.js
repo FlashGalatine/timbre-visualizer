@@ -460,8 +460,7 @@
     // The tree: each piece springs toward the bend its wind asks for, in two half steps; it flutters.
     for (let i = 0; i < S; i++) {
       const g = segs[i], gust = gustAt(st, g.midX), flex = FLEX[g.level];
-      const target = flex * g.across * (idleAir(g.midX, t) + how.wind * (WIND[0] * st.breeze + WIND[1] * gust) + WIND[2] * st.blast), w = g.omega, h = STEP / 2;
-      for (let k = 0; k < 2; k++) { st.thv[i] += (w * w * (target - st.th[i]) - 2 * DAMP * w * st.thv[i]) * h; st.th[i] += st.thv[i] * h; }
+      swing(st, i, flex * g.across * windAt(st, g.midX, how.wind), g.omega);
       st.fl[i] = FLUTTER * flex * (0.15 + gust + 0.8 * st.blast) * Math.sin(g.flutRate * t + g.flutAt);
     }
     poseTree(st.q, st.p, st.th, st.fl);
@@ -486,9 +485,7 @@
       if (st.want[c]) { st.bloom[c] += (1 - st.bloom[c]) * (1 - Math.exp(-OPEN_RATE * STEP)); if (1 - st.bloom[c] < 1e-4) st.bloom[c] = 1; }
     }
     // The wind takes petals where the gust blows, most at its front; the odd one in still air.
-    let gm = 0, fm = 0;
-    for (let k = 0; k < 5; k++) { const x = WEST + k * (EAST - WEST) / 4; gm += gustAt(st, x) / 5; fm += frontAt(st, x) / 5; }
-    const rate = (SPAWN[0] + SPAWN[1] * Math.pow(gm + 0.3 * st.breeze, 1.6) + SPAWN[2] * fm) * how.share, due = rate * STEP;
+    const due = spawnRate(st, how.share) * STEP;
     let n = Math.floor(due) + (rand(st) < due % 1 ? 1 : 0);
     if (st.air >= AIR_MOST * how.share) n = 0;
     for (; n > 0; n--) {
@@ -506,6 +503,18 @@
       }
     }
     stepPetals(st, how, t);
+  }
+  // Piece i springs toward a bend of `target` (radians) at `w` radians a second, damped DAMP, one step in two half steps.
+  function swing(st, i, target, w) {
+    const h = STEP / 2;
+    for (let k = 0; k < 2; k++) { st.thv[i] += (w * w * (target - st.th[i]) - 2 * DAMP * w * st.thv[i]) * h; st.th[i] += st.thv[i] * h; }
+  }
+  // How many petals a second the wind takes, for Petal density's share: a few in still air, more for the mean gust
+  // over the canopy (and the breeze), and more again for the mean of its front, read at five places across it.
+  function spawnRate(st, share) {
+    let gm = 0, fm = 0;
+    for (let k = 0; k < 5; k++) { const x = WEST + k * (EAST - WEST) / 4; gm += gustAt(st, x) / 5; fm += frontAt(st, x) / 5; }
+    return (SPAWN[0] + SPAWN[1] * Math.pow(gm + 0.3 * st.breeze, 1.6) + SPAWN[2] * fm) * share;
   }
   // Petal i into the ring, from (x, y, z) within a cluster of radius r.
   function ringPetal(st, i, at, r) {
@@ -974,7 +983,7 @@
     OPEN_BUMP, SWELL, GLOW, BRIGHT, COMB, FLASH, FLASH_BREEZE, FLASH_GLOW, PALE_SHARE, PALE, BUD, SWAY, ORBIT_RATE, FOV, TILT, FRAME, SUN_AT, SUN_TO, SUN, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS,
     BUNCH, BLOSSOM_LOOK, PETAL_LOOK, BARK, MOUND_GRID,
     shareFor, windFor, ringFor, loudness, idle, leastFor, settle, rng, moundQ, moundHeight, qMul, qAxis, qTurn, qBetween, qEuler, compose, growTree, poseTree,
-    idleAir, leeOf, createDay, lay, rand, heard, gustAt, frontAt, windAt, clusterAt, lyingRot, strip, rebloom, jostleOf, stepDay, advance, createSheet, dress, swayFor, orbitAt,
+    idleAir, leeOf, createDay, lay, rand, heard, gustAt, frontAt, windAt, clusterAt, lyingRot, strip, rebloom, jostleOf, swing, spawnRate, stepDay, advance, createSheet, dress, swayFor, orbitAt,
     bunchGeometry, petalGeometry, blossomShader, petalShader, paintFlowers, paintDapple, paintGrass, moundGrid, definition,
   };
 })();
