@@ -8200,6 +8200,18 @@ await import('./overlay/spring.js');
       'a peak while the tree blossoms again strips it again, into a ring of what had come back (' + (re.stripped - spun) + ' petals for ' + back2.toFixed(2) + ' of the blossom)');
   }
 
+  {
+    // The calm wait can be over while the lee is still being stripped (Rebloom seconds 0): what it strips then goes with the wind, not into a ring that has let go.
+    const fr = mk(); K.strip(fr, 1, 1); steps(fr, 21, how()); K.rebloom(fr); steps(fr, 60, how());
+    const viaMachine = [2, 3, 6].map((held) => { const HXm = globalThis.TimbreHelix, m = HXm.createShatter({ random: HXm.rng(7) }), st = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })); let now = 100000, events = '';
+      for (let n = 0; n < 240; n++) { now += 1000 / 60; const ev = m.step({ now, dt: 1 / 60, live: true, peak: n >= 40 && n < 40 + held ? 1 : 0, threshold: HXm.threshold(50), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+        if (ev === 'shatter') K.strip(st, 1, 1); else if (ev === 'jostle') K.strip(st, K.jostleOf(st), 1); else if (ev === 'return') K.rebloom(st); else if (ev === 'reset') K.lay(st);
+        if (ev) events += ev[0]; K.advance(st, 1 / 60, how()); }
+      return [count(st, SPIN), events]; });
+    ok(count(fr, SPIN) === 0 && fr.stripped < K.ringFor(1) && viaMachine.every(([n, e]) => n === 0 && e.includes('r')),
+      'when the calm wait ends while the lee is still being stripped, what is stripped after it goes with the wind: no petal is left in a ring that has let go (' + count(fr, SPIN) + ' left; through the machine at Rebloom seconds 0 with a peak of 2, 3 and 6 frames: ' + viaMachine.map(([n, e]) => n + ' (' + e + ')').join(', ') + ')');
+  }
+
   // WHAT IS DRAWN
   const look = (over = {}) => Object.assign({ least: 0, wind: 1 }, over);
   const col = (m, o, k) => [m[o + 4 * k], m[o + 4 * k + 1], m[o + 4 * k + 2]];   // a matrix's column k (three numbers)

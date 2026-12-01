@@ -1907,7 +1907,9 @@ follows the Halloween lanterns closely. It offers:
   tree half in bloom); the blast whips the tree and the ring spins up. `rebloom(st)` is the calm
   wait over: the ring lets go downwind and each bare cluster opens again 0.15 s, plus 0.25 s for
   each band up, plus 0.5 s for its reach, from now, so the low boughs first and each from the trunk
-  outward. The scene calls them when the shatter machine says so: `strip` at 1 for a thump, and
+  outward; a cluster the great gust is still stripping then (at a short Rebloom seconds) gives the
+  rest of its petals to the wind, not to the ring that has let go. The scene calls them when the
+  shatter machine says so: `strip` at 1 for a thump, and
   for a peak meanwhile at `jostleOf(st)` (`JOSTLE`, 0.5, on a bare tree, which spins the ring up;
   `REGROW`, 0.7, while it blossoms again, which strips it again), `rebloom` after the calm wait,
   and `lay` when the page had stopped drawing. The calm wait is the machine's own rule, as in every

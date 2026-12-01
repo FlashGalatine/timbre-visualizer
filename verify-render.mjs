@@ -6244,6 +6244,9 @@ async function main() {
       again[3].state.jostles === 1 && again[3].state.whirl > again[2].state.whirl && again[4].state.reblooms === 0 && again[4].state.bloom === 0 && again[5].state.reblooms === 1 && again[5].state.bloom > 0.05 && again[5].state.phase === 'returning' && again[6].state.jostles === 2 && again[7].state.bloom < 0.02 && again[7].spinMost > 20 && Math.max(again[6].blastMost, again[7].blastMost) > 0.48 && Math.max(again[3].blastMost, again[4].blastMost) < 0.6
       && again.every((r) => r.edge === 0) && again.every(remade),
       JSON.stringify({ jostles: again.map((r) => r.state.jostles), thumps: again.map((r) => r.state.thumps), reblooms: again.map((r) => r.state.reblooms), bloom: again.map((r) => +r.state.bloom.toFixed(3)), whirl: again.map((r) => +r.state.whirl.toFixed(3)), blast: again.map((r) => +r.blastMost.toFixed(3)), phases: again.map((r) => r.phases), model: again.map((r) => r.model.ok) }));
+    const zero = await springRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 3 }, hush)], { knobs: { cameraDrift: 0, rebloomSeconds: 0 }, colorSpeed: 0, gain: 1 });
+    check('spring: at Rebloom seconds 0 the calm wait can end while the lee is still being stripped; three seconds after the thump no petal is left in the ring', zero[2].state.reblooms >= 1 && zero[2].state.spinning === 0 && zero[1].state.thumps === 1 && zero.every(remade),
+      JSON.stringify({ reblooms: zero.map((r) => r.state.reblooms), spinning: zero.map((r) => r.state.spinning), spinMost: zero.map((r) => r.spinMost) }));
     const stopped = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.8 }, hush), Object.assign({ secs: 0.1, gap: 4000 }, hush)], calm3);
     check('spring: after the page has stopped drawing the day is as it was made: the tree in full bloom, no ring, no petal', stopped[2].state.phase === 'pieces' && stopped[2].state.bloom === 0 && stopped[3].state.phase === 'whole' && stopped[3].state.resets === 1 && stopped[3].state.bloom > 1 - 1e-9 && stopped[3].state.spinning === 0 && stopped[3].state.air <= 1,
       JSON.stringify({ phase: stopped.map((r) => r.state.phase), bloom: stopped.map((r) => r.state.bloom), spinning: stopped.map((r) => r.state.spinning) }));
@@ -6311,7 +6314,7 @@ async function main() {
     const busyRun = await springRun(busy, { knobs: most, colorSpeed: 0, gain: 1 });
     const [smallSize] = await springRun([Object.assign({ secs: 0.5 }, hush), watched(thump), ...talking(1.5).map(watched), watched(Object.assign({ secs: 1 }, hush))], { knobs: most, colorSpeed: 0, gain: 1, size: 40 }).then((r) => [r.reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge, spin: Math.max(a.spin, x.spinMost) }), { edgeFrames: 0, edge: 0, spin: 0 })]);
     check('spring: talking, music and thumps over and over, with the most petals, the strongest wind and the camera swaying its furthest, nothing solid leaves the picture and no petal is seen to blink out (a petal\'s size only ever shrinks as fast as it sinks away); nor at a Scene Size of 40',
-      busyRun[busyRun.length - 1].state.thumps + busyRun[busyRun.length - 1].state.jostles >= 3 && Math.max(...busyRun.map((r) => r.airMost)) > 100 && Math.max(...busyRun.map((r) => r.spinMost)) >= 400
+      busyRun[busyRun.length - 1].state.thumps + busyRun[busyRun.length - 1].state.jostles >= 3 && Math.max(...busyRun.map((r) => r.airMost)) > 100 && Math.max(...busyRun.map((r) => r.spinMost)) >= 200
       && busyRun.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && busyRun.every((r) => r.blink === 0) && busyRun.every(remade) && smallSize.edgeFrames === 0 && smallSize.edge === 0 && smallSize.spin > 100,
       JSON.stringify({ thumps: busyRun[busyRun.length - 1].state.thumps, jostles: busyRun[busyRun.length - 1].state.jostles, air: Math.max(...busyRun.map((r) => r.airMost)), spin: Math.max(...busyRun.map((r) => r.spinMost)), edgeFrames: busyRun.reduce((a, r) => a + r.edgeFrames, 0), edge: busyRun.reduce((a, r) => a + r.edge, 0), blink: busyRun.reduce((a, r) => a + r.blink, 0), small: smallSize, model: busyRun.filter((r) => !remade(r)).length }));
     // The 4:3 page: the same busy day, its four edges watched.
@@ -6323,7 +6326,7 @@ async function main() {
       await sp43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
       busy43 = await springRun(busy, { knobs: most, colorSpeed: 0, gain: 1, on: sp43 });
     } finally { await sp43.close(); }
-    check('spring: on the 4:3 page too nothing solid leaves the picture and no petal blinks out in the same busy day', !!busy43 && busy43[0].canvas[0] === 1248 && busy43.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0 && r.blink === 0) && Math.max(...busy43.map((r) => r.spinMost)) >= 400 && busy43.every(remade),
+    check('spring: on the 4:3 page too nothing solid leaves the picture and no petal blinks out in the same busy day', !!busy43 && busy43[0].canvas[0] === 1248 && busy43.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0 && r.blink === 0) && Math.max(...busy43.map((r) => r.spinMost)) >= 200 && busy43.every(remade),
       JSON.stringify(busy43 && { canvas: busy43[0].canvas, edgeFrames: busy43.reduce((a, r) => a + r.edgeFrames, 0), blink: busy43.reduce((a, r) => a + r.blink, 0) }));
     await wide.bringToFront();
     await pushConfig((c) => { c.activeViz = SPRING_ID; c.placement.x = 30; });

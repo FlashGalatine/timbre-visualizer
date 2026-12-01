@@ -474,7 +474,7 @@
           const due = Math.round(st.owed[c] * e) - st.given[c];
           if (due > 0) {
             clusterAt(STEP_AT, st.q, st.p, c);
-            for (let n = 0; n < due; n++) { const i = freePetal(st); if (i < 0) break; ringPetal(st, i, STEP_AT, TREE.clusters[c].r); }
+            for (let n = 0; n < due; n++) { const i = freePetal(st); if (i < 0) break; if (st.whirlWant > 0) ringPetal(st, i, STEP_AT, TREE.clusters[c].r); else loosePetal(st, i, STEP_AT, TREE.clusters[c].r); }
             st.given[c] += due;
           }
           if (u >= 1) { st.stripping[c] = 0; st.bloom[c] = 0; }
@@ -515,6 +515,13 @@
     let gm = 0, fm = 0;
     for (let k = 0; k < 5; k++) { const x = WEST + k * (EAST - WEST) / 4; gm += gustAt(st, x) / 5; fm += frontAt(st, x) / 5; }
     return (SPAWN[0] + SPAWN[1] * Math.pow(gm + 0.3 * st.breeze, 1.6) + SPAWN[2] * fm) * share;
+  }
+  // Petal i to the wind, from (x, y, z) within a cluster of radius r: a cluster still being stripped when the calm wait is over
+  // (at a short Rebloom seconds) has no ring to give its petals to.
+  function loosePetal(st, i, at, r) {
+    launch(st, i, at, r, AIR);
+    const o = 3 * i;
+    st.vel[o] = BURST[0] + BURST[1] * rand(st); st.vel[o + 1] = BURST[2] * rand(st); st.vel[o + 2] = (rand(st) - 0.5) * BURST[3];
   }
   // Petal i into the ring, from (x, y, z) within a cluster of radius r.
   function ringPetal(st, i, at, r) {
