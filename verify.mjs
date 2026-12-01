@@ -8303,36 +8303,64 @@ await import('./overlay/spring.js');
     };
     const reach = (p, pad) => { let worst = 0; for (const aspect of [1728 / 624, 1248 / 624, 16 / 9, 4 / 3, 300 / 220]) for (const part of [-1, -0.5, 0, 0.5, 1]) for (const dx of [-pad, pad]) for (const dy of [-pad, pad]) { const [x, y] = see([p[0] + dx, p[1] + dy, p[2]], aspect, part * 2 * K.SWAY); worst = Math.max(worst, Math.abs(x), Math.abs(y)); } return worst; };
     let blink = 0, sinkAir = 0, worst = 0, worstWhat = '', lowest = 9, n = 0;
-    const moved = { ordinary: [0, 0, 0], events: [] }, lastBloom = new Float32Array(16 * C);
     let prevTips = null;
-    K.dress(out, st, look({ least: smallLeast, wind: 2 })); before.set(out.petal); lastBloom.set(out.blossom); prevTips = tips(out);
+    K.dress(out, st, look({ least: smallLeast })); before.set(out.petal); prevTips = tips(out);
     for (const [h, event] of plan) {
       if (event === 'thump') K.strip(st, 1, 2); else if (event === 'jostle') K.strip(st, K.JOSTLE, 2); else if (event === 'regrow') K.strip(st, K.REGROW, 2); else if (event === 'rebloom') K.rebloom(st);
       K.stepDay(st, h); n++;
-      K.dress(out, st, look({ least: smallLeast, wind: 2 }));
-      // The most a petal, a cluster and a piece's tip moved in this step.
-      let mp = 0, mc = 0, mt = 0;
+      K.dress(out, st, look({ least: smallLeast }));
       for (let i = 0; i < K.POOL; i++) {
         const o = 16 * i, was = sizeOf(before, o), now = sizeOf(out.petal, o);
         if (was > 0 && now < was - st.size[i] / (K.SINK_S * 60) - 1e-6 && now < was - smallLeast / (K.SINK_S * 60) - 1e-6) blink++;
         if (st.mode[i] === SINK) { const x = st.pos[3 * i], z = st.pos[3 * i + 2], floor = st.off[i] ? 0 : K.moundHeight(x, z); if (!near(st.pos[3 * i + 1], floor + 0.008, 1e-9)) sinkAir++; }
-        if (was > 0 && now > 0) mp = Math.max(mp, Math.hypot(out.petal[o + 12] - before[o + 12], out.petal[o + 13] - before[o + 13], out.petal[o + 14] - before[o + 14]));
         if (now > 0 && n % 4 === 0) { const w = reach(place(out.petal, o), now / 2); if (w > worst) { worst = w; worstWhat = 'a petal'; } lowest = Math.min(lowest, out.petal[o + 13]); }
       }
-      for (let c = 0; c < C; c++) { const o = 16 * c, r = sizeOf(out.blossom, o); if (r > 0 && sizeOf(lastBloom, o) > 0) mc = Math.max(mc, Math.hypot(out.blossom[o + 12] - lastBloom[o + 12], out.blossom[o + 13] - lastBloom[o + 13], out.blossom[o + 14] - lastBloom[o + 14])); if (r > 0 && n % 4 === 0) { const w = reach(place(out.blossom, o), r); if (w > worst) { worst = w; worstWhat = 'a cluster'; } } }
-      const tp = tips(out); for (let i = 0; i < S; i++) { mt = Math.max(mt, Math.hypot(tp[i][0] - prevTips[i][0], tp[i][1] - prevTips[i][1], tp[i][2] - prevTips[i][2])); if (n % 4 === 0) { const w = reach(tp[i], TR.segs[i].r); if (w > worst) { worst = w; worstWhat = 'a piece of the tree'; } } }
-      if (event) moved.events.push([event, mp, mc, mt]);
-      else { moved.ordinary[0] = Math.max(moved.ordinary[0], mp); moved.ordinary[1] = Math.max(moved.ordinary[1], mc); moved.ordinary[2] = Math.max(moved.ordinary[2], mt); }
-      before.set(out.petal); lastBloom.set(out.blossom); prevTips = tp;
+      for (let c = 0; c < C; c++) { const o = 16 * c, r = sizeOf(out.blossom, o); if (r > 0 && n % 4 === 0) { const w = reach(place(out.blossom, o), r); if (w > worst) { worst = w; worstWhat = 'a cluster'; } } }
+      const tp = tips(out); for (let i = 0; i < S; i++) { if (n % 4 === 0) { const w = reach(tp[i], TR.segs[i].r); if (w > worst) { worst = w; worstWhat = 'a piece of the tree'; } } }
+      before.set(out.petal); prevTips = tp;
     }
     // The furthest any petal can be: the corners of the room the day keeps them in.
     let room = 0;
     for (const z of [-K.ZMOST - K.KEEP[2], K.ZMOST + K.KEEP[2]]) for (const x of [K.WEST_MOST, K.leeOf(z) + 0.15 + K.KEEP[1]]) for (const y of [0, K.CEIL + K.KEEP[2]]) room = Math.max(room, reach([x, y, z], smallLeast / 2));
     ok(blink === 0 && sinkAir === 0, 'no petal is seen to blink out: in a busy day (talking, a thump, a peak while bare, the wait over, a peak while it blossoms again, music, silence) at Petal density and Wind strength 100, a petal\'s drawn size only ever shrinks as it sinks away, lying on the ground, over ' + K.SINK_S + ' s (' + blink + ' that did otherwise, ' + sinkAir + ' sinking off the ground)');
     ok(worst < 0.95 && room < 0.95 && lowest > -0.01, 'everything keeps inside the picture on every page with the camera swaying its furthest (Camera drift 100), at Petal density and Wind strength 100, petals drawn at the small page\'s least size, looked at every fourth step: the furthest is ' + worst.toFixed(3) + ' of the way to an edge (' + worstWhat + '), and the furthest a petal can ever be ' + room.toFixed(3));
-    const ev = moved.events, [op, oc, ot] = moved.ordinary;
-    ok(ev.length === 5 && ev.every(([, mp, mc, mt]) => mp <= 1.5 * op && mc <= 1.5 * oc && mt <= 1.5 * ot),
-      'nothing jumps when a thump strikes, a peak comes while the tree is bare or blossoms again, or the wait ends: in those steps the most a petal, a cluster and a piece of the tree moves is no more than 1.5 times the most in any other step of the day (' + ev.map(([e, a, b, c]) => e + ' ' + [a, b, c].map((v) => v.toFixed(3)).join('/')).join(', ') + '; otherwise ' + [op, oc, ot].map((v) => v.toFixed(3)).join('/') + ')');
+  }
+  {
+    // NOTHING JUMPS. A day at the usual settings, the voice as the kit hands it on all through (talking, a thump, a peak while bare, the wait
+    // over, a peak while it blossoms again, the wait over, music, silence), with Wind strength moved from 50 to 0 and from 0 to 100 in one
+    // step while a gust is on the tree. Every step, every petal drawn in it and the step before moves no further than its own speed takes
+    // it in a step, before or after, and a little more (SLACK: its wander and how far a petal past the room is brought back in a step);
+    // and in the step of each event and change, and the step after, no cluster or tip of the tree moves further than 1.5 times the most it
+    // moves to the same sound without them.
+    const SLACK = 0.3 * K.STEP + 0.02, levelAt = (i) => (i < 600 ? ((i % 18) < 12 ? 0.85 : 0.1) : i < 1200 ? 0.7 + 0.2 * Math.sin(i * 0.2) : 0);
+    const VOICE = kitVoice(levelAt, (i) => i < 1200 && i % 36 === 0, 2000);
+    const tipsOf = (o) => { const a = new Float64Array(3 * S); for (let i = 0; i < S; i++) { const b = 16 * i; a[3 * i] = o.wood[b + 12] + o.wood[b + 4]; a[3 * i + 1] = o.wood[b + 13] + o.wood[b + 5]; a[3 * i + 2] = o.wood[b + 14] + o.wood[b + 6]; } return a; };
+    const most3 = (a, b, n) => { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.hypot(a[3 * i] - b[3 * i], a[3 * i + 1] - b[3 * i + 1], a[3 * i + 2] - b[3 * i + 2])); return m; };
+    const centres = (o) => { const a = new Float64Array(3 * C); for (let c = 0; c < C; c++) { a[3 * c] = sizeOf(o.blossom, 16 * c) > 0 ? o.blossom[16 * c + 12] : NaN; a[3 * c + 1] = o.blossom[16 * c + 13]; a[3 * c + 2] = o.blossom[16 * c + 14]; } return a; };
+    const mostC = (a, b) => { let m = 0; for (let c = 0; c < C; c++) if (!Number.isNaN(a[3 * c]) && !Number.isNaN(b[3 * c])) m = Math.max(m, Math.hypot(a[3 * c] - b[3 * c], a[3 * c + 1] - b[3 * c + 1], a[3 * c + 2] - b[3 * c + 2])); return m; };
+    // The bound for clusters and tips: the same day's sound at the usual settings, without its thumps, peaks, waits and setting changes.
+    const base = mk(), bo = K.createSheet(); let bc = 0, bt = 0; K.dress(bo, base, look()); let pc = centres(bo), pt = tipsOf(bo);
+    steps(base, 1500, (i) => how({ flame: VOICE.fl[i], kick: VOICE.kk[i], bands: [0.3, 0.4, 0.5, 0.5, 0.6, 0.5, 0.4, 0.3] }), (s) => { K.dress(bo, s, look()); const c = centres(bo), tt = tipsOf(bo); bc = Math.max(bc, mostC(c, pc)); bt = Math.max(bt, most3(tt, pt, S)); pc = c; pt = tt; });
+    const st = mk(), out = K.createSheet(), events = { 250: 'thump', 430: 'jostle', 490: 'rebloom', 580: 'regrow', 640: 'rebloom' };
+    let wind = 1, petalOver = 0, worstPetal = '', clusterMost = 0, tipMost = 0, eventMost = {};
+    K.dress(out, st, look()); let prevP = Float32Array.from(out.petal), prevC = centres(out), prevT = tipsOf(out), prevV = Float64Array.from(st.vel), prevM = Uint8Array.from(st.mode);
+    for (let i = 0; i < 1500; i++) {
+      if (i === 100) wind = 0; if (i === 160) wind = 2; if (i === 200) wind = 1;
+      const e = events[i]; if (e === 'thump') K.strip(st, 1, 1); else if (e === 'jostle') K.strip(st, K.JOSTLE, 1); else if (e === 'regrow') K.strip(st, K.REGROW, 1); else if (e === 'rebloom') K.rebloom(st);
+      K.stepDay(st, how({ flame: VOICE.fl[i], kick: VOICE.kk[i], bands: [0.3, 0.4, 0.5, 0.5, 0.6, 0.5, 0.4, 0.3], wind })); K.dress(out, st, look());
+      for (let p = 0; p < K.POOL; p++) {
+        const o = 16 * p; if (!(sizeOf(prevP, o) > 0 && sizeOf(out.petal, o) > 0)) continue;
+        const d = Math.hypot(out.petal[o + 12] - prevP[o + 12], out.petal[o + 13] - prevP[o + 13], out.petal[o + 14] - prevP[o + 14]);
+        const sp = Math.max(Math.hypot(prevV[3 * p], prevV[3 * p + 1], prevV[3 * p + 2]), Math.hypot(st.vel[3 * p], st.vel[3 * p + 1], st.vel[3 * p + 2]));
+        if (d > sp * K.STEP + SLACK) { petalOver++; if (!worstPetal) worstPetal = 'step ' + i + ' mode ' + prevM[p] + '>' + st.mode[p] + ' moved ' + d.toFixed(3) + ' at ' + sp.toFixed(2) + ' a second'; }
+      }
+      const c = centres(out), tt = tipsOf(out), mc = mostC(c, prevC), mt = most3(tt, prevT, S);
+      const atEvent = e || i === 100 || i === 160 || events[i - 1] || i === 101 || i === 161;
+      if (atEvent) { clusterMost = Math.max(clusterMost, mc); tipMost = Math.max(tipMost, mt); eventMost[(e || events[i - 1] || 'wind') + ' ' + i] = [mc, mt].map((v) => +v.toFixed(3)).join('/'); }
+      prevP = Float32Array.from(out.petal); prevC = c; prevT = tt; prevV = Float64Array.from(st.vel); prevM = Uint8Array.from(st.mode);
+    }
+    ok(petalOver === 0 && clusterMost <= 1.5 * bc && tipMost <= 1.5 * bt,
+      'nothing jumps: through a day of talking, a thump, peaks while bare and while it blossoms again, the waits over, music, silence and Wind strength moved 50 to 0 to 100 mid-gust, no petal moves further in a step than its own speed takes it and ' + SLACK.toFixed(3) + ' more (' + petalOver + ' that did' + (worstPetal ? ', first ' + worstPetal : '') + '), and in the step of each event and change and the step after it no cluster or tip of the tree moves more than 1.5 times the most it moves to the same sound without them (' + clusterMost.toFixed(3) + ' and ' + tipMost.toFixed(3) + ' against ' + bc.toFixed(3) + ' and ' + bt.toFixed(3) + '; at the events ' + JSON.stringify(eventMost) + ')');
     // The look follows Wind strength at LOOK_RATE.
     const lk = mk(); steps(lk, 30, how({ flame: 1 })); K.stepDay(lk, how({ flame: 1, wind: 0 }));
     ok(near(lk.windLook, Math.exp(-K.LOOK_RATE / 60), 1e-12), 'how far a gust combs the blossom and turns it pale follows Wind strength at ' + K.LOOK_RATE + ' a second, not at once');

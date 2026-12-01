@@ -571,7 +571,7 @@
         if (st.off[i] && st.age[i] >= OFF_LIE - 1e-9) { unlie(st, i, SINK); sinking++; continue; }
         if (lift > 0 && rand(st) < lift * RISE[1] * STEP) {
           unlie(st, i, AIR);
-          st.pos[o + 1] += 0.03; st.vel[o] = 0.5 + 1.3 * lift; st.vel[o + 1] = 0.55 + 0.6 * rand(st); st.vel[o + 2] = 0.2 * (rand(st) - 0.5); st.off[i] = 0;
+          st.vel[o] = 0.5 + 1.3 * lift; st.vel[o + 1] = 0.55 + 0.6 * rand(st); st.vel[o + 2] = 0.2 * (rand(st) - 0.5); st.off[i] = 0;
           air++;
           continue;
         }
