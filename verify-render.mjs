@@ -6198,8 +6198,8 @@ async function main() {
       && qs.neverCulled === true && qs.uploads.every((v) => v === qs.uploads[0]) && qs.uploads[0] >= 90 && qs.shadows.join() === 'true,true,true,true,true,true,true,true' && qs.dappled === true && qs.sun.practical === true && qs.phase === 'whole' && qs.live === true
       && Math.abs(Math.hypot(quiet[1].kitCam[0], quiet[1].kitCam[1] - 1.3, quiet[1].kitCam[2] - 0.2) - far) < 1e-3 && Math.abs(quiet[1].kitCam[1] - 1.3 - far * Math.sin(Math.PI / 20)) < 1e-3 && quiet.every(remade),
       JSON.stringify({ size: spState && spState.targetSize, solid: quiet[1].solid, pink: quiet[1].pink, part: quiet[1].part, edge: quiet[1].edge, corner: quiet[1].cornerAlpha, uploads: qs.uploads, shadows: qs.shadows, culled: qs.neverCulled, dappled: qs.dappled, sun: qs.sun, phase: qs.phase, live: qs.live, cam: quiet[1].kitCam, model: quiet[1].model }));
-    check('spring: in silence the tree is in full bloom and stands nearly still, the odd petal falls, and its shadow lies on the mound and the ground in front of it, reaching the trunk\'s foot (no light under it), and the mound\'s own shadow meets its edge on the lee side (no sunlit rim under it)',
-      qs.bloom > 1 - 1e-9 && qs.thumps === 0 && quiet[1].ground.foot.every((v) => v > 0 && v < 0.75 * quiet[1].ground.open) && quiet[1].ground.rim >= 0 && quiet[1].ground.rim < 0.1 * quiet[1].ground.lit && quiet[1].ground.lit > 120,
+    check('spring: in silence the tree is in full bloom and stands nearly still, the odd petal falls, and its shadow lies on the mound and the ground in front of it, reaching the trunk\'s foot (no light under it); the sun\'s shadow bias is the one chosen by measuring (the mound alone, below)',
+      qs.bloom > 1 - 1e-9 && qs.thumps === 0 && quiet[1].ground.foot.every((v) => v > 0 && v < 0.75 * quiet[1].ground.open) && quiet[1].ground.lit > 120 && qs.sun.bias === -0.0015 && qs.sun.normalBias === 0.025 && qs.sun.map === 2048,
       JSON.stringify({ bloom: qs.bloom, ground: quiet[1].ground, air: qs.air }));
 
     // The wind: one syllable from silence; half a second after it began, the windward half of the canopy has the gust and the lee half not yet.
@@ -6402,12 +6402,26 @@ async function main() {
         const left = shot(bunch(), [-10, 0.001, 0.5], [0, 0, 5], 1.2);
         glow.array[0] = K.GLOW[0] + K.GLOW[1]; glow.needsUpdate = true;
         const glowing = shot(bunch(), [-10, 0.001, 0.5], [0, 0, 5], 1.2);
-        return { face, back, under, left, glowing };
+        // The mound alone under the scene's sun, with its shadow bias, on a ground that takes its shadow, seen from straight above: the ground
+        // just past its lee rim (where its steep edge shades it) against the open ground further out and on the sunny side.
+        const mound = () => { const grid = K.moundGrid(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(grid.pos, 3)); g.setIndex(grid.idx); g.computeVertexNormals(); made.push(g); return g; };
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const sc = new THREE.Scene(), gm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), mm = new THREE.MeshStandardMaterial({ color: 0x40a040, roughness: 1, metalness: 0 }); made.push(gm, mm);
+        const plane = new THREE.PlaneGeometry(12, 12); plane.rotateX(-Math.PI / 2); made.push(plane);
+        const ground = new THREE.Mesh(plane, gm), hill = new THREE.Mesh(mound(), mm); ground.receiveShadow = true; hill.castShadow = true; hill.receiveShadow = true;
+        const sun = new THREE.SpotLight(0xffffff, K.SUN[1], 0, K.SUN[2], K.SUN[3], 2); sun.position.fromArray(K.SUN_AT); sun.target.position.fromArray(K.SUN_TO); sun.castShadow = true; sun.shadow.mapSize.set(K.SHADOW_MAP, K.SHADOW_MAP); sun.shadow.camera.near = K.SHADOW_NEAR_FAR[0]; sun.shadow.camera.far = K.SHADOW_NEAR_FAR[1]; sun.shadow.bias = K.SHADOW_BIAS[0]; sun.shadow.normalBias = K.SHADOW_BIAS[1];
+        sc.add(ground, hill, sun, sun.target);
+        // The ground straight below a small camera above each place: just past the lee rim (0.005 to 0.04 past it) and a little further (0.05 to 0.15), 0, 30 and 60 degrees round.
+        const below = (x, z) => { const top = new THREE.OrthographicCamera(-0.05, 0.05, 0.05, -0.05, 0.1, 20); top.position.set(x, 8, z); top.up.set(0, 0, -1); top.lookAt(x, 0, z); top.updateMatrixWorld(true); renderer.render(sc, top); gl.readPixels(N / 2, N / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] + px[1] + px[2]; };
+        const band = (ang, from, to) => { const c = Math.cos(ang * Math.PI / 180), s = Math.sin(ang * Math.PI / 180); let sum = 0; for (let k = 0; k < 20; k++) { const d = from + (to - from) * k / 19; sum += below(K.MOUND[0] * c + c * d, K.MOUND[2] * s + s * d); } return Math.round(sum / 20); };
+        const rim = [0, 30, 60].map((ang) => [band(ang, 0.005, 0.04), band(ang, 0.05, 0.15)]); sun.shadow.dispose();
+        return { face, back, under, left, glowing, rim };
       } finally { for (const m of made) m.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
     });
-    check('spring: a petal alone, under the scene\'s own shader: its face and its back are lit alike from above, and the sun shines through it from below; a cluster alone, lit from the left, is brighter on its left, glows brighter on both sides while its band sounds, and shows its flowers',
+    check('spring: a petal alone, under the scene\'s own shader: its face and its back are lit alike from above, and the sun shines through it from below; a cluster alone, lit from the left, is brighter on its left, glows brighter on both sides while its band sounds, and shows its flowers; the mound alone, under the scene\'s sun with its shadow bias, leaves the ground just past its lee rim lit like the ground a little further out (a bias too small draws a dark line of the mound\'s own shadow along its rim)',
       lone.face.halves[0][1] > 1500 && Math.abs(lone.face.halves[0][1] - lone.back.halves[0][1]) < 0.03 * lone.face.halves[0][1] && Math.abs(lone.face.halves[0][0] - lone.back.halves[0][0]) < 0.05 * lone.face.halves[0][0] && lone.under.halves[0][0] > 0.15 * lone.face.halves[0][0]
-      && lone.left.halves[0][0] > lone.left.halves[1][0] + 30 && lone.glowing.halves.every(([v], k) => v > lone.left.halves[k][0] + 15) && lone.left.hi - lone.left.lo > 200,
+      && lone.left.halves[0][0] > lone.left.halves[1][0] + 30 && lone.glowing.halves.every(([v], k) => v > lone.left.halves[k][0] + 15) && lone.left.hi - lone.left.lo > 200
+      && lone.rim.every(([near, further]) => further > 150 && near > 0.95 * further),
       JSON.stringify(lone));
 
     }

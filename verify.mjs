@@ -8289,7 +8289,7 @@ await import('./overlay/spring.js');
       const v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], t = Math.tan(K.FOV * Math.PI / 360);
       return [(v[0] * right[0] + v[2] * right[2]) / depth / (t * aspect), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / t];
     };
-    const reach = (p, pad) => { let worst = 0; for (const aspect of [1728 / 624, 16 / 9, 4 / 3, 300 / 220]) for (const part of [-1, -0.5, 0, 0.5, 1]) for (const dx of [-pad, pad]) for (const dy of [-pad, pad]) { const [x, y] = see([p[0] + dx, p[1] + dy, p[2]], aspect, part * 2 * K.SWAY); worst = Math.max(worst, Math.abs(x), Math.abs(y)); } return worst; };
+    const reach = (p, pad) => { let worst = 0; for (const aspect of [1728 / 624, 1248 / 624, 16 / 9, 4 / 3, 300 / 220]) for (const part of [-1, -0.5, 0, 0.5, 1]) for (const dx of [-pad, pad]) for (const dy of [-pad, pad]) { const [x, y] = see([p[0] + dx, p[1] + dy, p[2]], aspect, part * 2 * K.SWAY); worst = Math.max(worst, Math.abs(x), Math.abs(y)); } return worst; };
     let blink = 0, sinkAir = 0, worst = 0, worstWhat = '', lowest = 9, n = 0;
     const moved = { ordinary: [0, 0, 0], events: [] }, lastBloom = new Float32Array(16 * C);
     let prevTips = null;

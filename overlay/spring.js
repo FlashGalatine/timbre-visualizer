@@ -722,8 +722,8 @@
   // The flowers a cluster is covered in, on a 2D context of w by h (twice as wide as tall, as a sphere's map is): five-petalled
   // blossoms, white to pale pink, each with a deep pink eye and its stamens, close together over a darker pink.
   function paintFlowers(x, w, h, random) {
-    x.fillStyle = '#d88aa0'; x.fillRect(0, 0, w, h);
-    const tints = ['#ffffff', '#fff2f6', '#ffe3eb', '#ffd5e0', '#fbc6d3'], cols = 5, rows = 3, cw = w / cols, ch = h / rows;
+    x.fillStyle = '#e3a1b4'; x.fillRect(0, 0, w, h);
+    const tints = ['#ffffff', '#fff2f6', '#ffe3eb', '#ffd5e0', '#fbc6d3'], cols = 4, rows = 2, cw = w / cols, ch = h / rows;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const cx = (c + 0.5 + (random() - 0.5) * 0.3) * cw, cy = (r + 0.5 + (random() - 0.5) * 0.3) * ch, R = 0.5 * Math.min(cw, ch) * (0.9 + 0.15 * random()), turn = random() * Math.PI * 2;
       x.fillStyle = tints[Math.floor(random() * tints.length)];
@@ -731,7 +731,7 @@
         for (let i = 0; i < 5; i++) {
           const a = turn + i * Math.PI * 2 / 5, px = cx + dx + Math.cos(a) * R * 0.52, py = cy + dy + Math.sin(a) * R * 0.52;
           x.beginPath(); x.ellipse(px, py, R * 0.5, R * 0.36, a, 0, Math.PI * 2); x.fill();
-          x.save(); x.fillStyle = '#d88aa0'; x.beginPath(); x.arc(cx + dx + Math.cos(a) * R * 1.02, cy + dy + Math.sin(a) * R * 1.02, R * 0.1, 0, Math.PI * 2); x.fill(); x.restore();
+          x.save(); x.fillStyle = '#e3a1b4'; x.beginPath(); x.arc(cx + dx + Math.cos(a) * R * 1.02, cy + dy + Math.sin(a) * R * 1.02, R * 0.1, 0, Math.PI * 2); x.fill(); x.restore();
         }
         x.save(); x.fillStyle = '#c8406a'; x.beginPath(); x.arc(cx + dx, cy + dy, R * 0.2, 0, Math.PI * 2); x.fill();
         x.fillStyle = '#7a1f38'; for (let i = 0; i < 6; i++) { const a = turn + i; x.beginPath(); x.arc(cx + dx + Math.cos(a) * R * 0.3, cy + dy + Math.sin(a) * R * 0.3, R * 0.06, 0, Math.PI * 2); x.fill(); } x.restore();
@@ -742,7 +742,7 @@
   function paintDapple(x, w, random) {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, w);
     x.fillStyle = '#000000';
-    for (let n = 0; n < 26; n++) { const cx = random() * w, cy = random() * w, r = w * (0.06 + 0.07 * random()); for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) { x.beginPath(); x.ellipse(cx + dx, cy + dy, r, r * (0.6 + 0.6 * random()), random() * 3, 0, Math.PI * 2); x.fill(); } }
+    for (let n = 0; n < 40; n++) { const cx = random() * w, cy = random() * w, r = w * (0.07 + 0.07 * random()); for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) { x.beginPath(); x.ellipse(cx + dx, cy + dy, r, r * (0.6 + 0.6 * random()), random() * 3, 0, Math.PI * 2); x.fill(); } }
   }
   // Grass, with a few daisies, on a 2D context w square.
   function paintGrass(x, w, random) {
