@@ -892,7 +892,7 @@
       const pc = new THREE.Color();
       for (let i = 0; i < POOL; i++) { const t = PINKS[i % PINKS.length]; pc.setRGB(t[0], t[1] * 0.97, t[2] * 0.98); petals.setColorAt(i, pc); }
       for (const m of [wood, blossom, petals]) {
-        m.castShadow = true; m.receiveShadow = m !== petals; m.frustumCulled = false;
+        m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
         m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         scene.add(m);
       }
@@ -980,7 +980,7 @@
           // How many times each list that changes every frame has been sent to the GPU: the wood, the blossom (where, colour, glow) and the petals.
           uploads: [wood.instanceMatrix.version, blossom.instanceMatrix.version, blossom.instanceColor.version, glowAttr.version, petals.instanceMatrix.version],
           neverCulled: wood.frustumCulled === false && blossom.frustumCulled === false && petals.frustumCulled === false,
-          shadows: [sun.castShadow, mound.castShadow, wood.castShadow, blossom.castShadow, petals.castShadow, mound.receiveShadow, wood.receiveShadow, blossom.receiveShadow],
+          shadows: [sun.castShadow, mound.castShadow, wood.castShadow, blossom.castShadow, petals.castShadow, mound.receiveShadow, wood.receiveShadow, blossom.receiveShadow, petals.receiveShadow],
           dappled: blossom.customDepthMaterial === shade && shade.alphaTest === 0.5 && !!shade.alphaMap, shadeVersion: shade.version,   // as the last shadow pass left it
           sun: { map: sun.shadow.mapSize.x, bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, practical: sun.layers.isEnabled(1) }, sunView: uniforms.sunView.value.toArray(),
           // How the scene stands and how the camera saw the last frame, so that a check can say where on the canvas a thing was drawn.

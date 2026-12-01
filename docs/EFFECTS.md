@@ -1961,7 +1961,8 @@ follows the Halloween lanterns closely. It offers:
 Worth knowing:
 
 - The sun is one spot light marked a practical, behind the tree and to the windward side, with a
-  2048 shadow map; the mound, the wood, the blossom and the petals cast. The blossom's shadow is
+  2048 shadow map; the mound, the wood, the blossom and the petals cast, and all of them take shadows (a
+  petal lying in the canopy's shadow is shaded; stills at 1920 and in the 300 box showed no speckle). The blossom's shadow is
   drawn through dapples (`paintDapple`): three.js gives a caster's own shadow material the caster's
   `alphaMap` and `alphaTest` before every shadow it draws (none, for the blossom), so the blossom's
   `onBeforeShadow` puts the dapples back on its `customDepthMaterial`, after the kit's guard. The
