@@ -18,7 +18,7 @@ const rms64 = (w) => Math.sqrt(w.reduce((sum, v) => sum + ((v - 128) / 128) ** 2
 const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
-const SEASONAL = ['autumn-leaves', 'dia-de-muertos-calavera', 'easter-eggs', 'halloween-jack', 'lunar-new-year-lanterns', 'new-year-fireworks', 'spring-blossoms', 'st-patricks-shamrocks', 'summer-tide', 'valentines-hearts'];
+const SEASONAL = ['autumn-leaves', 'dia-de-muertos-calavera', 'easter-eggs', 'lunar-new-year-lanterns', 'new-year-fireworks', 'spring-blossoms', 'st-patricks-shamrocks', 'summer-tide', 'valentines-hearts'];
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -68,7 +68,7 @@ export const readers = [
   { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32) },
 
   // Group 6: the scene kit's level.
-  { group: 6, name: "the scene kit's level", effects: ['every kit scene (20 effects)'], limit: 0.05,
+  { group: 6, name: "the scene kit's level", effects: ['every kit scene (21 effects)'], limit: 0.05,
     mirrors: [['overlay/scene-kit.js', 'if (bands) return Math.min(1, bands.level * cfgGain);']],
     old: (t) => Math.min(1, Math.max(rms64(t.w) * 3, avg(t.f, 0, 6) * 1.1)), new: (t) => (t.b ? Math.min(1, t.b.level) : NaN) },
 
