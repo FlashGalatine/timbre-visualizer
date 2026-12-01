@@ -6554,6 +6554,8 @@ async function main() {
           const halfW = (right - left) / 2;
           // (the sky twice, either side of the sun, and the less of the two, so that the sail crossing one of them does not count; the foam on the sea beside the glitter path, where the sun's light is not)
           const skyL = box(cx - 0.55 * halfW, hy + 20, cx - 0.3 * halfW, hy + 50), skyR = box(cx + 0.3 * halfW, hy + 20, cx + 0.55 * halfW, hy + 50), sky = skyL.a <= skyR.a ? skyL : skyR, sea = box(cx - 0.5 * halfW, bottom + 20, cx + 0.5 * halfW, hy - 12), side = box(cx - 0.8 * halfW, bottom + 20, cx - 0.35 * halfW, hy - 12);
+          // (and just over the horizon, the first rows of sky either side of the sun, the less of the two)
+          const lowL = box(cx - 0.55 * halfW, hy + 2, cx - 0.3 * halfW, hy + 12), lowR = box(cx + 0.3 * halfW, hy + 2, cx + 0.55 * halfW, hy + 12), skyLow = lowL.a <= lowR.a ? lowL : lowR;
           // A step with silhouette: the topmost drawn pixel in the column of the canvas where the arithmetic's profile puts the top of the great wave, in each of these columns of the wave.
           const silhouette = [];
           if (st.silhouette) { const ctl = new Float64Array(16), prof = new Float64Array(128), seg = new Float64Array(64), wv = new Float64Array(7);
@@ -6570,7 +6572,7 @@ async function main() {
           const model = { ok: m.ok, gapSent: 0, gapState: 0 };
           for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(a[i] - b[i])); } else if (typeof a === 'number') model.gapSent = Math.max(model.gapSent, Math.abs(a - b)); }
           for (const key of Object.keys(m.st)) { const a = m.st[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
-          out.push({ state: Object.assign({}, state), model, solid, part, edge, lit, litBare, fill, fills, sunSpan: sunR2 - sunL + 1, edgeFrames, reach: [(cx - left) / (h / 2), (right - cx) / (h / 2), (top - h / 2) / (h / 2), (h / 2 - bottom) / (h / 2)], side, fade, seaAbove: Math.round((seaAbove[0] + seaAbove[1] + seaAbove[2]) / 3), sun, sky, sea, rows, diff, silhouette, sparkleShown: sent.sparkle, rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sprayMost, mistMost, churnMost,
+          out.push({ state: Object.assign({}, state), model, solid, part, edge, lit, litBare, fill, fills, skyLow, sunSpan: sunR2 - sunL + 1, edgeFrames, reach: [(cx - left) / (h / 2), (right - cx) / (h / 2), (top - h / 2) / (h / 2), (h / 2 - bottom) / (h / 2)], side, fade, seaAbove: Math.round((seaAbove[0] + seaAbove[1] + seaAbove[2]) / 3), sun, sky, sea, rows, diff, silhouette, sparkleShown: sent.sparkle, rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sprayMost, mistMost, churnMost,
             msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, waveCol: Array.from(sent.ca.slice(4 * 22, 4 * 28)), sunY: sent.sunY, view: state.view, proj: state.proj });
         }
         return out;
@@ -6675,6 +6677,12 @@ async function main() {
     const skies = [];
     for (const v of [0, 100]) skies.push((await seaRun([Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, skyGlow: v }, colorSpeed: 0, gain: 1 }))[0]);
     check('summer: Sky glow is how much of the sunset sky is drawn: at 0 none of it (the sun, its glow and the sea stand alone), at 100 all of it', skies[0].sky.a < 3 && skies[1].sky.a > 240 && skies[0].sun[3] === 255 && skies[0].sea.a > 250 && skies.every(remade), JSON.stringify({ sky: skies.map((r) => r.sky), sun: skies.map((r) => r.sun), sea: skies.map((r) => r.sea.a) }));
+    // The mist veils the sky only as much as there is sky: the mist drawn alone, with the sea churned and the mist up, over the first rows above
+    // the horizon (either side of the sun): nothing at Sky glow 0, and a veil at 100.
+    const misty = [];
+    for (const v of [0, 100]) misty.push((await seaRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 3.6, alone: ['mist'] }, hush)], { knobs: { cameraDrift: 0, skyGlow: v }, colorSpeed: 0, gain: 1 })).pop());
+    check('summer: the mist veils the sky only as much as there is sky: drawn alone with the sea churned and the mist at ' + misty[0].state.mist.toFixed(2) + ', it covers the first rows over the horizon ' + misty.map((r) => r.skyLow.a.toFixed(1)).join(' and ') + ' of 255 at Sky glow 0 and 100',
+      misty[0].state.mist > 0.3 && misty[0].skyLow.a < 0.5 && misty[1].skyLow.a > 3 && misty.every(remade), JSON.stringify({ mist: misty.map((r) => r.state.mist), low: misty.map((r) => r.skyLow) }));
     const [, , never] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0, waveSensitivity: 0 }, colorSpeed: 0, gain: 1 });
     const [, , oneS] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, settleSeconds: 1 }, colorSpeed: 0, gain: 1 }), [, , threeS] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 1.2 }, hush)], calm3);
     check('summer: Wave sensitivity 0 never raises the wave; Settle seconds is the calm wait before the sea settles', never.state.thumps === 0 && !never.state.waveOn && oneS.state.returns === 1 && threeS.state.returns === 0 && oneS.state.settleWanted && !threeS.state.settleWanted,

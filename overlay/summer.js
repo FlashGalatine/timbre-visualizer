@@ -1026,7 +1026,7 @@
       float d = length(pc) * 2.0;
       float a = vAlpha * pow(clamp(1.0 - d, 0.0, 1.0), 1.6) * windowView(vView + vec3(pc.x, -pc.y, 0.0) * vSize);
       vec3 fv = vView + vec3(pc.x, -pc.y, 0.0) * vSize;
-      a *= mix(1.0, uSkyA, smoothstep(-0.004, 0.012, fv.y / max(-fv.z, 1e-3) - ${glf(Math.tan(TILT * RAD + Math.asin(HORIZON_E)))}));   // above the horizon, only as much as there is sky
+      a *= mix(1.0, uSkyA, smoothstep(-0.01, 0.0, fv.y / max(-fv.z, 1e-3) - ${glf(Math.tan(TILT * RAD + Math.asin(HORIZON_E)))}));   // above the horizon, only as much as there is sky
       if (a < 0.004) discard;
       // haze: the sky's own light, paler, so that it veils without blotting
       gl_FragColor = vec4(mix(skyBase(normalize(vDir)), uMistC, 0.45) * (0.75 + 0.25 * uSunVis), a);

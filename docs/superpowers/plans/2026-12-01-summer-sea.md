@@ -94,7 +94,11 @@ it. The sea's height and the great wave's shape are worked out in vertex shaders
   first render.
 - From the final stills: the sheet's dark back showed through its holes as it dissolved, and the
   mist veiled the sky above the horizon over a whole puff at once. The back goes as soon as the
-  sheet starts to dissolve; the mist's veil is worked out fragment by fragment.
+  sheet starts to dissolve; the mist's veil is worked out fragment by fragment. The next stills
+  still showed a thin white line of mist along the horizon at Sky glow 0 over a light backdrop (the
+  veil faded out over a band just above the horizon instead of at it); it now fades out below the
+  horizon, and a render check draws the mist alone and holds the first rows over the horizon clear
+  at Sky glow 0 (it failed first on the old line, 9.6 of 255).
 - From breaking it: the wave was done with 1.08 s of peel after `TDONE`, but its furthest column
   (x = 12) is 13.2 from where it breaks first, so a sliver of it (about a thousandth of a unit,
   outside the window) went in one step. It is done with once that column has sunk away (`T_OFF`).
