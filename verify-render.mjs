@@ -6607,9 +6607,10 @@ async function main() {
     const seaState = await sceneState();
     const quiet = await seaRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still), q1 = quiet[1], qs = q1.state;
     const far = 2 / Math.tan(Math.PI / 12);
-    check('summer is a kit scene: a sunset sea seen through an oval window (the sky, the sun on the horizon, the sea), drawn solid in the window and not at all outside it: the window reaches ' + q1.reach.map((v) => v.toFixed(2)).join(', ') + ' of the canvas\'s half height from its middle (left, right, up, down; the frame is as tall as the canvas); a transparent corner, nothing at the edge; seen from as far as a view 30 degrees wide asks, looking 8 degrees down; every part drawn from the first frame (its programs made then), the spray sent only while there is some, no material changed from frame to frame',
+    const aspect = q1.canvas[0] / q1.canvas[1], across = [q1.reach[0] / aspect, q1.reach[1] / aspect];
+    check('summer is a kit scene: a sunset sea seen through a wide soft-cornered window (the sky, the sun on the horizon, the sea), drawn solid in the window and not at all outside it: the window reaches ' + across.map((v) => v.toFixed(2)).join(' and ') + ' of the canvas\'s half width to the left and right of its middle (as wide as the spike\'s, on a canvas ' + aspect.toFixed(2) + ' times as wide as it is tall) and ' + q1.reach.slice(2).map((v) => v.toFixed(2)).join(' and ') + ' of its half height up and down (the frame is as tall as the canvas); a transparent corner, nothing at the edge; seen from as far as a view 30 degrees wide asks, looking 8 degrees down; every part drawn from the first frame (its programs made then), the spray sent only while there is some, no material changed from frame to frame',
       !!seaState && seaState.active === true && seaState.targetSize[0] === 1728 && q1.cornerAlpha === 0 && q1.edge === 0 && q1.solid > 250000 && q1.sky.a > 240 && q1.sea.a > 250 && q1.sun[3] === 255 && q1.sun[0] + q1.sun[1] + q1.sun[2] > 650
-      && q1.reach[0] > 1.6 && q1.reach[0] < 1.82 && Math.abs(q1.reach[0] - q1.reach[1]) < 0.02 && q1.reach[2] > 0.86 && q1.reach[2] < 0.94 && q1.reach[3] > 0.82 && q1.reach[3] < 0.9
+      && across[0] > 0.8 && across[0] < 0.87 && Math.abs(across[0] - across[1]) < 0.01 && q1.reach[2] > 0.86 && q1.reach[2] < 0.94 && q1.reach[3] > 0.82 && q1.reach[3] < 0.9
       && Math.abs(Math.hypot(q1.kitCam[0], q1.kitCam[1] - 0.25, q1.kitCam[2] + 1.5) - far) < 1e-3 && Math.abs(q1.kitCam[1] - 0.25 - far * Math.sin(8 * Math.PI / 180)) < 1e-3
       && qs.instances === 1 && qs.uploads.join() === quiet[0].state.uploads.join() && qs.versions.join() === quiet[0].state.versions.join() && qs.phase === 'whole' && qs.live === true && quiet.every(remade),
       JSON.stringify({ size: seaState && seaState.targetSize, solid: q1.solid, reach: round3(q1.reach), sky: q1.sky, sea: q1.sea, sun: q1.sun, corner: q1.cornerAlpha, edge: q1.edge, cam: q1.kitCam, instances: qs.instances, uploads: [quiet[0].state.uploads, qs.uploads], versions: qs.versions, model: quiet.map((r) => r.model) }));
@@ -6797,11 +6798,11 @@ async function main() {
       sprayAlone.state.sprayN > 100 && sprayAlone.lit > 4 * sprayAlone.state.sprayN && sprayAloneSmall.state.sprayN > 100 && sprayAloneSmall.lit > 0.5 * sprayAloneSmall.state.sprayN && remade(sprayAlone) && remade(sprayAloneSmall),
       JSON.stringify({ drops: [sprayAlone.state.sprayN, sprayAloneSmall.state.sprayN], lit: [sprayAlone.lit, sprayAloneSmall.lit], canvas: sprayAloneSmall.canvas }));
     // The sheet is drawn from both sides: as the lip curls over, the sheet alone fills the way down each column from its top to its foot, and
-    // where the camera sees its other side it is drawn too. (Measured on this machine when it was written: 19.8% of the canvas lit, and 14.7%
-    // with the sheet drawn from its front alone; the line is drawn between.)
+    // where the camera sees its other side it is drawn too. (Measured on this machine with the window as wide as the spike's: 25.2% of the canvas lit, and
+    // 19.0% with the sheet drawn from its front alone; the line is drawn between.)
     const [, , curlAlone] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 2.7, alone: ['sheet'] }, hush)], still), curlShare = curlAlone.lit / (curlAlone.canvas[0] * curlAlone.canvas[1]);
     check('summer: the great wave\'s sheet is drawn from both sides: as its lip curls over, the sheet alone fills ' + (100 * curlAlone.fill).toFixed(1) + '% of the way down each column of the middle third from its top to its foot, and lights ' + (100 * curlShare).toFixed(1) + '% of the canvas',
-      curlAlone.state.waveOn && curlAlone.state.waveT > 2.5 && curlAlone.fill > 0.97 && curlShare > 0.17 && remade(curlAlone), JSON.stringify({ fill: curlAlone.fill, fills: curlAlone.fills, lit: curlAlone.lit, solid: curlAlone.solid, part: curlAlone.part, waveT: curlAlone.state.waveT }));
+      curlAlone.state.waveOn && curlAlone.state.waveT > 2.5 && curlAlone.fill > 0.97 && curlShare > 0.22 && remade(curlAlone), JSON.stringify({ fill: curlAlone.fill, fills: curlAlone.fills, lit: curlAlone.lit, solid: curlAlone.solid, part: curlAlone.part, waveT: curlAlone.state.waveT }));
 
     // The sail stands in front of the far sea: its hull and the foot of its sails, from its waterline to the far sea's edge, are drawn
     // over the sea behind them (the picture with the boat and without it differ there), and it rides the swell.

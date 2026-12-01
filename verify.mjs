@@ -8501,7 +8501,8 @@ await import('./overlay/summer.js');
     ok(K.FOV === 30 && K.TILT === 8 && K.FRAME.width === 8 && K.FRAME.height === 4 && K.FRAME.center.join() === '0,0.25,-1.5' && near(K.DIST, d) && K.CAM0[0] === 0
       && near(K.CAM0[1], 0.25 + d * Math.sin(8 * RAD)) && near(K.CAM0[2], -1.5 + d * Math.cos(8 * RAD)) && [2, 1728 / 624, 1248 / 624, 260 / 130].every((aspect) => near(KIT.fitDistance(8, 4, 30, aspect), d, 1e-9)),
       'the camera looks 8 degrees down at the middle of a frame 8 wide and 4 high, from as far as the frame\'s height asks on every page (the 300x220 and the 4:3 page are as wide as the frame, the 16:9 page wider): from (0, 1.289, 5.892)');
-    // The window: a rounded oval in the camera's own view, 1 inside, 0 outside, soft at its edge; u across (1 at the frame's side), v up (1 at its top).
+    // The window: a wide soft-cornered shape in the camera's own view, 1 inside, 0 outside, soft at its edge; u across (1 at the canvas's side: the
+    // frame's on the narrowest pages), v up (1 at its top).
     const W = K.WINDOW, r = (u, v) => Math.pow(Math.pow(Math.abs(u) / W[0], W[2]) + Math.pow(Math.abs(v - W[4]) / W[1], W[2]), 1 / W[2]);
     let same = true, falls = true;
     for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) { const u = -1.2 + 2.4 * i / 40, v = -1.2 + 2.4 * j / 40, want = 1 - ease((r(u, v) - (1 - W[3])) / W[3]); if (!near(K.windowAt(u, v), want, 1e-12)) same = false; }
@@ -8509,7 +8510,7 @@ await import('./overlay/summer.js');
     // On the narrowest pages (as wide as the frame) the canvas's sides are at u = 1 and its top and bottom at v = 1.
     let edge = 0; for (let k = 0; k <= 400; k++) { const a = TAU * k / 400; for (let s = 1; s < 1.5; s += 0.002) { if (K.windowAt(s * Math.cos(a), s * Math.sin(a)) > 0) edge = Math.max(edge, Math.max(Math.abs(s * Math.cos(a)), Math.abs(s * Math.sin(a)))); } }
     ok(same && falls && K.windowAt(0, 0) === 1 && K.windowAt(W[0], W[4]) === 0 && K.windowAt(0, W[4] - W[1]) === 0 && K.windowAt(0, W[4] + W[1]) === 0 && K.windowAt(0.5, 0.3) === 1 && W[0] <= 0.9 && W[4] + W[1] <= 0.94 + 1e-12 && W[4] - W[1] >= -0.9 - 1e-12 && edge < 0.95,
-      'the scene is seen through a window, a rounded oval in the camera\'s own view (|u/' + W[0] + '|^' + W[2] + ' + |(v - ' + W[4] + ')/' + W[1] + '|^' + W[2] + ' = 1, faded over the last ' + W[3] + ' of the way): all of it inside, none of it outside, less the further out; on the narrowest page none of it reaches past ' + edge.toFixed(3) + ' of the way to an edge of the canvas');
+      'the scene is seen through a window, a wide soft-cornered shape in the camera\'s own view (|u/' + W[0] + '|^' + W[2] + ' + |(v - ' + W[4] + ')/' + W[1] + '|^' + W[2] + ' = 1, faded over the last ' + W[3] + ' of the way): all of it inside, none of it outside, less the further out; on the narrowest page none of it reaches past ' + edge.toFixed(3) + ' of the way to an edge of the canvas');
     // Where the sea, the horizon and the sun are in the view.
     const hz = Math.atan2(K.CAM0[1], K.CAM0[2] - K.Z_FAR), vHorizon = Math.tan(8 * RAD - hz) / Math.tan(15 * RAD);
     ok(near(K.HORIZON_E, -Math.sin(hz), 1e-12) && vHorizon > 0.25 && vHorizon < 0.35 && K.windowAt(0, vHorizon + 0.05) === 1 && K.windowAt(0.7, vHorizon) > 0.95 && K.Z_FAR === -16 && K.Z_NEAR === 3.4,
@@ -8879,7 +8880,7 @@ await import('./overlay/summer.js');
         for (const orbit of [-0.126, 0, 0.126]) { const [u, v] = view([x, prof[2 * top + 1], w.zc + prof[2 * top]], orbit), win = Math.abs(u) < 0.45 ? K.windowAt(u, v) : 1; if (win < least) { least = win; where = 't ' + t.toFixed(2) + ' x ' + x + ' orbit ' + orbit; } } } }
     ok(least > 0.97, 'at Wave amplitude 100 the great wave\'s crest, across the middle third of the window, stays inside its clear part wherever the camera drifts (Camera drift 100): the window frames its peak and does not crop it (its shoulders it does, as a window would): the least of the window over the crest there is ' + least.toFixed(3) + ' (' + where + ')');
     // The numbers the design gives.
-    ok(K.WINDOW.join() === '0.9,0.92,3,0.09,0.02' && K.NORM.join() === '0.25,0.25,0.02,0.08' && K.EAR0.join() === '0.3,0.01,0.2' && K.SHAPE.join() === '0.5,0.12,0.55,-1,1.3' && K.TONE.join() === '1,0.1' && K.GATE.join() === '0.15,8,12' && K.VOICE_RATE.join() === '3,0.6' && K.ROW_RATE.join() === '9,3.5'
+    ok(K.WINDOW.join() === '0.86,0.92,6,0.09,0.02' && K.NORM.join() === '0.25,0.25,0.02,0.08' && K.EAR0.join() === '0.3,0.01,0.2' && K.SHAPE.join() === '0.5,0.12,0.55,-1,1.3' && K.TONE.join() === '1,0.1' && K.GATE.join() === '0.15,8,12' && K.VOICE_RATE.join() === '3,0.6' && K.ROW_RATE.join() === '9,3.5'
       && K.SEA_RATE.join() === '2.2,0.6' && K.LIFT_RATE.join() === '14,3' && K.AMP_RATE.join() === '5,2' && K.AMP.join() === '0.0062,0.0125,0.0105' && K.ROW_LEAST === 0.2 && K.WAVE_AMP.join() === '0.4,1.2' && K.PERIOD.join() === '3.4,2.3' && K.CROSS === 0.8 && K.LAW.join() === '2.7,16,1.35'
       && K.CAPS.join() === '0.5,0.9,0.45,2.2,0.9,0.5' && K.EXC_RATE.join() === '6,2.5' && K.FLOOR_RATE.join() === '3,0.05' && K.TREBLE === 14 && K.BASS === 3.5 && K.SPARKLE_RATE.join() === '10,3' && K.BREATH_RATE.join() === '6,1.5' && K.LOOK_RATE === 6
       && K.WAVE_T.join() === '1.6,0.55,0.6,0.45,0.55,1.8' && K.Z_START === -15.5 && K.Z_BREAK === -3.4 && K.PEEL === 0.09 && K.PEAK_X === -1.2 && K.HMAX === 1.7 && K.WAVE_H.join() === '0.88,0.24' && K.WAVE_RATE === 2 && K.BOOST.join() === '0.25,0.5'

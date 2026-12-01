@@ -23,7 +23,7 @@
   const ROWS = 8, ZONE_SPAN = ROWS / 0.9;   // eight bands of depth fill the sea from the horizon to 0.9 of the way to the frame's foot
   const HORIZON_E = -CAM0[1] / Math.hypot(D_FAR, CAM0[1]);   // the sine of the horizon's elevation, from the camera
   const SKY_SPAN = Math.sin((FOV / 2 - TILT) * RAD) - HORIZON_E;   // from the horizon to the frame's top, in the same sines
-  const WINDOW = [0.9, 0.92, 3, 0.09, 0.02];   // the window: its half width (u) and half height (v) in the frame's halves, how square its corners are, how far in it fades, and how far up its middle is (room above the great wave's peak)
+  const WINDOW = [0.86, 0.92, 6, 0.09, 0.02];  // the window: its half width (u, in the canvas's half widths) and half height (v, in the frame's half heights), how square its corners are, how far in it fades, and how far up its middle is (room above the great wave's peak)
 
   // ── Small things ────────────────────────────────────────────────────────────
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,8 +31,9 @@
   const sstep = (a, b, v) => ease((v - a) / (b - a));
   const numberOr = (v, otherwise) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 100) : otherwise);
 
-  // How much of the scene is shown at a place in the camera's view: u across (1 at the frame's
-  // side), v up (1 at the frame's top). 1 inside a rounded oval, fading over its last WINDOW[3].
+  // How much of the scene is shown at a place in the camera's view: u across (1 at the canvas's
+  // side: the frame's on the narrowest pages), v up (1 at the frame's top). 1 inside a wide
+  // soft-cornered shape, fading over its last WINDOW[3].
   function windowAt(u, v) {
     const r = Math.pow(Math.pow(Math.abs(u) / WINDOW[0], WINDOW[2]) + Math.pow(Math.abs(v - WINDOW[4]) / WINDOW[1], WINDOW[2]), 1 / WINDOW[2]);
     return 1 - ease((r - (1 - WINDOW[3])) / WINDOW[3]);
@@ -638,7 +639,7 @@
       vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
       return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
     }
-    // How much of the scene is shown at a place: a rounded oval in the camera's own view.
+    // How much of the scene is shown at a place: a wide soft-cornered shape in the camera's own view.
     float windowView(vec3 v) {
       float d = max(-v.z, 1e-3);
       vec2 q = abs(vec2(v.x / (d * uTan.x), v.y / (d * uTan.y) - uWinY)) / uWin.xy;
@@ -1211,6 +1212,7 @@
       const ch = camera.view && camera.view.fullHeight > 0 ? camera.view.fullHeight : typeof canvas3d !== 'undefined' && canvas3d ? canvas3d.clientHeight : 300;
       s.screen = ch;
       U.uAspect.value = camera.aspect || 2;
+      U.uTan.value.x = TAN_V * U.uAspect.value;   // the window is as wide as its share of the canvas, on every page
       U.uMinR.value = SPRAY_LOOK[1] / Math.max(ch, 1);
       U.uPx.value = (ch * TimbreScene.renderScale(Math.max(ch, 1))) / (2 * Math.tan((FOV * Math.PI) / 360)) * (camera.zoom || 1);
     }
