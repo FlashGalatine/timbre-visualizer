@@ -1066,7 +1066,7 @@
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(ROWS);
     const how = { mic: false, idle: false, level: 0, flame: 0, bands, treble: 0, bass: 0, gain: 1, amp: 0.5, sun: 0.5, sparkle: 0.5, sky: 1, drift: 1 };
-    let THREE = null, HX = null, machine = null, camera = null, U = null, sea = null, sheet = null, sky = null, glow = null, spray = null, mist = null, sail = null, lastNow = null, sprayWas = 0;
+    let THREE = null, HX = null, machine = null, camera = null, U = null, sea = null, sheet = null, sky = null, glow = null, spray = null, mist = null, sail = null, lastNow = null, sprayWas = 0, mistWas = 0;
     // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the thump's (whole, pieces or returning).
     const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, screen: 0 };
 
@@ -1157,9 +1157,13 @@
         g.instanceCount = Math.max(1, sent.sprayCount);
       }
       sprayWas = sent.sprayCount;
-      const mp = mist.geometry.attributes;
-      for (let i = 0; i < MIST_MOST; i++) { mp.position.array[3 * i] = sent.mistA[4 * i]; mp.position.array[3 * i + 1] = sent.mistA[4 * i + 1]; mp.position.array[3 * i + 2] = sent.mistA[4 * i + 2]; mp.aSize.array[i] = sent.mistA[4 * i + 3]; }
-      mp.position.needsUpdate = true; mp.aSize.needsUpdate = true; mp.aAlpha.needsUpdate = true;
+      // The mist, likewise.
+      if (day.mistN > 0 || mistWas > 0) {
+        const mp = mist.geometry.attributes;
+        for (let i = 0; i < MIST_MOST; i++) { mp.position.array[3 * i] = sent.mistA[4 * i]; mp.position.array[3 * i + 1] = sent.mistA[4 * i + 1]; mp.position.array[3 * i + 2] = sent.mistA[4 * i + 2]; mp.aSize.array[i] = sent.mistA[4 * i + 3]; }
+        mp.position.needsUpdate = true; mp.aSize.needsUpdate = true; mp.aAlpha.needsUpdate = true;
+      }
+      mistWas = day.mistN;
       sail.visible = sent.sail[5] === 1;
       if (sail.visible) { sail.position.set(sent.sail[0], sent.sail[1], sent.sail[2]); sail.rotation.set(sent.sail[3], 0, sent.sail[4]); }
     }
