@@ -1988,7 +1988,7 @@ Worth knowing:
 ## The Summer sea (`TimbreSummer`)
 
 `overlay/summer.js` is the Summer effect (id `summer-tide`), as `globalThis.TimbreSummer`: a
-patch of sea at sunset seen through an oval window, whose swell answers the voice through eight
+patch of sea at sunset seen through a wide soft-cornered window, whose swell answers the voice through eight
 bands of depth, and which a thump of the mic turns into a great wave that breaks toward the
 camera. `factories/summer-tide.js` is one line,
 `VIZ_FACTORIES['summer-tide'] = TimbreScene.factory(() => TimbreSummer.definition())`. It
@@ -1997,37 +1997,44 @@ follows the Spring cherry tree closely. It offers:
 - **The view and the window.** The camera looks 8 degrees down at a frame 8 wide and 4 high
   (`FRAME`), as wide as the narrowest page, so the frame's height sets the camera's distance on
   every page and the camera is at `CAM0` unless it drifts. Everything is seen through a window
-  fixed in the camera's own view: `windowAt(u, v)` is 1 inside a rounded oval (`WINDOW`: half
-  width 0.9 of the frame's, half height 0.92 of it centred 0.02 up, |u|^3 + |v|^3 = 1, faded over
-  its last 0.09), 0 outside it. The shaders use the same rule on every part, so nothing is ever
-  drawn outside the window, at any setting or drift; its edge reaches 0.905 of the way to the
-  edges of the narrowest canvas.
+  fixed in the camera's own view, as wide as the spike's: `windowAt(u, v)` is 1 inside a wide
+  soft-cornered shape (`WINDOW`: half width 0.86 of the canvas's own half width on every page,
+  half height 0.92 of the frame's centred 0.02 up, |u|^6 + |v|^6 = 1, faded over its last 0.09),
+  0 outside it; u is 1 at the canvas's side (the frame's, on the narrowest pages), v at its top.
+  The shaders use the same rule on every part, so nothing is ever drawn outside the window, at
+  any setting or drift; its edge reaches 0.939 of the way to the edges of the narrowest canvas.
 - **The sound and the settings.** `shareOf(v)` is Wave amplitude, Sun size and Sparkle rate as
   shares (0 to 1, a half by default); `skyOf(v)` Sky glow's (all of it by default); `driftOf(v)`
   Camera drift's (none at 0, the usual at 50, twice at 100). `runOf(b)` is the run of log bands
   band of depth `b` hears, three from band `2 + 3b` (`BAND_RUNS`): the farthest 84 to 137 Hz, the
   nearest 3.2 to 4.4 kHz, as Spring's boughs. `loudness(bins, b, gain)` is the mean of that run
-  (each 0 to 255) times Gain, at most 1. The level and the voice are the kit's `audio.level` and
-  `audio.flame`; treble and bass the sampler's `micBands`. It does not read `slices`; it reads the
-  log bands only through `loudness` (the scene's one line that hands it `frequencies` is mirrored
-  in `tools/input-readers.mjs`, group 10). `idle(b, t)` is what row `b` asks with the mic off and
+  (each 0 to 255) times `gain`, at most 1; the scene hands it no Gain (1), so the voice's pattern
+  is the same however loud it comes in (a hot mic or Gain at 200% no longer flattens it): Gain
+  raises the whole sea through the kit's level, which carries it. The level and the voice are the
+  kit's `audio.level` and `audio.flame`; treble and bass the sampler's `micBands` (none without
+  the sampler: it makes no wide bands of its own). It does not read `slices`; it reads the log
+  bands only through `loudness` (the scene's one line that hands it `frequencies` is mirrored in
+  `tools/input-readers.mjs`, group 10). `idle(b, t)` is what row `b` asks with the mic off and
   Idle animation on: the bands rise in turn, from the far one in, each 1.7 s after the one beyond.
 - **The ear.** On speech every band rises and falls with the voice, so `hear(st, how)` takes each
   band against its own running average and spread (followed at 0.25 a second, learnt only while
-  the level is over 0.08; the spread at least 0.004 as a square, so a band that has held still
-  does not make a small change huge), takes out what is common to all eight, and scales what is
-  left (the shape of the moment) by its own running size (0.5 a second, at least 0.1): 0.55 of
+  the level is over 0.08; the spread at least 0.02 as a square, so that after a sound held steady
+  for a minute one band a hundredth louder moves a row 0.26, not 0.69, of the 2.3 a row spans),
+  takes out what is common to all eight, and scales what is left (the shape of the moment) by its
+  own running size (0.5 a second, at least 0.12): 0.55 of
   it, shown while the level is over 0.15 (in at 8 a second, out at 12). Beside it, the voice's
   colour (`tone`: each band's average against the mean of the eight's) is shown while the voice is
   there (in at 3 a second, out at 0.6, so it holds between syllables): a voice with little below
   its pitch keeps the far sea calm, a deep one or music stirs it. A row is the two together, held
   to -1 and 1.3, and followed at 9 a second up and 3.5 down. Equal bands make no row stand out.
-  `resetEar(st)` starts the ear again; the scene calls it when the page has stopped drawing for
-  over a second (`GAP_S`), as the shatter machine counts a gap.
+  `resetEar(st)` makes the ear new when the sea is laid. When the page has stopped drawing for over
+  a second (`GAP_S`, as the shatter machine counts a gap) the ear keeps what it learnt: starting it
+  again made the rows sit at their limits in a fifth of the frames for three seconds after.
 - **The swell and the light.** `swell(st, how)`: the whole sea follows the level (2.2 a second
   up, 0.6 down) and is lifted by the voice (14 up, 3 down); band of depth `b` swells by its share
   of its distance from the camera (`zoneD(b)`): 0.0062, and 0.0125 of the level and 0.0105 of
-  the voice more, times its row's share (1 + row, held to 0.2 and 2.6), times Wave amplitude's
+  the voice more, times its row's share (1 + row, at least 0.2: `ROW_LEAST`; at most 2.3, as a row
+  is held to 1.3), times Wave amplitude's
   (0.4, and 1.2 more for all of it), followed at 5 a second up and 2 down. Crests roll in every
   3.4 s in silence and every 2.3 s when it is loud (counted in crests and kept below 64, so that
   each crest's own shape comes round whole), long and slow far out and short near (`LAW`), each
@@ -2060,9 +2067,9 @@ follows the Spring cherry tree closely. It offers:
   the sea more (`BOOST`) and throws spray; one after it, while the sea is still churned, is a new
   wave, and what was churned stays where it is and fades (`churnOld`). `calm(st)` is the calm wait
   over: the sea settles once the wave is done with and it has stayed churned 1.6 s more
-  (`HOLD_S`), over 4.5 s (`SETTLE_S`); a wave that starts again takes it back. `heedGap(st, reset)` is the page
-  having stopped: the ear starts again, and if the shatter machine started again too, the sea
-  settles in its own time; nothing is snatched away. The scene calls them when the machine says
+  (`HOLD_S`), over 4.5 s (`SETTLE_S`); a wave that starts again takes it back. `heedGap(st, reset)`
+  is the page having stopped: if the shatter machine started again, the sea settles in its own
+  time, nothing snatched away; the ear keeps what it learnt. The scene calls them when the machine says
   so: `thump` at 1 for a thump, and at 0.8 for a peak while a wave is on (0.65 while the sea is
   only churned; `JOSTLE`); `calm` after the calm wait and when the machine resets. The calm wait
   is the machine's own rule, as in every thump scene: the level under the threshold for Settle
@@ -2077,7 +2084,10 @@ follows the Spring cherry tree closely. It offers:
   is a pool of 1200 drops (`SPRAY_MOST`): spindrift blown back off the crest as it rears and curls,
   drops thrown where the lip lands, and spray off the whitewater's front, each falling at 6.5 and
   slowed at 0.6 a second, coming in over 0.1 s and going out over its last 0.25 s (and, if it
-  falls into the water, over at most 0.25 s from where it is), so none blinks. The mist is a pool
+  falls into the water, over at most 0.25 s from where it is), so none blinks; three drops a column
+  where the lip lands (`BURST_N`) and a few off the front (`FRONT_P`), each drawn as a short soft
+  streak (0.025 s of its path, at least 1.6 pixels across, 0.65 opaque: `SPRAY_LOOK`), more mist
+  than rain. The mist is a pool
   of 48 puffs, rising where the lip lands and drifting back out to sea; a haze puff now and then
   while the sea is churned.
 - **What is drawn.** `createSheet()` is what `dress(out, st)` fills: the wave's columns, each
@@ -2098,10 +2108,16 @@ Worth knowing:
 
 - The sea is one grid fitted to the view, its height worked out in its vertex shader (the swell,
   the wave's draw-down and roller, the churn); its colour (the sky's reflection, the light through
-  the crests, the glitter path, the foam and lace, the whitecaps) in its fragment shader. The great
-  wave is a sheet of 121 columns and 50 points a profile, shaped in its vertex shader from the
-  columns: nothing of it is rebuilt on the CPU, so a thump costs about what talking does. The
-  render suite draws the sheet alone and holds its silhouette to the arithmetic's profile.
+  the crests, the glitter path, the foam and lace, the whitecaps, and a bank of fresh whitewater
+  just behind the running front) in its fragment shader. The great wave is a sheet of 121 columns
+  and 50 points a profile, shaped in its vertex shader from the columns: nothing of it is rebuilt
+  on the CPU, so a thump costs about what talking does. Its face is lit through only toward the
+  crest and the lip's tip and darkens toward its base, with fine streaks that curve with it; as it
+  plunges and collapses it folds into foam from the top, which billows and fades softly (no
+  hard-edged holes). The render suite draws the sheet alone and holds its silhouette to the
+  arithmetic's profile.
+- The sail is drawn after the sea and into its depth: in front of the far sea, behind nearer swell
+  and the wave.
 - Every part is in the scene from the first frame (the sheet folded to nothing, one drop of spray
   drawn unseen), so no program is made when the first thump comes. The spray and the mist are sent
   to the GPU only while there is some.

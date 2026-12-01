@@ -29,16 +29,17 @@ source and the dock; nothing to re-paste into Streamer.bot.
 ### Changed
 
 - **Summer is now a sunset sea**, a scene on the scene kit. The flat bands of water are gone. A
-  patch of open sea at sunset is seen through an oval window: a low sun on the horizon with its
-  glow, a band of sunset sky, the sun's glitter path down the water, and a distant sail. Your voice
-  is the swell: rows of it roll in from the horizon, the whole sea rising with your voice, and the
-  sea is cut into eight bands of depth that each hear one part of the sound, from about 84 Hz far
-  out to 4.4 kHz near (where your voice is), so the shape of what you say stands some rows taller
-  and a lower or higher voice stirs the far sea more or less. Whitecaps break when you are loud,
-  treble sets the glints twinkling and the sun breathes with the bass. A thump of the mic is a great
-  wave: it rears up from the horizon, lit green and gold from behind by the sun, curls over and
-  breaks toward you in spray and mist, and the whitewater runs in and leaves the sea churned white,
-  the foam breaking into lace; after a calm wait (Settle seconds) the sea settles. Everything is
+  patch of open sea at sunset is seen through a wide soft-cornered window: a low sun on the horizon
+  with its glow, a band of sunset sky, the sun's glitter path down the water, and a distant sail.
+  Your voice is the swell: rows of it roll in from the horizon, the whole sea rising with your
+  voice, and the sea is cut into eight bands of depth that each hear one part of the sound, from
+  about 84 Hz far out to 4.4 kHz near (where your voice is), so the shape of what you say stands
+  some rows taller and a lower or higher voice stirs the far sea more or less; Gain raises the
+  whole sea without changing that shape. Whitecaps break when you are loud, treble sets the glints
+  twinkling and the sun breathes with the bass. A thump of the mic is a great wave: it rears up
+  from the horizon, its face lit green and gold through its crest from behind by the sun, curls
+  over and breaks toward you, folding into a tumbling bank of foam with spray and mist above it,
+  and the whitewater runs in and leaves the sea churned white, the foam breaking into lace; after a calm wait (Settle seconds) the sea settles. Everything is
   drawn through the window, so nothing ever reaches the edge of the source, and it shows over a
   bright backdrop as well as a dark one. The scene keeps its own sunset colours and does not follow
   the palette, as before. The effect's name and id are unchanged.

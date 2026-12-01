@@ -158,3 +158,53 @@ against Summer's render block alone.
     the lower edge of a puff where it meets it; there is no picture of the mist alone to hold that
     against), and the spray's least width taken away (on the 300x220 page the spray lights 18%
     fewer pixels: too small a gap to draw a line in that would hold on another graphics card).
+
+## The fix round after an independent review
+
+Each code fix below had its check written first and seen to fail for the stated reason, unless it
+says otherwise.
+
+- **Gain changed the voice's pattern.** The ear heard the bands times Gain, and at 200% most of
+  them sat at 1 (the farthest band's difference between the two recorded voices went from 0.34 to
+  -0.04). The ear now hears them without Gain; the kit's level carries Gain and raises the sea.
+  Render check: the recorded 150 Hz voice at Gain 50%, 100% and 200% makes rows at most 0.021 apart
+  on the mean (bound 0.08; 0.415 before) while the sea stands at 0.37, 0.74 and 0.93.
+- **The sail was painted over by the far sea** (it was drawn first and wrote no depth). It is drawn
+  after the sea, into its depth. Render check: from its waterline to the far sea's edge its hull and
+  the foot of its sails cover 472 of 760 pixels (70 before; bound 30%).
+- **A steady sound made a small change huge.** After a minute held steady a 1% rise moved a row
+  0.69; the guard held only the clamp. The least spread is 0.02 (was 0.004) and the least size 0.12
+  (was 0.1), chosen by measuring the recorded voices: their rows swing as before (0.29 and 0.31 on
+  the mean, against 0.30 and 0.29) and the farthest band's difference rises from 0.34 to 0.38. Node
+  check: the same change now moves a row 0.26 (bound 0.3). The Node stand-ins for the two voices
+  fell from 0.33 to 0.27, so that check's bound moved from 0.3 to 0.25 (after measuring).
+- **Breaks that passed every Node check** (the review's list): each now fails a check of its own
+  (the colour's floor, a row's rates, Gain on the bass, idle whitecaps, a late thump, the boost
+  dying, a burst's size, mist drifting out and born unseen, the front's spray ending, every column
+  breaking at Wave amplitude 0, an earlier churn lowering whitecaps, the sail's pitch, the columns
+  drawn ahead); the day has a thump late in a break. Of the review's 49 breaks, 48 are caught; the
+  49th was the hold in `calm()`, which no caller could reach and is removed.
+- **Wide bands made from the log bands** when the sampler has none: removed, as Halloween does.
+  Render check: with no wide bands no glints twinkle (0.998 before); Node check: the source makes
+  none.
+- **A gap reset the ear**, and the rows sat at their limits in 22% of frames for three seconds
+  after it (6% in steady speech). The ear now keeps what it learnt (0% in those three seconds on
+  the recorded voice). Node check: three seconds after a gap the sea is the sea that heard none.
+- **A row's most share (2.6) could not be reached** (a row is held to 1.3): only its least stays.
+  No behaviour changed, so no check was written first.
+- **The canvas's height was read from the page every frame**: it is read from the camera the kit
+  sizes. Render check: 0 reads in 60 frames (60 before). **Allocation**: no object or array is made
+  in a step or a frame; the engine still boxes numbers that small functions hand back (measured
+  under Node: a few to a few hundred bytes a call, varying run to run). The claim is reworded rather
+  than the code restructured.
+- **The mist's cut at Camera drift 100**: looked at with the camera at its furthest, at Sky glow 0
+  over a light and a dark backdrop; no sliver shows. Not pinned by a check at drift 100.
+- **Timing checks**: the worst frame is now the 99th percentile, and Summer's figures the better of
+  two passes; a scene costing what the spike did (3.3 ms on the mean) fails the 2 ms mean in both.
+- **Look items** (from stills, not check-first): the window as wide as the spike's (its render check
+  written first: 0.64 of the canvas's half width before, 0.85 now); the face as water; the collapse
+  into soft billowing foam with a bank of whitewater behind the front; softer, fewer spray drops;
+  broad soft lace.
+- Breaking it again: the 123 arithmetic breaks (eight re-texted to the new numbers) 122 caught, the
+  same one slipping; the scene breaks that touch what changed (the sheet's sides, Gain, the spray's
+  window) caught, and the seven that slipped before still slip.
