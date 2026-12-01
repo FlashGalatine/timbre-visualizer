@@ -23,7 +23,7 @@
   const ROWS = 8, ZONE_SPAN = ROWS / 0.9;   // eight bands of depth fill the sea from the horizon to 0.9 of the way to the frame's foot
   const HORIZON_E = -CAM0[1] / Math.hypot(D_FAR, CAM0[1]);   // the sine of the horizon's elevation, from the camera
   const SKY_SPAN = Math.sin((FOV / 2 - TILT) * RAD) - HORIZON_E;   // from the horizon to the frame's top, in the same sines
-  const WINDOW = [0.88, 0.88, 2.6, 0.16];   // the window: its half width (u) and half height (v) in the frame's halves, how square its corners are, and how far in it fades
+  const WINDOW = [0.9, 0.9, 3, 0.09];     // the window: its half width (u) and half height (v) in the frame's halves, how square its corners are, and how far in it fades
 
   // ── Small things ────────────────────────────────────────────────────────────
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -245,7 +245,7 @@
   const WAVE_RATE = 2, BOOST = [0.25, 0.5]; // how fast a wave's strength follows a stronger thump's while it rises; a thump while it breaks churns the sea this much more, which dies at this rate a second
   const CHURN = [4, 0.45, 0.5, 0.7];        // the churned sea: rises at, falls at, is held at until the sea settles, and falls at then, a second
   const MIST = [3, 0.35, 0.32, 0.6];        // the mist: the same
-  const LACE = [0.6, 0.5, 1.5];             // the foam begins to break into lace this long into the run-in, at this rate a second; it mends at this rate once the sea is calm
+  const LACE = [0.25, 0.8, 1.5];             // the foam begins to break into lace this long into the run-in, at this rate a second; it mends at this rate once the sea is calm
   const HOLD_S = 1.6, SETTLE_S = 4.5, UNSETTLE_S = 0.6;   // the sea stays churned this long after the run at least; it settles over this long; a new wave takes it back over this long
   const SNAP = 2e-3;                        // churn, mist and lace this small are none
   // Spray and mist.
@@ -336,7 +336,7 @@
       if (on) whiteFront(WF, tau, hc);
       cb[o] = WV[3]; cb[o + 1] = WV[4]; cb[o + 2] = on ? WF[0] : Z_NEAR + 4; cb[o + 3] = on ? WF[1] : 0;
       cc[o] = st.churn * (on ? sstep(TB - 0.1, TB + 0.5, tau) : 1) * (1 - sstep(7, 11, Math.abs(x)));
-      cc[o + 1] = on ? (1 - sstep(0.25, 0.85, WV[4])) * sstep(0, 0.08, H) : 0; cc[o + 2] = 0; cc[o + 3] = 0;
+      cc[o + 1] = on ? (1 - sstep(0.1, 0.6, WV[4])) * sstep(0, 0.08, H) : 0; cc[o + 2] = 0; cc[o + 3] = 0;
     }
   }
 
@@ -378,7 +378,7 @@
       const x = (rand(st) - 0.5) * 12, hc = hcOf(st, x);
       waveAt(WV, tauOf(st, x), hc);
       const y = 0.1 + rand(st) * 0.4, z = WV[6] + tipOf(WV) + rand(st) * 0.2;
-      drop(st, x, y, z, (rand(st) - 0.5) * 0.6, 1.2 + 2.2 * rand(st), 0.4 + 1.4 * rand(st), 0.025 + 0.05 * rand(st), 1.2 + 0.6 * rand(st), 0.95);
+      drop(st, x, y, z, (rand(st) - 0.5) * 0.6, 1.2 + 2.2 * rand(st), 0.4 + 1.4 * rand(st), 0.012 + 0.02 * rand(st), 1.2 + 0.6 * rand(st), 0.8);
     }
   }
 
@@ -413,7 +413,7 @@
         // Spindrift: fine spray blown back off the crest as it rears and curls.
         if (steep > 0.2 && plunge < 0.5 && rand(st) < DRIFT_P * steep * (1 - 2 * plunge) * hc / HMAX) {
           const dx = (rand(st) - 0.5) * 0.2, y = H * (0.97 + 0.06 * rand(st)), z = zc + 0.12 * H * steep + 0.3 * H * curl + 0.1 * rand(st);
-          drop(st, x + dx, y, z, (rand(st) - 0.5) * 0.25, 0.4 + 0.8 * rand(st), -(0.6 + 1.2 * rand(st)), 0.022 + 0.03 * rand(st), 0.6 + 0.5 * rand(st), 0.45);
+          drop(st, x + dx, y, z, (rand(st) - 0.5) * 0.25, 0.4 + 0.8 * rand(st), -(0.6 + 1.2 * rand(st)), 0.012 + 0.014 * rand(st), 0.6 + 0.5 * rand(st), 0.3);
         }
         // Where the lip lands: most of it low, a few drops thrown high.
         if (!st.broke[i] && tau >= TB) {
@@ -421,14 +421,14 @@
           const tipZ = zc + tipOf(WV);
           for (let n = 0; n < BURST_N; n++) {
             const r = rand(st), dx = (rand(st) - 0.5) * 0.5, y = 0.1 + 0.25 * H * rand(st), z = tipZ + 0.25 * rand(st);
-            drop(st, x + dx, y, z, (rand(st) - 0.5) * 0.35, (0.6 + 2.4 * r * r) * st.waveS, (0.2 + 0.8 * rand(st)) * st.waveS, 0.012 + 0.025 * rand(st), 0.7 + 0.6 * rand(st), 0.95);
+            drop(st, x + dx, y, z, (rand(st) - 0.5) * 0.35, (0.6 + 2.4 * r * r) * st.waveS, (0.2 + 0.8 * rand(st)) * st.waveS, 0.01 + 0.016 * rand(st), 0.7 + 0.6 * rand(st), 0.8);
           }
         }
         // The whitewater's front throws a little spray as it runs in.
         if (tau > TB + 0.2 && tau < TB + WAVE_T[5] && rand(st) < FRONT_P) {
           whiteFront(WF, tau, hc);
           const dx = (rand(st) - 0.5) * 0.4;
-          drop(st, x + dx, 0.05, WF[0], (rand(st) - 0.5) * 0.3, 0.4 + 0.8 * rand(st) * WF[1] / 0.4, 0.4 + 0.5 * rand(st), 0.012 + 0.02 * rand(st), 0.6 + 0.3 * rand(st), 0.95);
+          drop(st, x + dx, 0.05, WF[0], (rand(st) - 0.5) * 0.3, 0.4 + 0.8 * rand(st) * WF[1] / 0.4, 0.4 + 0.5 * rand(st), 0.01 + 0.012 * rand(st), 0.6 + 0.3 * rand(st), 0.7);
         }
       }
       // Mist rises where the lip lands, and again a moment later nearer.
@@ -499,7 +499,7 @@
   const LEN_K = [2 * Math.PI * 23 / 64, 2 * Math.PI * 17 / 64];   // how a crest's length is drawn from the one before: a whole number of turns in 64 crests
   const SUN_Z = -19.5, SUN_E_OVER = 0.72;   // the sun's distance, and how many of its radii its middle stands over the horizon
   const SUN_R = [0.018, 0.054, 0.05];       // its radius (a share of its distance): this at Sun size 0, this much more at 100; a breath makes it this share larger
-  const SUN_LOOK = [0.22, 0.7, 5.5, 2.2, 0.45, 0.3, 0.2];   // a breath makes it brighter by this; the mist dims it by this; its glow is so many radii across and more for a breath, so strong and more for a breath, less when dimmed
+  const SUN_LOOK = [0.22, 0.7, 2.8, 1.0, 0.45, 0.3, 0.2];   // a breath makes it brighter by this; the mist dims it by this; its glow is so many radii across and more for a breath, so strong and more for a breath, less when dimmed
   const CAP_ALL = [0.55, 2.2, 0.8];         // whitecaps on every crest: as the sea rises over this, times this, at most this
   const SWAY = [0.045, 0.09, 0.018, 0.23, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
   const SAIL = [150, 110, 35, -14, 28, -12.2];  // a distant sail: its round, how long it takes to cross, where in its round it starts, where it starts across and how far it goes, how far off
@@ -527,11 +527,11 @@
     const D = Math.max(CAM0[2] - z, 0.5), q = (1 / D - INV_FAR) * INV_SPAN * ZONE_SPAN, chopness = sstep(2.5, 7.5, q), dk = Math.pow(D, KP);
     const pp = -KC * dk + 2 * Math.PI * swellK + 0.7 * Math.sin(0.31 * x + ph[0]) + 0.35 * Math.sin(0.73 * x + ph[1] + 1.3) + 0.5 * Math.sin(0.13 * x + 0.9);
     const prof = Math.exp(1.6 * (Math.cos(pp) - 1)), k = pp / (2 * Math.PI);
-    const len = 0.55 + 0.45 * Math.sin(0.37 * x + LEN_K[0] * k + 0.4) * Math.sin(0.23 * x - LEN_K[1] * k + 2.1);
-    let along = (0.84 + 0.16 * Math.sin(0.45 * x + 1.7 + ph[2])) * (1 + (len - 1) * 0.7);
+    const len = 0.5 + 0.5 * Math.sin(0.37 * x + LEN_K[0] * k + 0.4) * Math.sin(0.23 * x - LEN_K[1] * k + 2.1);
+    let along = (0.84 + 0.16 * Math.sin(0.45 * x + 1.7 + ph[2])) * (0.15 + 0.85 * len);
     const seg = 0.5 + 0.5 * Math.sin(2.3 * x + 0.9 * Math.sin(1.7 * z) + ph[3]);
     along *= 1 + (0.25 + 0.95 * seg - 1) * chopness * 0.8;
-    const xsw = 0.3 * Math.sin(-KC * 0.62 * dk + 1.9 * x / D * 6 + cross + 1.1);
+    const xsw = 0.38 * Math.sin(-KC * 0.62 * dk + 1.9 * x / D * 6 + cross + 1.1);
     const chop = chopness * 0.35 * Math.sin(9 * (0.55 * x + 0.83 * z) + ph[4]) * Math.sin(7 * (-0.6 * x + 0.8 * z) + ph[5]);
     return zoneAmp(amps, q) * (along * (prof - 0.3) + xsw + chop);
   }
@@ -611,11 +611,11 @@
   const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
   const SEA_GRID = [230, 180, 0.72, 0.6];   // the sea's grid: rows (evenly spread on the picture), columns, and how wide each row is (this share of its distance, and this more)
   const SHEET_GRID = [121, 7];              // the wave's sheet: columns across, points a stretch of its profile
-  const SPRAY_LOOK = [0.05, 2.5];           // a drop is drawn as a streak of where it goes in this many seconds, and at least this many pixels across
+  const SPRAY_LOOK = [0.06, 1.2];           // a drop is drawn as a streak of where it goes in this many seconds, and at least this many pixels across
   const COLORS = {
     skyLo: 0xffb45e, skyMid: 0xf47a52, skyHi: 0xc4506e, skyTop: 0x4a3a7a, glow: 0xffa04a,
     deepNear: 0x0b2438, deepFar: 0x2a2c4c, teal: 0x1c9c80, foam: 0xfff1e2, glint: 0xffd9a0,
-    faceDeep: 0x0a2f40, green: 0x2fb36a, gold: 0xd8d65a, sprayLit: 0xffe9c4, sprayShade: 0x9aa9c0, mist: 0xfff0e4, sail: 0x2a2236,
+    faceDeep: 0x0a2f40, green: 0x2fb36a, gold: 0xd8d65a, sprayLit: 0xffd9a0, sprayShade: 0x8f9cb4, mist: 0xfff0e4, sail: 0x2a2236,
   };
   // GLSL shared by every part: the view's numbers, a noise that repeats every NOISE_PERIOD cells, and the window.
   const COMMON_GLSL = `
@@ -639,7 +639,18 @@
       float r = pow(pow(q.x, uWin.z) + pow(q.y, uWin.z), 1.0 / uWin.z);
       return 1.0 - smoothstep(1.0 - uWin.w, 1.0, r);
     }
-    float windowOf(vec3 wp) { return windowView((viewMatrix * vec4(wp, 1.0)).xyz); }`;
+    float windowOf(vec3 wp) { return windowView((viewMatrix * vec4(wp, 1.0)).xyz); }
+    // How near a place is to the border between two cells of a cellular noise (0 on it), for lace.
+    float cellEdge(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      float d1 = 8.0, d2 = 8.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(float(x), float(y)), o = vec2(hash12(i + g), hash12(i + g + 17.0));
+        float d = length(g + o - f);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+      return d2 - d1;
+    }`;
   // The sky as a direction sees it: gold at the horizon, orange, rose, violet above; the sun's glow round it.
   const SKY_GLSL = `
     uniform vec3 uSunPos, uSkyLo, uSkyMid, uSkyHi, uSkyTop, uGlowC;
@@ -691,11 +702,11 @@
       float ph = -${glf(KC)} * dk + 6.2831853 * uSwellK + 0.7 * sin(0.31 * p.x + uPh[0].x) + 0.35 * sin(0.73 * p.x + uPh[0].y + 1.3) + 0.5 * sin(0.13 * p.x + 0.9);
       prof = exp(1.6 * (cos(ph) - 1.0));
       float k = ph / 6.2831853;
-      float len = 0.55 + 0.45 * sin(0.37 * p.x + ${glf(LEN_K[0])} * k + 0.4) * sin(0.23 * p.x - ${glf(LEN_K[1])} * k + 2.1);
-      float along = (0.84 + 0.16 * sin(0.45 * p.x + 1.7 + uPh[0].z)) * (1.0 + (len - 1.0) * 0.7);
+      float len = 0.5 + 0.5 * sin(0.37 * p.x + ${glf(LEN_K[0])} * k + 0.4) * sin(0.23 * p.x - ${glf(LEN_K[1])} * k + 2.1);
+      float along = (0.84 + 0.16 * sin(0.45 * p.x + 1.7 + uPh[0].z)) * (0.15 + 0.85 * len);
       float seg = 0.5 + 0.5 * sin(2.3 * p.x + 0.9 * sin(1.7 * p.y) + uPh[0].w);
       along *= 1.0 + (0.25 + 0.95 * seg - 1.0) * chopness * 0.8;
-      float xsw = 0.3 * sin(-${glf(KC * 0.62)} * dk + 1.9 * p.x / D * 6.0 + uCross + 1.1);
+      float xsw = 0.38 * sin(-${glf(KC * 0.62)} * dk + 1.9 * p.x / D * 6.0 + uCross + 1.1);
       float chop = chopness * 0.35 * sin(9.0 * (0.55 * p.x + 0.83 * p.y) + uPh[1].x) * sin(7.0 * (-0.6 * p.x + 0.8 * p.y) + uPh[1].y);
       return zoneAmp(q) * (along * (prof - 0.3) + xsw + chop);
     }
@@ -768,18 +779,17 @@
       float glint = 0.5 * path + lobe * (0.25 + tw * (2.5 + 7.0 * uSparkle));
       col += uGlintC * glint * uSunBright * (0.15 + 0.85 * uSunVis) * (1.0 - 0.9 * vChurn);
       // Foam: soft streaks drawn out along the water's run toward the camera, breaking into lace as it thins.
-      vec2 fp = p * vec2(2.6, 0.9);
-      float s1 = vnoise(fp + uSc[2]), s2 = vnoise(fp * vec2(2.3, 2.1) + vec2(3.1, 1.7) + uSc[3]);
-      float streak = 0.62 * s1 + 0.38 * s2;
-      float r1 = 1.0 - abs(2.0 * vnoise(p * vec2(3.0, 1.6) + vec2(7.0, 2.0) + uSc[5]) - 1.0);
-      float r2 = 1.0 - abs(2.0 * vnoise(p * vec2(6.4, 3.0) + vec2(3.0, 9.0) + uSc[6]) - 1.0);
-      float ridge = max(r1 * 0.95, r2 * 0.85);
-      ridge *= ridge;
-      float field = mix(streak, ridge, uLace);
-      float cov = clamp(vChurn * (0.75 + 0.5 * vnoise(p * vec2(0.5, 0.3) + uSc[4])), 0.0, 1.0);
-      float thr = 1.0 - cov * mix(0.7, 0.45, uLace);
-      float soft = mix(0.2, 0.1, uLace);
-      float foam = smoothstep(thr - soft, thr + soft, field) * smoothstep(0.0, 0.06, cov) * (0.55 + 0.45 * smoothstep(0.15, 0.7, cov));
+      vec2 fp = p * vec2(3.2, 0.7);
+      float s1 = vnoise(fp + uSc[2]), s2 = vnoise(fp * vec2(2.1, 2.4) + vec2(3.1, 1.7) + uSc[3]);
+      float streak = 0.6 * s1 + 0.4 * s2;
+      float patchy = vnoise(p * vec2(0.5, 0.3) + uSc[4]);
+      vec2 lp = p * vec2(2.6, 1.3) + vec2(0.6, 0.4) * (vec2(vnoise(p * 1.3 + uSc[5]), vnoise(p * 1.3 + vec2(5.0, 3.0) + uSc[6])) - 0.5) * 2.0;
+      float ridge = (1.0 - smoothstep(0.0, 0.16, cellEdge(lp + uSc[5]))) * (0.6 + 0.4 * s2) + 0.5 * (1.0 - smoothstep(0.0, 0.1, cellEdge(lp * 2.3 + vec2(3.0, 7.0) + uSc[6])));
+      float field = mix(streak, ridge * (0.45 + 0.8 * patchy), uLace);
+      float cov = clamp(vChurn * (0.55 + 0.8 * patchy), 0.0, 1.0);
+      float thr = 1.0 - cov * mix(0.55, 0.5, uLace);
+      float soft = mix(0.18, 0.14, uLace);
+      float foam = smoothstep(thr - soft, thr + soft, field) * smoothstep(0.0, 0.08, cov) * mix(0.85, 0.6, uLace);
       float n2 = vnoise(p * vec2(3.9, 5.7) + uSc[10]);
       foam = max(foam, vRoll * smoothstep(0.2, 0.6, 0.5 * streak + 0.5 * n2 + 0.25 * vRoll));
       // whitecaps: on every crest when the voice is loud, and on the rows of whichever bands stand out
@@ -802,6 +812,7 @@
     varying vec3 vP, vN;
     varying vec4 vInfo;   // how thin the water is, foam, how much of the sheet is left, how far inside the barrel
     varying vec2 vXS;
+    varying float vCrest;   // how much a place is the crest or the lip's edge, where it feathers
     void controlsOf(vec4 a, vec4 b, out vec2 P[8]) {
       float H = max(a.y, 1e-4), st = a.z, cu = a.w, pl = b.x;
       float Lb = 0.9 + 1.4 * H, cx = 0.12 * H * st + 0.18 * H * cu, fx = cx + (1.05 - 0.75 * st) * H + 0.15, pw = 1.0 + 1.2 * st;
@@ -832,6 +843,9 @@
       vec4 a2, b2, c2; colsAt(x + e, a2, b2, c2);
       vec2 P2[8]; controlsOf(a2, b2, P2);
       vec2 sl2; vec2 uy2 = profileAt(P2, s, sl2);
+      // The crest and the lip's edge are ragged where they feather into spray: lifted and dropped by a noise along the wave.
+      float crest = a.z * exp(-(s - 2.0) * (s - 2.0) / 0.12) + a.w * (1.0 - b.x) * exp(-(s - 3.4) * (s - 3.4) / 0.25);
+      uy.y += crest * a.y * 0.07 * (vnoise(vec2(x * 3.1, 0.0) + uSc[11]) + 0.5 * vnoise(vec2(x * 8.3, 5.0) + uSc[11]) - 0.75);
       vec3 pos = vec3(x + 0.02 * sin(3.0 * uy.y + x), uy.y, a.x + uy.x);
       vec3 tx = vec3(e, uy2.y - uy.y, (a2.x + uy2.x) - (a.x + uy.x)), ts = vec3(0.0, slope.y, slope.x);
       vN = normalize(cross(ts, tx));
@@ -843,8 +857,10 @@
       float foam = max(max(0.9 * cu * cu * edge, 0.28 * cu * smoothstep(2.1, 2.3, s) * (1.0 - smoothstep(3.3, 3.5, s))), 0.3 * st * exp(-(s - 2.2) * (s - 2.2) / 0.2));
       foam = max(foam, smoothstep(0.2, 1.0, pl) * max(low, 0.6 * smoothstep(4.9, 5.1, s) * (1.0 - yh)));
       foam = max(foam, smoothstep(0.45, 1.0, pl) * mix(0.45, 0.9, smoothstep(3.1, 3.3, s)) * (0.55 + 0.45 * (1.0 - yh)));
+      foam = max(foam, smoothstep(0.35, 0.9, pl) * smoothstep(2.0, 3.0, s) * 0.7);
       foam = clamp(max(foam, coll), 0.0, 1.0);
       vInfo = vec4(thin, foam, c.y, inside);
+      vCrest = crest;
       vXS = vec2(x, s);
       vP = pos;
       gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
@@ -856,43 +872,51 @@
     varying vec3 vP, vN;
     varying vec4 vInfo;
     varying vec2 vXS;
+    varying float vCrest;
     void main() {
       // As it collapses it breaks up into foam (a dissolve, not a fade, which would let the bright sun through).
       float bits = 0.65 * vnoise(vP.xz * vec2(3.0, 4.0) + uSc[8]) + 0.35 * vnoise(vP.xy * 9.0 + uSc[9]);
-      if (bits > vInfo.z * 1.08 - 0.04) discard;
+      float keep = vInfo.z * 1.08 - 0.04 - bits;
+      if (keep < 0.0) discard;
       // its foot frays into the sea in foam
       if (vP.y < (0.42 * bits - 0.04) * smoothstep(0.2, 0.7, vInfo.y)) discard;
-      float a = windowOf(vP) * smoothstep(0.0, 0.24, vP.y);
+      float a = windowOf(vP) * smoothstep(0.0, 0.24, vP.y) * smoothstep(0.0, 0.1, keep + 0.1 * smoothstep(0.9, 1.0, vInfo.z));
       if (a < 0.004) discard;
       vec3 V = normalize(cameraPosition - vP);
       vec3 N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
-      // Streaks drawn along the water's flow: up the face and over the lip, moving with it.
-      float streak = 0.6 * vnoise(vec2(vXS.x * 4.2, vXS.y * 0.55) + uSc[7]) + 0.4 * vnoise(vec2(vXS.x * 11.0 + 13.0, vXS.y * 1.1) + uSc[11]);
-      // ripples running across the face
+      float flowing = 0.45 + 0.55 * max(smoothstep(2.4, 3.2, vXS.y) * smoothstep(5.2, 4.2, vXS.y), vInfo.w);   // the lip and the curtain run hardest
+      // Streaks drawn along the water's flow (up the face, over the lip and down the curtain), moving with it: where the water is thinner.
+      float streak = 0.55 * vnoise(vec2(vXS.x * 5.0, vXS.y * 0.6) + uSc[7]) + 0.45 * vnoise(vec2(vXS.x * 13.0 + 13.0, vXS.y * 1.3) + uSc[11]);
+      // ripples running across the face, catching the sky in thin bright lines
       vec2 q = vec2(vP.x, vP.y + 0.3 * vP.z);
-      N = normalize(N + 0.06 * vec3(sin(5.1 * q.x + 3.3 * q.y + uPh[3].z) + 0.6 * sin(11.3 * q.x - 4.1 * q.y + uPh[3].w), 0.0, sin(4.3 * q.y - 2.7 * q.x + uPh[4].x) + 0.5 * sin(9.1 * q.y + 6.3 * q.x + uPh[4].y))
-                      + vec3(0.12 * (streak - 0.5), 0.0, 0.0));
+      float rip = sin(13.0 * q.y + 1.3 * q.x + uPh[3].z) + 0.6 * sin(21.0 * q.y - 2.1 * q.x + uPh[3].w);
+      N = normalize(N + 0.06 * vec3(sin(5.1 * q.x + 3.3 * q.y + uPh[4].x) + 0.5 * sin(9.1 * q.y + 6.3 * q.x + uPh[4].y), 0.0, 0.0) + vec3(0.14 * (streak - 0.5), 0.16 * rip, 0.0));
       vec3 L = normalize(uSunPos - vP);
       float NV = clamp(dot(N, V), 0.0, 1.0);
       float fres = 0.02 + 0.98 * pow(1.0 - NV, 5.0);
       vec3 R = reflect(-V, N); R.y = abs(R.y);
       vec3 sky = skyCol(R);
-      float thin = clamp(vInfo.x * (0.8 + 0.45 * streak), 0.0, 1.0), inside = vInfo.w;
+      float th = clamp(vInfo.x * (1.0 + 0.6 * flowing * (streak - 0.5)), 0.0, 1.0), inside = vInfo.w;
       float toward = clamp(dot(-V, L), 0.0, 1.0);
-      float back = 0.12 + 1.3 * pow(toward, 18.0);
-      // Light through the water: dark where it is thick, emerald, then yellow-green and gold at the thin lip.
-      vec3 through = mix(uTeal, uGreen, smoothstep(0.25, 0.7, thin));
-      through = mix(through, uGold, smoothstep(0.78, 1.0, thin));
-      vec3 body = uFaceDeep * (0.5 + 0.5 * smoothstep(0.0, 0.5, thin)) + through * back * pow(thin, 1.6) * 1.25 * (0.3 + 0.7 * uSunVis);
-      // Inside the barrel it is not black: the curtain's light leaks in and its curved wall shows the sky.
-      body = mix(body, body * 0.55 + uGreen * 0.18 * back + sky * 0.12, inside);
-      vec3 col = mix(body, sky, clamp(fres * 0.6, 0.0, 1.0) * (1.0 - 0.5 * inside));
-      col += through * 0.12 * smoothstep(0.55, 0.85, streak) * thin * back;
+      float back = 0.1 + 1.4 * pow(toward, 14.0);
+      // Light through the water: deep blue-green where it is thick, emerald where thinner, yellow-green and gold only at the thin lip.
+      vec3 through = mix(uTeal, uGreen, smoothstep(0.2, 0.62, th));
+      through = mix(through, uGold, 0.85 * smoothstep(0.84, 1.0, th));
+      vec3 deep = mix(uFaceDeep, uTeal * 0.45, smoothstep(0.0, 0.7, th));
+      vec3 body = deep + through * back * pow(th, 1.3) * 1.15 * (0.3 + 0.7 * uSunVis);
+      // Inside the barrel it is not a dead band: the curtain's light leaks in from above, its curved wall shows the sky, and the water
+      // there still runs in streaks; darker deeper in.
+      float lit = 1.0 - smoothstep(4.4, 6.4, vXS.y);
+      vec3 inner = uFaceDeep * 0.9 + uGreen * (0.3 + 0.45 * streak) * lit * (0.35 + 0.65 * uSunVis) * (0.6 + 0.6 * back) + uTeal * 0.25 * (1.0 - lit) + sky * (0.12 + 0.12 * lit);
+      body = mix(body, inner, inside);
+      vec3 col = mix(body, sky, clamp(fres * 0.7, 0.0, 1.0) * (1.0 - 0.6 * inside));
+      col += through * 0.18 * flowing * smoothstep(0.55, 0.85, streak) * th * back;
+      col += sky * 0.16 * smoothstep(0.6, 1.4, rip) * (1.0 - 0.7 * th) * (1.0 - inside);
       // Foam: the lip's white line, the crest feathering, white water down the face after the plunge.
-      float f2 = vnoise(vec2(vP.x, vP.z) * 4.5 + uSc[10]);
-      float foam = smoothstep(0.32, 0.72, vInfo.y * (0.45 + 0.55 * streak + 0.45 * f2));
-      vec3 foamCol = uFoamC * (0.72 + 0.5 * pow(toward, 8.0)) * (1.0 - 0.35 * inside) * (0.6 + 0.4 * uSunVis);
-      col = mix(col, foamCol, foam);
+      float f2 = vnoise(vec2(vXS.x * 3.3, vXS.y * 1.6) + uSc[10]), f3 = vnoise(vec2(vXS.x * 9.0, vXS.y * 3.5) + uSc[7]);
+      float foam = smoothstep(0.3, 0.8, vInfo.y * (0.25 + 0.6 * streak + 0.45 * f2 + 0.25 * f3) + 0.25 * vCrest * f3);
+      vec3 foamCol = uFoamC * (0.62 + 0.3 * f2 + 0.25 * f3) * (0.75 + 0.45 * pow(toward, 6.0) * smoothstep(1.5, 2.6, vXS.y)) * (1.0 - 0.35 * inside) * (0.6 + 0.4 * uSunVis);
+      col = mix(col, foamCol, foam * (0.75 + 0.25 * f3));
       gl_FragColor = vec4(col, a);
     }`;
 
@@ -927,7 +951,7 @@
     varying vec2 vUv; varying vec3 vP;
     void main() {
       float r = length(vUv - 0.5) * 2.0;
-      float g = uGlowA * (0.6 * exp(-r * r * 7.0) + 0.4 * exp(-r * 3.2)) * (1.0 - smoothstep(0.8, 1.0, r)) * windowOf(vP);
+      float g = uGlowA * (0.65 * exp(-r * r * 9.0) + 0.35 * exp(-r * 5.0)) * (1.0 - smoothstep(0.6, 1.0, r)) * windowOf(vP);
       gl_FragColor = vec4(uGlowC, g);
     }`;
 
@@ -956,14 +980,14 @@
       vA = iB.w * windowOf(p);
       vec3 V = normalize(cameraPosition - p), L = normalize(uSunPos - p);
       float through = pow(clamp(dot(-V, L), 0.0, 1.0), 10.0);
-      vC = mix(uSprayShade, uSprayLit, clamp(0.5 + 0.35 * p.y + 0.6 * through, 0.0, 1.0)) * (1.0 + 0.5 * through);
+      vC = mix(uSprayShade, uSprayLit, clamp(0.35 + 0.3 * p.y + 0.8 * through, 0.0, 1.0)) * (1.0 + 0.9 * through);
     }`;
   const SPRAY_FRAG = `
     varying vec2 vQ;
     varying float vA;
     varying vec3 vC;
     void main() {
-      float a = vA * exp(-dot(vQ, vQ) * 3.0) * (1.0 - smoothstep(0.6, 1.0, length(vQ)));
+      float a = vA * exp(-dot(vQ, vQ) * 4.0) * (1.0 - smoothstep(0.5, 1.0, length(vQ)));
       if (a < 0.006) discard;
       gl_FragColor = vec4(vC, a);
     }`;
@@ -984,12 +1008,14 @@
     ${COMMON_GLSL}
     ${SKY_GLSL}
     uniform vec3 uMistC;
+    uniform float uSkyA;
     varying float vAlpha, vSize;
     varying vec3 vDir, vView;
     void main() {
       vec2 pc = gl_PointCoord - 0.5;
       float d = length(pc) * 2.0;
       float a = vAlpha * pow(clamp(1.0 - d, 0.0, 1.0), 1.6) * windowView(vView + vec3(pc.x, -pc.y, 0.0) * vSize);
+      a *= mix(uSkyA, 1.0, smoothstep(0.02, -0.03, normalize(vDir).y - ${glf(HORIZON_E)}));   // above the horizon, only as much as there is sky
       if (a < 0.004) discard;
       // haze: the sky's own light, paler, so that it veils without blotting
       gl_FragColor = vec4(mix(skyBase(normalize(vDir)), uMistC, 0.45) * (0.75 + 0.25 * uSunVis), a);

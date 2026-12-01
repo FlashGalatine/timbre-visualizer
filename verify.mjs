@@ -8695,7 +8695,7 @@ await import('./overlay/summer.js');
       const ca = new Float32Array(4 * K.NCOL), cb = new Float32Array(4 * K.NCOL), cc = new Float32Array(4 * K.NCOL); K.waveCols(ca, cb, cc, st, 0);
       for (let c = 0; c < K.NCOL; c++) {
         const x = -12 + 24 * c / 47, tau = st.waveT - 0.09 * Math.abs(x + 1.2), hc = K.hcOf(st, x), w = wave(tau, hc), f = new Float64Array(2); K.whiteFront(f, tau, hc);
-        const want = [w.zc, w.H, w.steep, w.curl, w.plunge, w.coll, f[0], f[1], st.churn * ease((tau - 2.85) / 0.6) * (1 - ease((Math.abs(x) - 7) / 4)), (1 - ease((w.coll - 0.25) / 0.6)) * ease(w.H / 0.08)];
+        const want = [w.zc, w.H, w.steep, w.curl, w.plunge, w.coll, f[0], f[1], st.churn * ease((tau - 2.85) / 0.6) * (1 - ease((Math.abs(x) - 7) / 4)), (1 - ease((w.coll - 0.1) / 0.5)) * ease(w.H / 0.08)];
         const got = [ca[4 * c], ca[4 * c + 1], ca[4 * c + 2], ca[4 * c + 3], cb[4 * c], cb[4 * c + 1], cb[4 * c + 2], cb[4 * c + 3], cc[4 * c], cc[4 * c + 1]];
         want.forEach((v, k) => { worst = Math.max(worst, Math.abs(v - got[k])); }); n++;
       }
@@ -8778,7 +8778,7 @@ await import('./overlay/summer.js');
     let mist = true; for (let i = 0; i < K.MIST_MOST; i++) { const o = 4 * i, p = 3 * i; if (!st.mistOn[i]) { if (out.mistB[i] !== 0) mist = false; continue; } if (!([0, 1, 2].every((k) => near(out.mistA[o + k], st.mistPos[p + k] + st.mistVel[p + k] * 0.007, 1e-5)) && near(out.mistA[o + 3], st.mistSize[i] + st.mistGrow[i] * 0.007, 1e-5) && near(out.mistB[i], K.mistAlpha(st, i), 1e-6))) mist = false; }
     ok(st.sprayN > 50 && st.mistN > 3 && Array.from(ca).every((v, i) => v === out.ca[i]) && Array.from(cb).every((v, i) => v === out.cb[i]) && Array.from(cc).every((v, i) => v === out.cc[i]) && spray && top === out.sprayCount && mist
       && Array.from(st.amps).every((v, b) => near(out.amps[b], v, 1e-6)) && Array.from(st.exc).every((v, b) => near(out.exc[b], v, 1e-6)) && near(out.swellK, (st.swell + 0.007 / period) % 64, 1e-6) && near(out.cross, (st.cross + 0.8 * TAU * 0.007 / period) % TAU, 1e-6)
-      && near(out.sunR, R, 1e-12) && near(out.sunY, K.CAM0[1] + sd * Math.tan(Math.asin(K.HORIZON_E) + 0.72 * R), 1e-9) && near(out.sunVis, vis, 1e-12) && near(out.sunBright, 1 + 0.22 * st.breath, 1e-12) && near(out.glowSize, 2 * R * sd * (5.5 + 2.2 * st.breath), 1e-9) && near(out.glowA, (0.45 + 0.3 * st.breath) * (0.2 + 0.8 * vis), 1e-12)
+      && near(out.sunR, R, 1e-12) && near(out.sunY, K.CAM0[1] + sd * Math.tan(Math.asin(K.HORIZON_E) + 0.72 * R), 1e-9) && near(out.sunVis, vis, 1e-12) && near(out.sunBright, 1 + 0.22 * st.breath, 1e-12) && near(out.glowSize, 2 * R * sd * (2.8 + 1.0 * st.breath), 1e-9) && near(out.glowA, (0.45 + 0.3 * st.breath) * (0.2 + 0.8 * vis), 1e-12)
       && out.skyA === st.lookSky && near(out.sparkle, K.twinkleOf(st.sparkle, st.lookSpark), 1e-12) && out.twinkle === Math.floor(st.twinkle) && out.lace === st.lace && near(out.cap, Math.max(0, Math.min(0.8, (st.sea - 0.55) * 2.2)) * (1 - st.churn), 1e-12) && near(out.orbit, K.orbitAt(st.clock + 0.007, st.lookDrift), 1e-12),
       'what is drawn is the sea as far on as it is ahead of its steps: the wave\'s columns, each band\'s swell and whitecaps, the swell\'s phase, the sun (its size, where it sits on the horizon, its breath, the mist dimming it), its glow, the sky\'s share, the glints, the lace, the camera\'s drift; every drop of spray where it is, moving, at its size and opacity (one not in the air: none), and every puff of mist');
   }
