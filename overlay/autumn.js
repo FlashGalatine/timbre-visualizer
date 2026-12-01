@@ -334,7 +334,7 @@
   const RISE_WAIT = [0.15, 0.7, 3, 1.5];    // it is ready once the whirl has slowed below this and this share of the whirled leaves are down, or at most this long after the calm wait; never sooner than this after the thump
   const WOBBLE = [10, 0.18, 2.4, 0.5, 0.7, 0.4];   // the wobble as a cap comes up: its pace (radians a second), damping and kick; its share in the cap's tip, the stem's lean back and its lean aside
   const GLOW = [0.06, 1];                   // a voice's gills glow this, and its growth, times how far it stands (squared) and Cap glow's share
-  const LIGHT_AT = [0.18, 1.1];              // the light a voice's gills throw is this share of the way up from the floor to its largest cap, this many of its radii toward the camera
+  const LIGHT_AT = [0.12, 1.5];              // the light a voice's gills throw is this share of the way up from the floor to its largest cap, this many of its radii toward the camera
 
   // Where member m stands in its duck at time t: 0 up, 1 ducked.
   function dNow(st, m, t) {
@@ -917,7 +917,7 @@
   const SPOT_AT = [-3.2, 5.4, -6.4], SPOT_TO = [0.4, 0, -0.5];   // the shaft of light: from the back left, low, through unseen trees
   const SPOT = [0xffc27a, 230, 0.5, 0.7];   // its colour, its strength, its cone's half angle and how soft its edge is
   const SHADOW_MAP = 2048, SHADOW_NEAR_FAR = [4, 16], SHADOW_BIAS = [-0.0012, 0.02];
-  const LIGHT = [1.2, 2.2];                 // the light a voice's gills throw: so strong for a glow of 1, reaching so far
+  const LIGHT = [0.9, 2.2];                 // the light a voice's gills throw: so strong for a glow of 1, reaching so far
   const BEAMS = [[0, 0, 1.1, 0.24, 0], [1.3, 0.35, 0.6, 0.19, 1.7], [-1.2, -0.3, 0.75, 0.19, 3.1], [0.6, -0.8, 0.45, 0.21, 4.4], [-2.2, 0.2, 0.5, 0.16, 5.3]];   // the beams down the shaft: where (across, along), how wide, how bright, their phase
   const TEX = [7.9, 3.5];                   // the litter's picture covers this much of the floor (x, z), on the clearing's middle
   const CORE = 0.84, EDGE = [0.8, 0.99];    // the clearing: the opaque middle, and the rim's fade from and to, as shares of its radius
@@ -1079,11 +1079,12 @@
     }
     x.globalCompositeOperation = 'source-over';
   }
-  // A beam of the shaft, on a 2D context w by h: brightest at its middle and its top, soft across, fading out at both ends.
+  // A beam of the shaft, on a 2D context w by h: brightest at its middle and its top, soft across, broken into rays along its length, fading out at both ends.
   function paintBeam(x, w, h) {
     const img = x.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, a = Math.exp(-(u / 0.24) * (u / 0.24)) * sstep(0, 0.3, v) * (1 - sstep(0.62, 1, v)) * (1.15 - 0.4 * v);
+      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, rays = 0.62 + 0.2 * Math.sin(41 * u + 1.3) + 0.12 * Math.sin(97 * u + 0.4) + 0.06 * Math.sin(163 * u + 2.2);
+      const a = Math.exp(-(u / 0.26) * (u / 0.26)) * rays * sstep(0, 0.3, v) * (1 - sstep(0.62, 1, v)) * (1.15 - 0.4 * v);
       const o = 4 * (j * w + i); img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(255 * clamp(a, 0, 1));
     }
     x.putImageData(img, 0, 0);
@@ -1147,7 +1148,7 @@
       gl_FragColor = vec4(c, vA * pow(1.0 - d, 1.3));
     }`;
   // A beam: warm light added to what is behind (nothing written to alpha), as the beam's picture and its brightness have it.
-  const BEAM_LOOK = [1.0, 0.84, 0.6];      // a beam's light (linear)
+  const BEAM_LOOK = [1.0, 0.66, 0.3];      // a beam's light (linear): gold
   const BEAM_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const BEAM_FRAG = `
     uniform sampler2D uMap;
