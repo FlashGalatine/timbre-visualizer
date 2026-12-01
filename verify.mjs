@@ -8138,12 +8138,13 @@ await import('./overlay/spring.js');
     const stillUp = Array.from(st.mode).filter((m, i) => m === AIR && st.age[i] > 14).length;
     ok(bad.length === 0 && carried > 100 && flown >= 0.95 * carried && tumbled > 20 && landedOn > 20 && lying && oldestSinks && sankOn > 0 && stillUp === 0 && st.onMound <= K.GROUND_MOST,
       'a petal off the tree is carried downwind (' + flown + ' of ' + carried + ' are further downwind a second later) and tumbles; it settles on the mound (' + landedOn + ') or on the ground just past it (' + landedOff + '), lying there; when more lie on the mound than Petal density allows the one that landed first sinks away (' + sankOn + '); in fifteen seconds of silence every petal that was in the air comes down; a petal only goes as it should (off the tree, down, up again, sinking, gone; or into a ring and out of it) ' + bad.slice(0, 3).join(' '));
-    // A later gust lifts petals lying on the mound off again; none rises in silence.
-    const lie = count(st, GROUND); let lifted = 0, quietLift = 0;
-    const p2 = new Uint8Array(st.mode);
+    // A later gust lifts petals lying on the mound off again, from where they lay; none rises in silence.
+    const lie = count(st, GROUND); let lifted = 0, quietLift = 0, hop = 0;
+    const p2 = new Uint8Array(st.mode), was = Float64Array.from(st.pos);
     steps(st, 600, how(), (s) => { for (let i = 0; i < K.POOL; i++) { if (p2[i] === GROUND && s.mode[i] === AIR) quietLift++; p2[i] = s.mode[i]; } });
-    steps(st, 240, how({ flame: 1 }), (s) => { for (let i = 0; i < K.POOL; i++) { if (p2[i] === GROUND && s.mode[i] === AIR) lifted++; p2[i] = s.mode[i]; } });
-    ok(lie > 10 && quietLift === 0 && lifted > 3, 'a later gust lifts petals lying on the mound off again (' + lifted + ' of ' + lie + '), and none rises in silence');
+    was.set(st.pos);
+    steps(st, 240, how({ flame: 1 }), (s) => { for (let i = 0; i < K.POOL; i++) { if (p2[i] === GROUND && s.mode[i] === AIR) { lifted++; hop = Math.max(hop, Math.hypot(s.pos[3 * i] - was[3 * i], s.pos[3 * i + 1] - was[3 * i + 1], s.pos[3 * i + 2] - was[3 * i + 2])); } p2[i] = s.mode[i]; } was.set(s.pos); });
+    ok(lie > 10 && quietLift === 0 && lifted > 3 && hop === 0, 'a later gust lifts petals lying on the mound off again (' + lifted + ' of ' + lie + '), each from where it lay (it moves first in the step after; the most one moved as it lifted: ' + hop + '), and none rises in silence');
     // Off the mound a petal lies for a while and then sinks; a sinking petal stays where it lies and shrinks away.
     const off = mk(); const i0 = 0; off.mode[i0] = GROUND; off.off[i0] = 1; off.pos[0] = 3.0; off.pos[1] = 0.008; off.pos[2] = 0.5; off.size[i0] = 0.1; off.landed[i0] = 0; off.age[i0] = 0;
     let sankAt = -1, goneAt = -1, stayed = true;
