@@ -135,6 +135,16 @@ the factories. The effect joins `VIZ_USES_3D` and is the last of `VIZ_SCENES`; i
   does, not on the scene's.
 - **The smoke** is wisps (soft wavering streaks that lean as they sway and grow as they rise),
   six to a lantern, starting one after another, instead of four round glows.
+- **The bats bolt rather than jump.** Where a bat flies follows the fright at 8 a second (most of
+  the way in a quarter of a second), while how fast it flies and how many come out answer the
+  fright at once; in the spike every bat leapt to its frightened place in one frame.
+- **A bat's two wings are lit alike.** The spike drew the left wing as a mirror by a negative
+  scale, which three shades as the wing's underside, so every left wing was dark under the moon;
+  here the left wing is the right one turned half round the body.
+- **No bright rim round each lantern's foot.** The spike's candles had a shadow bias of 0.066
+  units (three takes a point light's bias as a share of its reach), which let the candlelight
+  out onto the ground under each lantern's belly; with a bias of a hundredth of a unit the rim is
+  gone and each face's light on the ground is as it was.
 - The spike re-blew nothing when a peak came while the candles were catching; here such a peak
   blows them out again, so the candles stay out until the level has been calm for the whole
   wait.
@@ -143,11 +153,20 @@ the factories. The effect joins `VIZ_USES_3D` and is the last of `VIZ_SCENES`; i
 
 - The kit's warm afterglow leaves a reddish trail under each rising wisp of smoke and behind a
   fast bat, as it did in the spike.
-- A small bright rim shows where each lantern meets the unseen ground: the candle lights the
-  ground inside the shell's foot, as in the spike.
+- **Each candle lights the other lanterns as if its own shell were open**, for the shells do not
+  receive shadows: the small lanterns' inner sides brighten with the big candle, though the big
+  lantern's shell is between them. Left as it is, for the owner to rule on. Fixing it means
+  `receiveShadow` on the shells, which needs the small shadow bias the candles now have, would
+  throw the big lantern's side stars onto the small lanterns as light, and costs a lookup of all
+  three candles' shadow maps for every pixel of every shell.
 - The bats are lit blue by the moonlight, as in the spike.
 - A second blow-out while the last smoke is still rising starts no new smoke from that lantern.
 - With the mic and Idle animation off, the kit's afterglow of the last bright moment takes a
   second or two to fade before the picture is still.
 - Three shadow-casting candles are the most any scene has; measured on the 16:9 page a frame
-  costs about 1.2 times the Christmas tree's, so all three keep their shadows.
+  costs about 1.2 times the Christmas tree's, so all three keep their shadows. Each candle's
+  shadow map is a cube of six faces, 1024 square for the big candle and 512 for each small one,
+  which three lays out on one sheet four faces by two: 4096 by 2048 and 2048 by 1024. With four
+  bytes of colour and four of depth to a texel that is about 64 MiB for the big candle and 16 MiB
+  for each small one, 96 MiB in all (worked out from how three allocates them, not measured; the
+  Christmas tree's star alone takes as much as the big candle).

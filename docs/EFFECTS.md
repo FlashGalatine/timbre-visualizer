@@ -1791,7 +1791,9 @@ It follows the Christmas tree closely. It offers:
   shell laid out flat, and `cut(face, fx, fy)` whether a face point is cut.
 - **The night's state.** `createNight(seed)` makes a night: what each candle hears
   (`level`), how lit it is (`lit`), whether it should be (`want`), how long before it catches
-  again (`wait`), a relit candle's flare, the bats' fright (`scare`), each bat's own ways
+  again (`wait`), a relit candle's flare, the bats' fright (`scare`, which sets how fast they fly
+  and how many come out, and `fright`, the same followed at 8 a second, which sets where they
+  fly, so that a thump makes them bolt rather than jump), each bat's own ways
   (`bat`) and where it is (`ang`, `beat`, `presence`), and every wisp of smoke (`age`, `life`,
   `puff`). `lay(st)` lays it again whole, as it was made.
 - **The thump.** `blowOut(st, random)` puts every candle out until it is relit; a candle
@@ -1816,7 +1818,11 @@ It follows the Christmas tree closely. It offers:
   rest and in a fright, with its wings at their widest, keeps inside the frame with a margin
   wherever the camera sways (`npm run verify` measures 0.93 of the way to an edge at Camera
   drift 100). At a Scene Size above 100 the frame itself is larger than the canvas and no such
-  promise is made.
+  promise is made. `wingGeometry(THREE)`, `batPose(o, bat, w, side)` and `BAT_LOOK` are a bat as
+  it is drawn: its right wing, a part posed on an `Object3D` (every scale positive: the left wing
+  is the right one turned half round the body, since three shades a mirror made by a negative
+  instance scale as the wing's underside), and its colours. The render suite draws one bat alone
+  with them.
 - **What is drawn.** `dress(out, st, look)` works out everything that changes: each candle's
   light (an ember of 0.2 with a flicker while it is lit, its sound on top by Candle glow, a
   beat and a flare), the light it throws, the glow of its inside, shell, flesh and flame, the
@@ -1830,9 +1836,18 @@ Worth knowing:
 
 - Each candle is a point light that casts shadows, marked a practical, so each lantern throws
   its own face onto the kit's unseen ground; the shell's cut is an `alphaMap` with `alphaTest`
-  0.5, which the kit's shadow guard keeps. The big candle's shadow map is 1024 square, the small
-  ones' 512. Three shadow-casting lights are the most any scene has; measured on the 16:9 page
-  a frame costs about 1.2 times the Christmas tree's.
+  0.5, which the kit's shadow guard keeps. A point light's shadow map is a cube: each face is 1024
+  square for the big candle and 512 for a small one, and three lays the six faces out on one sheet
+  four faces by two, 4096 by 2048 and 2048 by 1024, about 64 MiB and 16 MiB each with its depth
+  (worked out from three's allocation, not measured). Three shadow-casting lights are the most any
+  scene has; measured on the 16:9 page a frame costs about 1.2 times the Christmas tree's.
+- The candles' shadow bias is small (`SHADOW_BIAS`: -0.0005, which three takes as a share of the
+  light's reach of 22, so about a hundredth of a unit, and a normal bias of 0.005 radii). With the
+  spike's -0.003 and 0.03 the candlelight leaked onto the ground under every lantern's belly as a
+  bright scalloped rim.
+- Each candle lights the other lanterns as if its own shell were open, for the shells do not
+  receive shadows (the small lanterns' inner sides brighten with the big candle). It is left so;
+  see the design's "Left alone, and known".
 - The smoke is added light: one instanced mesh of wisps with a small shader of its own, a soft
   wavering streak that faces the eye. The kit's warm afterglow leaves a reddish trail under each
   rising wisp. The render suite draws one wisp alone to check its shader.

@@ -147,3 +147,54 @@ Inputs the spec implies and no single task's first checks cover:
 ## Breaking it on purpose: the arithmetic
 
 ## What the review found
+
+One independent review of the branch at `fe1fe56`. Each finding, and what was done; for each fix
+the check was written first and failed on the code as it was, and the fixing line was then broken
+again to see the check fail. Nothing it said was found to be wrong.
+
+1. **The bats jumped at a thump instead of bolting.** The fright was set to 1 at once and placed
+   the bats directly: the new Node check measured a bat moving 0.649 in the thump's step against
+   0.057 in an ordinary one. Where a bat flies now follows the fright at 8 a second (most of the
+   way in a quarter of a second; 8 rather than the suggested 6, so that the bolt still reads as
+   sudden), while how fast the bats fly and how many come out still answer the fright at once. In
+   the step of a thump a bat now moves at most 0.150, and of a peak while the candles are out
+   0.194, against up to 0.211 in the steps of the frightened flight that follows; the check holds
+   both to 1.5 times that flight. The fright stays between 0 and 1, so the check that the bats keep
+   inside the picture still holds as it was (0.93 of the way to an edge).
+2. **Every left wing was shaded as its own underside.** Seen in a picture: one bat drawn alone, as
+   the scene draws it, under a light straight above, had its left wing at 92 (the mean of red,
+   green and blue) against the right's 298. The left wing is now the right one turned half round
+   the body, with every scale positive (`batPose`); the two wings are lit alike, cover alike, and
+   fold alike when they beat up. A Node check holds the pose to positive scales.
+3. **The shadow bias let candlelight out under every lantern's foot.** Confirmed in a render: the
+   light on the ground from 0.55 to 1.15 radii round each foot, in silence, was 517, 515 and 420
+   (in thousands of red, green and blue) against 713, 205 and 207 for the face's light in front;
+   with a bias of -0.0005 (a hundredth of a unit, as three takes it for a point light) and a normal
+   bias of 0.005 radii it is 194, 66 and 56, and the face's light 731, 236 and 253. No acne was
+   seen on the shells or the bats in stills of the whole scene (no check looks for it). The render
+   check now counts the face's light in front of each lantern, holds the ground round each foot
+   under 0.45 of it (it was 0.72, 2.5 and 2.0), and looks for the face's shape (the light along a
+   line in front of the big lantern, broken by the shell's shadow). The design's entry on the rim
+   is gone; the rim is listed among the differences from the spike.
+4. **Each candle lights the other lanterns as if its own shell were open.** Not changed, as asked:
+   the design says so under what is left alone, for the owner to rule on, with what fixing it
+   would mean.
+5. **The flicker's least and most were checked against the test's own copy of it.** They are now
+   taken through the module's own `dress`, sweeping the night's time over thirty seconds for all
+   three candles: 0.84 and 1 of the ember.
+6. **Checks that could not fail.** The first render check no longer compares how many bats and
+   wisps are drawn and which candles cast shadows, which `build` itself sets; the candles' shadows
+   are now seen in the picture (the face's shape on the ground, above). The palette check no longer
+   compares the candles' numbers, which the module never takes from the palette; it compares two
+   whole pictures, row by row, under Colour hue 0 and 3. Taken in silence that slipped past a break
+   that made Candle glow follow the hue (in silence Candle glow does nothing), so the two pictures
+   are taken while it talks; the break is then caught.
+7. **Promises with no check.** A beat flaring all three candles: under Node every candle's light
+   rises by the beat's 0.3, and in the picture every face is brighter in a beat's frame (by 80, 37
+   and 33), the small ones hearing nothing else. The bats casting shadows: `debug()` says whether
+   each bat mesh casts, and the first render check asks it; no picture check holds a bat in a beam
+   (there is no cheap way to hold one there in the scene). The face on the ground: item 3.
+8. **Documents.** The rim's cause (item 3); "bolts outward and upward" is true after item 1; the
+   shadow maps are per face of a cube, which three lays out on a sheet four faces by two (4096 by
+   2048 for the big candle, 2048 by 1024 for each small one, about 64 and 16 MiB each with depth,
+   worked out from three's allocation, not measured), in the design and `docs/EFFECTS.md`.
