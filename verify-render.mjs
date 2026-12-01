@@ -6612,7 +6612,7 @@ async function main() {
       const rowsOf = async (ticks) => { const r = await seaRun([Object.assign({ secs: 0.5 }, hush), { ticks }, { ticks }, { ticks }], still); return { rows: r[3].rowsMean, tone: r[3].state.tone, ok: r.every(remade), sea: r[3].state.sea }; };
       // The rows on the mean over the third time through, and the voice's colour the ear has learnt by its end.
       const a = await rowsOf(low), b = await rowsOf(high);
-      check('summer: two voices recorded through the real analysis (speech at 150 Hz and at 220 Hz) make different seas: the 220 Hz voice, with little below its pitch, has the farthest band\'s colour lower and its row calmer (on the mean) than the 150 Hz voice has',
+      check('summer: two voices recorded through the real analysis (speech at 150 Hz and at 220 Hz) make different seas: the 220 Hz voice, with little below its pitch, has the farthest band\'s colour lower and its row calmer (on the mean) than the 150 Hz voice has: colour ' + a.tone[0].toFixed(2) + ' and ' + b.tone[0].toFixed(2) + ', row ' + a.rows[0].toFixed(2) + ' and ' + b.rows[0].toFixed(2),
         a.tone[0] - b.tone[0] > 0.25 && a.rows[0] > b.rows[0] && a.sea > 0.3 && b.sea > 0.3 && a.ok && b.ok, JSON.stringify({ tone: [round3(a.tone), round3(b.tone)], rows: [round3(a.rows), round3(b.rows)], sea: [a.sea, b.sea] }));
     }
 

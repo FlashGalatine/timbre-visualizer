@@ -193,12 +193,11 @@
     return cur + (target - cur) * (1 - Math.exp(-(target > cur ? up : down) * STEP));
   }
   // The look follows the settings, one step: each eased toward its own at LOOK_RATE, and put on it once within a ten-thousandth.
+  const toward = (cur, want, k) => (Math.abs(cur + (want - cur) * k - want) < 1e-4 ? want : cur + (want - cur) * k);
   function looks(st, how) {
     const k = 1 - Math.exp(-LOOK_RATE * STEP);
-    for (const [key, want] of [['lookAmp', how.amp], ['lookSun', how.sun], ['lookSpark', how.sparkle], ['lookSky', how.sky], ['lookDrift', how.drift]]) {
-      st[key] += (want - st[key]) * k;
-      if (Math.abs(st[key] - want) < 1e-4) st[key] = want;
-    }
+    st.lookAmp = toward(st.lookAmp, how.amp, k); st.lookSun = toward(st.lookSun, how.sun, k); st.lookSpark = toward(st.lookSpark, how.sparkle, k);
+    st.lookSky = toward(st.lookSky, how.sky, k); st.lookDrift = toward(st.lookDrift, how.drift, k);
   }
   // The look put on the settings as they are (when the scene starts).
   function snapLooks(st, how) {
@@ -1065,6 +1064,8 @@
     // The shatter machine counts its own pieces; these stand in for the sea.
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(ROWS);
+    // What the shatter machine is handed each frame (one object, filled each frame).
+    const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: 3, W: 1000, H: 1000, scale: 1, cut: cutStubs };
     const how = { mic: false, idle: false, level: 0, flame: 0, bands, treble: 0, bass: 0, gain: 1, amp: 0.5, sun: 0.5, sparkle: 0.5, sky: 1, drift: 1 };
     let THREE = null, HX = null, machine = null, camera = null, U = null, sea = null, sheet = null, sky = null, glow = null, spray = null, mist = null, sail = null, lastNow = null, sprayWas = 0, mistWas = 0;
     // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the thump's (whole, pieces or returning).
@@ -1185,12 +1186,10 @@
 
       // The thump. The machine says when: a hard peak with the mic on is a great wave, a peak while the sea is churned another, and after
       // a calm wait the sea settles. The peak is the raw input level, before Gain, as DNA hears it. With nothing live no time passes for it.
-      const event = machine.step({
-        now, dt: s.live ? dt : 0, live: !!micActive,
-        peak: typeof micPeak === 'number' ? micPeak : HX.peakOf(typeof waveform === 'undefined' ? null : waveform),
-        threshold: HX.threshold(knob('waveSensitivity')), reconnectS: knob('settleSeconds', 3),
-        W: 1000, H: 1000, scale: 1, cut: () => stubs,
-      });
+      ask.now = now; ask.dt = s.live ? dt : 0; ask.live = !!micActive;
+      ask.peak = typeof micPeak === 'number' ? micPeak : HX.peakOf(typeof waveform === 'undefined' ? null : waveform);
+      ask.threshold = HX.threshold(knob('waveSensitivity')); ask.reconnectS = knob('settleSeconds', 3);
+      const event = machine.step(ask);
       if (event === 'shatter') { s.thumps++; thump(day, 1); }
       else if (event === 'jostle') { s.jostles++; thump(day, day.waveOn ? JOSTLE[1] : JOSTLE[0]); }
       else if (event === 'return') { s.returns++; calm(day); }
