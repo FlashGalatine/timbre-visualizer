@@ -6045,6 +6045,373 @@ async function main() {
 
     }
 
+    // ── Spring: a kit scene of a cherry tree in blossom in the spring breeze, which a thump strips ──
+    {   // its own block: the names below are Spring's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the
+    // canvas and the scene after each step. A step gives level, secs, and bands (32 values 0..255, or one
+    // value for all); peak is the raw peak the thump hears (0 unless given); idle: true has the mic off,
+    // off: true has the mic and Idle animation off; knobs sets settings from that step on; watchEdge: the
+    // canvas's four edges are looked at after every frame of the step, not only its last; gap: milliseconds
+    // the page stops drawing for, before the step; wobble: every other frame comes that share of a frame
+    // early and the rest that much late. Beside the scene, the day is made again here from the arithmetic
+    // alone, frame for frame (what the boughs hear, each thump, peak, reblooming and reset as the scene
+    // reports it, every step, and everything that is sent to be drawn), and model says how far the scene's
+    // own is from it.
+    const SPRING_ID = 'spring-blossoms';
+    const springRun = (steps, { fps = 60, knobs = null, hue = null, colorSpeed = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, colorSpeed, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgColorSpeed, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (colorSpeed !== null) cfgColorSpeed = colorSpeed;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreSpring, S = K.TREE.segs.length, C = K.TREE.clusters.length;
+        const knob = (name, otherwise = 50) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const m = { ok: true, st: K.createDay(K.SEED + 1), clock: 0, thumps: 0, jostles: 0, reblooms: 0, resets: 0, sent: K.createSheet(), bands: new Float64Array(8) };
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
+        let now = 100000 + 1000 / 120, last = null;
+        const sizeOf = (a, o) => Math.hypot(a[o], a[o + 1], a[o + 2]);
+        for (const st of steps) {
+          TimbreScene.testLevel = st.level;
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          micPeak = st.peak || 0;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, phases = [], frames = 0, airMost = 0, spinMost = 0, groundMost = 0, blink = 0, bloomLeast = 9, launched0 = null;
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          // Is anything solid drawn in this strip of the canvas? (For a step with watchEdge, the four edges are looked at after every frame.)
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 3; q < b.length; q += 4) if (b[q] >= 25) return true; return false; };
+          if (st.gap) { now += st.gap; m.ok = false; }   // what the machine does about a page that stopped is its own business: the day is not made again past one
+          let prevPetal = null;
+          for (let i = 0, n = Math.round(st.secs * fps); i < n; i++) {
+            const dt = (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            currentViz.draw(now, dt);
+            frames++;
+            const live = window.__timbre.scene.state;
+            if (launched0 === null) launched0 = live.launched;
+            if (st.watchEdge && (strip(0, H0 - 4, W0, 4) || strip(0, 0, W0, 4) || strip(0, 0, 4, H0) || strip(W0 - 4, 0, 4, H0))) edgeFrames++;
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            if (live.air > airMost) airMost = live.air; if (live.spinning > spinMost) spinMost = live.spinning; if (live.onMound > groundMost) groundMost = live.onMound; if (live.bloom < bloomLeast) bloomLeast = live.bloom;
+            if (phases[phases.length - 1] !== live.phase) phases.push(live.phase);
+            // No petal blinks out: a petal drawn in the last frame is drawn no smaller than its sinking takes it (its whole size over SINK_S, a step).
+            const petal = live.sentPetal, liveDay = live.day;
+            if (prevPetal && !st.gap) for (let p = 0; p < K.POOL; p++) { const was = sizeOf(prevPetal, 16 * p), is = sizeOf(petal, 16 * p); if (was > 0 && is < was - Math.max(liveDay.size[p], live.least) * live.steps / (K.SINK_S * 60) - 1e-6) blink++; }
+            prevPetal = petal;
+            // The same frame, from the arithmetic alone.
+            const isLive = micActive || cfgIdleAnim;
+            if (isLive) m.clock += dt;
+            for (let b = 0; b < 8; b++) m.bands[b] = micActive ? K.loudness(frequencies, b, cfgGain) : cfgIdleAnim ? K.idle(b, m.clock) : 0;
+            const share = K.shareFor(knob('petalDensity')), wind = K.windFor(knob('windStrength'));
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.strip(m.st, 1, share); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.strip(m.st, K.jostleOf(m.st), share); }
+            else if (live.reblooms > m.reblooms) { m.reblooms = live.reblooms; K.rebloom(m.st); }
+            else if (live.resets > m.resets) { m.resets = live.resets; K.lay(m.st); }
+            if (isLive) K.advance(m.st, dt, { flame: live.flame, kick: live.kick, bands: m.bands, share, wind });
+            K.dress(m.sent, m.st, { least: live.least, wind });
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state;
+          const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
+          // Where a place in the scene falls on the canvas.
+          const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
+          // The canopy on the canvas (above the trunk's fork): its windward third (left of x = -0.9) and its lee third (right of x = 0.9).
+          const westX = seen(-0.9, 2.2, 0)[0], eastX = seen(0.9, 2.2, 0)[0], canopyLow = seen(0, 1.55, 0)[1], canopyHigh = seen(0, 3.2, 0)[1];
+          // solid: pixels something covers. part: pixels half covered. edge: anything solid at the canvas's edge. half: for each half of the canopy, the
+          // count of solid pixels and the mean of red + green + blue over them. pink: solid pixels of the blossom's pink (more red than green by a fifth).
+          let solid = 0, part = 0, edge = 0, sx = 0, pink = 0;
+          const half = [[0, 0], [0, 0]];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], r = px[i], g = px[i + 1], b = px[i + 2];
+            if (a >= 250) {
+              solid++; sx += x;
+              if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) edge++;
+              if (r > 1.2 * g && r > 120) pink++;
+              if (y >= canopyLow && y <= canopyHigh && r > 1.1 * g && (x < westX || x > eastX)) { const k = x < westX ? 0 : 1; half[k][0]++; half[k][1] += r + g + b; }
+            } else if (a >= 25) { part++; if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) edge++; }
+          }
+          // The light on the unseen ground at a place (the mean of red + green + blue over a small square of pixels, where nothing solid is drawn).
+          const lightAt = (x, z, r = 3) => { const [cx, cy] = seen(x, 0, z); let sum = 0, n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const k = ((cy + dy) * w + cx + dx) * 4; if (k < 0 || k >= px.length || px[k + 3] >= 250) continue; sum += px[k] + px[k + 1] + px[k + 2]; n++; } return n ? sum / n : -1; };
+          // The mound's colour at a place on it (the mean of red + green + blue over a small square of solid pixels).
+          const moundAt = (x, z, r = 2) => { const [cx, cy] = seen(x, K.moundHeight(x, z), z); let sum = 0, n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const k = ((cy + dy) * w + cx + dx) * 4; if (k < 0 || k >= px.length || px[k + 3] < 250) continue; sum += px[k] + px[k + 1] + px[k + 2]; n++; } return n ? sum / n : -1; };
+          const rows = []; for (let y = 0; y < h; y++) { let sum = 0; for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; sum += px[k] + px[k + 1] + px[k + 2] + px[k + 3]; } rows.push(sum); }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          // The day made again, beside the scene's own: everything sent to be drawn, and every number of the day.
+          const model = { ok: m.ok, gapSent: 0, gapState: 0 };
+          for (const [mine, theirs] of [[m.sent.wood, state.sentWood], [m.sent.blossom, state.sentBlossom], [m.sent.color, state.sentColor], [m.sent.glow, state.sentGlow], [m.sent.petal, state.sentPetal]])
+            for (let i = 0; i < mine.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(mine[i] - theirs[i]));
+          const day = state.day;
+          for (const key of Object.keys(m.st)) {
+            const a = m.st[key], b = day[key];
+            if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); }
+            else if (typeof a === 'number' && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1);
+          }
+          model.gapState = Math.max(model.gapState, Math.abs(m.clock - state.clock) > 1e-9 ? 1 : 0);
+          // Where the ring's petals are round the trunk, on the mean of their angles (from the day itself), and how the blossom stands by band.
+          const byBand = [0, 0, 0, 0, 0, 0, 0, 0], perBand = [0, 0, 0, 0, 0, 0, 0, 0];
+          for (let c = 0; c < C; c++) { byBand[K.TREE.clusters[c].band] += day.bloom[c]; perBand[K.TREE.clusters[c].band]++; }
+          let ringA = 0, ringN = 0; for (let p = 0; p < K.POOL; p++) if (day.mode[p] === K.MODES.SPIN) { ringA += day.ring[4 * p]; ringN++; }
+          // Each bough's blossom drawn: the mean size of its clusters.
+          const boughSize = [0, 0, 0, 0, 0, 0, 0, 0]; for (let c = 0; c < C; c++) boughSize[K.TREE.clusters[c].band] += sizeOf(state.sentBlossom, 16 * c) / K.TREE.clusters[c].r / perBand[K.TREE.clusters[c].band];
+          out.push({ state: Object.assign({}, state), model, solid, part, edge, edgeFrames, pink, half: half.map(([n, sum]) => [n, n ? sum / n : 0]), rows, diff,
+            ground: { foot: [0.2, 0.3, 0.45].map((d) => moundAt(0.74 * d, 0.68 * d)), open: moundAt(-1.2, 0.6), rim: lightAt(1.03 * K.MOUND[0], 0, 2), lit: lightAt(-0.5 * 1.03 * K.MOUND[0], 0.866 * 1.03 * K.MOUND[2], 2) },
+            stepsTaken, stepsMost, stepsLeast, phases: phases.join(), frames, airMost, spinMost, groundMost, blink, bloomLeast, launched: state.launched - (launched0 || 0),
+            byBand: byBand.map((v, b) => v / perBand[b]), boughSize, ringA: ringN ? ringA / ringN : 0, ringN,
+            centroidX: solid ? sx / solid : 0, cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, screen: state.screen, least: state.least, sentWood: state.sentWood, sentPetal: st.keep ? state.sentPetal : null, puff: state.day.puff });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgColorSpeed = saved.cfgColorSpeed; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: SPRING_ID, steps, fps, knobs, hue, colorSpeed, gain, size });
+    // A picture is as the last one was, but for the stray pixel this GPU allows itself (see the glass prism's block).
+    const same = (r) => r.diff.n <= 8 && r.diff.max <= 1;
+    // The day made again from the arithmetic is the scene's own, to the last digit.
+    const remade = (r) => r.model.ok && r.model.gapSent === 0 && r.model.gapState === 0;
+    const still = { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1 };
+    // A thump, held for three frames; talking (a syllable a third of a second, its bands where a voice's pitch is); music; and no sound at all.
+    const thump = { level: 0, secs: 0.05, peak: 1 }, hush = { level: 0 };
+    const voiceBands = Array.from({ length: 32 }, (_, k) => (k >= 4 && k <= 8 ? 150 : k > 8 && k < 24 ? 110 : 30)), musicBands = Array.from({ length: 32 }, (_, k) => Math.max(0, 230 - 6 * k));
+    const talking = (secs) => { const out = []; for (let t = 0; t < secs - 1e-9; t += 0.3) out.push({ level: 0.75, bands: voiceBands, secs: 0.2 }, { level: 0.05, bands: 20, secs: 0.1 }); return out; };
+    const round3 = (a) => a.map((v) => +v.toFixed(3));
+    const gapOf = (a, b) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+
+    await activate(SPRING_ID);
+    const spState = await sceneState();
+    const quiet = await springRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still);
+    const qs = quiet[1].state, far = 2.25 / Math.tan(Math.PI / 12);
+    check('spring is a kit scene: a solid tree in blossom on its mound, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the wood, the blossom (where, colour, glow) and the petals are sent to the GPU every frame; the sun is a practical light whose shadow the mound, the wood, the blossom (through dapples) and the petals cast',
+      !!spState && spState.active === true && spState.targetSize[0] === 1728 && quiet[1].solid > 70000 && quiet[1].solid < 170000 && quiet[1].pink > 25000 && quiet[1].cornerAlpha === 0 && quiet[1].edge === 0
+      && qs.neverCulled === true && qs.uploads.every((v) => v === qs.uploads[0]) && qs.uploads[0] >= 90 && qs.shadows.join() === 'true,true,true,true,true,true,true,true' && qs.dappled === true && qs.sun.practical === true && qs.phase === 'whole' && qs.live === true
+      && Math.abs(Math.hypot(quiet[1].kitCam[0], quiet[1].kitCam[1] - 1.3, quiet[1].kitCam[2] - 0.2) - far) < 1e-3 && Math.abs(quiet[1].kitCam[1] - 1.3 - far * Math.sin(Math.PI / 20)) < 1e-3 && quiet.every(remade),
+      JSON.stringify({ size: spState && spState.targetSize, solid: quiet[1].solid, pink: quiet[1].pink, part: quiet[1].part, edge: quiet[1].edge, corner: quiet[1].cornerAlpha, uploads: qs.uploads, shadows: qs.shadows, culled: qs.neverCulled, dappled: qs.dappled, sun: qs.sun, phase: qs.phase, live: qs.live, cam: quiet[1].kitCam, model: quiet[1].model }));
+    check('spring: in silence the tree is in full bloom and stands nearly still, the odd petal falls, and its shadow lies on the mound and the ground in front of it, reaching the trunk\'s foot (no light under it), and the mound\'s own shadow meets its edge on the lee side (no sunlit rim under it)',
+      qs.bloom > 1 - 1e-9 && qs.thumps === 0 && quiet[1].ground.foot.every((v) => v > 0 && v < 0.75 * quiet[1].ground.open) && quiet[1].ground.rim >= 0 && quiet[1].ground.rim < 0.1 * quiet[1].ground.lit && quiet[1].ground.lit > 120,
+      JSON.stringify({ bloom: qs.bloom, ground: quiet[1].ground, air: qs.air }));
+
+    // The wind: one syllable from silence; half a second after it began, the windward half of the canopy has the gust and the lee half not yet.
+    const gust = await springRun([Object.assign({ secs: 2 }, hush), { level: 0.8, bands: 0, secs: 0.3 }, Object.assign({ secs: 0.2 }, hush), Object.assign({ secs: 0.6 }, hush)], still);
+    const [g0, , gMid, gLate] = gust, rise = (r, k) => r.half[k][1] - g0.half[k][1];
+    check('spring: a syllable is a gust that crosses the tree from the windward side: half a second after it began the windward half of the canopy has it and the lee half not yet (in numbers across the canopy, and in the picture: the windward third turns paler, the lee third barely), and later the lee half has it too',
+      gMid.state.across.slice(0, 4).every((v) => v > 0.3) && gMid.state.across.slice(5).every((v) => v === 0) && rise(gMid, 0) > 12 && rise(gMid, 0) > 3 * Math.max(1, rise(gMid, 1)) && gLate.state.across.slice(6).some((v) => v > 0.2) && gust.every(remade),
+      JSON.stringify({ across: round3(gMid.state.across), half: [g0.half, gMid.half, gLate.half].map((h) => h.map(([n, b]) => [n, +b.toFixed(1)])), late: round3(gLate.state.across), model: gust.map((r) => r.model) }));
+    const talk = await springRun([Object.assign({ secs: 1 }, hush), ...talking(3), Object.assign({ secs: 0.1 }, hush)], still), talked = talk[talk.length - 1];
+    check('spring: the wind answers the voice: a breeze builds while it talks, petals come off and blow downwind, more the louder it is, and the tree bends',
+      talked.state.breeze > 0.2 && talk.slice(1).reduce((a, r) => a + r.launched, 0) > 25 * Math.max(1, talk[0].launched) && talked.airMost > 10 && talk.every(remade),
+      JSON.stringify({ breeze: talked.state.breeze, launched: talk.map((r) => r.launched), air: talked.state.air, model: talked.model }));
+
+    // The bands: each bough its own.
+    const bandRuns = [];
+    for (const b of [0, 3, 7]) { const bands = new Array(32).fill(0); bands[b] = 255; bandRuns.push(await springRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands, secs: 1 }], still)); }
+    const [gainBand] = await springRun([{ level: 0, bands: Array.from({ length: 32 }, (_, k) => (k === 2 ? 51 : 0)), secs: 1 }], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 3 });
+    check('spring: each of the eight main boughs hears its own log band, the lowest bough the lowest band: while its band sounds its blossom swells and glows, and no other bough\'s does; Gain makes them louder to it',
+      bandRuns.every((r, k) => { const b = [0, 3, 7][k], lv = r[1].state.levels; return lv[b] > 0.99 && lv.every((v, j) => j === b || v === 0) && r[1].boughSize[b] > 1.25 && r[1].boughSize.every((v, j) => j === b || v < 1.02) && r[1].half[0][1] + r[1].half[1][1] > r[0].half[0][1] + r[0].half[1][1]; })
+      && Math.abs(gainBand.state.levels[2] - 0.6) < 1e-3 && bandRuns.every((r) => r.every(remade)) && remade(gainBand),
+      JSON.stringify({ levels: bandRuns.map((r) => round3(r[1].state.levels)), size: bandRuns.map((r) => round3(r[1].boughSize)), gain: gainBand.state.levels[2] }));
+
+    // The thump.
+    const calm3 = { knobs: { cameraDrift: 0, rebloomSeconds: 3 }, colorSpeed: 0, gain: 1 };
+    const th = await springRun([Object.assign({ secs: 1 }, hush), ...talking(0.6), thump, Object.assign({ secs: 0.6, watchEdge: true }, hush), Object.assign({ secs: 1.5, watchEdge: true }, hush), Object.assign({ secs: 1.5 }, hush), Object.assign({ secs: 0.8 }, hush), Object.assign({ secs: 0.7 }, hush), Object.assign({ secs: 4 }, hush)], calm3);
+    const tAt = (k) => th[th.length - 8 + k];
+    const [tBefore, tHit, tRing, tWait, tBack1, tBack2, tFull] = [tAt(0), tAt(1), tAt(2), tAt(3), tAt(5), tAt(6), tAt(7)];
+    check('spring: a thump of the mic is a great gust: the tree whips downwind and every blossom is stripped into a ring of petals that circles the bare tree, all inside the picture',
+      tHit.state.thumps === 1 && tHit.state.phase === 'pieces' && tHit.state.blast > 0.1 && tRing.state.bloom === 0 && tRing.spinMost === 400 && tWait.ringA > tRing.ringA + 1 && tRing.pink < 0.5 * tBefore.pink && tRing.edgeFrames === 0 && tWait.edgeFrames === 0 && th.every((r) => r.edge === 0) && th.every(remade),
+      JSON.stringify({ thumps: tHit.state.thumps, blast: tHit.state.blast, bloom: [tBefore.state.bloom, tRing.state.bloom], ring: [tRing.spinMost, tRing.ringA, tWait.ringA], pink: [tBefore.pink, tRing.pink], edge: th.map((r) => r.edgeFrames), model: th.map((r) => r.model.ok) }));
+    check('spring: the tree stays bare for the calm wait (Rebloom seconds); then the ring lets go downwind and the tree blossoms again over about three seconds, the low boughs first',
+      tWait.state.bloom === 0 && tBack1.phases.includes('returning') && tBack1.state.reblooms === 1 && tBack1.state.spinning === 0 && tBack1.byBand[0] > tBack1.byBand[7] + 0.3 && tBack1.byBand.every((v, b) => b === 0 || v <= tBack1.byBand[b - 1] + 1e-9) && tBack2.state.bloom > tBack1.state.bloom && tFull.state.bloom > 0.99 && tFull.state.phase === 'whole' && tFull.pink > 0.8 * tBefore.pink,
+      JSON.stringify({ bloom: th.slice(-8).map((r) => +r.state.bloom.toFixed(3)), byBand: [round3(tBack1.byBand), round3(tBack2.byBand)], phases: th.slice(-8).map((r) => r.phases), spinning: tBack1.state.spinning }));
+    const again = await springRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 1.2 }, hush), thump, Object.assign({ secs: 2.0 }, hush), Object.assign({ secs: 2.2 }, hush), thump, Object.assign({ secs: 1 }, hush)], calm3);
+    check('spring: a peak while the tree is bare spins the ring up and starts the calm wait again; a peak while it blossoms again strips it again',
+      again[3].state.jostles === 1 && again[3].state.whirl > again[2].state.whirl && again[4].state.reblooms === 0 && again[4].state.bloom === 0 && again[5].state.reblooms === 1 && again[5].state.bloom > 0.05 && again[5].state.phase === 'returning' && again[6].state.jostles === 2 && again[7].state.bloom < 0.02 && again[7].spinMost > 20
+      && again.every((r) => r.edge === 0) && again.every(remade),
+      JSON.stringify({ jostles: again.map((r) => r.state.jostles), thumps: again.map((r) => r.state.thumps), reblooms: again.map((r) => r.state.reblooms), bloom: again.map((r) => +r.state.bloom.toFixed(3)), whirl: again.map((r) => +r.state.whirl.toFixed(3)), phases: again.map((r) => r.phases), model: again.map((r) => r.model.ok) }));
+    const stopped = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.8 }, hush), Object.assign({ secs: 0.1, gap: 4000 }, hush)], calm3);
+    check('spring: after the page has stopped drawing the day is as it was made: the tree in full bloom, no ring, no petal', stopped[2].state.phase === 'pieces' && stopped[2].state.bloom === 0 && stopped[3].state.phase === 'whole' && stopped[3].state.resets === 1 && stopped[3].state.bloom > 1 - 1e-9 && stopped[3].state.spinning === 0 && stopped[3].state.air <= 1,
+      JSON.stringify({ phase: stopped.map((r) => r.state.phase), bloom: stopped.map((r) => r.state.bloom), spinning: stopped.map((r) => r.state.spinning) }));
+
+    // The petals and the settings.
+    const counts = [];
+    for (const d of [0, 50, 100]) counts.push(await springRun([...talking(4), Object.assign({ secs: 4 }, hush)], { knobs: { cameraDrift: 0, petalDensity: d }, colorSpeed: 0, gain: 1 }));
+    const took = counts.map((r) => r.slice(0, -1).reduce((a, x) => a + x.launched, 0)), lying = counts.map((r) => r[r.length - 1].groundMost);
+    check('spring: Petal density is how many petals the wind takes and how many may lie on the mound: none at 0, about twice as many at 100 as at 50; they settle on the mound and the most there follows it too',
+      took[0] === 0 && took[1] > 30 && took[2] > 1.5 * took[1] && lying[0] === 0 && lying[1] > 5 && lying[1] <= 140 && lying[2] > lying[1] && lying[2] <= 280 && counts.every((r) => r.every(remade)),
+      JSON.stringify({ took, lying, air: counts.map((r) => r.map((x) => x.airMost)) }));
+    const winds = [];
+    for (const v of [0, 50, 100]) winds.push((await springRun([Object.assign({ secs: 1 }, hush), ...talking(1.2)], { knobs: { cameraDrift: 0, windStrength: v }, colorSpeed: 0, gain: 1 })).pop());
+    const bend = (r) => r.sentWood.reduce((a, v, i) => (i % 16 === 12 ? a + v : a), 0);
+    check('spring: Wind strength is how far the sound bends the tree and carries the petals: not at all at 0, further at 100 than at 50',
+      bend(winds[1]) > bend(winds[0]) + 0.5 && bend(winds[2]) > bend(winds[1]) + 0.5 && winds.every(remade),
+      JSON.stringify({ bend: winds.map((r) => +bend(r).toFixed(3)) }));
+    const [, , never] = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.5 }, hush)], { knobs: { cameraDrift: 0, gustSensitivity: 0 }, colorSpeed: 0, gain: 1 });
+    const bareFor = [];
+    for (const secs of [1, 3]) { const r = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 6 }, hush)], { knobs: { cameraDrift: 0, rebloomSeconds: secs }, colorSpeed: 0, gain: 1 }); bareFor.push(r[2].phases); }
+    const [, , oneS] = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, rebloomSeconds: 1 }, colorSpeed: 0, gain: 1 }), [, , threeS] = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, rebloomSeconds: 3 }, colorSpeed: 0, gain: 1 });
+    check('spring: Gust sensitivity 0 never strips the tree; Rebloom seconds is the calm wait before it blossoms again', never.state.thumps === 0 && never.bloomLeast > 1 - 1e-9 && oneS.state.reblooms === 1 && threeS.state.reblooms === 0 && bareFor.every((p) => p.includes('returning')),
+      JSON.stringify({ never: [never.state.thumps, never.bloomLeast], reblooms: [oneS.state.reblooms, threeS.state.reblooms], phases: bareFor }));
+    const drift = [];
+    for (const d of [0, 50, 100]) drift.push((await springRun([Object.assign({ secs: 2 }, hush)], { knobs: { cameraDrift: d }, colorSpeed: 0, gain: 1 }))[0]);
+    check('spring: Camera drift sways the camera: not at all at 0, twice as far at 100 as at 50', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && Math.abs(drift[1].kitCam[0]) > 0.01 && Math.abs(drift[0].kitCam[0]) < 1e-9 && drift.every(remade),
+      JSON.stringify({ orbit: drift.map((r) => r.state.orbit), cam: drift.map((r) => r.kitCam[0]) }));
+    const lastOf = (r) => r[r.length - 1], hue0 = lastOf(await springRun(talking(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 })), hue3 = lastOf(await springRun(talking(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 }));
+    const rowGap = hue0.rows.reduce((most, v, y) => Math.max(most, Math.abs(v - hue3.rows[y])), 0);
+    check('spring: the palette does not recolour it: under Colour hue 0 and 3 the picture is the same, row for row (the bark, the blossom, the grass, the sunlight)', rowGap <= 200 && hue0.solid === hue3.solid && hue0.pink === hue3.pink && remade(hue0) && remade(hue3),
+      JSON.stringify({ rowGap, solid: [hue0.solid, hue3.solid], pink: [hue0.pink, hue3.pink] }));
+
+    // The mic off; nothing live; frame rates.
+    const idle = await springRun([{ level: 0.3, idle: true, secs: 14 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    check('spring: with the mic off and Idle animation on, the slow swell is a breeze that comes and goes and the boughs swell in turn; nothing strips the tree',
+      idle[0].stepsTaken === 840 && idle[0].state.breeze > 0.05 && idle[1].state.thumps === 0 && idle[1].state.kick === 0 && idle[1].bloomLeast > 1 - 1e-9 && idle.every(remade),
+      JSON.stringify({ steps: idle[0].stepsTaken, breeze: idle[0].state.breeze, levels: round3(idle[0].state.levels), model: idle.map((r) => r.model) }));
+    const off = await springRun([...talking(1.2), { level: 0, off: true, secs: 2, keep: true }, { level: 0, off: true, secs: 0.5, keep: true }, { level: 0, off: true, secs: 0.3, peak: 1 }, Object.assign({ secs: 1 }, hush)], still), offAt = (k) => off[off.length - 4 + k];
+    check('spring: with the mic and Idle animation off, nothing moves: the tree stops swaying, the petals hang where they are and, once the afterglow of the last moment has faded, the picture does not change; it goes on when the mic is back',
+      offAt(0).state.live === false && offAt(1).stepsTaken === 0 && offAt(2).stepsTaken === 0 && JSON.stringify(offAt(1).sentPetal) === JSON.stringify(offAt(0).sentPetal) && same(offAt(1)) && same(offAt(2)) && offAt(2).state.thumps === 0 && offAt(3).stepsTaken === 60 && JSON.stringify(offAt(3).sentWood) !== JSON.stringify(offAt(2).sentWood) && off.every(remade),
+      JSON.stringify({ live: off.map((r) => r.state.live), steps: off.map((r) => r.stepsTaken), diff: off.slice(-4).map((r) => r.diff), model: off.map((r) => r.model.ok) }));
+    const offMid = await springRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 0.8, keep: true }, hush), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5, keep: true }, Object.assign({ secs: 1 }, hush)], calm3);
+    check('spring: the mic going off while the ring circles stops the ring where it is, and no time passes for the calm wait; it goes on when the mic is back', offMid[2].state.spinning === 400 && offMid[3].stepsTaken === 0 && offMid[4].stepsTaken === 0
+      && JSON.stringify(offMid[4].sentPetal) === JSON.stringify(offMid[2].sentPetal) && same(offMid[4]) && offMid[4].state.phase === 'pieces' && offMid[5].state.phase === 'pieces' && offMid[5].state.bloom === 0 && offMid.every(remade),
+      JSON.stringify({ spinning: offMid.map((r) => r.state.spinning), steps: offMid.map((r) => r.stepsTaken), phase: offMid.map((r) => r.state.phase), diff: offMid[4].diff }));
+    const [, beaten, cut] = await springRun([{ level: 0, secs: 0.5 }, { level: 0.9, secs: 0.05 }, { level: 0.9, idle: true, secs: 1 / 60 }], still);
+    check('spring: a beat is a sharper puff in the gust, and it stops the moment the mic goes off', beaten.state.kick > 0.5 && beaten.puff > 0.1 && cut.state.kick === 0 && remade(beaten) && remade(cut), JSON.stringify({ kick: [beaten.state.kick, cut.state.kick] }));
+    const at60 = (await springRun(talking(2), still)).pop(), at30 = (await springRun(talking(2), Object.assign({ fps: 30 }, still))).pop();
+    const [early] = await springRun([Object.assign({ secs: 1, wobble: 0.2 }, hush)], still), [, , at50] = await springRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 1 }, hush)], Object.assign({ fps: 50 }, calm3)), [, , at144] = await springRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 1 }, hush)], Object.assign({ fps: 144 }, calm3));
+    check('spring: at 30 frames a second it takes two steps a frame and is the same day as at 60 (to a thousandth: the sound is read once a frame); frames a fifth early and late are still one step each; at 50 and at 144 frames a second, where frames and steps do not keep time, what is drawn is still the arithmetic, drawn as far on as the day is ahead of its steps',
+      at60.stepsMost === 1 && at30.stepsMost === 2 && at30.stepsLeast === 2 && early.stepsMost === 1 && early.stepsLeast === 1 && Math.abs(at30.state.time - at60.state.time) < 1e-9 && gapOf(at30.sentWood, at60.sentWood) < 2e-2 && remade(at60) && remade(at30) && remade(early) && remade(at50) && remade(at144) && at144.stepsLeast === 0 && at144.stepsMost === 1 && at144.state.left !== 0 && at144.state.spinning > 0 && at144.edge === 0,
+      JSON.stringify({ gaps: gapOf(at30.sentWood, at60.sentWood), most: [at60.stepsMost, at30.stepsMost, early.stepsMost], time: [at60.state.time, at30.state.time], model: [at60.model, at30.model, early.model, at50.model, at144.model] }));
+    const [, longFrame] = await springRun([Object.assign({ secs: 0.5 }, hush), { level: 0, secs: 0.5, peak: 1 }], Object.assign({ fps: 2 }, calm3));
+    check('spring: a frame that takes half a second is six steps and no more, and the tree is still in the picture', longFrame.stepsMost === 6 && longFrame.stepsTaken === 6 && longFrame.edge === 0 && longFrame.state.left === 0 && longFrame.state.thumps === 1,
+      JSON.stringify({ most: longFrame.stepsMost, taken: longFrame.stepsTaken, edge: longFrame.edge, left: longFrame.state.left, thumps: longFrame.state.thumps }));
+
+    // Everything inside the picture, and no petal blinking out: talking, music and thumps over and over, everything at its most, the camera swaying its furthest; and at a Scene Size of 40.
+    const watched = (st) => Object.assign({ watchEdge: true }, st), busy = [Object.assign({ secs: 0.5 }, hush)];
+    for (let i = 0; i < 4; i++) busy.push(...talking(1.2).map(watched), watched(thump), watched({ level: 0.7, bands: musicBands, secs: 1.2 }), watched(Object.assign({ secs: 0.8 }, hush)));
+    busy.push(watched({ level: 0.7, bands: musicBands, secs: 2 }), watched(Object.assign({ secs: 4 }, hush)));
+    const most = { cameraDrift: 100, rebloomSeconds: 0, petalDensity: 100, windStrength: 100 };
+    const busyRun = await springRun(busy, { knobs: most, colorSpeed: 0, gain: 1 });
+    const [smallSize] = await springRun([Object.assign({ secs: 0.5 }, hush), watched(thump), ...talking(1.5).map(watched), watched(Object.assign({ secs: 1 }, hush))], { knobs: most, colorSpeed: 0, gain: 1, size: 40 }).then((r) => [r.reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge, spin: Math.max(a.spin, x.spinMost) }), { edgeFrames: 0, edge: 0, spin: 0 })]);
+    check('spring: talking, music and thumps over and over, with the most petals, the strongest wind and the camera swaying its furthest, nothing solid leaves the picture and no petal is seen to blink out (a petal\'s size only ever shrinks as fast as it sinks away); nor at a Scene Size of 40',
+      busyRun[busyRun.length - 1].state.thumps + busyRun[busyRun.length - 1].state.jostles >= 3 && Math.max(...busyRun.map((r) => r.airMost)) > 100 && Math.max(...busyRun.map((r) => r.spinMost)) >= 400
+      && busyRun.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && busyRun.every((r) => r.blink === 0) && busyRun.every(remade) && smallSize.edgeFrames === 0 && smallSize.edge === 0 && smallSize.spin > 100,
+      JSON.stringify({ thumps: busyRun[busyRun.length - 1].state.thumps, jostles: busyRun[busyRun.length - 1].state.jostles, air: Math.max(...busyRun.map((r) => r.airMost)), spin: Math.max(...busyRun.map((r) => r.spinMost)), edgeFrames: busyRun.reduce((a, r) => a + r.edgeFrames, 0), edge: busyRun.reduce((a, r) => a + r.edge, 0), blink: busyRun.reduce((a, r) => a + r.blink, 0), small: smallSize, model: busyRun.filter((r) => !remade(r)).length }));
+    // The 4:3 page: the same busy day, its four edges watched.
+    const sp43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await sp43.setViewportSize({ width: 1440, height: 1080 });
+      await sp43.goto(overlay43Url, { waitUntil: 'load' });
+      await sp43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await springRun(busy, { knobs: most, colorSpeed: 0, gain: 1, on: sp43 });
+    } finally { await sp43.close(); }
+    check('spring: on the 4:3 page too nothing solid leaves the picture and no petal blinks out in the same busy day', !!busy43 && busy43[0].canvas[0] === 1248 && busy43.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0 && r.blink === 0) && Math.max(...busy43.map((r) => r.spinMost)) >= 400 && busy43.every(remade),
+      JSON.stringify(busy43 && { canvas: busy43[0].canvas, edgeFrames: busy43.reduce((a, r) => a + r.edgeFrames, 0), blink: busy43.reduce((a, r) => a + r.blink, 0) }));
+    await wide.bringToFront();
+    await pushConfig((c) => { c.activeViz = SPRING_ID; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placed] = await springRun([Object.assign({ secs: 1 }, hush)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    check('spring: Scene placement slides it', placed.centroidX - quiet[0].centroidX > 150 && placed.solid > 0.9 * quiet[0].solid, JSON.stringify({ x: [quiet[0].centroidX, placed.centroidX], solid: [quiet[0].solid, placed.solid] }));
+
+    // The small page: the tree drawn, a petal at least six pixels long, and a thump stripping it, all inside the picture.
+    const smallSpring = await page.evaluate(() => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz['spring-blossoms']); window.frame = function () {}; try { perViz['spring-blossoms'].cameraDrift = 0; TimbreScene.testLevel = 0; frequencies = slices = new Uint8Array(32); micBands = TimbreHelix.wide(frequencies); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz('spring-blossoms');
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      const read = () => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let solid = 0, edge = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 250) { solid++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) edge++; } return { solid, edge }; };
+      let now = 200000;
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const quiet = read();
+      for (let i = 0; i < 120; i++) { TimbreScene.testLevel = (i % 18) < 12 ? 0.8 : 0.05; now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const talked = read(), s1 = window.__timbre.scene.state;
+      micPeak = 1; TimbreScene.testLevel = 0;
+      for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      micPeak = 0;
+      for (let i = 0; i < 60; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const stripped = read(), s2 = window.__timbre.scene.state;
+      // The petals' drawn length on the screen: their length in the scene over how many units the canvas shows, times its height in pixels.
+      let shortest = 99; const pet = s2.sentPetal; for (let p = 0; p < TimbreSpring.POOL; p++) { const l = Math.hypot(pet[16 * p], pet[16 * p + 1], pet[16 * p + 2]); if (l > 0 && s2.day.mode[p] !== TimbreSpring.MODES.SINK) shortest = Math.min(shortest, l / s2.visible * s2.screen); }
+      return { canvas: [w, h], quiet, talked, stripped, air: s1.air, screen: s2.screen, least: s2.least, visible: s2.visible, shortest, thumps: s2.thumps, bloom: s2.bloom, spinning: s2.spinning };
+    } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['spring-blossoms'], knobs0); setActiveViz('visualizer'); } });
+    check('spring: on the small page the tree is drawn, the wind takes petals, every petal is drawn at least six pixels long so that it reads as a petal, and a thump strips the tree into its ring, all inside the picture',
+      smallSpring.quiet.solid > 1500 && smallSpring.quiet.edge === 0 && smallSpring.talked.edge === 0 && smallSpring.air > 5 && smallSpring.screen > 100 && smallSpring.screen < 160 && smallSpring.shortest >= 5.99 && smallSpring.thumps === 1 && smallSpring.bloom === 0 && smallSpring.spinning === 400 && smallSpring.stripped.edge === 0,
+      JSON.stringify(smallSpring));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+
+    // The cost, beside the Christmas tree's and Halloween's in the same run: script time a frame, and a frame drawn and finished by the GPU.
+    const costOf = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'christmas-tree') Object.assign(perViz[id], { lightDensity: 100, snowfall: 100 });
+        if (id === 'halloween-jack') Object.assign(perViz[id], { batCount: 100, relightSeconds: 10 });
+        if (id === 'spring-blossoms') Object.assign(perViz[id], { petalDensity: 100, windStrength: 100, rebloomSeconds: 10 });
+        TimbreScene.testLevel = 0.9; frequencies = slices = new Uint8Array(32).fill(150); micBands = TimbreHelix.wide(frequencies); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now();
+        for (let i = 0; i < 240; i++) { TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = () => { let script = 0, whole = 0; for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); script += performance.now() - t; } for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / 60, whole / 60]; };
+        const loud = timed();
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        for (let i = 0; i < 30; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const after = timed(), st = window.__timbre.scene.state;
+        return { loud, after, thumps: st.thumps, air: st.air, spinning: st.spinning };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const spCost = await costOf(SPRING_ID), treeCost = await costOf('christmas-tree'), jackCost = await costOf('halloween-jack');
+    const ms = (c) => c.loud.concat(c.after).map((v) => v.toFixed(2)).join('/');
+    check('spring: talking with the most petals and the strongest wind, and again just after a thump with the ring circling, draw() averages under 2 ms of script time, and a frame drawn and finished by the GPU under 7 ms (script/whole, talking then after a thump, in ms: spring ' + ms(spCost) + '; the Christmas tree ' + ms(treeCost) + '; Halloween ' + ms(jackCost) + '; spring\'s whole frame is ' + (Math.max(spCost.loud[1], spCost.after[1]) / Math.max(treeCost.loud[1], treeCost.after[1])).toFixed(2) + ' times the tree\'s)',
+      spCost.thumps === 1 && spCost.spinning > 100 && spCost.loud[0] < 2 && spCost.after[0] < 2 && spCost.loud[1] < 7 && spCost.after[1] < 7, JSON.stringify({ spring: spCost, tree: treeCost, halloween: jackCost }));
+
+    // One petal alone and one cluster alone, drawn as the scene draws them (their geometry, their look, their shader), without perspective.
+    const lone = await wide.evaluate(() => {
+      const K = TimbreSpring, N = 240;
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      const made = [];
+      try {
+        renderer.setPixelRatio(1); renderer.setSize(N, N, false); renderer.setClearColor(0x000000, 0);
+        const gl = renderer.getContext(), px = new Uint8Array(N * N * 4), uniforms = { sunView: { value: new THREE.Vector3(0, 0, 1) }, sunCol: { value: new THREE.Color(1.0, 0.72, 0.45) } };
+        const shot = (mesh, light, eye, half) => {
+          const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 20);
+          cam.position.set(eye[0], eye[1], eye[2]); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+          const sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(light[0], light[1], light[2]); sc.add(sun, mesh);
+          uniforms.sunView.value.set(light[0], light[1], light[2]).normalize().transformDirection(cam.matrixWorldInverse);
+          renderer.render(sc, cam); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          // The two halves of the picture (left and right): the mean of red + green + blue where something is drawn, and how many pixels.
+          const halves = [[0, 0], [0, 0]]; let lo = 9999, hi = 0;
+          for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const i = (r * N + c) * 4; if (px[i + 3] < 250) continue; const k = c < N / 2 ? 0 : 1, v = px[i] + px[i + 1] + px[i + 2]; halves[k][0] += v; halves[k][1]++; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+          return { halves: halves.map(([s, n]) => [n ? +(s / n).toFixed(1) : 0, n]), lo, hi };
+        };
+        // A petal, its face up, lit from straight above; seen from above its face and from below its back (turned over by a positive rotation, never a negative scale).
+        const pmat = K.petalShader(new THREE.MeshStandardMaterial(Object.assign({ color: 0xffd0dc, metalness: 0, side: THREE.DoubleSide }, K.PETAL_LOOK)), uniforms), pgeo = K.petalGeometry(THREE); made.push(pmat, pgeo);
+        const petal = (flip) => { const m = new THREE.InstancedMesh(pgeo, pmat, 1), o = new THREE.Object3D(); o.rotation.set(flip ? Math.PI / 2 : -Math.PI / 2, 0, 0); o.updateMatrix(); m.setMatrixAt(0, o.matrix); made.push(m); return m; };
+        const face = shot(petal(false), [0, 10, 0.001], [0, 5, 0.001], 0.7), back = shot(petal(true), [0, 10, 0.001], [0, 5, 0.001], 0.7), under = shot(petal(false), [0, -10, 0.001], [0, 5, 0.001], 0.7);
+        // A cluster, lit from the left: its left half brighter than its right; with its band sounding both halves glow brighter; it shows its flowers (light and dark within it).
+        const c = document.createElement('canvas'); c.width = 512; c.height = 256; K.paintFlowers(c.getContext('2d'), 512, 256, K.rng(3));
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; made.push(tex);
+        const bgeo = K.bunchGeometry(THREE), glow = new THREE.InstancedBufferAttribute(new Float32Array([K.GLOW[0], 0]), 2); bgeo.setAttribute('iGlow', glow);
+        const bmat = K.blossomShader(new THREE.MeshStandardMaterial(Object.assign({ map: tex, metalness: 0 }, K.BLOSSOM_LOOK)), uniforms); made.push(bgeo, bmat);
+        const bunch = () => { const m = new THREE.InstancedMesh(bgeo, bmat, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K.PINKS[0]), 3); made.push(m); return m; };
+        const left = shot(bunch(), [-10, 0.001, 0.5], [0, 0, 5], 1.2);
+        glow.array[0] = K.GLOW[0] + K.GLOW[1]; glow.needsUpdate = true;
+        const glowing = shot(bunch(), [-10, 0.001, 0.5], [0, 0, 5], 1.2);
+        return { face, back, under, left, glowing };
+      } finally { for (const m of made) m.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+    });
+    check('spring: a petal alone, under the scene\'s own shader: its face and its back are lit alike from above, and the sun shines through it from below; a cluster alone, lit from the left, is brighter on its left, glows brighter on both sides while its band sounds, and shows its flowers',
+      lone.face.halves[0][1] > 1500 && Math.abs(lone.face.halves[0][1] - lone.back.halves[0][1]) < 0.03 * lone.face.halves[0][1] && Math.abs(lone.face.halves[0][0] - lone.back.halves[0][0]) < 0.05 * lone.face.halves[0][0] && lone.under.halves[0][0] > 0.15 * lone.face.halves[0][0]
+      && lone.left.halves[0][0] > lone.left.halves[1][0] + 30 && lone.glowing.halves.every(([v], k) => v > lone.left.halves[k][0] + 15) && lone.left.hi - lone.left.lo > 200,
+      JSON.stringify(lone));
+
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -6075,7 +6442,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 

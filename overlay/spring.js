@@ -519,7 +519,7 @@
   // Every petal, one step: in the air on the wind, lying, sinking away, or in the ring.
   function stepPetals(st, how, t) {
     const drag = 1 - Math.exp(-DRAG * STEP);
-    let air = 0, ground = 0, onMound = 0, spinning = 0, sinking = 0, oldest = -1;
+    let air = 0, ground = 0, onMound = 0, spinning = 0, sinking = 0;
     for (let i = 0; i < POOL; i++) {
       const m = st.mode[i], o = 3 * i;
       if (m === OFF) continue;
@@ -555,7 +555,7 @@
           continue;
         }
         ground++;
-        if (!st.off[i]) { onMound++; if (oldest < 0 || st.landed[i] < st.landed[oldest]) oldest = i; }
+        if (!st.off[i]) onMound++;
       } else if (m === SINK) {
         if (st.age[i] >= SINK_S - 1e-9) { st.mode[i] = OFF; continue; }
         sinking++;
@@ -575,8 +575,13 @@
         spinning++;
       }
     }
-    // Too many on the mound: the one that landed first sinks away.
-    if (onMound > GROUND_MOST * how.share && oldest >= 0) { unlie(st, oldest, SINK); onMound--; ground--; sinking++; }
+    // Too many on the mound: those that landed first sink away.
+    while (onMound > GROUND_MOST * how.share) {
+      let oldest = -1;
+      for (let i = 0; i < POOL; i++) if (st.mode[i] === GROUND && !st.off[i] && (oldest < 0 || st.landed[i] < st.landed[oldest])) oldest = i;
+      if (oldest < 0) break;
+      unlie(st, oldest, SINK); onMound--; ground--; sinking++;
+    }
     st.air = air; st.ground = ground; st.onMound = onMound; st.spinning = spinning; st.sinking = sinking;
   }
   // Take the steps that are due after `dt` seconds: a step once half of it is due, six at most
@@ -782,7 +787,7 @@
     const bands = new Float64Array(BANDS);
     const how = { flame: 0, kick: 0, bands, share: 1, wind: 1 };
     const look = { least: 0, wind: 1 };
-    let THREE = null, HX = null, machine = null, camera = null, sun = null, mound = null, wood = null, blossom = null, petals = null, glowAttr = null, uniforms = null, sunDir = null;
+    let THREE = null, HX = null, machine = null, camera = null, sun = null, mound = null, wood = null, blossom = null, petals = null, glowAttr = null, uniforms = null, sunDir = null, shade = null;
     // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the thump's (whole, pieces or returning).
     // screen, visible: the canvas's height on the screen in pixels, and how many units it shows; least: the least petal it asks.
     const s = { flame: 0, kick: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, share: 1, wind: 1, screen: 0, visible: 0, least: 0,
@@ -844,7 +849,10 @@
       // Its shadow lets some sun through: the shadow is drawn through dapples with holes in them.
       const dapple = painted(k, 128, 128, (x, w) => paintDapple(x, w, rng(5)), false);
       dapple.wrapS = dapple.wrapT = THREE.RepeatWrapping;
-      blossom.customDepthMaterial = k.keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: dapple, alphaTest: 0.5 }));
+      shade = blossom.customDepthMaterial = k.keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: dapple, alphaTest: 0.5 }));
+      // three hands a caster's shadow material the caster's own alphaMap and alphaTest (none, here) before every shadow it
+      // draws, and the kit then drops the map; this runs after both and puts the dapples back.
+      blossom.onBeforeShadow = (r, o, cam, shadowCam, geo, depthMaterial) => { if (depthMaterial === shade) { shade.alphaMap = dapple; shade.alphaTest = 0.5; } };
       // The petals: one pool for those in the air, lying, sinking away and in the ring.
       petals = new THREE.InstancedMesh(k.keep(petalGeometry(THREE)), petalShader(std(Object.assign({ color: 0xffffff, side: THREE.DoubleSide }, PETAL_LOOK)), uniforms), POOL);
       const pc = new THREE.Color();
@@ -940,7 +948,7 @@
           uploads: [wood.instanceMatrix.version, blossom.instanceMatrix.version, blossom.instanceColor.version, glowAttr.version, petals.instanceMatrix.version],
           neverCulled: wood.frustumCulled === false && blossom.frustumCulled === false && petals.frustumCulled === false,
           shadows: [sun.castShadow, mound.castShadow, wood.castShadow, blossom.castShadow, petals.castShadow, mound.receiveShadow, wood.receiveShadow, blossom.receiveShadow],
-          dappled: !!blossom.customDepthMaterial && blossom.customDepthMaterial.alphaTest === 0.5 && !!blossom.customDepthMaterial.alphaMap,
+          dappled: blossom.customDepthMaterial === shade && shade.alphaTest === 0.5 && !!shade.alphaMap,   // as the last shadow pass left it
           sun: { map: sun.shadow.mapSize.x, bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, practical: sun.layers.isEnabled(1) },
           // How the scene stands and how the camera saw the last frame, so that a check can say where on the canvas a thing was drawn.
           view: camera.matrixWorldInverse.toArray(), proj: camera.projectionMatrix.toArray(),
