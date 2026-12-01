@@ -6524,11 +6524,17 @@ async function main() {
           // Where a place in the scene falls on the canvas (x from the left, y from the bottom).
           const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
           const at = (x, y) => { const k = (y * w + x) * 4; return x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [px[k], px[k + 1], px[k + 2], px[k + 3]]; };
-          let solid = 0, part = 0, edge = 0, sx = 0;
+          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0;
           for (let i = 0; i < px.length; i += 4) {
             const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], near = x < 4 || y < 4 || x >= w - 4 || y >= h - 4;
             if (a >= 250) { solid++; sx += x; if (near) edge++; } else if (a >= 25) { part++; if (near) edge++; }
+            if (px[i] + px[i + 1] + px[i + 2] >= 24) { lit++; if (a === 0) litBare++; }
           }
+          // (down each column of each third of the canvas: how much of the way from the topmost drawn pixel to the lowest is drawn)
+          const fills = [0, 1, 2].map((third) => { let spanAll = 0, spanDrawn = 0;
+            for (let x = Math.floor(third * w / 3); x < Math.floor((third + 1) * w / 3); x += 2) { let lo = -1, hi = -1, n = 0; for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] >= 25) { if (lo < 0) lo = y; hi = y; n++; } if (lo >= 0) { spanAll += hi - lo + 1; spanDrawn += n; } }
+            return spanAll ? +(spanDrawn / spanAll).toFixed(4) : 0; });
+          const fill = fills[1];
           // The window along a row of the sea just below the horizon and up and down the middle column: how far from the middle the scene is drawn (alpha 25 or more).
           const [, hy] = seen(0, 0, -16), cx = Math.floor(w / 2), wy = hy - 10;
           let left = cx, right = cx, top = Math.floor(h / 2), bottom = Math.floor(h / 2);
@@ -6541,6 +6547,9 @@ async function main() {
           const seaAbove = at(fx, fb + fade.length + 2);
           // The sun, the sky beside it, the sea below.
           const sunAt = seen(0, sent.sunY, K.SUN_Z), sun = at(sunAt[0], sunAt[1]);
+          // (how wide the sun's bright disc is along its row, in pixels: as far either way as the picture is solid and as bright as the disc's middle less a fifth)
+          const sunBright = (p) => p[3] >= 250 && p[0] + p[1] + p[2] >= 0.8 * (sun[0] + sun[1] + sun[2]);
+          let sunL = sunAt[0], sunR2 = sunAt[0]; while (sunL > 0 && sunBright(at(sunL - 1, sunAt[1]))) sunL--; while (sunR2 < w - 1 && sunBright(at(sunR2 + 1, sunAt[1]))) sunR2++;
           const box = (x0, y0, x1, y1) => { let a = 0, l = 0, white = 0, k = 0; for (let y = Math.round(Math.min(y0, y1)); y <= Math.max(y0, y1); y += 2) for (let x = Math.round(Math.min(x0, x1)); x <= Math.max(x0, x1); x += 2) { const p = at(x, y); a += p[3]; l += p[0] + p[1] + p[2]; if (p[3] >= 250 && Math.min(p[0], p[1], p[2]) > 120 && Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]) < 70) white++; k++; } return { a: a / k, l: l / k, white: white / k }; };
           const halfW = (right - left) / 2;
           // (the sky twice, either side of the sun, and the less of the two, so that the sail crossing one of them does not count; the foam on the sea beside the glitter path, where the sun's light is not)
@@ -6561,7 +6570,7 @@ async function main() {
           const model = { ok: m.ok, gapSent: 0, gapState: 0 };
           for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(a[i] - b[i])); } else if (typeof a === 'number') model.gapSent = Math.max(model.gapSent, Math.abs(a - b)); }
           for (const key of Object.keys(m.st)) { const a = m.st[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
-          out.push({ state: Object.assign({}, state), model, solid, part, edge, edgeFrames, reach: [(cx - left) / (h / 2), (right - cx) / (h / 2), (top - h / 2) / (h / 2), (h / 2 - bottom) / (h / 2)], side, fade, seaAbove: Math.round((seaAbove[0] + seaAbove[1] + seaAbove[2]) / 3), sun, sky, sea, rows, diff, silhouette, sparkleShown: sent.sparkle, rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sprayMost, mistMost, churnMost,
+          out.push({ state: Object.assign({}, state), model, solid, part, edge, lit, litBare, fill, fills, sunSpan: sunR2 - sunL + 1, edgeFrames, reach: [(cx - left) / (h / 2), (right - cx) / (h / 2), (top - h / 2) / (h / 2), (h / 2 - bottom) / (h / 2)], side, fade, seaAbove: Math.round((seaAbove[0] + seaAbove[1] + seaAbove[2]) / 3), sun, sky, sea, rows, diff, silhouette, sparkleShown: sent.sparkle, rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sprayMost, mistMost, churnMost,
             msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, waveCol: Array.from(sent.ca.slice(4 * 22, 4 * 28)), sunY: sent.sunY, view: state.view, proj: state.proj });
         }
         return out;
@@ -6651,6 +6660,15 @@ async function main() {
     const suns = [];
     for (const v of [0, 100]) suns.push((await seaRun([Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, sunSize: v }, colorSpeed: 0, gain: 1 }))[0]);
     check('summer: Sun size is how large the sun is: four times as wide at 100 as at 0', Math.abs(suns[1].state.sunR / suns[0].state.sunR - 0.072 / 0.018) < 0.01 && suns[1].sun[3] === 255 && suns.every(remade), JSON.stringify({ sunR: suns.map((r) => r.state.sunR), sun: suns.map((r) => r.sun) }));
+    // The sun's disc as drawn, and its glow drawn alone: their size goes with Sun size as the design gives it (the disc's radius 0.018 and 0.072 of
+    // its distance at 0 and 100; the glow a halo 2.8 of the disc's widths across).
+    const discs = [], glows = [];
+    for (const v of [0, 100]) { discs.push((await seaRun([Object.assign({ secs: 1.2 }, hush)], { knobs: { cameraDrift: 0, sunSize: v, skyGlow: 0 }, colorSpeed: 0, gain: 1 }))[0]); glows.push((await seaRun([Object.assign({ secs: 1.2, alone: ['glow'] }, hush)], { knobs: { cameraDrift: 0, sunSize: v }, colorSpeed: 0, gain: 1 }))[0]); }
+    // (a radius r of the distance is r radians, and the frame, 30 degrees tall, is as tall as the canvas)
+    const discWant = discs.map((r, i) => 2 * [0.018, 0.072][i] * (r.canvas[1] / 2) / Math.tan(15 * Math.PI / 180));
+    check('summer: the sun\'s disc as drawn is as wide as Sun size makes it (' + discs.map((r) => r.sunSpan).join(' and ') + ' pixels at 0 and 100, for ' + discWant.map((v) => v.toFixed(0)).join(' and ') + '), and its glow, drawn alone, grows with it (' + glows.map((r) => r.lit).join(' and ') + ' pixels lit) and is light added to what is behind, leaving the canvas clear (' + glows.map((r) => r.litBare).join(' and ') + ' of them)',
+      discs.every((r, i) => Math.abs(r.sunSpan / discWant[i] - 1) < 0.15) && glows[1].lit > 10 * glows[0].lit && glows[0].lit > 2 * discs[0].sunSpan * discs[0].sunSpan && glows.every((r) => r.litBare > 0.8 * r.lit) && discs.every(remade) && glows.every(remade),
+      JSON.stringify({ span: discs.map((r) => r.sunSpan), want: discWant, glow: glows.map((r) => [r.lit, r.litBare, r.solid, r.part]), sunR: discs.map((r) => r.state.sunR) }));
     const sparks = [];
     for (const v of [0, 100]) sparks.push((await seaRun([Object.assign({ secs: 0.5 }, hush), { level: 0.6, bands: voiceBands.map((b, k) => (k >= 25 ? 200 : b)), secs: 0.4 }], { knobs: { cameraDrift: 0, sparkleRate: v }, colorSpeed: 0, gain: 1 }))[1]);
     check('summer: Sparkle rate is how readily the treble sets the glints twinkling: over four times as much at 100 as at 0', sparks[1].state.looks[2] === 1 && sparks[0].state.looks[2] === 0 && sparks[1].sparkleShown > 4 * sparks[0].sparkleShown && sparks[0].sparkleShown > 0 && sparks.every(remade), JSON.stringify({ looks: sparks.map((r) => r.state.looks), shown: sparks.map((r) => r.sparkleShown) }));
@@ -6671,6 +6689,11 @@ async function main() {
     check('summer: Wave amplitude, Sun size, Sparkle rate, Sky glow and Camera drift moved in one go are followed at 6 a second, not taken at once', [0.5 + 0.5 * k6, 0.5 + 0.5 * k6, 0.5 + 0.5 * k6, 1 - k6, 2 * k6].every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify(moved.state.looks));
     const lastOf = (r) => r[r.length - 1], hue0 = lastOf(await seaRun(talking(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 })), hue3 = lastOf(await seaRun(talking(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 }));
     const rowGap = hue0.rows.reduce((most, v, y) => Math.max(most, Math.abs(v - hue3.rows[y])), 0);
+    const gains = [];
+    for (const g of [1, 2]) gains.push(lastOf(await seaRun(talking(2.1), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: g })));
+    const toneGap = gains[0].state.tone.reduce((most, v, b) => Math.max(most, Math.abs(v - gains[1].state.tone[b])), 0);
+    check('summer: Gain reaches the bands of depth as the arithmetic hears them: talking at Gain 2 the scene\'s sea is the arithmetic\'s at Gain 2, and the voice\'s colour is not what it is at Gain 1 (at most ' + toneGap.toFixed(3) + ' apart)', gains.every(remade) && toneGap > 0.01,
+      JSON.stringify({ tone: gains.map((r) => round3(r.state.tone)), model: gains.map((r) => r.model) }));
     check('summer: the palette does not recolour it: under Colour hue 0 and 3 the picture is the same, row for row', rowGap <= 200 && hue0.solid === hue3.solid && remade(hue0) && remade(hue3), JSON.stringify({ rowGap, solid: [hue0.solid, hue3.solid] }));
 
     // The window's edge over a light backdrop, with the sky drawn and without: the sea fades out over a few rows at the bottom of the window, and what shows there
@@ -6689,6 +6712,10 @@ async function main() {
     check('summer: with the mic and Idle animation off, nothing moves (not even the camera\'s drift): once the afterglow of the last moment has faded the picture does not change (but for a few dozen pixels a level off as its slow tail on the sun\'s glow fades); it goes on when the mic is back',
       offAt(0).state.live === false && offAt(1).stepsTaken === 0 && offAt(2).stepsTaken === 0 && same(offAt(1)) && same(offAt(2)) && offAt(2).state.thumps === 0 && offAt(3).stepsTaken === 60 && off.every(remade),
       JSON.stringify({ live: off.map((r) => r.state.live), steps: off.map((r) => r.stepsTaken), diff: off.slice(-4).map((r) => r.diff), thumps: offAt(2).state.thumps, model: off.map((r) => r.model) }));
+    const offWait = await seaRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 0.5 }, hush), { level: 0, off: true, secs: 5 }, Object.assign({ secs: 0.3 }, hush)], still), backOn = offWait[offWait.length - 1];
+    check('summer: with the mic and Idle animation off the calm wait waits too: five seconds off a moment after a thump (Settle seconds 3), and back on the sea has not been told to settle and the wave goes on from where it stopped',
+      backOn.state.returns === 0 && !backOn.state.settleWanted && backOn.state.waveOn && Math.abs(backOn.state.waveT - (0.05 + 0.5 + 0.3)) < 0.05 && offWait[3].stepsTaken === 0 && offWait.every(remade),
+      JSON.stringify({ returns: backOn.state.returns, waveT: backOn.state.waveT, steps: offWait.map((r) => r.stepsTaken) }));
     const at60 = (await seaRun(talking(2), still)).pop(), at30 = (await seaRun(talking(2), Object.assign({ fps: 30 }, still))).pop();
     const [wobbly] = await seaRun([Object.assign({ secs: 1, wobble: 0.2 }, hush)], still), [, , at50] = await seaRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 1 }, hush)], Object.assign({ fps: 50 }, calm3)), [, , at144] = await seaRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 3.5 }, hush)], Object.assign({ fps: 144 }, calm3));
     check('summer: at 30 frames a second it takes two steps a frame and is the same sea as at 60 (the sound read once a frame); frames a fifth early and late are still one step each; at 50 and at 144 frames a second, where frames and steps do not keep time, what is drawn is still the arithmetic, drawn as far on as the sea is ahead of its steps',
@@ -6742,6 +6769,21 @@ async function main() {
       JSON.stringify(smallSea));
     await wide.bringToFront();
     await wide.waitForTimeout(300);
+
+    // Every drop of spray in the pool is drawn: the spray alone as the lip lands and the whitewater runs in.
+    const [, , sprayAlone] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 3.3, alone: ['spray'] }, hush)], still);
+    const [, , sprayAloneSmall] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 3.3, alone: ['spray'] }, hush)], Object.assign({ on: page }, still));
+    await page.evaluate(() => setActiveViz('visualizer'));
+    await wide.bringToFront();
+    check('summer: every drop of spray in the pool is drawn, and none too fine to show on the small page (' + [sprayAlone, sprayAloneSmall].map((r) => r.state.sprayN + ' drops, ' + r.lit + ' pixels lit by the spray alone').join('; ') + ')',
+      sprayAlone.state.sprayN > 100 && sprayAlone.lit > 4 * sprayAlone.state.sprayN && sprayAloneSmall.state.sprayN > 100 && sprayAloneSmall.lit > 0.5 * sprayAloneSmall.state.sprayN && remade(sprayAlone) && remade(sprayAloneSmall),
+      JSON.stringify({ drops: [sprayAlone.state.sprayN, sprayAloneSmall.state.sprayN], lit: [sprayAlone.lit, sprayAloneSmall.lit], canvas: sprayAloneSmall.canvas }));
+    // The sheet is drawn from both sides: as the lip curls over, the sheet alone fills the way down each column from its top to its foot, and
+    // where the camera sees its other side it is drawn too. (Measured on this machine when it was written: 19.8% of the canvas lit, and 14.7%
+    // with the sheet drawn from its front alone; the line is drawn between.)
+    const [, , curlAlone] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 2.7, alone: ['sheet'] }, hush)], still), curlShare = curlAlone.lit / (curlAlone.canvas[0] * curlAlone.canvas[1]);
+    check('summer: the great wave\'s sheet is drawn from both sides: as its lip curls over, the sheet alone fills ' + (100 * curlAlone.fill).toFixed(1) + '% of the way down each column of the middle third from its top to its foot, and lights ' + (100 * curlShare).toFixed(1) + '% of the canvas',
+      curlAlone.state.waveOn && curlAlone.state.waveT > 2.5 && curlAlone.fill > 0.97 && curlShare > 0.17 && remade(curlAlone), JSON.stringify({ fill: curlAlone.fill, fills: curlAlone.fills, lit: curlAlone.lit, solid: curlAlone.solid, part: curlAlone.part, waveT: curlAlone.state.waveT }));
 
     // The great wave's sheet alone, its profile shaped on the GPU: its silhouette is where the arithmetic's profile puts it (rising, before its crest feathers).
     const [, , sheetAlone] = await seaRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 1.2, alone: ['sheet'], silhouette: [20, 23, 26] }, hush)], still), silhouette = sheetAlone.silhouette;
