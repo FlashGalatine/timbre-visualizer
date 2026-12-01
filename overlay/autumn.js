@@ -41,11 +41,12 @@
     out[2] = depth;
     return out;
   }
-  // The height at which a place at (x, z) is seen CEIL_V of the way up the view: the least of every page's and every drift's.
-  // (each camera it is worked out for, once: where it is, and the sines and cosines of its drift)
+  // The height at which a place at (x, z) is seen CEIL_V of the way up the view: the least of every page's and every drift's (over the clearing).
+  // (each camera it is worked out for, once: where it is, and the sines and cosines of its drift. Only the 1920 page's: the 2:1 pages,
+  // whose camera stands further back and higher, see higher than it everywhere over the clearing, which verify checks)
   const CEIL_CAMS = (() => {
     const ct = Math.cos(TILT * RAD), stl = Math.sin(TILT * RAD), c = FRAME.center, out = [];
-    for (let k = 0; k < ASPECTS.length; k++) {
+    for (let k = 0; k < 1; k++) {
       const d = Math.max(FRAME.height / 2, FRAME.width / 2 / ASPECTS[k]) / TAN_V;
       for (let j = -1; j <= 1; j++) { const o = j * ORBIT_MOST, co = Math.cos(o), so = Math.sin(o); out.push(c[0] + d * so * ct, c[1] + d * stl, c[2] + d * co * ct, co, so); }
     }
@@ -532,7 +533,7 @@
   function airTurn(st) {
     return (TURN[0] + TURN[1] * st.lookVortex) * (VORT[0] + VORT[1] * st.sea + VORT[2] * st.bas) + WHIRL_AIR * st.whirl * (WHIRL_V[0] + WHIRL_V[1] * st.lookVortex);
   }
-  // Keep a place in the air on the clearing and under the top of the view: into P.pos at o, its speed in V at o.
+  // Keep a place in the air on the clearing and under the top of the view: into P.pos at o, its speed in V at o. Returns how far under that top it is.
   function keepIn(P, V, o) {
     const r = patchRho(P[o], P[o + 2]);
     if (r > KEEP[1]) {
@@ -543,6 +544,7 @@
     }
     const cy = ceilAt(P[o], P[o + 2]) - CEIL_MARGIN;
     if (P[o + 1] > cy) { P[o + 1] = cy; if (V[o + 1] > 0) V[o + 1] = 0; }
+    return cy - P[o + 1];
   }
   const SW = new Float64Array(3), SQ = new Float64Array(4);
   // Turn leaf i by its spin (times mul) and its rocking for one step.
@@ -732,13 +734,12 @@
       if (st.sporeAge[i] < 0) continue;
       const dx = st.sporePos[o] - RING[0], dz = (st.sporePos[o + 2] - RING[1]) / KZ, r = Math.hypot(dx, dz) || 1e-6, vt = SPORE_SWIRL * omega * Math.min(r, VORT[3]);
       st.sporeVel[o] = st.sporeVel[o] * sd + (1 - sd) * (-dz / r) * vt; st.sporeVel[o + 2] = st.sporeVel[o + 2] * sd + (1 - sd) * KZ * (dx / r) * vt;
-      // (it rises more slowly the nearer it comes to the top of the view, and fades there)
-      const room = ceilAt(st.sporePos[o], st.sporePos[o + 2]) - CEIL_MARGIN - st.sporePos[o + 1];
+      // (it rises more slowly the nearer it came to the top of the view at the last step, and fades there)
+      const room = st.sporeRoom[i];
       st.sporeVel[o + 1] = st.sporeVel[o + 1] * sd + (1 - sd) * SPORE_RISE * clamp(room / SPORE_ROOM - 0.5, -1, 1);
       if (room < SPORE_ROOM && st.sporeVel[o + 1] > 0) st.sporeVel[o + 1] *= Math.max(0, room / SPORE_ROOM);
       st.sporePos[o] += st.sporeVel[o] * STEP; st.sporePos[o + 1] += st.sporeVel[o + 1] * STEP; st.sporePos[o + 2] += st.sporeVel[o + 2] * STEP;
-      keepIn(st.sporePos, st.sporeVel, o);
-      st.sporeRoom[i] = ceilAt(st.sporePos[o], st.sporePos[o + 2]) - CEIL_MARGIN - st.sporePos[o + 1];
+      st.sporeRoom[i] = keepIn(st.sporePos, st.sporeVel, o);
       st.sporeSize[i] += st.sporeGrow[i] * STEP;
     }
     st.spores = on;
@@ -833,7 +834,7 @@
       const s = Math.max(st.leafS[i], least) * leafSize(st, i, left) / st.leafS[i];
       let x = st.pos[p], y = st.pos[p + 1], z = st.pos[p + 2];
       if (md === AIR || md === SWIRL) { x += st.vel[p] * left; y += st.vel[p + 1] * left; z += st.vel[p + 2] * left; compose(out.leaf, o, x, y, z, st.q, 4 * i, s, s, s); }
-      else if (md === GROUND) { qSlerp(DQ, st.qFrom, 4 * i, st.qTo, 4 * i, ease((st.landAge[i] + left) / LAND_S)); compose(out.leaf, o, x, y, z, DQ, 0, s, s, s); }
+      else if (md === GROUND) { if (st.landAge[i] + left >= LAND_S) compose(out.leaf, o, x, y, z, st.qTo, 4 * i, s, s, s); else { qSlerp(DQ, st.qFrom, 4 * i, st.qTo, 4 * i, ease((st.landAge[i] + left) / LAND_S)); compose(out.leaf, o, x, y, z, DQ, 0, s, s, s); } }
       else if (md === SINK) compose(out.leaf, o, x, y - 0.01 * (st.age[i] + left), z, st.qTo, 4 * i, s, s, s);
       else { const k = st.toad[i]; fromCap(DV, out, k, st.local[p], st.local[p + 1], st.local[p + 2]); capTurn(st, out, DQ, i, k, left); compose(out.leaf, o, DV[0], DV[1], DV[2], DQ, 0, s, s, s); }
     }
@@ -911,6 +912,7 @@
     bonnet: { top: [0.2, 0.17, 0.16], rim: [0.6, 0.56, 0.52], under: [0.8, 0.77, 0.74], stem: [0.74, 0.71, 0.68], base: [0.4, 0.35, 0.3], glow: [0.55, 1.0, 0.62], spore: [0.66, 0.7, 0.44] },
     button: { top: [0.7, 0.48, 0.26], rim: [0.9, 0.78, 0.58], under: [0.8, 0.72, 0.62], stem: [0.88, 0.82, 0.72], base: [0.62, 0.52, 0.4], glow: [1.0, 0.8, 0.5], spore: [0.8, 0.62, 0.36] },
   };
+  const SPORE_COLOURS = Float32Array.from(['cep', 'agaric', 'bell', 'bonnet', 'button'].flatMap((k) => KINDS[k].spore));   // each kind's spores, by KIND_INDEX
   const WART = [0.97, 0.94, 0.86];          // a fly agaric's warts
   const SPOT_AT = [-3.2, 5.4, -6.4], SPOT_TO = [0.4, 0, -0.5];   // the shaft of light: from the back left, low, through unseen trees
   const SPOT = [0xffc27a, 230, 0.5, 0.7];   // its colour, its strength, its cone's half angle and how soft its edge is
@@ -1081,7 +1083,7 @@
   function paintBeam(x, w, h) {
     const img = x.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, a = Math.exp(-(u / 0.2) * (u / 0.2)) * sstep(0, 0.3, v) * (1 - sstep(0.62, 1, v)) * (1.15 - 0.4 * v);
+      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, a = Math.exp(-(u / 0.24) * (u / 0.24)) * sstep(0, 0.3, v) * (1 - sstep(0.62, 1, v)) * (1.15 - 0.4 * v);
       const o = 4 * (j * w + i); img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(255 * clamp(a, 0, 1));
     }
     x.putImageData(img, 0, 0);
@@ -1098,8 +1100,15 @@
   // ── The scene ───────────────────────────────────────────────────────────────
   // The shaders' additions to three.js's standard one: nothing of a toadstool below the floor at its foot (a ducked one's stem would show
   // through the clearing's fading rim); a cap's gills, speckles and glow; the leaves lit through by the low sun and glinting.
-  const CLIP_VERT = ['#include <common>', '#include <common>\nvarying float vWorldY;', '#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;'];
-  const CLIP_FRAG = ['#include <common>', '#include <common>\nvarying float vWorldY;\nuniform float uFloorY;', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWorldY < uFloorY) discard;'];
+  const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
+  const CLIP_UNDER = 0.004;                 // nothing of a toadstool is drawn this far below the floor where it is
+  const FLOOR_GLSL = `
+    float floorAt(vec2 p) {
+      float r = length(vec2((p.x - (${glf(PATCH[0])})) / ${glf(PATCH[2])}, (p.y - (${glf(PATCH[1])})) / ${glf(PATCH[3])})), q = max(0.0, 1.0 - r * r);
+      return 0.02 + 0.12 * pow(q, 1.4) + 0.028 * sin(2.1 * p.x + 0.3) * sin(1.7 * p.y + 1.2) * q;
+    }`;
+  const CLIP_VERT = ['#include <common>', '#include <common>\nvarying vec3 vWorldP;', '#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;'];
+  const CLIP_FRAG = ['#include <common>', '#include <common>\nvarying vec3 vWorldP;' + FLOOR_GLSL, '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWorldP.y < floorAt(vWorldP.xz) - ' + glf(CLIP_UNDER) + ') discard;'];
   const CAP_VERT = ['#include <common>', '#include <common>\nattribute float aUnder;\nattribute vec2 aGrid;\nvarying float vUnder;\nvarying vec2 vGrid;', '#include <begin_vertex>', '#include <begin_vertex>\nvUnder = aUnder; vGrid = aGrid;'];
   const CAP_FRAG = ['#include <common>', '#include <common>\nvarying float vUnder;\nvarying vec2 vGrid;\nuniform float uGlow, uGills;\nuniform vec3 uGlowCol;\nfloat capHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     '#include <color_fragment>', `#include <color_fragment>
@@ -1137,18 +1146,18 @@
       vec3 c = mix(vC * ${EDGE_DARK.toFixed(2)}, vC, 1.0 - smoothstep(0.15, 0.85, d));
       gl_FragColor = vec4(c, vA * pow(1.0 - d, 1.3));
     }`;
-  // A beam: a warm haze (normally blended, alpha written) and light added on it, both as the beam's picture and its brightness have them.
-  const BEAM_LOOK = [[1.0, 0.8, 0.5], [0.42, 0.26, 0.11]], BEAM_HAZE = 0.7;   // a beam's haze and the light it adds (linear); how opaque its haze is, for its brightness
+  // A beam: warm light added to what is behind (nothing written to alpha), as the beam's picture and its brightness have it.
+  const BEAM_LOOK = [1.0, 0.84, 0.6];      // a beam's light (linear)
   const BEAM_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const BEAM_FRAG = `
     uniform sampler2D uMap;
-    uniform vec3 uHaze, uAdd;
+    uniform vec3 uLight;
     uniform float uOpacity;
     varying vec2 vUv;
     void main() {
       float t = texture2D(uMap, vUv).a * uOpacity;
       if (t < 0.002) discard;
-      gl_FragColor = vec4(uHaze * t * ${BEAM_HAZE.toFixed(2)} + uAdd * t, t * ${BEAM_HAZE.toFixed(2)});
+      gl_FragColor = vec4(uLight, t);
     }`;
   const LEAST_PX = 5, PLAIN = 0.9;          // a leaf is drawn at least this many pixels of the canvas long (spores a third of that, motes 0.4); a box where that is over this share of a leaf's own least length draws plainer leaves
   // A leaf, from the THREE it is handed: a maple (kind 0) or an oak (kind 1), one unit long, in the xy plane facing +z, a little curled;
@@ -1183,8 +1192,8 @@
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: 3, W: 1000, H: 1000, scale: 1, cut: cutStubs };
     const how = { mic: false, idle: false, level: 0, flame: 0, bands, treble: 0, bass: 0, gain: 1, density: 1, vortex: 0.3, glow: 1, drift: 1 };
     let THREE = null, HX = null, machine = null, camera = null, spot = null, lastNow = null, leaves = null, plainLeaves = null, fullLeaves = null, spores = null, motesP = null, pointPx = null, lightView = null, sunDir = null;
-    let sporeWas = 0, plainNow = false;
-    const stems = [], caps = [], lights = [], beams = [], half = POOL / 2;
+    let sporeWas = 0, plainNow = false, floor = null;
+    const stems = [], caps = [], capMats = [], lights = [], beams = [], half = POOL / 2;
     // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the thump's (whole, pieces or returning).
     // screen, visible: the canvas's height in pixels as the kit sized it, and how many units it shows; least: the least leaf it asks.
     const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, screen: 0, visible: 0, least: 0, plain: false };
@@ -1217,8 +1226,7 @@
       camera = k.camera;
       HX = TimbreHelix;
       machine = HX.createShatter({ random: HX.rng(7) });
-      lay(day);
-      readSettings(); snapLooks(day, how);
+      readSettings(); day.share = how.density; lay(day); snapLooks(day, how);
       const scene = k.scene, C = (c) => new THREE.Color(c[0], c[1], c[2]);
       pointPx = { value: 300 }; lightView = { value: new THREE.Vector3(0, 0, 1) }; sunDir = new THREE.Vector3();
 
@@ -1247,28 +1255,29 @@
       rimMat.customProgramCacheKey = () => 'timbre-autumn-rim';
       const rim = new THREE.Mesh(k.keep(floorGeometry(THREE, CORE - 0.02, 1.02, 12, 160)), rimMat);
       rim.receiveShadow = true; rim.renderOrder = 1;
-      scene.add(core, rim);
+      scene.add(core, rim); floor = [core, rim];
 
-      // The toadstools: each member's stem and cap, drawn where dress() puts them; each voice's light.
+      // The toadstools: each member's stem and cap, drawn where dress() puts them (one material for every stem, one for each voice's caps,
+      // which glow together); each voice's light.
       const random = rng(SEED + 5);
-      for (let m = 0; m < NM; m++) {
-        const T = MEMBERS[m], K = KINDS[T.kind];
-        let lowest = floorY(T.x, T.z);
-        for (let a = 0; a < 6.28; a += 0.5) lowest = Math.min(lowest, floorY(T.x + Math.cos(a) * (T.cr + 0.1), T.z + Math.sin(a) * (T.cr + 0.1)));
-        const floorU = { value: lowest - 0.004 };
-        const stemMat = k.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }));
-        stemMat.onBeforeCompile = (sh) => { sh.uniforms.uFloorY = floorU; sh.vertexShader = patch(sh.vertexShader, CLIP_VERT); sh.fragmentShader = patch(sh.fragmentShader, CLIP_FRAG); };
-        stemMat.customProgramCacheKey = () => 'timbre-autumn-stem';
-        const glowU = { value: 0 }, glowCol = { value: C(K.glow) }, gillsU = { value: CAP_SHAPE[T.kind].gills };
-        const capMat = k.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: T.kind === 'cep' ? 0.55 : 0.6, metalness: 0 }));
+      const stemMat = k.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }));
+      stemMat.onBeforeCompile = (sh) => { sh.vertexShader = patch(sh.vertexShader, CLIP_VERT); sh.fragmentShader = patch(sh.fragmentShader, CLIP_FRAG); };
+      stemMat.customProgramCacheKey = () => 'timbre-autumn-stem';
+      for (let v = 0; v <= VOICES; v++) {
+        const kind = MEMBERS.find((t) => t.voice === (v < VOICES ? v : -1)).kind, glowU = { value: 0 }, glowCol = { value: C(KINDS[kind].glow) }, gillsU = { value: CAP_SHAPE[kind].gills };
+        const capMat = k.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'cep' ? 0.55 : 0.6, metalness: 0 }));
         capMat.onBeforeCompile = (sh) => {
-          sh.uniforms.uFloorY = floorU; sh.uniforms.uGlow = glowU; sh.uniforms.uGlowCol = glowCol; sh.uniforms.uGills = gillsU;
+          sh.uniforms.uGlow = glowU; sh.uniforms.uGlowCol = glowCol; sh.uniforms.uGills = gillsU;
           sh.vertexShader = patch(patch(sh.vertexShader, CLIP_VERT), CAP_VERT); sh.fragmentShader = patch(patch(sh.fragmentShader, CLIP_FRAG), CAP_FRAG);
         };
         capMat.customProgramCacheKey = () => 'timbre-autumn-cap';
-        const stem = new THREE.Mesh(k.keep(stemGeometry(THREE, T, random)), stemMat), cap = new THREE.Mesh(k.keep(capGeometry(THREE, T, random)), capMat);
+        capMats.push({ mat: capMat, glow: glowU });
+      }
+      for (let m = 0; m < NM; m++) {
+        const T = MEMBERS[m];
+        const stem = new THREE.Mesh(k.keep(stemGeometry(THREE, T, random)), stemMat), cap = new THREE.Mesh(k.keep(capGeometry(THREE, T, random)), capMats[T.voice >= 0 ? T.voice : VOICES].mat);
         for (const o of [stem, cap]) { o.castShadow = true; o.receiveShadow = true; o.matrixAutoUpdate = false; o.frustumCulled = false; scene.add(o); }
-        stems.push(stem); caps.push({ mesh: cap, glow: glowU, voice: T.voice });
+        stems.push(stem); caps.push({ mesh: cap, voice: T.voice });
       }
       for (let v = 0; v < VOICES; v++) {
         const T = MEMBERS.find((t) => t.voice === v), L = new THREE.PointLight(C(KINDS[T.kind].glow), 0, LIGHT[1], 2);
@@ -1296,12 +1305,11 @@
       for (let i = 0; i < MOTES; i++) { mc[3 * i] = 1.0; mc[3 * i + 1] = 0.62 + 0.12 * MOTE_BASE[7 * i + 4]; mc[3 * i + 2] = 0.24 + 0.1 * MOTE_BASE[7 * i + 5]; }
       scene.add(spores, motesP);
 
-      // The beams down the shaft: a warm haze and light added on it, each turned about its own length to face the camera.
+      // The beams down the shaft: warm light added to what is behind, each turned about its own length to face the camera.
       const beamTex = painted(k, 64, 256, (x, w, h) => paintBeam(x, w, h), true), beamGeo = k.keep(new THREE.PlaneGeometry(1, 1));
       for (let b = 0; b < BEAMS.length; b++) {
-        const u = { uMap: { value: beamTex }, uHaze: { value: C(BEAM_LOOK[0]) }, uAdd: { value: C(BEAM_LOOK[1]) }, uOpacity: { value: BEAMS[b][3] } };
-        const m = k.keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-          blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+        const u = { uMap: { value: beamTex }, uLight: { value: C(BEAM_LOOK) }, uOpacity: { value: BEAMS[b][3] } };
+        const m = k.keep(k.addLight(new THREE.ShaderMaterial({ vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, uniforms: u, side: THREE.DoubleSide })));
         const mesh = new THREE.Mesh(beamGeo, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 6 + b * 0.01;
         scene.add(mesh); beams.push({ mesh, u });
       }
@@ -1314,8 +1322,8 @@
       for (let m = 0; m < NM; m++) {
         stems[m].matrix.fromArray(sent.stem, 16 * m); stems[m].matrixWorldNeedsUpdate = true;
         caps[m].mesh.matrix.fromArray(sent.cap, 16 * m); caps[m].mesh.matrixWorldNeedsUpdate = true;
-        caps[m].glow.value = sent.glow[caps[m].voice >= 0 ? caps[m].voice : VOICES];
       }
+      for (let v = 0; v <= VOICES; v++) capMats[v].glow.value = sent.glow[v];
       for (let v = 0; v < VOICES; v++) { const o = 4 * v; lights[v].position.set(sent.light[o], sent.light[o + 1], sent.light[o + 2]); lights[v].intensity = LIGHT[0] * sent.light[o + 3]; }
       spot.position.set(sent.spot[0], sent.spot[1], sent.spot[2]);
       // the leaves: the maples are the even ones of the pool, the oaks the odd
@@ -1328,7 +1336,7 @@
         for (let i = 0; i < top; i++) {
           a.position.array[3 * i] = sent.spore[3 * i]; a.position.array[3 * i + 1] = sent.spore[3 * i + 1]; a.position.array[3 * i + 2] = sent.spore[3 * i + 2];
           a.aSize.array[i] = sent.sporeS[i]; a.aAlpha.array[i] = sent.sporeA[i];
-          const c = KINDS[KIND_NAMES[sent.sporeK[i]]].spore; a.aColor.array[3 * i] = c[0]; a.aColor.array[3 * i + 1] = c[1]; a.aColor.array[3 * i + 2] = c[2];
+          const c = 3 * sent.sporeK[i]; a.aColor.array[3 * i] = SPORE_COLOURS[c]; a.aColor.array[3 * i + 1] = SPORE_COLOURS[c + 1]; a.aColor.array[3 * i + 2] = SPORE_COLOURS[c + 2];
         }
         a.position.needsUpdate = true; a.aSize.needsUpdate = true; a.aAlpha.needsUpdate = true; a.aColor.needsUpdate = true;
         spores.geometry.setDrawRange(0, top);
@@ -1416,7 +1424,7 @@
           view: camera.matrixWorldInverse.toArray(), proj: camera.projectionMatrix.toArray(),
         }, s);
         const list = (name, get) => Object.defineProperty(d, name, { get });
-        list('sent', () => sent); list('day', () => day); list('parts', () => ({ spot, leaves, spores, motes: motesP, beams: beams.map((b) => b.mesh), stems, caps: caps.map((c) => c.mesh), lights }));
+        list('sent', () => sent); list('day', () => day); list('parts', () => ({ spot, floor, leaves, spores, motes: motesP, beams: beams.map((b) => b.mesh), stems, caps: caps.map((c) => c.mesh), lights }));
         return d;
       },
     };
@@ -1431,6 +1439,6 @@
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
     LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
-    EDGE_DARK, BEAM_LOOK, BEAM_HAZE, SPORE_ROOM, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
+    EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();

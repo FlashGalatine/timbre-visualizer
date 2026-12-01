@@ -6851,6 +6851,305 @@ async function main() {
       seaCost.thumps === 1 && seaCost.loud[0] < 2 && seaCost.through[0] < 2 && seaCost.through[2] < 3 && seaCost.loud[1] < 7 && seaCost.through[1] < 7, JSON.stringify({ summer: seaCost, spring: springCost, halloween: jackCost }));
     }
 
+    // ── Autumn: a kit scene of a fairy ring of toadstools on the forest floor, which a thump makes puff their spores and duck ──
+    {   // its own block: the names below are Autumn's own
+    // Build the scene afresh, drive the level, the log bands, the sampler's summary and the mic's peak by hand, and read the canvas and the
+    // scene after each step. A step gives level, secs and bands (32 values 0..255, or one value for all); peak is the raw peak the thump
+    // hears; idle: true has the mic off, off: true has the mic and Idle animation off; knobs sets settings from that step on; watchEdge: the
+    // canvas's four edges are looked at after every frame of the step; gap: milliseconds the page stops drawing for, before the step; wobble:
+    // every other frame comes that share of a frame early and the rest that much late; alone: the names of the parts drawn in the step (the
+    // others hidden); backdrop: the grey the canvas is laid over for `over` (what a light or dark page shows); ticks: a recording's looks
+    // played instead of level and bands. Beside the scene, the wood is made again here from the arithmetic alone, frame for frame (the
+    // events and gaps as the scene reports them, the sound as it hears it), and model says how far the scene's own is from it.
+    const WOOD_ID = 'autumn-leaves';
+    const woodRun = (steps, { fps = 60, knobs = null, hue = null, colorSpeed = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, colorSpeed, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgColorSpeed, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (colorSpeed !== null) cfgColorSpeed = colorSpeed;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreAutumn, HX = TimbreHelix;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const settings = () => ({ density: K.densityOf(knob('leafDensity', 50)), vortex: K.vortexOf(knob('vortexStrength', 30)), glow: K.glowOf(knob('capGlow', 50)), drift: K.driftOf(knob('cameraDrift', 50)) });
+        const m = { ok: true, st: K.createWood(K.SEED, settings().density), thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, sent: K.createSheet(), bands: new Float64Array(8) };
+        K.snapLooks(m.st, settings());
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
+        let now = 100000 + 1000 / 120, last = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = st.noWide ? null : TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          const parts = window.__timbre.scene.state.parts, flat = { floor: parts.floor, leaves: parts.leaves, spores: [parts.spores], motes: [parts.motes], beams: parts.beams, stems: parts.stems, caps: parts.caps };
+          if (st.alone) for (const name of Object.keys(flat)) for (const o of flat[name]) o.visible = st.alone.includes(name);
+          if (st.gap) now += st.gap;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, phases = [], frames = 0, sporesMost = 0, swirlMost = 0, msMost = 0, msSum = 0, programsMost = 0, vanished = 0;
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 3; q < b.length; q += 4) if (b[q] >= 25) return true; return false; };
+          const n = st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          const rowsSum = new Float64Array(8), growSum = new Float64Array(8);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = st.noWide ? null : tk.b; }
+            const dt = (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state;
+            if (st.watchEdge && (strip(0, H0 - 4, W0, 4) || strip(0, 0, W0, 4) || strip(0, 0, 4, H0) || strip(W0 - 4, 0, 4, H0))) edgeFrames++;
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            for (let b = 0; b < 8; b++) { rowsSum[b] += live.rows[b]; growSum[b] += live.grow[b]; }
+            if (live.spores > sporesMost) sporesMost = live.spores; if (live.swirl > swirlMost) swirlMost = live.swirl;
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            if (phases[phases.length - 1] !== live.phase) phases.push(live.phase);
+            // The same frame, from the arithmetic alone.
+            if (live.gaps > m.gaps) { m.gaps = live.gaps; K.heedGap(m.st, false); }
+            for (let b = 0; b < 8; b++) m.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
+            const wb = micActive && micBands ? micBands : null;
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.st, 1); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.st, K.JOSTLE); }
+            else if (live.returns > m.returns) { m.returns = live.returns; K.calm(m.st); }
+            else if (live.resets > m.resets) { m.resets = live.resets; K.heedGap(m.st, true); }
+            if (micActive || cfgIdleAnim) K.advance(m.st, dt, Object.assign({ mic: !!micActive, idle: !!cfgIdleAnim, level: live.level, flame: live.flame, bands: m.bands, treble: wb ? wb.treble : 0, bass: wb ? wb.bass : 0, gain: cfgGain }, settings()));
+            K.dress(m.sent, m.st, live.least);
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day;
+          const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
+          const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
+          const at = (x, y) => { const k = (y * w + x) * 4; return x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [px[k], px[k + 1], px[k + 2], px[k + 3]]; };
+          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0, onLight = 0, onDark = 0;
+          const bg = st.backdrop === undefined ? 217 : st.backdrop;
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], near = x < 4 || y < 4 || x >= w - 4 || y >= h - 4;
+            if (a >= 250) { solid++; sx += x; if (near) edge++; } else if (a >= 25) { part++; if (near) edge++; }
+            if (px[i] + px[i + 1] + px[i + 2] >= 24) { lit++; if (a === 0) litBare++; }
+            // what the picture shows over a light page and over a dark one (the canvas's colours are premultiplied: each plus the backdrop times what it leaves of it)
+            const l = (px[i] + px[i + 1] + px[i + 2]) / 3;
+            if (Math.abs(l + 217 * (1 - a / 255) - 217) >= 18) onLight++; if (Math.abs(l + 30 * (1 - a / 255) - 30) >= 18) onDark++;
+          }
+          // Down a voice's light: the litter just in front of its foot, how bright (the mean of a few pixels round where it falls).
+          const pool = (v) => { const L = sent.light, p = seen(L[4 * v], 0.06, L[4 * v + 2] + 0.25); let sum = 0, k = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const q = at(p[0] + dx, p[1] + dy); sum += q[0] + q[1] + q[2]; k++; } return sum / k; };
+          const pools = [0, 1, 2, 3, 4, 5, 6, 7].map(pool);
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { ok: m.ok, gapSent: 0, gapState: 0 };
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(a[i] - b[i])); } else if (typeof a === 'number') model.gapSent = Math.max(model.gapSent, Math.abs(a - b)); }
+          for (const key of Object.keys(m.st)) { const a = m.st[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          out.push({ state: Object.assign({}, state), model, solid, part, edge, lit, litBare, onLight, onDark, pools, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sporesMost, swirlMost,
+            rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), growMean: Array.from(growSum, (v) => v / Math.max(1, frames)), msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, view: state.view, proj: state.proj,
+            orders: Object.fromEntries(Object.entries(flat).map(([k, list]) => [k, list.map((o) => o.renderOrder)])) });
+          if (st.alone) for (const name of Object.keys(flat)) for (const o of flat[name]) o.visible = true;
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgColorSpeed = saved.cfgColorSpeed; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: WOOD_ID, steps, fps, knobs, hue, colorSpeed, gain, size });
+    const remade = (r) => r.model.ok && r.model.gapSent === 0 && r.model.gapState === 0;
+    const same = (r) => r.diff.n <= 64 && r.diff.max <= 1;
+    const still = { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hushS = { level: 0 };
+    const voiceBands = Array.from({ length: 32 }, (_, k) => (k >= 4 && k <= 8 ? 150 : k > 8 && k < 24 ? 110 : 30)), musicBands = Array.from({ length: 32 }, (_, k) => Math.max(0, 230 - 6 * k));
+    const talkingS = (secs) => { const out = []; for (let t = 0; t < secs - 1e-9; t += 0.3) out.push({ level: 0.75, bands: voiceBands, secs: 0.2 }, { level: 0.05, bands: 20, secs: 0.1 }); return out; };
+    const r3 = (a) => a.map((v) => +v.toFixed(3));
+    const down = (r) => r.state.duck.every((v) => v === 1), up = (r) => r.state.duck.every((v) => v === 0), settled = (r) => up(r) && r.state.swirl === 0 && r.state.whirl === 0 && !r.state.calmWanted && r.state.vanished === 0;
+
+    await activate(WOOD_ID);
+    const woodState = await sceneState();
+    const quietW = await woodRun([Object.assign({ secs: 1 }, hushS), Object.assign({ secs: 0.5 }, hushS)], still), qw = quietW[1], qws = qw.state;
+    const farW = 3.21 / 2 / Math.tan(Math.PI / 12) * (8.9 / 3.21) / (qw.canvas[0] / qw.canvas[1]);
+    check('autumn is a kit scene: a fairy ring of toadstools on a clearing of the forest floor, drawn solid in the middle of the canvas and nothing at its edges; seen from as far as the frame (8.9 by 3.21) asks, looking 25 degrees down; every part drawn from the first frame (its programs made then), no material changed from frame to frame, the spores not sent while there are none',
+      !!woodState && woodState.active === true && woodState.targetSize[0] === 1728 && qw.cornerAlpha === 0 && qw.edge === 0 && qw.solid > 150000 && Math.abs(Math.hypot(qw.kitCam[0], qw.kitCam[1] - 0.58, qw.kitCam[2] + 0.6) - farW) < 1e-3
+      && qws.uploads[2] === quietW[0].state.uploads[2] && qws.uploads[0] > quietW[0].state.uploads[0] && qws.versions.join() === quietW[0].state.versions.join() && qws.phase === 'whole' && qws.live === true && quietW.every(remade) && qws.plain === false,
+      JSON.stringify({ size: woodState && woodState.targetSize, solid: qw.solid, corner: qw.cornerAlpha, edge: qw.edge, cam: qw.kitCam, uploads: [quietW[0].state.uploads, qws.uploads], versions: qws.versions, model: quietW.map((r) => r.model) }));
+    // The voice: the ring grows with it, the toadstools whose bands stand out the most, their gills glowing and lighting the litter in front of them.
+    const talkW = await woodRun([Object.assign({ secs: 1 }, hushS), ...talkingS(3), Object.assign({ secs: 0.1 }, hushS)], still), tw = talkW[talkW.length - 2];
+    const poolGain = tw.pools.map((v, i) => v - qw.pools[i]);
+    check('autumn: the ring answers the voice: it grows, the toadstools whose bands stand out the most the most, their gills glow and light the litter in front of their feet (it brightens by ' + poolGain.map((v) => v.toFixed(0)).join(' ') + ' of 765 there)',
+      tw.state.sea > 0.3 && Math.max(...tw.state.grow) > 0.9 && Math.max(...tw.state.glow) > 0.9 && poolGain.filter((v) => v > 25).length >= 4 && talkW.every(remade), JSON.stringify({ sea: tw.state.sea, grow: r3(tw.state.grow), glow: r3(tw.state.glow), pools: [r3(qw.pools), r3(tw.pools)] }));
+    // Two voices, recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz): their rings differ, most at the left; Gain does not change the pattern.
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      const low = await record('speech'), high = await record('speech220');
+      await vctx.close();
+      await wide.bringToFront();
+      const rowsOf = async (ticks, gain = 1) => { const r = await woodRun([Object.assign({ secs: 0.5 }, hushS), { ticks }, { ticks }, { ticks }], Object.assign({}, still, { gain })); return { rows: r[3].rowsMean, grow: r[3].growMean, tone: r[3].state.tone, ok: r.every(remade), sea: r[3].state.sea }; };
+      const a = await rowsOf(low), b = await rowsOf(high);
+      check('autumn: two voices recorded through the real analysis (speech at 150 Hz and at 220 Hz) make different rings: the 220 Hz voice, with little below its pitch, has the left toadstool\'s colour lower and its row and growth less (on the mean) than the 150 Hz voice: colour ' + a.tone[0].toFixed(2) + ' and ' + b.tone[0].toFixed(2) + ', row ' + a.rows[0].toFixed(2) + ' and ' + b.rows[0].toFixed(2) + ', growth ' + a.grow[0].toFixed(2) + ' and ' + b.grow[0].toFixed(2),
+        a.tone[0] - b.tone[0] > 0.25 && a.rows[0] > b.rows[0] && a.grow[0] > b.grow[0] + 0.05 && a.sea > 0.3 && b.sea > 0.3 && a.ok && b.ok, JSON.stringify({ tone: [r3(a.tone), r3(b.tone)], rows: [r3(a.rows), r3(b.rows)], grow: [r3(a.grow), r3(b.grow)] }));
+      const a2 = await rowsOf(low, 2), half = await rowsOf(low, 0.5);
+      const patternGap = Math.max(...[a2, half].map((r) => Math.max(...r.rows.map((v, i) => Math.abs(v - a.rows[i]))))), toneGap = Math.max(...[a2, half].map((r) => Math.max(...Array.from(r.tone, (v, i) => Math.abs(v - a.tone[i])))));
+      check('autumn: Gain does not change the voice\'s pattern, only how much the whole ring grows: the recorded 150 Hz voice at Gain 50%, 100% and 200% makes the same rows (at most ' + patternGap.toFixed(3) + ' apart on the mean) and the same colour (' + toneGap.toFixed(3) + '), the level at ' + [half, a, a2].map((r) => r.sea.toFixed(2)).join(', '),
+        patternGap < 0.08 && toneGap < 0.01 && a2.sea > a.sea + 0.05 && a.sea > half.sea + 0.05 && a2.ok && half.ok, JSON.stringify({ rows: [r3(half.rows), r3(a.rows), r3(a2.rows)], sea: [half.sea, a.sea, a2.sea] }));
+    }
+    // The thump: the caps puff their spores and the ring ducks into the litter; the gust whirls the leaves; after the calm wait it rises. Nothing reaches the edge.
+    const calm3W = { knobs: { cameraDrift: 0, regrowSeconds: 3 }, colorSpeed: 0, gain: 1 };
+    const th = await woodRun([Object.assign({ secs: 1 }, hushS), ...talkingS(0.6), thumpS, Object.assign({ secs: 0.3, watchEdge: true }, hushS), Object.assign({ secs: 1.2, watchEdge: true }, hushS), Object.assign({ secs: 1.5, watchEdge: true }, hushS), Object.assign({ secs: 4, watchEdge: true }, hushS), Object.assign({ secs: 9, watchEdge: true }, hushS)], calm3W);
+    const [tHit, tPuff, tDown, tWhirl, tRise, tAfter] = th.slice(-6);
+    check('autumn: a thump of the mic puffs spores from every cap, ducks the ring into the litter (only the tops of the caps showing) and whirls the leaves round it, all inside the picture, no part made at the thump; after the calm wait it rises, and nothing is left ducked or whirling',
+      tHit.state.thumps === 1 && tHit.state.phase === 'pieces' && tPuff.sporesMost > 1500 && down(tDown) && tWhirl.swirlMost > 100 && settled(tAfter) && tAfter.state.returns === 1 && th.every((r) => r.edge === 0 && r.edgeFrames === 0) && th.slice(1).every((r) => r.programsMost === th[0].programs) && th.every(remade),
+      JSON.stringify({ spores: tPuff.sporesMost, duck: r3(tDown.state.duck), swirl: tWhirl.swirlMost, after: { duck: tAfter.state.duck.every((v) => v === 0), swirl: tAfter.state.swirl, whirl: tAfter.state.whirl }, programs: [th[0].programs, ...th.slice(1).map((r) => r.programsMost)], edge: th.map((r) => r.edgeFrames) }));
+    // Regrow seconds 0 and a pushed 0.4: the calm wait ends while they still duck and the leaves still rise; they still come back properly.
+    const early = [];
+    for (const secs of [0, 0.4]) early.push(await woodRun([Object.assign({ secs: 1 }, hushS), thumpS, Object.assign({ secs: 0.6 }, hushS), Object.assign({ secs: 15 }, hushS)], { knobs: { cameraDrift: 0, regrowSeconds: secs }, colorSpeed: 0, gain: 1 }));
+    check('autumn: at Regrow seconds 0 and at 0.4 the calm wait ends while the ring still ducks and the leaves still rise (a third of a second or so after the thump); it still rises properly once the whirl has slowed, and nothing is left ducked, whirling or in the air from the gust',
+      early.every((r) => r[1].state.thumps === 1 && r[2].state.returns === 1 && !up(r[2]) && settled(r[3]) && r.every(remade)), JSON.stringify(early.map((r) => ({ returns: r[2].state.returns, duck: r3(r[2].state.duck).slice(0, 4), end: { up: up(r[3]), swirl: r[3].state.swirl, flying: r[3].state.flying } }))));
+    const again = await woodRun([Object.assign({ secs: 1 }, hushS), thumpS, Object.assign({ secs: 1 }, hushS), thumpS, Object.assign({ secs: 2.5 }, hushS), thumpS, Object.assign({ secs: 15 }, hushS)], calm3W);
+    check('autumn: a second and a third peak while the ring is down duck it again and whirl the leaves again; the calm wait starts again each time; in the end it rises whole',
+      again[3].state.jostles === 1 && again[5].state.jostles === 2 && settled(again[6]) && again.every((r) => r.edge === 0) && again.every(remade), JSON.stringify({ jostles: again.map((r) => r.state.jostles), returns: again.map((r) => r.state.returns) }));
+    const stopped = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 0.8 }, hushS), Object.assign({ secs: 0.1, gap: 4000 }, hushS), Object.assign({ secs: 12 }, hushS)], calm3W);
+    check('autumn: after the page has stopped drawing the ring rises in its own time (nothing snatched away), the ear keeping what it learnt',
+      stopped[3].state.resets === 1 && stopped[3].state.gaps === 1 && settled(stopped[4]) && stopped.every(remade), JSON.stringify({ phase: stopped.map((r) => r.state.phase), resets: stopped[3].state.resets }));
+
+    // The settings.
+    const dens = [];
+    for (const v of [0, 100]) dens.push((await woodRun([Object.assign({ secs: 0.5 }, hushS), ...talkingS(3)], { knobs: { cameraDrift: 0, leafDensity: v }, colorSpeed: 0, gain: 1 })).pop());
+    check('autumn: Leaf density is how many leaves fall and lie: none at 0, twice as many lying at 100 as at 50', dens[0].state.ground === 0 && dens[0].state.air === 0 && dens[1].state.ground >= 260 && dens.every(remade), JSON.stringify(dens.map((r) => [r.state.ground, r.state.air])));
+    const glows = [];
+    for (const v of [0, 100]) glows.push((await woodRun([Object.assign({ secs: 0.5 }, hushS), ...talkingS(3)], { knobs: { cameraDrift: 0, capGlow: v }, colorSpeed: 0, gain: 1 })).pop());
+    check('autumn: Cap glow is how brightly the gills glow and light the litter: not at all at 0, twice at 100 as at 50', glows[0].state.glow.every((v) => v === 0) && Math.max(...glows[1].state.glow) > 1.8 * Math.max(...talkW[talkW.length - 2].state.glow) - 0.2 && glows[1].pools.reduce((a, v) => a + v, 0) > glows[0].pools.reduce((a, v) => a + v, 0) + 200 && glows.every(remade),
+      JSON.stringify({ glow: glows.map((r) => r3(r.state.glow)), pools: glows.map((r) => r3(r.pools)) }));
+    const [, , never] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 0.5 }, hushS)], { knobs: { cameraDrift: 0, puffSensitivity: 0 }, colorSpeed: 0, gain: 1 });
+    const [, , oneS] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 1.2 }, hushS)], { knobs: { cameraDrift: 0, regrowSeconds: 1 }, colorSpeed: 0, gain: 1 }), [, , threeS] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 1.2 }, hushS)], calm3W);
+    check('autumn: Puff sensitivity 0 never puffs; Regrow seconds is the calm wait before the ring rises', never.state.thumps === 0 && never.state.duck.every((v) => v === 0) && oneS.state.returns === 1 && threeS.state.returns === 0,
+      JSON.stringify({ never: never.state.thumps, returns: [oneS.state.returns, threeS.state.returns] }));
+    const drift = [];
+    for (const d of [0, 50, 100]) drift.push((await woodRun([Object.assign({ secs: 2 }, hushS)], { knobs: { cameraDrift: d }, colorSpeed: 0, gain: 1 }))[0]);
+    check('autumn: Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && drift.every(remade),
+      JSON.stringify({ orbit: drift.map((r) => r.state.orbit) }));
+    const [, moved] = await woodRun([Object.assign({ secs: 1 }, hushS), Object.assign({ secs: 1 / 60, knobs: { leafDensity: 100, vortexStrength: 100, capGlow: 100, cameraDrift: 100 } }, hushS)], still);
+    const k6 = 1 - Math.exp(-6 / 60);
+    check('autumn: Leaf density, Vortex strength, Cap glow and Camera drift moved in one go are followed at 6 a second, not taken at once', [1 + k6, 0.3 + 0.7 * k6, 1 + k6, 2 * k6].every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify(moved.state.looks));
+    const [, bare] = await woodRun([Object.assign({ secs: 0.5 }, hushS), { level: 0.6, bands: voiceBands.map((v, k) => (k >= 20 ? 220 : v)), secs: 0.6, noWide: true }], still);
+    check('autumn: with no wide bands from the sampler it hears no treble or bass (it makes none from the log bands itself)', bare.state.sparkle === 0 && bare.state.bas === 0 && bare.state.sea > 0.2 && remade(bare), JSON.stringify({ sparkle: bare.state.sparkle, bas: bare.state.bas }));
+    const lastOf = (r) => r[r.length - 1], hue0 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 })), hue3 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 }));
+    check('autumn: the palette does not recolour it: under Colour hue 0 and 3 the picture is the same', hue0.solid === hue3.solid && hue0.lit === hue3.lit && remade(hue0) && remade(hue3), JSON.stringify({ solid: [hue0.solid, hue3.solid], lit: [hue0.lit, hue3.lit] }));
+
+    // A light backdrop and a dark one: the spores and the motes are normally blended, their own colour with a darker edge, so they show on both;
+    // the beams are warm light added, nothing written to alpha: they show on a dark page and only brighten a light one (never a grey or dark streak).
+    const [, , puffAlone] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 0.4, alone: ['spores'] }, hushS)], still);
+    const [moteAlone] = await woodRun([Object.assign({ secs: 0.8, alone: ['motes'] }, { level: 0.7, bands: voiceBands.map((v, k) => (k >= 20 ? 220 : v)) })], still);
+    const [beamAlone] = await woodRun([Object.assign({ secs: 0.8, alone: ['beams'] }, hushS)], still);
+    check('autumn: the spores and the motes show on a light page as on a dark one (' + [puffAlone, moteAlone].map((r) => r.onLight + ' and ' + r.onDark).join('; ') + ' pixels away from each backdrop by 18 of 255 or more); the beams are light added, nothing written to alpha (' + (beamAlone.solid + beamAlone.part) + ' pixels), so they only brighten a page: ' + beamAlone.lit + ' pixels lit on a dark one',
+      puffAlone.onLight > 1500 && puffAlone.onDark > 1500 && puffAlone.onLight > 0.4 * puffAlone.onDark && moteAlone.onLight > 20 && moteAlone.onDark > 20 && beamAlone.solid + beamAlone.part === 0 && beamAlone.lit === beamAlone.litBare && beamAlone.lit > 20000 && [puffAlone, moteAlone, beamAlone].every(remade),
+      JSON.stringify({ puff: [puffAlone.onLight, puffAlone.onDark, puffAlone.state.spores], motes: [moteAlone.onLight, moteAlone.onDark], beams: [beamAlone.onLight, beamAlone.onDark] }));
+    // Transparent things are drawn in an order of their own, whatever way the camera has drifted: each has a place of its own in it.
+    const ords = qw.orders, flatOrders = [ords.spores[0], ords.motes[0], ...ords.beams];
+    check('autumn: the transparent things are drawn in a fixed order of their own, whichever way the camera drifts (the clearing\'s fading rim, the spores, the motes, the beams)', new Set(flatOrders).size === flatOrders.length && ords.spores[0] < ords.motes[0] && ords.motes[0] < Math.min(...ords.beams) && flatOrders.every((v) => v > 1), JSON.stringify(ords));
+
+    // The mic off; nothing live; frame rates.
+    const idleW = await woodRun([{ level: 0.3, idle: true, secs: 8 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    check('autumn: with the mic off and Idle animation on the toadstools rise in turn round the ring and leaves fall; nothing puffs', idleW[0].stepsTaken === 480 && idleW[0].state.sea > 0.25 && Math.max(...idleW[0].state.rows) > 0.1 && idleW[1].state.thumps === 0 && idleW.every(remade),
+      JSON.stringify({ steps: idleW[0].stepsTaken, sea: idleW[0].state.sea, rows: r3(idleW[0].state.rows) }));
+    const offW = await woodRun([...talkingS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, Object.assign({ secs: 1 }, hushS)], Object.assign({}, still, { knobs: { cameraDrift: 100 } })), offAt = (k) => offW[offW.length - 4 + k];
+    check('autumn: with the mic and Idle animation off, nothing moves (not even the camera\'s drift); it goes on when the mic is back',
+      offAt(0).state.live === false && offAt(1).stepsTaken === 0 && offAt(2).stepsTaken === 0 && same(offAt(1)) && same(offAt(2)) && offAt(2).state.thumps === 0 && offAt(3).stepsTaken === 60 && offW.every(remade),
+      JSON.stringify({ steps: offW.map((r) => r.stepsTaken), diff: offW.slice(-4).map((r) => r.diff) }));
+    const at60 = (await woodRun(talkingS(2), still)).pop(), at30 = (await woodRun(talkingS(2), Object.assign({ fps: 30 }, still))).pop();
+    const [wob] = await woodRun([Object.assign({ secs: 1, wobble: 0.2 }, hushS)], still), [, , at144] = await woodRun([Object.assign({ secs: 0.5 }, hushS), thumpS, Object.assign({ secs: 2.5 }, hushS)], Object.assign({ fps: 144 }, calm3W));
+    check('autumn: at 30 frames a second it takes two steps a frame and is the same wood as at 60; frames a fifth early and late are still one step each; at 144 frames a second what is drawn is still the arithmetic, drawn as far on as the wood is ahead of its steps',
+      at60.stepsMost === 1 && at30.stepsMost === 2 && at30.stepsLeast === 2 && wob.stepsMost === 1 && wob.stepsLeast === 1 && Math.abs(at30.state.time - at60.state.time) < 1e-9 && remade(at60) && remade(at30) && remade(wob) && remade(at144) && at144.stepsLeast === 0 && at144.state.left !== 0 && at144.edge === 0,
+      JSON.stringify({ most: [at60.stepsMost, at30.stepsMost, wob.stepsMost], model: [at60.model, at30.model, wob.model, at144.model] }));
+    const [, longFrame] = await woodRun([Object.assign({ secs: 0.5 }, hushS), { level: 0, secs: 0.5, peak: 1 }], Object.assign({ fps: 2 }, calm3W));
+    check('autumn: a frame that takes half a second is six steps and no more', longFrame.stepsMost === 6 && longFrame.stepsTaken === 6 && longFrame.edge === 0 && longFrame.state.left === 0 && longFrame.state.thumps === 1, JSON.stringify({ most: longFrame.stepsMost, taken: longFrame.stepsTaken }));
+
+    // Everything inside the picture whatever happens: talking, music and thumps over and over, every setting at its most, the camera drifting its furthest; at a Scene Size of 40; on the 4:3 page; on the small page.
+    const watchedW = (st) => Object.assign({ watchEdge: true }, st), busyW = [Object.assign({ secs: 0.5 }, hushS)];
+    for (let i = 0; i < 3; i++) busyW.push(...talkingS(1.2).map(watchedW), watchedW(thumpS), watchedW({ level: 0.7, bands: musicBands, secs: 1.5 }), watchedW(Object.assign({ secs: 2 }, hushS)));
+    busyW.push(watchedW(Object.assign({ secs: 6 }, hushS)));
+    const mostW = { cameraDrift: 100, regrowSeconds: 0, leafDensity: 100, vortexStrength: 100, capGlow: 100 };
+    const busyRunW = await woodRun(busyW, { knobs: mostW, colorSpeed: 0, gain: 1 });
+    const smallSizeW = (await woodRun([Object.assign({ secs: 0.5 }, hushS), watchedW(thumpS), watchedW(Object.assign({ secs: 4 }, hushS))], { knobs: mostW, colorSpeed: 0, gain: 1, size: 40 })).reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge }), { edgeFrames: 0, edge: 0 });
+    check('autumn: talking, music and thumps over and over, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges (the whirl is shaped under the top of the view), and no leaf is lost in the air; nor at a Scene Size of 40',
+      busyRunW[busyRunW.length - 1].state.thumps + busyRunW[busyRunW.length - 1].state.jostles >= 2 && Math.max(...busyRunW.map((r) => r.swirlMost)) > 150 && busyRunW.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && busyRunW.every(remade) && busyRunW[busyRunW.length - 1].state.vanished === 0 && smallSizeW.edgeFrames === 0 && smallSizeW.edge === 0,
+      JSON.stringify({ thumps: busyRunW[busyRunW.length - 1].state.thumps, swirl: Math.max(...busyRunW.map((r) => r.swirlMost)), edgeFrames: busyRunW.reduce((a, r) => a + r.edgeFrames, 0), small: smallSizeW, vanished: busyRunW[busyRunW.length - 1].state.vanished }));
+    const wood43 = await ctxt.newPage();
+    let busy43W = null;
+    try {
+      await wood43.setViewportSize({ width: 1440, height: 1080 });
+      await wood43.goto(overlay43Url, { waitUntil: 'load' });
+      await wood43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43W = await woodRun(busyW, { knobs: mostW, colorSpeed: 0, gain: 1, on: wood43 });
+    } finally { await wood43.close(); }
+    check('autumn: on the 4:3 page (2:1 drawing area, the frame\'s width setting the distance) too nothing is drawn at the edges in the same busy day', !!busy43W && busy43W[0].canvas[0] === 1248 && busy43W.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && busy43W.every(remade),
+      JSON.stringify(busy43W && { canvas: busy43W[0].canvas, edgeFrames: busy43W.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    // The small page: the leaves drawn no smaller than the least the screen asks, in their plainer outlines; nothing at the edges through a thump.
+    const smallW = await page.evaluate(() => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz['autumn-leaves']); window.frame = function () {}; try { Object.assign(perViz['autumn-leaves'], { cameraDrift: 100, leafDensity: 100, vortexStrength: 100 }); TimbreScene.testLevel = 0.7; frequencies = slices = new Uint8Array(32).fill(120); micBands = TimbreHelix.wide(frequencies); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz('autumn-leaves');
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      const read = () => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let solid = 0, edge = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 25) { solid++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) edge++; } return { solid, edge }; };
+      let now = 200000, edgeMost = 0;
+      for (let i = 0; i < 90; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+      const quiet = read(), s0 = window.__timbre.scene.state, least = s0.least, plain = s0.plain;
+      let smallest = Infinity; const sent = s0.sent; for (let i = 0; i < TimbreAutumn.POOL; i++) { const a = 16 * i, sc = Math.hypot(sent.leaf[a], sent.leaf[a + 1], sent.leaf[a + 2]), md = s0.day.mode[i]; if (sc > 0 && (md === 2 || md === 4 || (md === 1 && !s0.day.fresh[i]))) smallest = Math.min(smallest, sc); }
+      TimbreScene.testLevel = 0; micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+      for (let i = 0; i < 240; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); edgeMost = Math.max(edgeMost, read().edge); }
+      const s2 = window.__timbre.scene.state;
+      return { canvas: [w, h], quiet, edgeMost, thumps: s2.thumps, swirl: s2.swirl, least, plain, smallest, screen: s0.screen, visible: s0.visible };
+    } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['autumn-leaves'], knobs0); setActiveViz('visualizer'); } });
+    check('autumn: on the small page the ring is drawn in the middle of its canvas, a leaf no smaller than 5 pixels of it long (' + (smallW.least || 0).toFixed(3) + ' units), in the plainer outlines a small box draws; a thump there whirls the leaves with nothing at the edges',
+      smallW.quiet.solid > 0.15 * smallW.canvas[0] * smallW.canvas[1] && smallW.quiet.edge === 0 && smallW.edgeMost === 0 && smallW.thumps === 1 && smallW.plain === true && Math.abs(smallW.least - 5 * smallW.visible / smallW.screen) < 1e-9 && smallW.smallest >= smallW.least - 1e-6,
+      JSON.stringify(smallW));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+    // The canvas's size is read from the camera the kit sizes, not from the page every frame (a layout read).
+    const sizeReadsW = await wide.evaluate(() => { const c = document.getElementById('vizCanvas3D'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), gb = c.getBoundingClientRect; let n = 0;
+      Object.defineProperty(c, 'clientHeight', { configurable: true, get() { n++; return d.get.call(this); } }); c.getBoundingClientRect = function () { n++; return gb.call(this); };
+      try { window.frame = function () {}; setActiveViz('visualizer'); setActiveViz('autumn-leaves'); let now = performance.now(); for (let i = 0; i < 5; i++) currentViz.draw(now += 1000 / 60, 1 / 60); n = 0; for (let i = 0; i < 60; i++) currentViz.draw(now += 1000 / 60, 1 / 60); return n; }
+      finally { delete c.clientHeight; delete c.getBoundingClientRect; setActiveViz('visualizer'); } });
+    check('autumn: the canvas\'s size is not read from the page every frame (' + sizeReadsW + ' reads in 60 frames)', sizeReadsW === 0, JSON.stringify({ sizeReadsW }));
+    await pushConfig((c) => { c.activeViz = WOOD_ID; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placedW] = await woodRun([Object.assign({ secs: 1 }, hushS)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    check('autumn: Scene placement slides it', placedW.centroidX - quietW[0].centroidX > 150 && placedW.solid > 0.8 * quietW[0].solid, JSON.stringify({ x: [quietW[0].centroidX, placedW.centroidX], solid: [quietW[0].solid, placedW.solid] }));
+
+    // The cost, beside Summer's, Spring's and Halloween's in the same run: script time a frame while talking and through a thump (on the mean, and the worst frame
+    // (the 99th percentile)), and a frame drawn and finished by the GPU. The better of two passes for Autumn, figure by figure.
+    const costOfW = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'halloween-jack') Object.assign(perViz[id], { batCount: 100, relightSeconds: 10 });
+        if (id === 'spring-blossoms') Object.assign(perViz[id], { petalDensity: 100, windStrength: 100, rebloomSeconds: 10 });
+        if (id === 'summer-tide') Object.assign(perViz[id], { waveAmplitude: 100, sparkleRate: 100, settleSeconds: 10 });
+        if (id === 'autumn-leaves') Object.assign(perViz[id], { leafDensity: 100, vortexStrength: 100, capGlow: 100, regrowSeconds: 10 });
+        TimbreScene.testLevel = 0.9; frequencies = slices = new Uint8Array(32).fill(150); micBands = TimbreHelix.wide(frequencies); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now();
+        for (let i = 0; i < 240; i++) { TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))]]; };
+        const loud = timed(60);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(300);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterW = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps) });
+    const woodCost = betterW(await costOfW(WOOD_ID), await costOfW(WOOD_ID)), seaCostW = await costOfW('summer-tide'), springCostW = await costOfW('spring-blossoms'), jackCostW = await costOfW('halloween-jack');
+    const msW = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('autumn: talking with every setting at its most, and through a thump (the spores, the whirl, the duck and the rise), draw() averages under 2 ms of script time, its worst frames through the thump (the 99th percentile) under 3 ms, and a frame drawn and finished by the GPU under 7 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the thump, in ms: autumn ' + msW(woodCost) + '; Summer ' + msW(seaCostW) + '; Spring ' + msW(springCostW) + '; Halloween ' + msW(jackCostW) + ')',
+      woodCost.thumps === 1 && woodCost.loud[0] < 2 && woodCost.through[0] < 2 && woodCost.through[2] < 3 && woodCost.loud[1] < 7 && woodCost.through[1] < 7, JSON.stringify({ autumn: woodCost, summer: seaCostW, spring: springCostW, halloween: jackCostW }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -6881,7 +7180,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 

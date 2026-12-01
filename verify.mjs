@@ -9073,7 +9073,14 @@ await import('./overlay/autumn.js');
       for (const aspect of [WIDE, 2]) for (const orbit of [-0.2, 0, 0.2]) { let lo = -5, hi = 15; for (let n = 0; n < 80; n++) { const mid = (lo + hi) / 2; if (viewAt([x, mid, z], orbit, aspect)[1] > 0.84) hi = mid; else lo = mid; } least = Math.min(least, lo); }
       if (!near(K.ceilAt(x, z), least, 1e-6)) ceil = false;
     }
-    ok(ceil && K.ORBIT_MOST === 0.2 && K.CEIL_V === 0.84, 'ceilAt(x, z) is the height at which a place there is seen 0.84 of the way up the view, the least of the 1920 page\'s and the 2:1 pages\', wherever Camera drift 100 swings the camera');
+    // (the 2:1 pages, whose camera stands further back and higher, see higher than the 1920 page everywhere over the clearing)
+    let higher = true;
+    for (let x = -3.6; x <= 3.6; x += 0.4) for (let z = -2.3; z <= 0.8; z += 0.3) {
+      if (Math.hypot((x - K.PATCH[0]) / K.PATCH[2], (z - K.PATCH[1]) / K.PATCH[3]) > 1) continue;
+      const top = (aspect) => Math.min(...[-0.2, 0, 0.2].map((orbit) => { let lo = -5, hi = 15; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (viewAt([x, mid, z], orbit, aspect)[1] > 0.84) hi = mid; else lo = mid; } return lo; }));
+      if (!(top(2) > top(WIDE))) higher = false;
+    }
+    ok(ceil && higher && K.ORBIT_MOST === 0.2 && K.CEIL_V === 0.84, 'ceilAt(x, z) is the height at which a place there is seen 0.84 of the way up the view, the least of the 1920 page\'s and the 2:1 pages\', wherever Camera drift 100 swings the camera (over the clearing the 1920 page\'s is always the lower)');
     // The clearing fills about 80% of the 1920 page's width, and its near edge stays clear of the bottom.
     let left = 0, right = 0, low = 0;
     for (let k = 0; k < 720; k++) { const a = TAU * k / 720, x = K.PATCH[0] + 0.99 * K.PATCH[2] * Math.cos(a), z = K.PATCH[1] + 0.99 * K.PATCH[3] * Math.sin(a), w = viewAt([x, K.floorY(x, z), z], 0, WIDE); left = Math.min(left, w[0]); right = Math.max(right, w[0]); low = Math.min(low, w[1]); }
