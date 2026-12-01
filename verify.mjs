@@ -8184,17 +8184,22 @@ await import('./overlay/spring.js');
     const w0 = st.whirl; K.strip(st, K.JOSTLE, 1); K.stepDay(st, how()); const w1 = st.whirl; steps(st, 20, how()); const w2 = st.whirl;
     ok(w0 < 0.8 && w0 >= K.WHIRL_LEAST - 1e-9 && w1 > w0 && w1 < w0 + 0.1 && w2 > 0.9 && count(st, SPIN) === K.ringFor(1), 'a peak while the tree is bare spins the ring up again over a few steps (' + [w0, w1, w2].map((v) => v.toFixed(3)).join(' ') + ')');
     // The calm wait is over: the ring lets go downwind and the tree blossoms again, the low boughs first, each from the trunk outward.
-    K.rebloom(st);
-    const opened = new Float64Array(C).fill(-1), vx = []; let letGo = count(st, SPIN) === 0 && count(st, AIR) >= K.ringFor(1);
-    for (let i = 0; i < K.POOL; i++) if (st.mode[i] === AIR) vx.push(st.vel[3 * i]);
+    const copy = () => { const c = K.createDay(K.SEED + 1); for (const k of Object.keys(st)) { if (ArrayBuffer.isView(st[k])) c[k].set(st[k]); else c[k] = st[k]; } return c; }, real = copy(), twin = copy();
+    K.rebloom(st); K.rebloom(real); K.rebloom(twin); twin.release = 0;
+    const freed = []; for (let i = 0; i < K.POOL; i++) if (real.mode[i] === AIR && real.age[i] === 0) freed.push(i);
+    const meanVx = (s) => freed.reduce((a, i) => a + s.vel[3 * i], 0) / freed.length, vx0 = meanVx(real);
+    steps(real, 3, how()); steps(twin, 3, how()); const vx3 = meanVx(real), tw3 = meanVx(twin); steps(real, 17, how()); steps(twin, 17, how()); const vx20 = meanVx(real), tw20 = meanVx(twin);
+    ok(freed.length >= K.ringFor(1) - 5 && vx20 > 0 && vx20 > vx3 && vx3 > vx0 && vx20 > tw20 + 0.15 && vx3 > tw3,
+      'when the calm wait is over the ring lets go downwind: its petals\' mean speed downwind grows (' + [vx0, vx3, vx20].map((v) => v.toFixed(3)).join(' then ') + ' a second), faster than without the push of the ring letting go (' + tw20.toFixed(3) + ')');
+    const opened = new Float64Array(C).fill(-1); let letGo = count(st, SPIN) === 0 && count(st, AIR) >= K.ringFor(1);
     steps(st, 300, how(), (s, n) => { for (let c = 0; c < C; c++) if (opened[c] < 0 && s.bloom[c] > 0) opened[c] = (n + 1) / 60; });
     let order = true;
     for (let c = 0; c < C; c++) { const cl = TR.clusters[c], want = K.REBLOOM[0] + K.REBLOOM[1] * cl.band + K.REBLOOM[2] * cl.reach; if (Math.abs(opened[c] - want - 1 / 60) > 1.01 / 60) order = false; }
     const byBand = [0, 1, 2, 3, 4, 5, 6, 7].map((b) => { const os = TR.clusters.map((cl, c) => (cl.band === b ? opened[c] : null)).filter((v) => v !== null); return os.reduce((a, v) => a + v, 0) / os.length; });
     let outward = 0, pairs = 0; for (let c = 0; c < C; c++) for (let d = 0; d < C; d++) { const a = TR.clusters[c], b = TR.clusters[d]; if (a.bough === b.bough && a.reach < b.reach - 0.08) { pairs++; if (opened[c] < opened[d]) outward++; } }
     const full = Array.from(st.bloom).every((v) => v > 0.99) && Array.from(st.want).every((v) => v === 1);
-    ok(letGo && vx.length > 100 && order && byBand.every((t, b) => b === 0 || t > byBand[b - 1]) && outward === pairs && full && Math.max(...Array.from(opened)) < 3.3,
-      'after the calm wait the ring lets go downwind and the tree blossoms again over about three seconds, the low boughs first (' + byBand.map((t) => t.toFixed(2)).join(' ') + ' s on the mean) and each from the trunk outward');
+    ok(letGo && order && byBand.every((t, b) => b === 0 || t > byBand[b - 1]) && outward === pairs && full && Math.max(...Array.from(opened)) < 3.3,
+      'after the calm wait the ring lets go and the tree blossoms again, all of it open three and a half seconds later, the low boughs first (' + byBand.map((t) => t.toFixed(2)).join(' ') + ' s on the mean) and each from the trunk outward');
     // A peak while it blossoms again strips it again, into a ring of only what had come back.
     const re = mk(); K.strip(re, 1, 1); steps(re, 60, how()); K.rebloom(re); steps(re, 100, how());
     const back2 = Array.from(re.bloom).reduce((a, v) => a + v, 0) / C, spun = re.stripped;
@@ -8373,8 +8378,9 @@ await import('./overlay/spring.js');
   {
     // The numbers the design gives, as the spike had them where it did.
     ok(K.FLEX.join() === '0.024,0.048,0.08,0.136,0.21' && K.SPRING.join() === '3,4.2,5.6,7.5,10.5' && K.DAMP === 0.3 && K.WIND.join() === '0.45,1,1.3' && K.GUST_S === 1 && K.WEST === -2.5 && K.EAST === 2.5 && K.PUFF === 0.6
-      && K.STRIP_S === 0.35 && K.STRIP_CROSS === 0.3 && K.REBLOOM.join() === '0.15,0.25,0.5' && K.OPEN_RATE === 4 && K.SINK_S === 1.2 && K.OFF_LIE === 3 && K.LEAST_PX === 6 && K.GROUND_MOST === 140 && K.AIR_MOST === 160,
-      'the numbers the design gives: how far the wind bends each kind of piece, its spring and damping, the wind\'s parts, a crossing a second, the beat\'s puff, the strip, the re-blossoming, the sinking, the least petal, the most on the mound and in the air');
+      && K.STRIP_S === 0.35 && K.STRIP_CROSS === 0.3 && K.REBLOOM.join() === '0.15,0.25,0.5' && K.OPEN_RATE === 4 && K.SINK_S === 1.2 && K.OFF_LIE === 3 && K.LEAST_PX === 6 && K.GROUND_MOST === 140 && K.AIR_MOST === 160
+      && K.SWELL === 0.3 && K.GLOW.join() === '0.03,0.4' && K.RELEASE_FALL === 0.5 && K.LEVEL_RATE.join() === '18,4' && K.BREEZE_RATE.join() === '1.2,0.45' && K.LOOK_RATE === 6 && K.BAND_RUNS.join() === '2,3',
+      'the numbers the design gives: how far the wind bends each kind of piece, its spring and damping, the wind\'s parts, a crossing a second, the beat\'s puff, the strip, the re-blossoming, the sinking, the least petal, the most on the mound and in the air, a band\'s swell and glow, the ring\'s push dying, how fast a bough follows its band, the look following Wind strength, and the boughs\' runs of bands');
     // Each piece its own spring, within a tenth of its kind's.
     const kinds = [0, 1, 2, 3, 4].map((l) => TR.segs.filter((g) => g.level === l).map((g) => g.omega / K.SPRING[l]));
     ok(kinds.every((a) => a.every((v) => v >= 0.9 && v <= 1.1)) && kinds.slice(1).every((a) => Math.max(...a) - Math.min(...a) > 0.05), 'each piece springs back at its own rate, within a tenth of its kind\'s');
