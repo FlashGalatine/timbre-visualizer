@@ -667,6 +667,8 @@
           levels: Array.from(night.level), litOf: Array.from(night.lit), wantOf: Array.from(night.want), waitOf: Array.from(night.wait, (v) => (Number.isFinite(v) ? v : -1)), flareOf: Array.from(night.flare),
           lights: Array.from({ length: N }, (v, i) => sent.lantern[i * 9]), candles: lamps.map((L) => L.candle.intensity), shadows: lamps.map((L) => L.candle.castShadow), smoke,
           drawn: { bats: wingR.count, wisps: wisps.geometry.instanceCount },
+          // How many times each list that changes every frame has been sent to the GPU: the bats' wings and bodies, and the wisps.
+          uploads: [wingR.instanceMatrix.version, wingL.instanceMatrix.version, bodies.instanceMatrix.version, wispAt.version, wispHow.version],
           neverCulled: wingR.frustumCulled === false && wingL.frustumCulled === false && bodies.frustumCulled === false && wisps.frustumCulled === false,
           smokeAdds: wisps.material.transparent === true && wisps.material.depthWrite === false && wisps.material.blending === THREE.CustomBlending,
           // How the scene stands and how the camera saw the last frame, so that a check can say where on the canvas a thing was drawn.

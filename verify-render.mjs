@@ -5815,11 +5815,11 @@ async function main() {
     const jkState = await sceneState();
     const sit = await jackRun([Object.assign({ secs: 1 }, hush), Object.assign({ secs: 0.5 }, hush)], still);
     const ss = sit[1].state, far = 2.1 / Math.tan(Math.PI / 12);
-    check('halloween is a kit scene: three solid lanterns and their bats, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down',
+    check('halloween is a kit scene: three solid lanterns and their bats, a transparent corner and nothing at the edge, seen from as far as a view 30 degrees wide asks, looking 9 degrees down; the bats\' wings and bodies and the smoke are sent to the GPU every frame',
       !!jkState && jkState.active === true && jkState.targetSize[0] === 1728 && sit[1].solid > 65000 && sit[1].solid < 150000 && sit[1].cornerAlpha === 0 && sit[1].edge === 0
-      && ss.neverCulled === true && ss.smokeAdds === true && JSON.stringify(ss.drawn) === '{"bats":32,"wisps":18}' && ss.shadows.join() === 'true,true,true' && ss.phase === 'whole' && ss.live === true
+      && ss.neverCulled === true && ss.smokeAdds === true && ss.uploads.every((v) => v === ss.uploads[0]) && ss.uploads[0] >= 90 && JSON.stringify(ss.drawn) === '{"bats":32,"wisps":18}' && ss.shadows.join() === 'true,true,true' && ss.phase === 'whole' && ss.live === true
       && Math.abs(Math.hypot(sit[1].kitCam[0], sit[1].kitCam[1] - 1.15, sit[1].kitCam[2] - 0.3) - far) < 1e-3 && Math.abs(sit[1].kitCam[1] - 1.15 - far * Math.sin(Math.PI / 20)) < 1e-3,
-      JSON.stringify({ size: jkState && jkState.targetSize, solid: sit[1].solid, part: sit[1].part, edge: sit[1].edge, corner: sit[1].cornerAlpha, drawn: ss.drawn, shadows: ss.shadows, cam: sit[1].kitCam }));
+      JSON.stringify({ size: jkState && jkState.targetSize, solid: sit[1].solid, part: sit[1].part, edge: sit[1].edge, corner: sit[1].cornerAlpha, drawn: ss.drawn, shadows: ss.shadows, uploads: ss.uploads, cam: sit[1].kitCam }));
     check('halloween: in silence every candle is lit, low and flickering (an ember, never dark), three of the twenty bats are out, there is no smoke, each lantern\'s face glows, and the candles\' light lies on the ground in front of them',
       ss.lit === 1 && ss.lights.every((v) => v > 0.16 && v < 0.21) && ss.out === 3 && ss.smoke === 0 && ss.scare === 0 && sit[1].face[0] > 140 && sit[1].face[1] > 90 && sit[1].face[2] > 90 && sit[1].lightLow > 1650 && sit[1].stepsTaken === 30 && sit.every(remade),
       JSON.stringify({ lights: ss.lights, out: ss.out, face: round3(sit[1].face), faceN: sit[1].faceN, low: sit[1].lightLow, light: sit[1].light, model: sit[1].model }));
@@ -5883,7 +5883,8 @@ async function main() {
     check('halloween: Blow out sensitivity 0 never blows the candles out; Relight seconds is the calm wait before they catch again', never.state.thumps === 0 && never.litLeast.every((v) => v === 1) && darkFor[0] > 0.95 && darkFor[0] < 1.2 && darkFor[1] > 2.95 && darkFor[1] < 3.2 && Math.abs(darkFor[1] - darkFor[0] - 2) < 0.05,
       JSON.stringify({ never: [never.state.thumps, never.litLeast], darkFor }));
     const [, deaf] = await jackRun([{ level: 0, idle: true, secs: 1 }, { level: 0, idle: true, secs: 0.3, peak: 1 }], still);
-    check('halloween: with the mic off a peak blows nothing out', deaf.state.phase === 'whole' && deaf.state.thumps === 0 && deaf.litLeast.every((v) => v === 1) && deaf.smokeMost === 0 && remade(deaf), JSON.stringify({ phase: deaf.state.phase, thumps: deaf.state.thumps, lit: deaf.litLeast }));
+    const [, beaten, cut] = await jackRun([{ level: 0, secs: 0.5 }, { level: 0.9, secs: 0.05 }, { level: 0.9, idle: true, secs: 1 / 60 }], still);
+    check('halloween: with the mic off a peak blows nothing out, and a beat\'s flare stops the moment the mic goes off', deaf.state.phase === 'whole' && deaf.state.thumps === 0 && deaf.litLeast.every((v) => v === 1) && deaf.smokeMost === 0 && remade(deaf) && beaten.state.kick > 0.5 && cut.state.kick === 0 && cut.state.look.kick === 0 && remade(beaten) && remade(cut), JSON.stringify({ phase: deaf.state.phase, thumps: deaf.state.thumps, lit: deaf.litLeast, kick: [beaten.state.kick, cut.state.kick] }));
 
     // The settings.
     const glows = [];
