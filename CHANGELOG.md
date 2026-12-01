@@ -10,6 +10,43 @@ traceability.
 
 ## [Unreleased]
 
+### Added
+
+- **Halloween settings**: `candleGlow` (0 to 100, default 50: how far the sound swings the
+  candles; not at all at 0, twice as far at 100), `blowOutSensitivity` (0 to 100, default 50;
+  never at 0), `relightSeconds` (0 to 10, default 3: the calm wait before the candles catch
+  again) and `cameraDrift` (0 to 100, default 50) for the Halloween effect, which also has the
+  shared Scene placement sliders now. `batCount` stays, with any saved value, and is now how
+  many bats there are at most: 8 at 0, 20 at its default of 50, 32 at 100. What the new
+  Halloween is made of is in `overlay/halloween.js` (`TimbreHalloween`), loaded by all three
+  overlay pages and by `verify` under Node, and documented in `docs/EFFECTS.md` ("The
+  Halloween lanterns").
+
+### Changed
+
+- **Halloween is now three jack-o'-lanterns with real candles**, a scene on the scene kit.
+  The flat pumpkin over a purple sky is gone. A big lantern stands in the middle with a small
+  one on each side, each with its own cut face, and a candle inside each throws its face onto
+  the floor of the scene as light. The big candle hears your voice and flares with each
+  syllable; the small one on the left burns with the low end of the sound and the one on the
+  right with the high end, so music makes the three flicker apart; a beat flares all three, and
+  a lit candle never goes fully dark. Bats circle the lanterns, more of them the louder you
+  are and after beats, and cast shadows as they cross the light. A thump of the mic blows all
+  three candles out: smoke rises from each lantern and every bat bolts outward and upward.
+  After a calm wait (Relight seconds) the candles catch again, the big one first, then the
+  left, then the right, and the bats settle. With the mic off and Idle animation on the big
+  candle breathes with a slow swell and the small ones take turns. The scene keeps its own
+  Halloween colours and does not follow the palette, as before. Everything but the light and
+  the smoke is solid, so it shows over a bright backdrop too. The effect's name and id are
+  unchanged.
+- Halloween reads the sampler's wide bands (`micBands`) instead of the old 750 Hz slices.
+
+### Removed
+
+- **Halloween's `faceExpression` and `spiderChance` settings.** The three lanterns each have
+  a face of their own, and there is no spider. A saved value of either is dropped when the
+  config is read.
+
 ## [1.0.226] — 2026-11-23
 
 A Browser Source can now carry its own visualizer and look in its address. Copy `overlay`,

@@ -100,10 +100,11 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the ten seasonal 2D effects (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the nine seasonal 2D effects (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
-  phosphor the second (its ten bands are runs of log bands 4 to 30, see its section), and
+  phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
+  Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section), and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -1755,6 +1756,91 @@ Worth knowing:
   that is sent is sent every frame.
 - Clumps of snow fall straight through the boughs below them, and the lowest boughs reach a
   little past the drift at the front.
+
+## The Halloween lanterns (`TimbreHalloween`)
+
+`overlay/halloween.js` is the Halloween effect (id `halloween-jack`), as
+`globalThis.TimbreHalloween`: three jack-o'-lanterns with real candles inside, a big one in
+the middle that hears the voice and a small one on each side that hears the low or the high
+end of the sound, bats that circle them, and a thump of the mic that blows the candles out.
+`factories/halloween-jack.js` is one line,
+`VIZ_FACTORIES['halloween-jack'] = TimbreScene.factory(() => TimbreHalloween.definition())`.
+It follows the Christmas tree closely. It offers:
+
+- **The sound and the settings.** `mostFor(batCount)` is how many bats there are at most: 8
+  at 0, 20 at the default of 50, 32 at 100. `glowFor(candleGlow)` is how far the sound swings
+  the candles: 0 at 0, 1 at 50, 2 at 100. `heardOf(bands, mix, gain)` is what a small lantern
+  hears of the sampler's three wide bands (`micBands`, or null), times Gain, held to 0..1:
+  the left lantern's mix `LOW_MIX` is 1.3 of `bass`; the right's `HIGH_MIX` is 0.4 of `mid`
+  and twice `treble`, so that a voice, which has little above 3.77 kHz, lights it too. On the
+  recorded signals of `tools/input-replay.mjs`, followed as a candle follows them, speech
+  keeps the left lantern between 0.15 and 0.92 and the right between 0.10 and 1.0 (the tenth
+  and ninetieth of a hundred), and a band keeps the left at 0.95 to 1 and the right at 0.61
+  to 0.88. `idle(k, t)` is a small lantern's swell with the mic off and Idle animation on;
+  the two take turns and never swell together. The big lantern hears the kit's `audio.flame`.
+  It reads neither `slices` nor `frequencies`.
+- **The lanterns' shape.** `LANTERNS` is the three: where each stands, its size (the big
+  one's radius is 1, the small ones' 0.46 and 0.38), how far it is turned, its face, and how
+  long after the calm wait it is relit (0, 0.55 and 0.95 seconds). `skinPoint(out, u, v,
+  radius)` is a point of a lantern's skin: squat and boxy, fourteen fat lobes with sharp
+  creases, one lobe in the middle of its front, dented round the stem; `skinGrid` is those
+  points on three.js's sphere grid. A lantern is three skins: the shell, the flesh inside it
+  (so that the cut has a thickness), and the glowing inside. `faceHoles(face)` is a face's
+  openings as polygons in face units (`grin`: two eyes, a nose, a toothed mouth and a star on
+  each side; `round`; `sly`), `onMap(fx, fy)` where a face point lies on the map of the
+  shell laid out flat, and `cut(face, fx, fy)` whether a face point is cut.
+- **The night's state.** `createNight(seed)` makes a night: what each candle hears
+  (`level`), how lit it is (`lit`), whether it should be (`want`), how long before it catches
+  again (`wait`), a relit candle's flare, the bats' fright (`scare`), each bat's own ways
+  (`bat`) and where it is (`ang`, `beat`, `presence`), and every wisp of smoke (`age`, `life`,
+  `puff`). `lay(st)` lays it again whole, as it was made.
+- **The thump.** `blowOut(st, random)` puts every candle out until it is relit; a candle
+  that was lit starts a column of six wisps of smoke from its lantern's top, unless its last
+  smoke is still rising; the bats take fright. `relight(st)` sets each candle that is out to
+  catch again its own time after the calm wait. The scene calls them when the shatter
+  machine says so: `blowOut` for a thump and for a peak while the candles are out or catching
+  again, `relight` after the calm wait, and `lay` when the page had stopped drawing. The calm
+  wait is the machine's own rule, as in every thump scene: the candles stay out until the
+  level has been under the threshold for Relight seconds (at least 0.3), and a peak meanwhile
+  starts the wait again.
+- **The step.** `stepNight(st, how)` is one step of 1/60 s: each candle follows what it
+  hears (up fast, down slowly), catches when its wait is over (with a flare) and goes out or
+  catches at its own rates; the fright passes, but not while the candles are out; as many bats
+  come out as `batsOut(most, flame, burst, scare)` says (15% of Bat count's in silence, up to
+  half of them more for a full voice, for beats lately and for a fright), and each goes round
+  faster for the voice, a beat and a fright; the smoke rises. `advance(st, dt, how)` takes the
+  steps that are due, a step once half of it is due and six at most.
+- **Where a bat is.** `batPlace(out, a, R, h, dir, scare)` is a bat on a flat oval round the
+  lanterns, nose first; one whose round would take it through a lantern rises clear over it;
+  a fright sends it a fifth wider and 0.3 higher. The ovals are sized so that every bat, at
+  rest and in a fright, with its wings at their widest, keeps inside the frame with a margin
+  wherever the camera sways (`npm run verify` measures 0.93 of the way to an edge at Camera
+  drift 100). At a Scene Size above 100 the frame itself is larger than the canvas and no such
+  promise is made.
+- **What is drawn.** `dress(out, st, look)` works out everything that changes: each candle's
+  light (an ember of 0.2 with a flicker while it is lit, its sound on top by Candle glow, a
+  beat and a flare), the light it throws, the glow of its inside, shell, flesh and flame, the
+  big candle's bloom; each bat's place, heading, wing swing and size (nothing when it is not
+  out); each wisp's place, size, stretch, lean and strength. What moves is drawn as far on as
+  the night is ahead of its steps.
+- **The camera.** `swayFor` and `orbitAt` as the tree has them: 0.2 radians each way at
+  Camera drift 50, once in about 29 seconds.
+
+Worth knowing:
+
+- Each candle is a point light that casts shadows, marked a practical, so each lantern throws
+  its own face onto the kit's unseen ground; the shell's cut is an `alphaMap` with `alphaTest`
+  0.5, which the kit's shadow guard keeps. The big candle's shadow map is 1024 square, the small
+  ones' 512. Three shadow-casting lights are the most any scene has; measured on the 16:9 page
+  a frame costs about 1.2 times the Christmas tree's.
+- The smoke is added light: one instanced mesh of wisps with a small shader of its own, a soft
+  wavering streak that faces the eye. The kit's warm afterglow leaves a reddish trail under each
+  rising wisp. The render suite draws one wisp alone to check its shader.
+- The palette does not colour it: the pumpkins are orange, the candlelight warm and the bats
+  dark violet whatever the palette, as the old effect was.
+- With the mic and Idle animation off no step is taken: the candles stop flickering and the
+  bats hang where they are. The kit's afterglow of the last bright moment takes a second or two
+  to fade before the picture is still.
 
 ## When Streamer.bot is away (the `offline` class)
 
