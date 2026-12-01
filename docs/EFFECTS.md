@@ -1964,7 +1964,11 @@ Worth knowing:
   2048 shadow map; the mound, the wood, the blossom and the petals cast. The blossom's shadow is
   drawn through dapples (`paintDapple`): three.js gives a caster's own shadow material the caster's
   `alphaMap` and `alphaTest` before every shadow it draws (none, for the blossom), so the blossom's
-  `onBeforeShadow` puts the dapples back on its `customDepthMaterial`, after the kit's guard.
+  `onBeforeShadow` puts the dapples back on its `customDepthMaterial`, after the kit's guard. The
+  blossom's own `alphaTest` is a hair above 0 (1e-4: nothing of it is that clear, so its picture is
+  as without), so neither three's copying nor the dapples put back cross 0, and the shadow material's
+  `version` does not change from frame to frame (three bumps it when `alphaTest` crosses 0, and
+  would look its program up again each time).
 - The shadow bias is the spike's (`SHADOW_BIAS`: -0.0015 of the spot light's depth, and a normal
   bias of 0.025), chosen by measuring: the trunk's shadow reaches its foot at every bias tried (0 to
   -0.004), and a smaller bias draws a dark line of the mound's own shadow along its rim. The render

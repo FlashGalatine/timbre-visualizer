@@ -751,7 +751,9 @@
     return petalShader(new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, metalness: 0, side: THREE.DoubleSide }, PETAL_LOOK)), uniforms);
   }
   function blossomMaterial(THREE, map, uniforms) {
-    return blossomShader(new THREE.MeshStandardMaterial(Object.assign({ map, metalness: 0 }, BLOSSOM_LOOK)), uniforms);
+    // alphaTest a hair above 0: nothing of the blossom is that clear, so its picture is as without; three copies it onto the blossom's shadow
+    // material before every shadow, and with it never 0 there neither that nor the dapples put back after it change the material's version.
+    return blossomShader(new THREE.MeshStandardMaterial(Object.assign({ map, metalness: 0, alphaTest: 1e-4 }, BLOSSOM_LOOK)), uniforms);
   }
   // The flowers a cluster is covered in, on a 2D context of w by h (twice as wide as tall, as a sphere's map is): five-petalled
   // blossoms, white to pale pink, each with a deep pink eye and its stamens, close together over a darker pink.
@@ -979,7 +981,7 @@
           uploads: [wood.instanceMatrix.version, blossom.instanceMatrix.version, blossom.instanceColor.version, glowAttr.version, petals.instanceMatrix.version],
           neverCulled: wood.frustumCulled === false && blossom.frustumCulled === false && petals.frustumCulled === false,
           shadows: [sun.castShadow, mound.castShadow, wood.castShadow, blossom.castShadow, petals.castShadow, mound.receiveShadow, wood.receiveShadow, blossom.receiveShadow],
-          dappled: blossom.customDepthMaterial === shade && shade.alphaTest === 0.5 && !!shade.alphaMap,   // as the last shadow pass left it
+          dappled: blossom.customDepthMaterial === shade && shade.alphaTest === 0.5 && !!shade.alphaMap, shadeVersion: shade.version,   // as the last shadow pass left it
           sun: { map: sun.shadow.mapSize.x, bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, practical: sun.layers.isEnabled(1) }, sunView: uniforms.sunView.value.toArray(),
           // How the scene stands and how the camera saw the last frame, so that a check can say where on the canvas a thing was drawn.
           view: camera.matrixWorldInverse.toArray(), proj: camera.projectionMatrix.toArray(),
