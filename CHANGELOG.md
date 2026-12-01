@@ -10,6 +10,42 @@ traceability.
 
 ## [Unreleased]
 
+Summer is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
+source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **Summer settings**: `skyGlow` (0 to 100, default 100: how much of the sunset sky is drawn; at 0
+  the sun, its glow and the sea stand alone), `waveSensitivity` (0 to 100, default 50: how hard a
+  peak of the mic must be to raise the great wave; never at 0), `settleSeconds` (0 to 10, default
+  3: the calm wait before the sea settles) and `cameraDrift` (0 to 100, default 50) for the Summer
+  effect, which also has the shared Scene placement sliders now. `waveAmplitude`, `sunSize` and
+  `sparkleRate` stay, with any saved values: Wave amplitude is how high the swell and the great
+  wave stand, Sun size how large the sun and its glow are, and Sparkle rate how readily the treble
+  sets the glints twinkling. What the new Summer is made of is in `overlay/summer.js`
+  (`TimbreSummer`), loaded by all three overlay pages and by `verify` under Node, and documented in
+  `docs/EFFECTS.md` ("The Summer sea").
+
+### Changed
+
+- **Summer is now a sunset sea**, a scene on the scene kit. The flat bands of water are gone. A
+  patch of open sea at sunset is seen through an oval window: a low sun on the horizon with its
+  glow, a band of sunset sky, the sun's glitter path down the water, and a distant sail. Your voice
+  is the swell: rows of it roll in from the horizon, the whole sea rising with your voice, and the
+  sea is cut into eight bands of depth that each hear one part of the sound, from about 84 Hz far
+  out to 4.4 kHz near (where your voice is), so the shape of what you say stands some rows taller
+  and a lower or higher voice stirs the far sea more or less. Whitecaps break when you are loud,
+  treble sets the glints twinkling and the sun breathes with the bass. A thump of the mic is a great
+  wave: it rears up from the horizon, lit green and gold from behind by the sun, curls over and
+  breaks toward you in spray and mist, and the whitewater runs in and leaves the sea churned white,
+  the foam breaking into lace; after a calm wait (Settle seconds) the sea settles. Everything is
+  drawn through the window, so nothing ever reaches the edge of the source, and it shows over a
+  bright backdrop as well as a dark one. The scene keeps its own sunset colours and does not follow
+  the palette, as before. The effect's name and id are unchanged.
+- **Summer hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists seven
+  seasonal 2D effects that read `slices`, and the render suite's guard of the seasonal 2D effects
+  under the recorded speech holds Valentine's hearts where it held Summer.
+
 ## [1.0.252] — 2026-12-01
 
 Spring is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
