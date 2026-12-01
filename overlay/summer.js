@@ -254,7 +254,7 @@
   // Spray and mist.
   const SPRAY_MOST = 1200, SPRAY_COLS = 81, MIST_MOST = 48;   // drops in the pool, the columns that throw them, puffs of mist at most
   const GRAVITY = 6.5, SPRAY_DRAG = 0.6, SPRAY_IN = 0.1, SPRAY_OUT = 0.25;   // a drop falls so fast, is slowed so much, comes in over this long and goes out over this long, in seconds
-  const DRIFT_P = 0.24, BURST_N = 5, FRONT_P = 0.08, HAZE_P = 0.02;   // spindrift: the chance a column throws a drop in a step, for a steep full wave; drops a column throws as its lip lands; the chance the whitewater's front throws one; the chance of a puff of haze while the sea is churned
+  const DRIFT_P = 0.24, BURST_N = 3, FRONT_P = 0.05, HAZE_P = 0.02;   // spindrift: the chance a column throws a drop in a step, for a steep full wave; drops a column throws as its lip lands; the chance the whitewater's front throws one; the chance of a puff of haze while the sea is churned
   const PUFF_X = (() => { const r = rng(31), out = []; for (let i = 0; i < 16; i++) out.push(-8 + 16 * (i + 0.2 + 0.6 * r()) / 16); return out; })();   // where the mist rises as the wave breaks
   const WV = new Float64Array(7), WF = new Float64Array(2), WW = new Float64Array(7);   // the wave in hand, the whitewater's front, and whiteFront's own wave
   const easeOut3 = (t) => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t) * (1 - t); };
@@ -617,7 +617,7 @@
   const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
   const SEA_GRID = [230, 180, 0.72, 0.6];   // the sea's grid: rows (evenly spread on the picture), columns, and how wide each row is (this share of its distance, and this more)
   const SHEET_GRID = [121, 7];              // the wave's sheet: columns across, points a stretch of its profile
-  const SPRAY_LOOK = [0.06, 1.2];           // a drop is drawn as a streak of where it goes in this many seconds, and at least this many pixels across
+  const SPRAY_LOOK = [0.025, 1.6, 0.65];    // a drop is drawn as a streak of where it goes in this many seconds, at least this many pixels across, and so opaque (soft, more mist than rain)
   const COLORS = {
     skyLo: 0xffb45e, skyMid: 0xf47a52, skyHi: 0xc4506e, skyTop: 0x4a3a7a, glow: 0xffa04a,
     deepNear: 0x0b2438, deepFar: 0x2a2c4c, teal: 0x1c9c80, foam: 0xfff1e2, glint: 0xffd9a0,
@@ -692,7 +692,7 @@
     uniform float uAmp[${ROWS}];
     uniform float uSwellK, uCross;
     varying vec3 vP, vN;
-    varying float vProf, vChurn, vRoll;
+    varying float vProf, vChurn, vRoll, vFresh;
     float zoneAmp(float q) {
       float qc = clamp(q - 0.5, 0.0, ${glf(ROWS - 1)});
       int i = int(floor(qc)); int j = min(i + 1, ${ROWS - 1});
@@ -717,7 +717,7 @@
       float chop = chopness * 0.35 * sin(9.0 * (0.55 * p.x + 0.83 * p.y) + uPh[1].x) * sin(7.0 * (-0.6 * p.x + 0.8 * p.y) + uPh[1].y);
       return zoneAmp(q) * (along * (prof - 0.3) + xsw + chop);
     }
-    float seaH(vec2 p, out float prof, out float churn, out float roll) {
+    float seaH(vec2 p, out float prof, out float churn, out float roll, out float fresh) {
       vec4 a, b, c; colsAt(p.x, a, b, c);
       float sw = swellAt(p, prof);
       float dz = p.y - a.x, hs = clamp(a.y / 0.5, 0.0, 1.0) * (1.0 - b.y);
@@ -729,20 +729,22 @@
       float draw = -0.24 * hs * exp(-(dz - 0.6) * (dz - 0.6) / 0.8);
       float dw = p.y - b.z;
       float rough = vnoise(p * vec2(2.3, 3.1) + uSc[0]) - 0.5;
-      float roller = b.w * exp(-dw * dw / 0.1) * (0.55 + 1.1 * rough);
-      roll = clamp(b.w * 4.0, 0.0, 1.0) * smoothstep(-0.9, -0.2, dw) * (1.0 - smoothstep(0.05, 0.3, dw));
+      float roller = b.w * exp(-dw * dw / 0.18) * (0.55 + 1.1 * rough);
+      roll = clamp(b.w * 4.0, 0.0, 1.0) * smoothstep(-1.4, -0.2, dw) * (1.0 - smoothstep(0.05, 0.4, dw));
+      // the fresh whitewater: a bank of foam just behind the running front
+      fresh = c.x * behind * smoothstep(-2.6, -0.4, dw) * (1.0 - smoothstep(-0.3, 0.4, dw));
       float chop = churn * 0.06 * (vnoise(p * vec2(3.7, 4.9) + uSc[1]) - 0.5);
       return sw * calm + draw + roller + chop;
     }
     void main() {
       vec2 q = position.xz;
-      float prof, churn, roll, pr, ch, ro;
-      float h = seaH(q, prof, churn, roll);
+      float prof, churn, roll, fresh, pr, ch, ro, fr;
+      float h = seaH(q, prof, churn, roll, fresh);
       float e = 0.02 + 0.004 * (CAM_Z - q.y);
-      float hx = seaH(q + vec2(e, 0.0), pr, ch, ro) - seaH(q - vec2(e, 0.0), pr, ch, ro);
-      float hz = seaH(q + vec2(0.0, e), pr, ch, ro) - seaH(q - vec2(0.0, e), pr, ch, ro);
+      float hx = seaH(q + vec2(e, 0.0), pr, ch, ro, fr) - seaH(q - vec2(e, 0.0), pr, ch, ro, fr);
+      float hz = seaH(q + vec2(0.0, e), pr, ch, ro, fr) - seaH(q - vec2(0.0, e), pr, ch, ro, fr);
       vN = normalize(vec3(-hx, 2.0 * e, -hz));
-      vProf = prof; vChurn = churn; vRoll = roll;
+      vProf = prof; vChurn = churn; vRoll = roll; vFresh = fresh;
       vP = vec3(q.x, h, q.y);
       gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
     }`;
@@ -753,7 +755,7 @@
     uniform float uExc[${ROWS}];
     uniform vec3 uDeepNear, uDeepFar, uTeal, uFoamC, uGlintC;
     varying vec3 vP, vN;
-    varying float vProf, vChurn, vRoll;
+    varying float vProf, vChurn, vRoll, vFresh;
     void main() {
       float mask = windowOf(vP);
       if (mask < 0.004) discard;
@@ -791,13 +793,16 @@
       float s1 = vnoise(fp + uSc[2]), s2 = vnoise(fp * vec2(2.1, 2.4) + vec2(3.1, 1.7) + uSc[3]);
       float streak = 0.6 * s1 + 0.4 * s2;
       float patchy = vnoise(p * vec2(0.5, 0.3) + uSc[4]);
-      vec2 lp = p * vec2(2.6, 1.3) + vec2(0.6, 0.4) * (vec2(vnoise(p * 1.3 + uSc[5]), vnoise(p * 1.3 + vec2(5.0, 3.0) + uSc[6])) - 0.5) * 2.0;
-      float ridge = (1.0 - smoothstep(0.0, 0.16, cellEdge(lp + uSc[5]))) * (0.6 + 0.4 * s2) + 0.5 * (1.0 - smoothstep(0.0, 0.1, cellEdge(lp * 2.3 + vec2(3.0, 7.0) + uSc[6])));
-      float field = mix(streak, ridge * (0.45 + 0.8 * patchy), uLace);
-      float cov = clamp(vChurn * (0.55 + 0.8 * patchy), 0.0, 1.0);
-      float thr = 1.0 - cov * mix(0.55, 0.5, uLace);
-      float soft = mix(0.18, 0.14, uLace);
-      float foam = smoothstep(thr - soft, thr + soft, field) * smoothstep(0.0, 0.08, cov) * mix(0.85, 0.6, uLace);
+      vec2 lp = p * vec2(1.7, 0.9) + vec2(0.7, 0.5) * (vec2(vnoise(p * 1.1 + uSc[5]), vnoise(p * 1.1 + vec2(5.0, 3.0) + uSc[6])) - 0.5) * 2.0;
+      // (the lace: broad soft strands round the cells, their width wandering, not thin cracks)
+      float ridge = (1.0 - smoothstep(0.0, 0.3 + 0.25 * s1, cellEdge(lp + uSc[5]))) * (0.45 + 0.55 * s2) * (0.6 + 0.6 * patchy) + 0.18 * (1.0 - smoothstep(0.0, 0.2, cellEdge(lp * 2.3 + vec2(3.0, 7.0) + uSc[6])));
+      float lace = uLace * (1.0 - vFresh);
+      float field = mix(streak, ridge * (0.45 + 0.8 * patchy), lace);
+      float cov = clamp(max(vChurn * (0.55 + 0.8 * patchy), 1.1 * vFresh), 0.0, 1.0);
+      float thr = 1.0 - cov * mix(0.55, 0.5, lace);
+      float soft = mix(0.2, 0.18, lace);
+      float foam = smoothstep(thr - soft, thr + soft, field) * smoothstep(0.0, 0.08, cov) * mix(0.85, 0.62, lace);
+      foam = max(foam, vFresh * smoothstep(0.15, 0.55, 0.6 * streak + 0.4 * patchy + 0.3 * vFresh) * 0.92);
       float n2 = vnoise(p * vec2(3.9, 5.7) + uSc[10]);
       foam = max(foam, vRoll * smoothstep(0.2, 0.6, 0.5 * streak + 0.5 * n2 + 0.25 * vRoll));
       // whitecaps: on every crest when the voice is loud, and on the rows of whichever bands stand out
@@ -821,6 +826,7 @@
     varying vec4 vInfo;   // how thin the water is, foam, how much of the sheet is left, how far inside the barrel
     varying vec2 vXS;
     varying float vCrest;   // how much a place is the crest or the lip's edge, where it feathers
+    varying float vYH;      // how high a place is on the wave, of its height
     void controlsOf(vec4 a, vec4 b, out vec2 P[8]) {
       float H = max(a.y, 1e-4), st = a.z, cu = a.w, pl = b.x;
       float Lb = 0.9 + 1.4 * H, cx = 0.12 * H * st + 0.18 * H * cu, fx = cx + (1.05 - 0.75 * st) * H + 0.15, pw = 1.0 + 1.2 * st;
@@ -858,17 +864,23 @@
       vec3 tx = vec3(e, uy2.y - uy.y, (a2.x + uy2.x) - (a.x + uy.x)), ts = vec3(0.0, slope.y, slope.x);
       vN = normalize(cross(ts, tx));
       float H = max(a.y, 1e-4), yh = uy.y / H, st = a.z, cu = a.w, pl = b.x, coll = b.y;
-      float lip = cu * smoothstep(2.3, 2.7, s) * (1.0 - smoothstep(4.4, 4.8, s));
-      float thin = s < 2.0 ? 0.2 * smoothstep(0.6, 1.0, yh) : max(smoothstep(0.5, 0.97, yh), lip);
+      float lip = 0.85 * cu * smoothstep(3.1, 3.8, s) * (1.0 - smoothstep(4.3, 4.7, s));   // the lip is thin only toward its tip
+      // thin (lit through) only toward the crest and at the lip; thick and dark toward the base
+      float thin = s < 2.0 ? 0.15 * smoothstep(0.7, 1.0, yh) : max(pow(smoothstep(0.3, 1.0, yh), 2.0), lip);
       float inside = cu * smoothstep(4.2, 4.7, s) * (1.0 - smoothstep(6.2, 6.8, s)) * (1.0 - 0.5 * pl);
       float edge = exp(-(s - 4.0) * (s - 4.0) / 0.12), low = exp(-(s - 4.3) * (s - 4.3) / 0.35);
-      float foam = max(max(0.9 * cu * cu * edge, 0.28 * cu * smoothstep(2.1, 2.3, s) * (1.0 - smoothstep(3.3, 3.5, s))), 0.3 * st * exp(-(s - 2.2) * (s - 2.2) / 0.2));
+      // foam: a line at the lip's edge and a little feathering at the crest while it curls; where the lip lands; then, as it plunges and
+      // collapses, the face folds down into foam from the top
+      float foam = max(0.85 * cu * cu * edge, 0.2 * st * exp(-(s - 2.1) * (s - 2.1) / 0.05));
       foam = max(foam, smoothstep(0.2, 1.0, pl) * max(low, 0.6 * smoothstep(4.9, 5.1, s) * (1.0 - yh)));
-      foam = max(foam, smoothstep(0.45, 1.0, pl) * mix(0.45, 0.9, smoothstep(3.1, 3.3, s)) * (0.55 + 0.45 * (1.0 - yh)));
-      foam = max(foam, smoothstep(0.35, 0.9, pl) * smoothstep(2.0, 3.0, s) * 0.7);
+      float fold = 0.75 * smoothstep(0.1, 1.0, pl) + 0.9 * coll;
+      foam = max(foam, smoothstep(1.0 - fold, 1.2 - fold, yh) * smoothstep(0.05, 0.4, pl));
       foam = clamp(max(foam, coll), 0.0, 1.0);
+      // where it has gone to foam its top billows: lumps that roll with the water
+      pos.y += smoothstep(0.35, 0.9, foam) * smoothstep(0.05, 0.5, coll) * smoothstep(0.45, 1.0, yh) * H * 0.3 * (vnoise(vec2(x * 1.6, s * 0.8) + uSc[8]) + 0.5 * vnoise(vec2(x * 4.1, s * 2.0) + uSc[9]) - 0.75);
       vInfo = vec4(thin, foam, c.y, inside);
       vCrest = crest;
+      vYH = clamp(yh, 0.0, 1.2);
       vXS = vec2(x, s);
       vP = pos;
       gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
@@ -881,22 +893,28 @@
     varying vec4 vInfo;
     varying vec2 vXS;
     varying float vCrest;
+    varying float vYH;
     void main() {
-      // As it collapses it breaks up into foam (a dissolve, not a fade, which would let the bright sun through).
-      float bits = 0.65 * vnoise(vP.xz * vec2(3.0, 4.0) + uSc[8]) + 0.35 * vnoise(vP.xy * 9.0 + uSc[9]);
-      float keep = vInfo.z * 1.08 - 0.04 - bits;
-      if (keep < 0.0) discard;
-      // its back (behind the crest) goes as soon as it starts to dissolve, so that no dark back shows through the holes
-      if (vXS.y < 2.0 && vInfo.z < 0.97) discard;
-      // its foot frays into the sea in foam
-      if (vP.y < (0.42 * bits - 0.04) * smoothstep(0.2, 0.7, vInfo.y)) discard;
-      float a = windowOf(vP) * smoothstep(0.0, 0.24, vP.y) * smoothstep(0.0, 0.1, keep + 0.1 * smoothstep(0.9, 1.0, vInfo.z));
+      // As it collapses it goes to foam and sinks into the whitewater from the top down, softly, in soft-edged patches (no hard holes).
+      float bits = 0.6 * vnoise(vP.xz * vec2(1.6, 2.2) + uSc[8]) + 0.4 * vnoise(vP.xy * 3.6 + uSc[9]);
+      float keep = vInfo.z * 1.2 - 0.12 - 0.45 * bits - 0.5 * vYH * (1.0 - vInfo.z);
+      float a = windowOf(vP) * smoothstep(0.0, 0.24, vP.y) * smoothstep(-0.02, 0.22, keep + 0.25 * smoothstep(0.92, 1.0, vInfo.z));
+      // its back (behind the crest) fades as soon as it starts to go, so that no dark back shows
+      if (vXS.y < 2.0) a *= smoothstep(0.88, 0.99, vInfo.z);
+      // and its top goes soft as it sinks; where it is foam its top is ragged and soft
+      a *= 1.0 - (1.0 - vInfo.z) * smoothstep(0.6, 1.05, vYH + 0.3 * (bits - 0.5));
+      a *= mix(1.0, smoothstep(0.0, 0.32, 1.04 - vYH + 0.45 * (bits - 0.5)), smoothstep(0.4, 0.9, vInfo.y));
+      // as it collapses, what is not yet foam goes first
+      a *= mix(1.0, smoothstep(0.3, 0.7, vInfo.y), smoothstep(0.0, 0.3, 1.0 - vInfo.z));
+      // its foot frays softly into the sea's foam
+      a *= smoothstep(-0.02, 0.08, vP.y - (0.3 * bits - 0.04) * smoothstep(0.2, 0.7, vInfo.y));
       if (a < 0.004) discard;
       vec3 V = normalize(cameraPosition - vP);
       vec3 N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
       float flowing = 0.45 + 0.55 * max(smoothstep(2.4, 3.2, vXS.y) * smoothstep(5.2, 4.2, vXS.y), vInfo.w);   // the lip and the curtain run hardest
       // Streaks drawn along the water's flow (up the face, over the lip and down the curtain), moving with it: where the water is thinner.
-      float streak = 0.55 * vnoise(vec2(vXS.x * 5.0, vXS.y * 0.6) + uSc[7]) + 0.45 * vnoise(vec2(vXS.x * 13.0 + 13.0, vXS.y * 1.3) + uSc[11]);
+      vec2 sq = vec2(vXS.x * 17.0 + 1.2 * sin(1.4 * vXS.y + 0.6 * vXS.x), vXS.y * 2.0);   // fine and short, curving with the face
+      float streak = 0.5 * vnoise(sq + uSc[7]) + 0.5 * vnoise(sq * vec2(2.3, 1.6) + vec2(7.0, 3.0) + uSc[11]);
       // ripples running across the face, catching the sky in thin bright lines
       vec2 q = vec2(vP.x, vP.y + 0.3 * vP.z);
       float rip = sin(13.0 * q.y + 1.3 * q.x + uPh[3].z) + 0.6 * sin(21.0 * q.y - 2.1 * q.x + uPh[3].w);
@@ -906,25 +924,25 @@
       float fres = 0.02 + 0.98 * pow(1.0 - NV, 5.0);
       vec3 R = reflect(-V, N); R.y = abs(R.y);
       vec3 sky = skyCol(R);
-      float th = clamp(vInfo.x * (1.0 + 0.6 * flowing * (streak - 0.5)), 0.0, 1.0), inside = vInfo.w;
+      float th = clamp(vInfo.x * (1.0 + 0.3 * flowing * (streak - 0.5)), 0.0, 1.0), inside = vInfo.w;
       float toward = clamp(dot(-V, L), 0.0, 1.0);
       float back = 0.1 + 1.4 * pow(toward, 14.0);
       // Light through the water: deep blue-green where it is thick, emerald where thinner, yellow-green and gold only at the thin lip.
       vec3 through = mix(uTeal, uGreen, smoothstep(0.2, 0.62, th));
-      through = mix(through, uGold, 0.85 * smoothstep(0.84, 1.0, th));
-      vec3 deep = mix(uFaceDeep, uTeal * 0.45, smoothstep(0.0, 0.7, th));
-      vec3 body = deep + through * back * pow(th, 1.3) * 1.15 * (0.3 + 0.7 * uSunVis);
+      through = mix(through, uGold, 0.6 * smoothstep(0.9, 1.0, th));
+      vec3 deep = mix(uFaceDeep * 0.75, uTeal * 0.42, smoothstep(0.0, 0.8, th));
+      vec3 body = deep + through * back * pow(th, 1.8) * 1.25 * (0.3 + 0.7 * uSunVis);
       // Inside the barrel it is not a dead band: the curtain's light leaks in from above, its curved wall shows the sky, and the water
       // there still runs in streaks; darker deeper in.
       float lit = 1.0 - smoothstep(4.4, 6.4, vXS.y);
-      vec3 inner = uFaceDeep * 0.9 + uGreen * (0.3 + 0.45 * streak) * lit * (0.35 + 0.65 * uSunVis) * (0.6 + 0.6 * back) + uTeal * 0.25 * (1.0 - lit) + sky * (0.12 + 0.12 * lit);
+      vec3 inner = uFaceDeep * 0.9 + uGreen * (0.3 + 0.45 * streak) * lit * (0.35 + 0.65 * uSunVis) * (0.6 + 0.6 * back) + uTeal * 0.5 * (1.0 - lit) + sky * (0.2 + 0.1 * lit);
       body = mix(body, inner, inside);
       vec3 col = mix(body, sky, clamp(fres * 0.7, 0.0, 1.0) * (1.0 - 0.6 * inside));
-      col += through * 0.18 * flowing * smoothstep(0.55, 0.85, streak) * th * back;
+      col += through * 0.06 * flowing * smoothstep(0.5, 0.9, streak) * th * back;
       col += sky * 0.16 * smoothstep(0.6, 1.4, rip) * (1.0 - 0.7 * th) * (1.0 - inside);
       // Foam: the lip's white line, the crest feathering, white water down the face after the plunge.
-      float f2 = vnoise(vec2(vXS.x * 3.3, vXS.y * 1.6) + uSc[10]), f3 = vnoise(vec2(vXS.x * 9.0, vXS.y * 3.5) + uSc[7]);
-      float foam = smoothstep(0.3, 0.8, vInfo.y * (0.25 + 0.6 * streak + 0.45 * f2 + 0.25 * f3) + 0.25 * vCrest * f3);
+      float f2 = vnoise(vP.xy * vec2(2.4, 2.8) + vec2(0.0, vP.z) + uSc[10]), f3 = vnoise(vP.xy * 6.5 + uSc[7]);
+      float foam = smoothstep(0.25, 0.75, vInfo.y * (0.45 + 0.5 * f2 + 0.3 * f3) + 0.2 * vCrest * f3);
       vec3 foamCol = uFoamC * (0.62 + 0.3 * f2 + 0.25 * f3) * (0.75 + 0.45 * pow(toward, 6.0) * smoothstep(1.5, 2.6, vXS.y)) * (1.0 - 0.35 * inside) * (0.6 + 0.4 * uSunVis);
       col = mix(col, foamCol, foam * (0.75 + 0.25 * f3));
       gl_FragColor = vec4(col, a);
@@ -970,7 +988,7 @@
     ${COMMON_GLSL}
     attribute vec4 iA;   // where the drop is, and how large
     attribute vec4 iB;   // how it moves, and how opaque it is
-    uniform float uStretch, uAspect, uMinR;
+    uniform float uStretch, uAspect, uMinR, uSprayA;
     uniform vec3 uSunPos, uSprayLit, uSprayShade;
     varying vec2 vQ;
     varying float vA;
@@ -987,7 +1005,7 @@
       gl_Position = vec4(cm.xy + off * cm.w, cm.z, cm.w);
       vQ = vec2(position.x * hl / r, position.y);
       vQ.x = sign(vQ.x) * max(abs(vQ.x) - (hl / r - 1.0), 0.0);   // the streak's middle is whole, its ends round
-      vA = iB.w * windowOf(p);
+      vA = iB.w * uSprayA * windowOf(p);
       vec3 V = normalize(cameraPosition - p), L = normalize(uSunPos - p);
       float through = pow(clamp(dot(-V, L), 0.0, 1.0), 10.0);
       vC = mix(uSprayShade, uSprayLit, clamp(0.35 + 0.3 * p.y + 0.8 * through, 0.0, 1.0)) * (1.0 + 0.9 * through);
@@ -997,7 +1015,7 @@
     varying float vA;
     varying vec3 vC;
     void main() {
-      float a = vA * exp(-dot(vQ, vQ) * 4.0) * (1.0 - smoothstep(0.5, 1.0, length(vQ)));
+      float a = vA * exp(-dot(vQ, vQ) * 2.6) * (1.0 - smoothstep(0.4, 1.0, length(vQ)));
       if (a < 0.006) discard;
       gl_FragColor = vec4(vC, a);
     }`;
@@ -1097,7 +1115,7 @@
         uSkyLo: { value: C(COLORS.skyLo) }, uSkyMid: { value: C(COLORS.skyMid) }, uSkyHi: { value: C(COLORS.skyHi) }, uSkyTop: { value: C(COLORS.skyTop) }, uGlowC: { value: C(COLORS.glow).multiplyScalar(1.6) },
         uDeepNear: { value: C(COLORS.deepNear) }, uDeepFar: { value: C(COLORS.deepFar) }, uTeal: { value: C(COLORS.teal) }, uFoamC: { value: C(COLORS.foam) }, uGlintC: { value: C(COLORS.glint).multiplyScalar(2.4) },
         uFaceDeep: { value: C(COLORS.faceDeep) }, uGreen: { value: C(COLORS.green) }, uGold: { value: C(COLORS.gold) }, uSunCore: { value: new THREE.Color(5.2, 4.3, 2.6) }, uSunRim: { value: new THREE.Color(3.4, 1.55, 0.5) },
-        uStretch: { value: SPRAY_LOOK[0] }, uAspect: { value: 2 }, uMinR: { value: 0.004 }, uSprayLit: { value: C(COLORS.sprayLit) }, uSprayShade: { value: C(COLORS.sprayShade) },
+        uStretch: { value: SPRAY_LOOK[0] }, uSprayA: { value: SPRAY_LOOK[2] }, uAspect: { value: 2 }, uMinR: { value: 0.004 }, uSprayLit: { value: C(COLORS.sprayLit) }, uSprayShade: { value: C(COLORS.sprayShade) },
         uPx: { value: 500 }, uMistC: { value: C(COLORS.mist) }, uColor: { value: C(COLORS.sail) },
       };
       const shader = (vertexShader, fragmentShader, extra) => k.keep(new THREE.ShaderMaterial(Object.assign({ vertexShader, fragmentShader, uniforms: U, transparent: true, depthWrite: false }, extra)));
