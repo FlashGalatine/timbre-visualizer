@@ -100,11 +100,12 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the nine seasonal 2D effects (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the eight seasonal 2D effects (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
-  Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section), and
+  Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
+  Spring cherry tree, rebuilt from another, hears the eight lowest log bands (see its section); and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -1856,6 +1857,122 @@ Worth knowing:
 - With the mic and Idle animation off no step is taken: the candles stop flickering and the
   bats hang where they are. The kit's afterglow of the last bright moment takes a second or two
   to fade before the picture is still.
+
+## The Spring cherry tree (`TimbreSpring`)
+
+`overlay/spring.js` is the Spring effect (id `spring-blossoms`), as `globalThis.TimbreSpring`: a
+cherry tree in blossom on a floating grassy mound, which the voice bends as a wind from the left,
+whose eight main boughs are the eight lowest log bands, whose petals blow off, settle and are
+lifted again, and which a thump of the mic strips into a ring of petals.
+`factories/spring-blossoms.js` is one line,
+`VIZ_FACTORIES['spring-blossoms'] = TimbreScene.factory(() => TimbreSpring.definition())`. It
+follows the Halloween lanterns closely. It offers:
+
+- **The sound and the settings.** `shareFor(petalDensity)` and `windFor(windStrength)` are shares
+  of the usual: 0 at 0, 1 at 50, 2 at 100. `ringFor(share)` is how many petals a thump makes into
+  its ring: 200, 400 and 600 at Petal density 0, 50 and 100. `loudness(bins, band, gain)` is a
+  band of 255 times Gain, at most 1: bough `b` hears log band `b` of `frequencies` (60 to 226 Hz
+  over the eight), the lowest bough the lowest band. `idle(b, t)` is a bough's swell with the mic
+  off and Idle animation on: the boughs swell in turn, the lowest first, each 1.8 s after the one
+  below. The wind is the kit's `audio.flame`; a beat (`audio.kick`) is a sharper puff in it. It
+  reads neither `slices` nor `frequencies` by position. `leastFor(px, visible)` is a petal's
+  least length in the scene's units, for a canvas `px` pixels tall on the screen that shows
+  `visible` units: six pixels.
+- **The tree.** `TREE` is the tree grown once by `growTree(SEED)`, the spike's tree: a trunk on
+  the mound (`moundHeight`, `moundQ`), four limbs, eight main boughs, three branches to a bough
+  and three twigs to a branch (109 pieces), the canopy kept inside a low dome (`DOME`); and 344
+  clusters of blossom along them (four to a twig, two to a branch, one to a bough). Each piece
+  knows its turn at rest and in its parent's frame, the axis it bends about (across its length and
+  the wind) and flutters about, how straight across the wind it lies, and its spring; each cluster
+  where it sits on its piece, its turn, tint, how far out it is (`reach`) and its bough's band.
+  `poseTree(q, p, th, fl)` poses it, each piece bent `th` and fluttered `fl` at its foot in its
+  parent's frame, with quaternions (`qMul`, `qAxis`, `qTurn`, `qBetween`, `qEuler`), and
+  `compose` makes an instance matrix as three.js does. Nothing of the tree is a three.js
+  hierarchy, so that where everything is drawn can be checked under Node.
+- **The day's state.** `createDay(seed)` makes a day: its own generator's state (`rand`, kept as a
+  number, so a day can be made again), what it heard at each of its last 96 steps (`hist`), the
+  breeze, a beat's puff, a thump's blast, the ring's spin and the push of the ring letting go, each
+  band (`level`), each piece's bend and its speed (`th`, `thv`), each cluster's bloom, whether it
+  should be in bloom, its wait, and its stripping, and every petal (`mode`: off, in the air, lying,
+  sinking or in the ring; where it is, its speed, its turn, size, age and ring). `lay(st)` lays it
+  again whole. `heard(st, ago)` is the voice `ago` steps ago; `gustAt(st, x)` is the gust at `x`
+  across the canopy, the voice as long ago as a gust takes to come from the windward edge (a
+  crossing, from -2.5 to 2.5, a second); `frontAt` is how much more it blows there than 0.8
+  downwind; `windAt` is the wind on the tree there: the idle air (`idleAir`, a light slow wave
+  from the left), and, for Wind strength's share, 0.45 of the breeze and the gust, and 1.3 of a
+  thump's blast.
+- **The thump.** `strip(st, strength, share)` is the great gust: every cluster with blossom is
+  stripped over 0.35 s, the gust crossing the canopy from the windward side to the lee in 0.3 s,
+  and what blossom it had goes into a ring of petals round the tree (`ringFor`, so many fewer for a
+  tree half in bloom); the blast whips the tree and the ring spins up. `rebloom(st)` is the calm
+  wait over: the ring lets go downwind and each bare cluster opens again 0.15 s, plus 0.25 s for
+  each band up, plus 0.5 s for its reach, from now, so the low boughs first and each from the trunk
+  outward. The scene calls them when the shatter machine says so: `strip` at 1 for a thump, and
+  for a peak meanwhile at `jostleOf(st)` (`JOSTLE`, 0.5, on a bare tree, which spins the ring up;
+  `REGROW`, 0.7, while it blossoms again, which strips it again), `rebloom` after the calm wait,
+  and `lay` when the page had stopped drawing. The calm wait is the machine's own rule, as in every
+  thump scene: the tree stays bare until the level has been under the threshold for Rebloom
+  seconds (at least 0.3), and a peak meanwhile starts the wait again.
+- **The step.** `stepDay(st, how)` is one step of 1/60 s: the voice and a beat's puff are
+  remembered; the breeze builds (1.2 a second) and dies (0.45); each band is followed (up 18, down
+  4); a thump's blast rises toward what the thump asked for at 10 a second while that dies at 1.6,
+  so the tree whips quickly but not at once; each piece springs toward `FLEX` times how far across
+  the wind it lies times its wind (`windAt`), in two half steps of a damped spring (`swing`, damped 0.3), and
+  flutters; each cluster is
+  stripped, waits or opens (4 a second); the wind takes petals (`spawnRate`: about two a second in
+  still air, many more for the gust over the canopy and for its front, times Petal density's share,
+  while fewer than 160 times that share are in the air), each from a cluster in bloom, most
+  likely where the gust blows and most of all at its front; and every petal moves. `advance(st,
+  dt, how)` takes the steps that are due, a step once half of it is due and six at most. `how` is
+  the voice (`flame`), a beat (`kick`), the eight bands, and Petal density's and Wind strength's
+  shares.
+- **The petals.** In the air a petal takes the wind's speed (each catches its own share of it),
+  falls, tumbles, and is lifted a little by the gust; the wind on it dies in the lee of the tree
+  (by x = 2.4 at the middle, `leeOf(z)`), where the air takes it down, so that it settles on the
+  mound's lee side or on the unseen ground just past it. Lying, it turns flat over 0.15 s; a later
+  gust over 0.32 lifts it off the mound again (not in the lee). More than 140 times Petal density's
+  share on the mound and those that landed first sink away; one past the mound sinks after 3 s. A
+  sinking petal shrinks to nothing over 1.2 s where it lies, which is the only way one goes: no
+  petal is ever taken away in the air. A petal keeps inside a room the picture always shows
+  (`WEST_MOST`, the lee edge, `CEIL`, `ZMOST`); one the ring lets go beyond it is brought back
+  softly (`KEEP`). In the ring a petal is pulled (more and more over 0.4 s) toward its place on a
+  tilted ring, low in front and high behind, going round at its own speed times the ring's spin.
+- **What is drawn.** `createSheet()` is the arrays `dress(out, st, look)` fills: the instance
+  matrix of every piece, cluster and petal, each cluster's colour and its glow (its band's, and the
+  gust's flash). A cluster is as large as its bloom (a deeper pink while small), swells and glows
+  while its band sounds, and is combed downwind by the gust it is in; a gust turns its pale, sunlit
+  side to the eye by how much the gust blows over the breeze, so steady music does not turn the
+  canopy white. A petal is drawn at least `look.least` long. What moves is drawn as far on as the
+  day is ahead of its steps.
+- **As drawn.** `woodGeometry(THREE)` is a piece of wood, a tapered column from its foot to its
+  top; `bunchGeometry(THREE)` is a cluster: seven balls, so its outline is lumpy;
+  `paintFlowers` covers it in five-petalled blossoms with deep pink eyes, eight to a ball's
+  map, on a paler pink; `petalGeometry(THREE)` is a petal, notched and cupped; `blossomShader` and `petalShader`
+  add the glow, the flash and a rim lit by the low sun, and the sun shining through a petal, and
+  `blossomMaterial` and `petalMaterial` are the materials the scene makes with them. The render
+  suite draws one cluster and one petal alone with them.
+- **The camera.** `swayFor` and `orbitAt` as Halloween has them: 0.1 radians each way at Camera
+  drift 50, once in about 42 seconds.
+
+Worth knowing:
+
+- The sun is one spot light marked a practical, behind the tree and to the windward side, with a
+  2048 shadow map; the mound, the wood, the blossom and the petals cast. The blossom's shadow is
+  drawn through dapples (`paintDapple`): three.js gives a caster's own shadow material the caster's
+  `alphaMap` and `alphaTest` before every shadow it draws (none, for the blossom), so the blossom's
+  `onBeforeShadow` puts the dapples back on its `customDepthMaterial`, after the kit's guard.
+- The shadow bias is the spike's (`SHADOW_BIAS`: -0.0015 of the spot light's depth, and a normal
+  bias of 0.025), chosen by measuring: the trunk's shadow reaches its foot at every bias tried (0 to
+  -0.004), and a smaller bias draws a dark line of the mound's own shadow along its rim. The render
+  suite draws the mound alone under the scene's sun to hold the rim to the ground beyond it.
+- The palette does not colour it: the bark is dark, the blossom pink and white and the grass green
+  whatever the palette, as the old effect was.
+- With the mic and Idle animation off no step is taken: the tree stops swaying and the petals hang
+  where they are. The kit's afterglow of the last bright moment takes a second or two to fade
+  before the picture is still.
+- The frame is lower and taller than the spike's (4.5 high round 1.3 up, not 4.3 round 1.45), so
+  that petals lying at the front of the mound keep clear of the bottom edge when the camera sways
+  its furthest.
 
 ## When Streamer.bot is away (the `offline` class)
 

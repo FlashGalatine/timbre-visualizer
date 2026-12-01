@@ -10,6 +10,43 @@ traceability.
 
 ## [Unreleased]
 
+Spring is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
+source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **Spring settings**: `gustSensitivity` (0 to 100, default 50: how hard a peak of the mic must be
+  to be a great gust; never at 0), `rebloomSeconds` (0 to 10, default 3: the calm wait before the
+  tree blossoms again) and `cameraDrift` (0 to 100, default 50) for the Spring effect, which also
+  has the shared Scene placement sliders now. `petalDensity` and `windStrength` stay, with any
+  saved values: Petal density is how many petals the wind takes and how many may be in the air and
+  on the mound (none at 0, twice as many at 100), and Wind strength how far your voice bends the
+  tree and carries the petals (not at all at 0, twice as far at 100). What the new Spring is made
+  of is in `overlay/spring.js` (`TimbreSpring`), loaded by all three overlay pages and by `verify`
+  under Node, and documented in `docs/EFFECTS.md` ("The Spring cherry tree").
+
+### Changed
+
+- **Spring is now a cherry tree in blossom in the spring breeze**, a scene on the scene kit. The
+  flat petals drifting across the box are gone. A cherry tree in full blossom stands on a floating
+  grassy mound, and a low warm sun behind it throws its moving, dappled shadow over the mound and
+  the floor of the scene. Your voice is a wind from the left: a breeze builds while you talk, and
+  each syllable is a gust you can see cross the tree from left to right, bending the boughs and
+  turning the blossom's pale side to the light. Petals come off where the gust blows, more the
+  louder you are, tumble downwind and settle on the mound, and a later gust lifts them off again;
+  in silence the tree sways a little and the odd petal falls. Each of the eight main boughs hears
+  one band of the low end of the sound, the lowest bough the lowest band, and its blossom swells
+  and glows while that band sounds. A thump of the mic is a great gust: the tree whips downwind and
+  every blossom is stripped into a ring of petals that circles the bare tree; after a calm wait
+  (Rebloom seconds) the ring blows away and the tree blossoms again over about three seconds, the
+  low boughs first. A petal is never taken away in the air: it settles, and the oldest on the
+  mound sink into the grass. In a small source a petal is drawn at least six pixels long. The scene
+  keeps its own spring colours and does not follow the palette, as before. Everything but the
+  sunlight is solid, so it shows over a bright backdrop too. The effect's name and id are
+  unchanged.
+- **Spring hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists eight
+  seasonal 2D effects that read `slices`.
+
 ## [1.0.235] — 2026-11-30
 
 Halloween is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every
