@@ -246,7 +246,7 @@ console.log('\n[1] table consistency');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['thanksgiving-harvest']) === '{"candleGlow":50,"leafDensity":50,"cameraDrift":50}', 'thanksgiving knobs');
   ok(T.VIZ_SCENES.indexOf('winter-aurora') === 1 && T.VIZ_SCENES.indexOf('thanksgiving-harvest') === 0, 'winter-aurora is the second kit scene');
   const FLAG_IDS = ['pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes'];
-  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
+  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['pride-ribbon']) === '{"wind":50,"heartRate":50,"stripeStyle":0,"cameraDrift":50}'
     && ['bi', 'ace', 'trans'].every((p) => JSON.stringify(T.DEFAULT_PER_VIZ[p + '-pride-ribbon']) === '{"wind":50,"heartRate":50,"cameraDrift":50}'), 'pride flag knobs');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['july-fourth-stripes']) === '{"wind":50,"starTwinkle":50,"burstChance":50,"cameraDrift":50}', 'fourth of july flag knobs');
@@ -7621,7 +7621,7 @@ await import('./overlay/christmas-tree.js');
       "all three overlay pages load christmas-tree.js once, after the scene kit and rose.js and before the factories, and the shatter machine it uses; the effect is the kit's factory around the tree's definition, with no renderer of its own and nothing drawn on the 2D canvas; and the tree takes no numbers from Math.random");
     const old = T.sanitizeConfig({ activeViz: 'christmas-tree', perViz: { 'christmas-tree': { lightDensity: 80, snowSpeed: 20, starGlow: 10, resettleSeconds: 99, shakeSensitivity: -4, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['christmas-tree']) === '{"lightDensity":60,"starGlow":50,"snowfall":50,"shakeSensitivity":50,"resettleSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['christmas-tree']) === '{"resettleSeconds":10}'
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 2] === 'christmas-tree' && T.VIZ_USES_3D.includes('christmas-tree') && T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') === T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') + 1
+      && T.VIZ_SCENES.indexOf('christmas-tree') === T.VIZ_SCENES.indexOf('halloween-jack') - 1 && T.VIZ_USES_3D.includes('christmas-tree') && T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') === T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') + 1
       && old.activeViz === 'christmas-tree' && JSON.stringify(old.perViz['christmas-tree']) === '{"lightDensity":80,"starGlow":10,"snowfall":50,"shakeSensitivity":0,"resettleSeconds":10,"cameraDrift":50}',
       'the Christmas tree is a kit scene, listed just before Halloween, in its old place in the list of effects; its settings are Light density (60), Star glow, Snowfall, Shake sensitivity, Resettle seconds (3, at most 10) and Camera drift; a saved Light density and Star glow are kept, and the retired Snow speed is dropped');
   }
@@ -7934,9 +7934,556 @@ await import('./overlay/halloween.js');
       "all three overlay pages load halloween.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the night's definition, with no renderer of its own and nothing drawn on the 2D canvas; the night takes no numbers from Math.random and hears micBands, not the slices or the bands by position");
     const old = T.sanitizeConfig({ activeViz: 'halloween-jack', perViz: { 'halloween-jack': { faceExpression: 80, batCount: 70, spiderChance: 10, relightSeconds: 99, blowOutSensitivity: -4, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['halloween-jack']) === '{"batCount":50,"candleGlow":50,"blowOutSensitivity":50,"relightSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['halloween-jack']) === '{"relightSeconds":10}'
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'halloween-jack' && T.VIZ_USES_3D.includes('halloween-jack') && T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') === T.ACTIVE_VIZ_NAMES.indexOf('winter-aurora') + 1 && !T.VIZ_LABELS['halloween-jack']
+      && T.VIZ_SCENES.indexOf('halloween-jack') === T.VIZ_SCENES.indexOf('spring-blossoms') - 1 && T.VIZ_USES_3D.includes('halloween-jack') && T.ACTIVE_VIZ_NAMES.indexOf('halloween-jack') === T.ACTIVE_VIZ_NAMES.indexOf('winter-aurora') + 1 && !T.VIZ_LABELS['halloween-jack']
       && old.activeViz === 'halloween-jack' && JSON.stringify(old.perViz['halloween-jack']) === '{"batCount":70,"candleGlow":50,"blowOutSensitivity":0,"relightSeconds":10,"cameraDrift":50}',
-      'Halloween is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Bat count, Candle glow, Blow out sensitivity, Relight seconds (3, at most 10) and Camera drift; a saved Bat count is kept, and the retired Face expression and Spider chance are dropped');
+      'Halloween is a kit scene, listed just before Spring, in its old place in the list of effects and under its old name; its settings are Bat count, Candle glow, Blow out sensitivity, Relight seconds (3, at most 10) and Camera drift; a saved Bat count is kept, and the retired Face expression and Spider chance are dropped');
+  }
+}
+
+console.log('\n[26c] spring cherry');
+await import('./overlay/spring.js');
+{
+  const K = globalThis.TimbreSpring, KIT = globalThis.TimbreScene;
+  const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const TAU = Math.PI * 2, TR = K.TREE, S = TR.segs.length, C = TR.clusters.length;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  // A rotation of v about a unit axis k by an angle (the test's own, Rodrigues').
+  const turnAbout = (v, k, ang) => { const c = Math.cos(ang), s = Math.sin(ang), x = cross(k, v), d = dot(k, v); return [0, 1, 2].map((i) => v[i] * c + x[i] * s + k[i] * d * (1 - c)); };
+  // A quaternion turning a vector (the test's own).
+  const qTurn = (q, o, v) => { const [x, y, z, w] = [q[o], q[o + 1], q[o + 2], q[o + 3]], t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
+  const posed = (th, fl) => { const q = new Float64Array(4 * S), p = new Float64Array(3 * S); K.poseTree(q, p, th || new Float64Array(S), fl || new Float64Array(S)); return { q, p, at: (i) => [p[3 * i], p[3 * i + 1], p[3 * i + 2]], tip: (i) => { const v = qTurn(q, 4 * i, [0, TR.segs[i].len, 0]); return [p[3 * i] + v[0], p[3 * i + 1] + v[1], p[3 * i + 2] + v[2]]; } }; };
+
+  // THE MOUND AND THE TREE
+  ok(K.moundQ(0, 0) === 1 && near(K.moundHeight(0, 0), 0.3 * (1 + 0.12 * Math.sin(0.4) * Math.sin(1.1))) && K.moundHeight(2.75, 0) === 0 && K.moundHeight(0, 1.6) === 0 && K.moundQ(3, 0) < 0
+    && near(K.moundHeight(1.375, 0), 0.3 * Math.pow(0.75, 0.6) * (1 + 0.12 * Math.sin(2.3 * 1.375 + 0.4) * Math.sin(1.1)), 1e-12),
+    'the mound is a low dome 5.5 wide, 3 deep and 0.3 high, a little uneven, and nothing outside it');
+  {
+    const segs = TR.segs, levels = [0, 0, 0, 0, 0];
+    let order = true, inDome = true, boughs = true;
+    for (let i = 0; i < S; i++) {
+      const g = segs[i]; levels[g.level]++;
+      if (i > 0 && !(g.parent >= 0 && g.parent < i && segs[g.parent].level === g.level - 1)) order = false;
+      if (g.level >= 3 && g.bough !== segs[g.parent].bough) boughs = false;
+      if (g.level === 2 && !(g.bough >= 0 && g.bough < 8)) boughs = false;
+      if (g.level < 2 && g.bough !== -1) boughs = false;
+      const tip = [g.base[0] + g.dir[0] * g.len, g.base[1] + g.dir[1] * g.len, g.base[2] + g.dir[2] * g.len];
+      if (g.level >= 2 && !((tip[0] / K.DOME[0]) ** 2 + ((tip[1] - K.DOME[1]) / K.DOME[2]) ** 2 + (tip[2] / K.DOME[3]) ** 2 <= 1 + 1e-9 || g.len <= 0.18)) inDome = false;
+    }
+    const rest = posed();
+    let still = true;
+    for (let i = 0; i < S; i++) { const g = segs[i], up = qTurn(rest.q, 4 * i, [0, 1, 0]); if (!(near(rest.p[3 * i], g.base[0], 1e-9) && near(rest.p[3 * i + 1], g.base[1], 1e-9) && near(rest.p[3 * i + 2], g.base[2], 1e-9) && near(up[0], g.dir[0], 1e-9) && near(up[1], g.dir[1], 1e-9) && near(up[2], g.dir[2], 1e-9))) still = false; if (i > 0) { const pt = rest.tip(g.parent), pb = segs[g.parent].base, want = [0, 1, 2].map((k) => pb[k] + (pt[k] - pb[k]) * g.at); if (!want.every((v, k) => near(v, g.base[k], 1e-9))) still = false; } }
+    ok(levels.join() === '1,4,8,24,72' && order && boughs && inDome && still && near(segs[0].base[1], K.moundHeight(0, 0) - 0.04) && segs[0].base[0] === 0 && segs[0].base[2] === 0 && segs.filter((g) => g.level === 1).every((g) => g.parent === 0),
+      'the tree is a trunk on the mound, four limbs, eight main boughs (two to a limb), three branches to a bough and three twigs to a branch, each grown from its parent part-way along it; the canopy keeps inside its dome; unbent, every piece is where and as it grew');
+    // Bent: the trunk alone turns the whole tree about its foot; a twig alone turns only itself; a bend takes a tip downwind.
+    const th = new Float64Array(S); th[0] = 0.2;
+    const trunk = posed(th), foot = segs[0].base, ax = unit(cross(segs[0].dir, [1, 0, 0]));
+    let rigid = true;
+    for (let i = 0; i < S; i++) { const want = turnAbout(sub(segs[i].base, foot), ax, 0.2); if (!want.every((v, k) => near(v + foot[k], trunk.p[3 * i + k], 1e-9))) rigid = false; const tp = trunk.tip(i), wt = turnAbout(sub(rest.tip(i), foot), ax, 0.2); if (!wt.every((v, k) => near(v + foot[k], tp[k], 1e-9))) rigid = false; }
+    const tw = segs.findIndex((g) => g.level === 4 && Math.abs(g.dir[0]) < 0.6), th2 = new Float64Array(S); th2[tw] = 0.3;
+    const twig = posed(th2);
+    let alone = true;
+    for (let i = 0; i < S; i++) { if (!(near(twig.p[3 * i], rest.p[3 * i]) && near(twig.p[3 * i + 1], rest.p[3 * i + 1]) && near(twig.p[3 * i + 2], rest.p[3 * i + 2]))) alone = false; if (i !== tw && !rest.tip(i).every((v, k) => near(v, twig.tip(i)[k], 1e-12))) alone = false; }
+    const fl = new Float64Array(S); fl[0] = 0.1;
+    const flut = posed(null, fl), fax = unit(cross(segs[0].dir, [0, 0, 1])), ft = turnAbout(sub(rest.tip(0), foot), fax, 0.1);
+    ok(rigid && alone && twig.tip(tw)[0] > rest.tip(tw)[0] + 0.03 && trunk.tip(S - 1)[0] > rest.tip(S - 1)[0] && ft.every((v, k) => near(v + foot[k], flut.tip(0)[k], 1e-9)),
+      'a piece bends at its foot, in its parent\'s frame, about the line across it and the wind, and takes everything it carries with it: bent downwind its tip moves downwind; the trunk turns the whole tree about its foot, a twig only itself; it flutters about the line across it and the viewer');
+  }
+  {
+    const cl = TR.clusters, rest = posed();
+    let placed = true;
+    const mean = [0, 0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0, 0];
+    let deepest = 0; for (const c of cl) deepest = Math.max(deepest, c.depth);
+    for (const c of cl) {
+      const g = TR.segs[c.seg];
+      if (!(g.level >= 2 && c.at > 0 && c.at <= 1 && c.r >= 0.09 && c.r <= 0.2 && c.bough === g.bough && near(c.reach, c.depth / deepest, 1e-12) && near(c.depth, g.depth + g.len * c.at, 1e-12) && c.band === TR.boughBand[c.bough] && c.tint >= 0 && c.tint < K.PINKS.length)) placed = false;
+      const v = qTurn(rest.q, 4 * c.seg, c.offset), y = rest.p[3 * c.seg + 1] + v[1];
+      if (!near(c.offset[1], g.len * c.at, 1e-12) || !near(Math.hypot(c.offset[0], c.offset[2]), g.r + 0.35 * c.r, 1e-9)) placed = false;
+      mean[c.bough] += y; n[c.bough]++;
+    }
+    const order = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => mean[a] / n[a] - mean[b] / n[b]);
+    ok(C === 72 * 4 + 24 * 2 + 8 && placed && n.every((v) => v > 30) && TR.boughBand.slice().sort().join() === '0,1,2,3,4,5,6,7' && order.every((bough, band) => TR.boughBand[bough] === band) && Math.max(...cl.map((c) => c.reach)) === 1,
+      'the blossom is 344 clusters (four to a twig, two to a branch, one to a bough), each on its piece part-way along it; each main bough has its own band, the lowest bough the lowest band');
+  }
+
+  // THE SETTINGS AND THE SOUND
+  ok([0, 50, 100, undefined, NaN, -5, 400, 25].map(K.shareFor).join() === '0,1,2,1,1,0,2,0.5' && [0, 50, 100, 'x', 250].map(K.windFor).join() === '0,1,2,1,2' && [0, 1, 2, 0.5].map(K.ringFor).join() === '200,400,600,300',
+    'Petal density and Wind strength are shares of the usual: none at 0, twice at 100; the ring a thump makes is 400 petals at the usual density, half as many at 0 and half as many again at 100');
+  {
+    const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
+    ok(K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
+      'each bough hears its own run of three log bands, the lowest bough log bands 2 to 4 (84 to 137 Hz) and the highest 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+  }
+  {
+    let none = true, most = 0;
+    for (let b = 0; b < 8; b++) for (let t = 0; t < 30; t += 0.01) { const v = K.idle(b, t); if (v < 0) none = false; most = Math.max(most, v); }
+    ok(none && near(most, 0.35, 1e-3) && [0, 1, 2, 3, 4, 5, 6, 7].every((b) => near(K.idle(b, Math.PI + 1.8 * b), 0.35, 1e-9) && K.idle(b, Math.PI + 1.8 * b - 1.8) < 0.3), 'with the mic off the boughs swell in turn, the lowest first and each 1.8 s after the one below, at most 0.35');
+  }
+  ok(near(K.leastFor(624, 4.3), K.LEAST_PX * 4.3 / 624) && near(K.leastFor(130, 4.3), K.LEAST_PX * 4.3 / 130) && K.leastFor(0, 4.3) === 0 && K.leastFor(NaN, 4.3) === 0 && K.LEAST_PX >= 5,
+    'a petal\'s least size is so many pixels of the canvas as it is on the screen');
+
+  // THE DAY'S STATE
+  const silentBands = [0, 0, 0, 0, 0, 0, 0, 0];
+  const how = (over = {}) => Object.assign({ flame: 0, kick: 0, bands: silentBands, share: 1, wind: 1 }, over);
+  const mk = () => K.createDay(K.SEED + 1);
+  const steps = (st, n, h, each) => { for (let i = 0; i < n; i++) { K.stepDay(st, typeof h === 'function' ? h(i) : h); if (each) each(st, i); } };
+  const run = (st, secs, h, fps = 60) => { let n = 0; for (let i = 0, m = Math.round(secs * fps); i < m; i++) n += K.advance(st, 1 / fps, h); return n; };
+  const snapshot = (st) => Object.keys(st).sort().map((k) => { const v = st[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' ? String(v) : ''); }).join('|');
+  const count = (st, mode) => { let n = 0; for (let i = 0; i < K.POOL; i++) if (st.mode[i] === mode) n++; return n; };
+  const { OFF, AIR, GROUND, SINK, SPIN } = K.MODES;
+  // Talking: syllables of a fifth of a second with a pause of a tenth between, and a beat on every other one, as the kit hands them on
+  // (the voice followed up at 30 a second and down at 3; a beat 1 on its step and dying at 5 a second).
+  const kitVoice = (level, beat, n = 3600) => { const fl = new Float64Array(n), kk = new Float64Array(n); let f = 0, k = 0; for (let i = 0; i < n; i++) { const lv = level(i); f += (lv - f) * (1 - Math.exp(-(lv > f ? 30 : 3) / 60)); k = beat(i) ? 1 : k * Math.exp(-5 / 60); fl[i] = f; kk[i] = k; } return { fl, kk }; };
+  const SPEECH = kitVoice((i) => ((i % 18) < 12 ? 0.85 : 0.1), (i) => i % 36 === 0), MUSIC = kitVoice((i) => 0.7 + 0.2 * Math.sin(i * 0.2), (i) => i % 30 === 0);
+  const talking = (share = 1, wind = 1) => (i) => how({ flame: SPEECH.fl[i % 3600], kick: SPEECH.kk[i % 3600], bands: [0.1, 0.2, 0.3, 0.5, 0.6, 0.7, 0.5, 0.4], share, wind });
+  {
+    const st = mk(), again = mk();
+    ok(Array.from(st.bloom).every((v) => v === 1) && Array.from(st.want).every((v) => v === 1) && Array.from(st.mode).every((v) => v === OFF) && st.time === 0 && st.left === 0 && st.breeze === 0 && st.blast === 0
+      && Array.from(st.th).every((v) => v === 0) && st.bloom.length === C && st.th.length === S && st.mode.length === K.POOL && snapshot(st) === snapshot(again),
+      'a new day has the tree in full bloom and at rest, no petal off it and no wind; the same day every time');
+    const t60 = mk(), t30 = mk(), h = talking();
+    let i60 = 0, i30 = 0;
+    for (let f = 0; f < 120; f++) { const hh = h(i60); i60 += K.advance(t60, 1 / 60, hh); }
+    for (let f = 0; f < 60; f++) { const hh = h(i30); i30 += K.advance(t30, 1 / 30, hh); }
+    const slow = mk(), early = mk(), big = K.advance(slow, 0.5, how()), afterBig = slow.left, one = K.advance(early, 0.8 / 60, how()), two = K.advance(early, 0.8 / 60, how());
+    ok(i60 === 120 && i30 === 120 && near(t60.time, 2, 1e-9) && big === K.STEPS_MAX && afterBig === 0 && one === 1 && two === 1 && near(early.left, 1.6 / 60 - 2 / 60, 1e-12) && count(t60, AIR) > 0,
+      'the day is stepped 60 times a second whatever the frame rate, a step being taken once half of it is due; a frame of half a second is six steps and the rest is let go');
+    const a = mk(), b = mk(); run(a, 2, how({ flame: 0.6, bands: [0.5, 0, 0, 0, 0, 0, 0, 0.3] }), 60); run(b, 2, how({ flame: 0.6, bands: [0.5, 0, 0, 0, 0, 0, 0, 0.3] }), 30);
+    ok(snapshot(a) === snapshot(b), 'the same sound gives the same day at 30 and at 60 frames a second, to the last digit, petals and all');
+  }
+  {
+    // The voice remembered, and read as a gust across the canopy.
+    const st = mk(); steps(st, 50, (i) => how({ flame: (i + 1) / 100 }));
+    const span = K.EAST - K.WEST, at = (x) => (x - K.WEST) / span * K.GUST_S * 60;
+    const kicked = mk(); steps(kicked, 1, how({ flame: 0.3, kick: 1 }));
+    ok(near(K.heard(st, 0), 0.5, 1e-9) && near(K.heard(st, 10), 0.4, 1e-9) && near(K.heard(st, 2.5), 0.475, 1e-9) && near(K.gustAt(st, K.WEST), 0.5, 1e-9) && near(K.gustAt(st, K.EAST), K.heard(st, 60), 1e-9) && near(K.gustAt(st, 0), K.heard(st, at(0)), 1e-12)
+      && near(K.gustAt(st, K.EAST + 9), K.heard(st, 90), 1e-12) && near(K.gustAt(st, K.WEST - 3), 0.5, 1e-9) && near(K.heard(kicked, 0), 0.3 + K.PUFF * (1 - Math.exp(-K.PUFF_RATE / 60)), 1e-9) && near(K.frontAt(st, -1), Math.max(0, K.gustAt(st, -1) - K.gustAt(st, -1 + K.FRONT_DX)), 1e-12),
+      'the day remembers the voice (and a beat as a sharper puff in it); the gust at a place across the canopy is the voice as long ago as a gust takes to reach it, a crossing a second, and its front is how much more it blows there than a little downwind');
+    // One syllable from silence, a third of a second long: half a second after it began its front is in the middle of the canopy.
+    const one = mk(); steps(one, 30, (i) => how({ flame: i < 20 ? 1 : 0 }));
+    ok(near(K.gustAt(one, -0.4), 1, 1e-9) && near(K.gustAt(one, -1.6), 1, 1e-9) && K.gustAt(one, 0.6) === 0 && K.gustAt(one, 2) === 0 && K.gustAt(one, -2.3) === 0 && K.frontAt(one, -0.3) > 0.5,
+      'a syllable is a gust that crosses the canopy from the left: half a second after it began, the windward half has it and the lee half not yet');
+  }
+  {
+    const st = mk(); K.stepDay(st, how({ flame: 1, bands: [1, 0, 0, 0, 0, 0, 0, 0.5] }));
+    const up = st.breeze, lv = Array.from(st.level);
+    steps(st, 59, how({ flame: 1, bands: [1, 0, 0, 0, 0, 0, 0, 0.5] })); const b1 = st.breeze, l1 = st.level[0]; K.stepDay(st, how()); const down = st.breeze, ld = st.level[0];
+    const q = mk(); steps(q, 10, how({ flame: 1, bands: [1, 1, 1, 1, 1, 1, 1, 1] })); steps(q, 1200, how());
+    ok(near(up, 1 - Math.exp(-K.BREEZE_RATE[0] / 60), 1e-12) && near(lv[0], 1 - Math.exp(-K.LEVEL_RATE[0] / 60), 1e-12) && near(lv[7], 0.5 * (1 - Math.exp(-K.LEVEL_RATE[0] / 60)), 1e-12) && lv.slice(1, 7).every((v) => v === 0)
+      && near(down, b1 * Math.exp(-K.BREEZE_RATE[1] / 60), 1e-12) && near(ld, l1 * Math.exp(-K.LEVEL_RATE[1] / 60), 1e-12) && q.breeze === 0 && Array.from(q.level).every((v) => v === 0),
+      'the breeze builds slowly while the voice goes on and dies more slowly still; each bough follows its own band, up quickly and down slowly; in silence both come to rest');
+  }
+  {
+    // The springs: whatever the idle air does, the sound's own bend is FLEX times how far across the wind a piece lies times the wind; at Wind strength 0 none, at 100 twice.
+    const loud = how({ flame: 1 }), runs = [0, 1, 2].map((w) => { const st = mk(); steps(st, 1800, Object.assign({}, loud, { wind: w })); return st; });
+    const quiet = mk(); steps(quiet, 1800, how());
+    let exact = true, twice = true, none = true;
+    for (let i = 0; i < S; i++) {
+      const g = TR.segs[i], d1 = runs[1].th[i] - runs[0].th[i], want = K.FLEX[g.level] * g.across * (K.WIND[0] * runs[1].breeze + K.WIND[1]);
+      if (!near(d1, want, 2e-4)) exact = false;
+      if (!near(runs[2].th[i] - runs[0].th[i], 2 * d1, 1e-9)) twice = false;
+      if (runs[0].th[i] !== quiet.th[i]) none = false;
+    }
+    // From rest a steady wind swings a twig past where it settles, and it comes to rest there.
+    const tw = TR.segs.findIndex((g) => g.level === 4 && g.across > 0.9), sw = mk(), sw0 = mk(); let most = 0;
+    steps(sw, 240, how({ flame: 1 }), (s) => { most = Math.max(most, s.th[tw]); }); steps(sw0, 240, how());
+    const settled = sw.th[tw] - sw0.th[tw], wantSettled = K.FLEX[4] * TR.segs[tw].across * (K.WIND[0] * sw.breeze + K.WIND[1]);
+    ok(exact && twice && none && most - 0 > 1.12 * (wantSettled) && near(settled, wantSettled, 0.01) && Math.max(...Array.from(quiet.th).map(Math.abs)) < 0.05 && Math.max(...Array.from(quiet.th).map(Math.abs)) > 0.002,
+      'every piece bends on a damped spring: a steady wind bends it FLEX times how far across the wind it lies times the wind, a twig swings past that first and comes to rest; Wind strength 0 leaves the sound out (the tree only sways in its idle air, a little), 100 bends it twice as far');
+  }
+  {
+    // The gust on the tree: a third of a second of voice from silence; half a second after it began, against a day in silence at the same moment.
+    const st = mk(), calm = mk(); steps(st, 30, (i) => how({ flame: i < 20 ? 1 : 0 })); steps(calm, 30, how());
+    let ww = 0, wn = 0, lw = 0, ln = 0;
+    for (let i = 0; i < S; i++) { const g = TR.segs[i], d = st.th[i] - calm.th[i]; if (g.level < 2) continue; if (g.midX < -1) { ww += d; wn++; } else if (g.midX > 0.8) { lw += d; ln++; } }
+    const later = mk(), calm2 = mk(); steps(later, 60, (i) => how({ flame: i < 20 ? 1 : 0 })); steps(calm2, 60, how());
+    let lw2 = 0; for (let i = 0; i < S; i++) { const g = TR.segs[i]; if (g.level >= 2 && g.midX > 0.8) lw2 += later.th[i] - calm2.th[i]; }
+    ok(wn > 10 && ln > 10 && ww / wn > 4 * (lw / ln) && ww / wn > 0.02 && lw2 / ln > 3 * (lw / ln),
+      'a gust bends the windward boughs before the lee ones: half a second after a syllable began the windward boughs are bent ' + (ww / wn).toFixed(4) + ' on the mean and the lee ones ' + (lw / ln).toFixed(4) + ' (the breeze alone); half a second later the lee ones ' + (lw2 / ln).toFixed(4));
+  }
+
+  // THE PETALS
+  {
+    const launches = (share, h, n) => { const st = mk(); steps(st, n, h); return st.launched; };
+    const odd = launches(1, how(), 3600), none = launches(0, how({ share: 0 }), 3600), spoken = launches(1, talking(1), 1200), more = launches(2, talking(2), 1200), zero = launches(0, talking(0), 1200);
+    ok(odd >= 15 && odd <= 50 && none === 0 && spoken > 8 * odd / 3 && more > 1.5 * spoken && more < 2.6 * spoken && zero === 0,
+      'in silence the odd petal falls (' + odd + ' in a minute); talking takes many more (' + spoken + ' in twenty seconds), twice as many at Petal density 100 (' + more + ') and none at 0');
+    // Where they come off: where the gust blows.
+    const st = mk(); steps(st, 120, how());
+    const before = st.launched; let where = 0, all = 0;
+    const seen = new Uint8Array(K.POOL); for (let i = 0; i < K.POOL; i++) seen[i] = st.mode[i];
+    steps(st, 70, (i) => how({ flame: i < 25 ? 1 : 0 }), (s) => { for (let i = 0; i < K.POOL; i++) { if (seen[i] === OFF && s.mode[i] === AIR) { all++; if (K.gustAt(s, s.pos[3 * i] - 0.25) > 0.3 || K.gustAt(s, s.pos[3 * i]) > 0.3) where++; } seen[i] = s.mode[i]; } });
+    ok(all >= 10 && where >= 0.85 * all && st.launched - before === all, 'petals come off where the gust blows, most at its front: ' + where + ' of ' + all + ' while a gust crossed');
+  }
+  {
+    // In the air, on the mound, sinking away, lifted again.
+    const st = mk(), h = talking(1);
+    const track = new Map(); let flown = 0, carried = 0, tumbled = 0, landedOn = 0, landedOff = 0, lying = true, bad = [];
+    const prev = new Uint8Array(K.POOL);
+    const allowed = new Set([OFF + '>' + AIR, OFF + '>' + SPIN, AIR + '>' + GROUND, GROUND + '>' + AIR, GROUND + '>' + SINK, SINK + '>' + OFF, SPIN + '>' + AIR]);
+    let oldestSinks = true, sankOn = 0;
+    steps(st, 1800, (i) => (i < 900 ? h(i) : how()), (s) => {
+      for (let i = 0; i < K.POOL; i++) {
+        const m = s.mode[i], was = prev[i];
+        if (m !== was) {
+          if (!allowed.has(was + '>' + m)) bad.push(was + '>' + m);
+          if (m === AIR && was === OFF) track.set(i, { x: s.pos[3 * i], r: s.rot[3 * i] + s.rot[3 * i + 1] + s.rot[3 * i + 2], n: 0 });
+          if (m === GROUND) { const x = s.pos[3 * i], z = s.pos[3 * i + 2], on = K.moundQ(x, z) > 0; if (on) { landedOn++; if (!near(s.pos[3 * i + 1], K.moundHeight(x, z) + 0.008, 1e-9)) lying = false; } else { landedOff++; if (!near(s.pos[3 * i + 1], 0.008, 1e-9)) lying = false; } }
+          if (m === SINK && !s.off[i]) { sankOn++; for (let j = 0; j < K.POOL; j++) if (s.mode[j] === GROUND && !s.off[j] && s.landed[j] < s.landed[i]) oldestSinks = false; }
+        }
+        if (m === AIR && track.has(i)) { const t = track.get(i); t.n++; if (t.n === 60) { carried++; if (s.pos[3 * i] > t.x) flown++; if (s.rot[3 * i] + s.rot[3 * i + 1] + s.rot[3 * i + 2] !== t.r) tumbled++; } }
+        prev[i] = m;
+      }
+    });
+    const stillUp = Array.from(st.mode).filter((m, i) => m === AIR && st.age[i] > 14).length;
+    ok(bad.length === 0 && carried > 100 && flown >= 0.95 * carried && tumbled > 20 && landedOn > 20 && lying && oldestSinks && sankOn > 0 && stillUp === 0 && st.onMound <= K.GROUND_MOST,
+      'a petal off the tree is carried downwind (' + flown + ' of ' + carried + ' are further downwind a second later) and tumbles; it settles on the mound (' + landedOn + ') or on the ground just past it (' + landedOff + '), lying there; when more lie on the mound than Petal density allows the one that landed first sinks away (' + sankOn + '); in fifteen seconds of silence every petal that was in the air comes down; a petal only goes as it should (off the tree, down, up again, sinking, gone; or into a ring and out of it) ' + bad.slice(0, 3).join(' '));
+    // A later gust lifts petals lying on the mound off again, from where they lay; none rises in silence.
+    const lie = count(st, GROUND); let lifted = 0, quietLift = 0, hop = 0;
+    const p2 = new Uint8Array(st.mode), was = Float64Array.from(st.pos);
+    steps(st, 600, how(), (s) => { for (let i = 0; i < K.POOL; i++) { if (p2[i] === GROUND && s.mode[i] === AIR) quietLift++; p2[i] = s.mode[i]; } });
+    was.set(st.pos);
+    steps(st, 240, how({ flame: 1 }), (s) => { for (let i = 0; i < K.POOL; i++) { if (p2[i] === GROUND && s.mode[i] === AIR) { lifted++; hop = Math.max(hop, Math.hypot(s.pos[3 * i] - was[3 * i], s.pos[3 * i + 1] - was[3 * i + 1], s.pos[3 * i + 2] - was[3 * i + 2])); } p2[i] = s.mode[i]; } was.set(s.pos); });
+    ok(lie > 10 && quietLift === 0 && lifted > 3 && hop === 0, 'a later gust lifts petals lying on the mound off again (' + lifted + ' of ' + lie + '), each from where it lay (it moves first in the step after; the most one moved as it lifted: ' + hop + '), and none rises in silence');
+    // Off the mound a petal lies for a while and then sinks; a sinking petal stays where it lies and shrinks away.
+    const off = mk(); const i0 = 0; off.mode[i0] = GROUND; off.off[i0] = 1; off.pos[0] = 3.0; off.pos[1] = 0.008; off.pos[2] = 0.5; off.size[i0] = 0.1; off.landed[i0] = 0; off.age[i0] = 0;
+    let sankAt = -1, goneAt = -1, stayed = true;
+    steps(off, Math.round((K.OFF_LIE + K.SINK_S) * 60) + 5, how({ share: 0 }), (s, n) => { if (sankAt < 0 && s.mode[i0] === SINK) sankAt = n + 1; if (goneAt < 0 && s.mode[i0] === OFF) goneAt = n + 1; if (s.mode[i0] !== OFF && !(s.pos[0] === 3.0 && s.pos[1] === 0.008 && s.pos[2] === 0.5)) stayed = false; });
+    ok(Math.abs(sankAt - K.OFF_LIE * 60) <= 1 && Math.abs(goneAt - sankAt - K.SINK_S * 60) <= 1 && stayed, 'a petal lying on the ground past the mound lies there ' + K.OFF_LIE + ' s and then sinks away over ' + K.SINK_S + ' s where it lies');
+  }
+
+  // THE THUMP
+  {
+    const st = mk(); steps(st, 120, how());
+    const blownBefore = st.blast;
+    K.strip(st, 1, 1);
+    const xs = TR.clusters.map((c) => c.rest[0]), wmost = xs.indexOf(Math.min(...xs)), lmost = xs.indexOf(Math.max(...xs));
+    let started = [-1, -1], sizeGone = true, ringMade = 0;
+    const blastAt = [];
+    steps(st, 60, how(), (s, n) => {
+      if (started[0] < 0 && s.bloom[wmost] < 1) started[0] = n + 1; if (started[1] < 0 && s.bloom[lmost] < 1) started[1] = n + 1;
+      blastAt.push(s.blast);
+    });
+    ringMade = count(st, SPIN);
+    const strippedAll = Array.from(st.bloom).every((v) => v === 0) && Array.from(st.want).every((v) => v === 0) && Array.from(st.wait).every((v) => v === Infinity);
+    ok(blownBefore === 0 && started[0] === 1 && Math.abs(started[1] - 1 - K.STRIP_CROSS * 60 * (xs[lmost] - K.WEST) / (K.EAST - K.WEST)) <= 1.5 && strippedAll && ringMade === K.ringFor(1) && st.stripped === K.ringFor(1)
+      && blastAt[0] > 0 && blastAt[0] < 0.3 && Math.max(...blastAt) > 0.6 && blastAt.indexOf(Math.max(...blastAt)) > 5,
+      'a thump is a great gust: it strips every cluster from the windward side to the lee in a third of a second (the leeward-most begins ' + started[1] + ' steps in), into a ring of ' + ringMade + ' petals, and the blast that whips the tree rises quickly but not at once (' + blastAt[0].toFixed(3) + ' in its first step, at most ' + Math.max(...blastAt).toFixed(3) + ')');
+    // The ring: every petal circles the bare tree the same way, in a tilted ring, low in front and high behind.
+    const before = new Float64Array(K.POOL); for (let i = 0; i < K.POOL; i++) before[i] = st.ring[4 * i];
+    steps(st, 120, how());
+    let sameWay = true, inRing = true, front = 0, frontN = 0, back = 0, backN = 0;
+    for (let i = 0; i < K.POOL; i++) {
+      if (st.mode[i] !== SPIN) continue;
+      if (!(st.ring[4 * i] > before[i] + 0.5)) sameWay = false;
+      const x = st.pos[3 * i], y = st.pos[3 * i + 1], z = st.pos[3 * i + 2], R = Math.hypot(x, z / K.RING_Z);
+      if (!(R > K.RING_R[0] - 0.6 && R < K.RING_R[0] + K.RING_R[1] + 0.6)) inRing = false;
+      if (z > 0.5) { front += y; frontN++; } else if (z < -0.5) { back += y; backN++; }
+    }
+    ok(sameWay && inRing && frontN > 20 && backN > 20 && back / backN > front / frontN + 0.6, 'the stripped petals circle the bare tree, all the same way, in a ring tilted low in front (' + (front / frontN).toFixed(2) + ') and high behind (' + (back / backN).toFixed(2) + ')');
+    // A peak while it is bare spins the ring up again (not at once).
+    const w0 = st.whirl; K.strip(st, K.JOSTLE, 1); K.stepDay(st, how()); const w1 = st.whirl; steps(st, 20, how()); const w2 = st.whirl;
+    ok(w0 < 0.8 && w0 >= K.WHIRL_LEAST - 1e-9 && w1 > w0 && w1 < w0 + 0.1 && w2 > 0.9 && count(st, SPIN) === K.ringFor(1), 'a peak while the tree is bare spins the ring up again over a few steps (' + [w0, w1, w2].map((v) => v.toFixed(3)).join(' ') + ')');
+    // The calm wait is over: the ring lets go downwind and the tree blossoms again, the low boughs first, each from the trunk outward.
+    const copy = () => { const c = K.createDay(K.SEED + 1); for (const k of Object.keys(st)) { if (ArrayBuffer.isView(st[k])) c[k].set(st[k]); else c[k] = st[k]; } return c; }, real = copy(), twin = copy();
+    K.rebloom(st); K.rebloom(real); K.rebloom(twin); twin.release = 0;
+    const freed = []; for (let i = 0; i < K.POOL; i++) if (real.mode[i] === AIR && real.age[i] === 0) freed.push(i);
+    const meanVx = (s) => freed.reduce((a, i) => a + s.vel[3 * i], 0) / freed.length, vx0 = meanVx(real);
+    steps(real, 3, how()); steps(twin, 3, how()); const vx3 = meanVx(real), tw3 = meanVx(twin); steps(real, 17, how()); steps(twin, 17, how()); const vx20 = meanVx(real), tw20 = meanVx(twin);
+    ok(freed.length >= K.ringFor(1) - 5 && vx20 > 0 && vx20 > vx3 && vx3 > vx0 && vx20 > tw20 + 0.15 && vx3 > tw3,
+      'when the calm wait is over the ring lets go downwind: its petals\' mean speed downwind grows (' + [vx0, vx3, vx20].map((v) => v.toFixed(3)).join(' then ') + ' a second), faster than without the push of the ring letting go (' + tw20.toFixed(3) + ')');
+    const opened = new Float64Array(C).fill(-1); let letGo = count(st, SPIN) === 0 && count(st, AIR) >= K.ringFor(1);
+    steps(st, 300, how(), (s, n) => { for (let c = 0; c < C; c++) if (opened[c] < 0 && s.bloom[c] > 0) opened[c] = (n + 1) / 60; });
+    let order = true;
+    for (let c = 0; c < C; c++) { const cl = TR.clusters[c], want = K.REBLOOM[0] + K.REBLOOM[1] * cl.band + K.REBLOOM[2] * cl.reach; if (Math.abs(opened[c] - want - 1 / 60) > 1.01 / 60) order = false; }
+    const byBand = [0, 1, 2, 3, 4, 5, 6, 7].map((b) => { const os = TR.clusters.map((cl, c) => (cl.band === b ? opened[c] : null)).filter((v) => v !== null); return os.reduce((a, v) => a + v, 0) / os.length; });
+    let outward = 0, pairs = 0; for (let c = 0; c < C; c++) for (let d = 0; d < C; d++) { const a = TR.clusters[c], b = TR.clusters[d]; if (a.bough === b.bough && a.reach < b.reach - 0.08) { pairs++; if (opened[c] < opened[d]) outward++; } }
+    const full = Array.from(st.bloom).every((v) => v > 0.99) && Array.from(st.want).every((v) => v === 1);
+    ok(letGo && order && byBand.every((t, b) => b === 0 || t > byBand[b - 1]) && outward === pairs && full && Math.max(...Array.from(opened)) < 3.3,
+      'after the calm wait the ring lets go and the tree blossoms again, all of it open three and a half seconds later, the low boughs first (' + byBand.map((t) => t.toFixed(2)).join(' ') + ' s on the mean) and each from the trunk outward');
+    // A peak while it blossoms again strips it again, into a ring of only what had come back.
+    const re = mk(); K.strip(re, 1, 1); steps(re, 60, how()); K.rebloom(re); steps(re, 100, how());
+    const back2 = Array.from(re.bloom).reduce((a, v) => a + v, 0) / C, spun = re.stripped;
+    K.strip(re, K.REGROW, 1); steps(re, 60, how());
+    ok(back2 > 0.2 && back2 < 0.8 && Array.from(re.bloom).every((v) => v === 0) && re.stripped - spun === Math.round(K.ringFor(1) * back2) && Array.from(re.want).every((v) => v === 0),
+      'a peak while the tree blossoms again strips it again, into a ring of what had come back (' + (re.stripped - spun) + ' petals for ' + back2.toFixed(2) + ' of the blossom)');
+  }
+
+  {
+    // The calm wait can be over while the lee is still being stripped (Rebloom seconds 0): what it strips then goes with the wind, not into a ring that has let go.
+    const fr = mk(); K.strip(fr, 1, 1); steps(fr, 21, how()); K.rebloom(fr); steps(fr, 60, how());
+    const viaMachine = [2, 3, 6].map((held) => { const HXm = globalThis.TimbreHelix, m = HXm.createShatter({ random: HXm.rng(7) }), st = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })); let now = 100000, events = '';
+      for (let n = 0; n < 240; n++) { now += 1000 / 60; const ev = m.step({ now, dt: 1 / 60, live: true, peak: n >= 40 && n < 40 + held ? 1 : 0, threshold: HXm.threshold(50), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+        if (ev === 'shatter') K.strip(st, 1, 1); else if (ev === 'jostle') K.strip(st, K.jostleOf(st), 1); else if (ev === 'return') K.rebloom(st); else if (ev === 'reset') K.lay(st);
+        if (ev) events += ev[0]; K.advance(st, 1 / 60, how()); }
+      return [count(st, SPIN), events]; });
+    ok(count(fr, SPIN) === 0 && fr.stripped < K.ringFor(1) && viaMachine.every(([n, e]) => n === 0 && e.includes('r')),
+      'when the calm wait ends while the lee is still being stripped, what is stripped after it goes with the wind: no petal is left in a ring that has let go (' + count(fr, SPIN) + ' left; through the machine at Rebloom seconds 0 with a peak of 2, 3 and 6 frames: ' + viaMachine.map(([n, e]) => n + ' (' + e + ')').join(', ') + ')');
+  }
+
+  // WHAT IS DRAWN
+  const look = (over = {}) => Object.assign({ least: 0 }, over);
+  const col = (m, o, k) => [m[o + 4 * k], m[o + 4 * k + 1], m[o + 4 * k + 2]];   // a matrix's column k (three numbers)
+  const place = (m, o) => [m[o + 12], m[o + 13], m[o + 14]];
+  const sizeOf = (m, o) => Math.hypot(...col(m, o, 0));
+  {
+    const st = mk(), out = K.createSheet();
+    K.dress(out, st, look());
+    // At time 0 every piece is unbent and flutters as still air has it.
+    const fl0 = new Float64Array(S); for (let i = 0; i < S; i++) { const g = TR.segs[i]; fl0[i] = K.FLUTTER * K.FLEX[g.level] * 0.15 * Math.sin(g.flutAt); }
+    const at0 = posed(null, fl0), v0 = [0, 0, 0];
+    let wood = true;
+    for (let i = 0; i < S; i++) { const g = TR.segs[i], o = 16 * i, up = col(out.wood, o, 1), dir = K.qTurn([0, 0, 0], at0.q, 4 * i, 0, 1, 0); if (!(place(out.wood, o).every((v, k) => near(v, at0.p[3 * i + k], 1e-5)) && up.every((v, k) => near(v, dir[k] * g.len * 1.02, 1e-5)) && near(sizeOf(out.wood, o), g.r, 1e-6) && near(Math.hypot(...col(out.wood, o, 2)), g.r, 1e-6))) wood = false; }
+    let bloom = true;
+    for (let c = 0; c < C; c++) { const cl = TR.clusters[c], o = 16 * c; K.clusterAt(v0, at0.q, at0.p, c); if (!(place(out.blossom, o).every((v, k) => near(v, v0[k], 1e-5)) && Math.hypot(v0[0] - cl.rest[0], v0[1] - cl.rest[1], v0[2] - cl.rest[2]) < 0.05 && near(sizeOf(out.blossom, o), cl.r, 1e-6) && near(Math.hypot(...col(out.blossom, o, 1)), 0.82 * cl.r, 1e-6) && [0, 1, 2].every((k) => near(out.color[3 * c + k], K.PINKS[cl.tint][k], 1e-6)) && near(out.glow[2 * c], K.GLOW[0], 1e-7) && out.glow[2 * c + 1] === 0)) bloom = false; }
+    ok(wood && bloom && Array.from(out.petal).every((v) => v === 0),
+      'a new day is drawn as the tree grew, fluttering as still air has it: every piece a tapered column from its foot along its direction, its own radius; every cluster where it sits, its own size and tint, glowing a little; no petal');
+    // Drawn as far on as the day is ahead of its steps.
+    steps(st, 40, how({ flame: 0.8 })); st.left = 0.01;
+    K.dress(out, st, look());
+    const th = st.th.map((v, i) => v + st.thv[i] * 0.01), fl = new Float64Array(S); for (let i = 0; i < S; i++) { const g = TR.segs[i]; fl[i] = K.FLUTTER * K.FLEX[g.level] * (0.15 + K.gustAt(st, g.midX) + 0.8 * st.blast) * Math.sin(g.flutRate * (st.time + 0.01) + g.flutAt); }
+    const ahead = posed(th, fl);
+    let between = true; for (let i = 0; i < S; i++) if (!place(out.wood, 16 * i).every((v, k) => near(v, ahead.p[3 * i + k], 1e-5))) between = false;
+    ok(between, 'the tree is drawn as far on as the day is ahead of its steps: each piece bent by its speed that much further, and fluttering at that time');
+  }
+  {
+    // A cluster's bloom, its band and its buds.
+    const st = mk(), out = K.createSheet(), c = 7, cl = TR.clusters[c], o = 16 * c;
+    st.bloom[c] = 0.5; K.dress(out, st, look()); const half = sizeOf(out.blossom, o), budHalf = out.color.slice(3 * c, 3 * c + 3);
+    st.bloom[c] = 0.2; K.dress(out, st, look()); const budSmall = out.color.slice(3 * c, 3 * c + 3);
+    st.bloom[c] = 0; K.dress(out, st, look()); const gone = Array.from(out.blossom.slice(o, o + 16)).every((v, k) => (k === 15 ? true : k >= 12 ? true : v === 0));
+    st.bloom[c] = 1; st.level[cl.band] = 1; K.dress(out, st, look()); const swollen = sizeOf(out.blossom, o), lit = out.glow[2 * c], bright = out.color[3 * c + 1];
+    const dist = (a) => Math.hypot(a[0] - K.BUD[0], a[1] - K.BUD[1], a[2] - K.BUD[2]);
+    ok(near(half, cl.r * (0.5 + 0.22), 1e-6) && gone && near(swollen, cl.r * (1 + K.SWELL), 1e-6) && near(lit, K.GLOW[0] + K.GLOW[1], 1e-6) && near(bright, K.PINKS[cl.tint][1] * 1.2, 1e-6) && dist(budSmall) < dist(budHalf) && dist(budHalf) < dist(K.PINKS[cl.tint]),
+      'a cluster opening is drawn as large as its bloom (and a little more on the way), a deeper pink the smaller it is, nothing when bare; while its bough\'s band sounds it swells, glows and brightens');
+  }
+  {
+    // The gust on the blossom: half a second after a syllable began the windward clusters are combed downwind and turn their pale side to the eye, the lee ones not yet.
+    const st = mk(), calm = mk(), out = K.createSheet(), o2 = K.createSheet();
+    steps(st, 30, (i) => how({ flame: i < 20 ? 1 : 0 })); steps(calm, 30, how());
+    K.dress(out, st, look()); K.dress(o2, calm, look());
+    let wf = 0, wn = 0, lf = 0, ln = 0, comb = 0;
+    for (let c = 0; c < C; c++) { const x = TR.clusters[c].rest[0]; if (x < -1) { wf += out.glow[2 * c + 1]; wn++; } else if (x > 0.8) { lf += out.glow[2 * c + 1]; ln++; } }
+    const cw = TR.clusters.findIndex((cl) => cl.rest[0] < -1.2 && cl.rest[0] > -1.6);
+    { const p = K.createSheet(), st2 = K.createDay(K.SEED + 1); for (const k of Object.keys(st)) { if (ArrayBuffer.isView(st[k])) st2[k].set(st[k]); else st2[k] = st[k]; } st2.comb.fill(0); K.dress(p, st2, look()); comb = out.blossom[16 * cw + 12] - p.blossom[16 * cw + 12]; }
+    // Steady loud music: the whole canopy does not go white.
+    const mus = mk(), om = K.createSheet(); steps(mus, 600, how({ flame: 0.8, kick: 0 })); K.dress(om, mus, look());
+    let most = 0; for (let c = 0; c < C; c++) most = Math.max(most, om.glow[2 * c + 1]);
+    ok(wf / wn > 0.5 && lf === 0 && near(comb, K.COMB[0] * Math.min(1.2, st.comb[cw] + st.blast), 1e-5) && st.comb[cw] > 0.5 && st.comb[cw] < Math.min(1.2, K.gustAt(st, TR.clusters[cw].rest[0])) && most < 0.15,
+      'a gust combs the clusters it reaches downwind, taking it up at ' + K.COMB_RATE + ' a second, and turns their pale, sunlit side to the eye: half a second after a syllable began the windward clusters flash ' + (wf / wn).toFixed(2) + ' on the mean and the lee ones not at all; under a steady loud voice the canopy does not go white (the most any cluster flashes is ' + most.toFixed(3) + ')');
+  }
+  {
+    // A petal drawn: where it is (as far on as the day is ahead), turned, at least the least size; lying flat once landed; shrinking away as it sinks.
+    const st = mk(), out = K.createSheet(), i = 3, o = 16 * i, q = [0, 0, 0, 0], v = [0, 0, 0];
+    st.mode[i] = AIR; st.pos.set([0.4, 1.5, 0.2], 9); st.vel.set([1, -0.2, 0.1], 9); st.rot.set([0.3, 1.1, -0.7], 9); st.size[i] = 0.1; st.left = 0.005;
+    K.dress(out, st, look()); const at = place(out.petal, o), s0 = sizeOf(out.petal, o);
+    K.qEuler(q, 0, 0.3, 1.1, -0.7); K.qTurn(v, q, 0, 0, 1, 0); const up = col(out.petal, o, 1).map((x) => x / s0);
+    K.dress(out, st, look({ least: 0.25 })); const big = sizeOf(out.petal, o);
+    st.mode[i] = GROUND; st.age[i] = K.LAND_S; st.rot.set([-Math.PI / 2, 0, 0.5], 9); st.landRot.set([1, 2, 3], 9); K.dress(out, st, look()); const n = col(out.petal, o, 2).map((x) => x / sizeOf(out.petal, o)), still = place(out.petal, o);
+    st.mode[i] = SINK; st.age[i] = K.SINK_S / 4; K.dress(out, st, look()); const sinking = sizeOf(out.petal, o);
+    st.mode[i] = OFF; K.dress(out, st, look()); const off = Array.from(out.petal.slice(o, o + 16)).every((x) => x === 0);
+    ok(near(at[0], 0.405, 1e-6) && near(at[1], 1.499, 1e-6) && near(at[2], 0.2005, 1e-6) && near(s0, 0.1, 1e-6) && up.every((x, k) => near(x, v[k], 1e-5)) && near(big, 0.25, 1e-6)
+      && near(n[1], 1, 1e-6) && near(still[0], 0.4, 1e-6) && near(sinking, 0.075, 1e-6) && off,
+      'a petal is drawn where it is, as far on as the day is ahead of its steps, turned as it tumbles, never smaller than the least size the screen asks; one lying is flat and still; one sinking shrinks away; one off the tree is not drawn');
+  }
+
+  // NO PETAL BLINKS OUT, EVERYTHING IN THE PICTURE, NOTHING JUMPS
+  {
+    // A busy day: talking with beats, a thump, a peak while bare, the calm wait over, a peak while it blossoms again, the wait over again, loud music, silence.
+    const plan = [];
+    const talk = talking(2, 2), music = (i) => how({ flame: MUSIC.fl[i], kick: MUSIC.kk[i], bands: [0.9, 0.8, 0.9, 0.6, 0.5, 0.6, 0.4, 0.3], share: 2, wind: 2 });
+    for (let i = 0; i < 240; i++) plan.push([talk(i)]);
+    plan.push([talk(0), 'thump']); for (let i = 0; i < 180; i++) plan.push([talk(i)]);
+    plan.push([how({ share: 2, wind: 2 }), 'jostle']); for (let i = 0; i < 60; i++) plan.push([how({ share: 2, wind: 2 })]);
+    plan.push([how({ share: 2, wind: 2 }), 'rebloom']); for (let i = 0; i < 90; i++) plan.push([talk(i)]);
+    plan.push([talk(0), 'regrow']); for (let i = 0; i < 60; i++) plan.push([talk(i)]);
+    plan.push([how({ share: 2, wind: 2 }), 'rebloom']); for (let i = 0; i < 300; i++) plan.push([music(i)]);
+    for (let i = 0; i < 600; i++) plan.push([how({ share: 2, wind: 2 })]);
+    const st = mk(), out = K.createSheet(), smallLeast = K.leastFor(130, K.FRAME.height);
+    const before = new Float32Array(16 * K.POOL), tips = (o) => { const a = []; for (let i = 0; i < S; i++) { const m = o.wood, b = 16 * i; a.push([m[b + 12] + m[b + 4], m[b + 13] + m[b + 5], m[b + 14] + m[b + 6]]); } return a; };
+    // Where a point falls on the canvas, as the kit places the camera (-1 to 1 each way), at a Scene Size of 1.
+    const see = (p, aspect, orbit) => {
+      const d = KIT.fitDistance(K.FRAME.width, K.FRAME.height, K.FOV, aspect), tilt = K.TILT * Math.PI / 180, c = K.FRAME.center;
+      const cam = [c[0] + d * Math.sin(orbit) * Math.cos(tilt), c[1] + d * Math.sin(tilt), c[2] + d * Math.cos(orbit) * Math.cos(tilt)];
+      const f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]].map((x) => x / d), r = [-f[2], 0, f[0]], rl = Math.hypot(r[0], r[2]);
+      const right = [r[0] / rl, 0, r[2] / rl], up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
+      const v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], t = Math.tan(K.FOV * Math.PI / 360);
+      return [(v[0] * right[0] + v[2] * right[2]) / depth / (t * aspect), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / t];
+    };
+    const reach = (p, pad) => { let worst = 0; for (const aspect of [1728 / 624, 1248 / 624, 16 / 9, 4 / 3, 300 / 220]) for (const part of [-1, -0.5, 0, 0.5, 1]) for (const dx of [-pad, pad]) for (const dy of [-pad, pad]) { const [x, y] = see([p[0] + dx, p[1] + dy, p[2]], aspect, part * 2 * K.SWAY); worst = Math.max(worst, Math.abs(x), Math.abs(y)); } return worst; };
+    let blink = 0, sinkAir = 0, worst = 0, worstWhat = '', lowest = 9, n = 0;
+    let prevTips = null;
+    K.dress(out, st, look({ least: smallLeast })); before.set(out.petal); prevTips = tips(out);
+    for (const [h, event] of plan) {
+      if (event === 'thump') K.strip(st, 1, 2); else if (event === 'jostle') K.strip(st, K.JOSTLE, 2); else if (event === 'regrow') K.strip(st, K.REGROW, 2); else if (event === 'rebloom') K.rebloom(st);
+      K.stepDay(st, h); n++;
+      K.dress(out, st, look({ least: smallLeast }));
+      for (let i = 0; i < K.POOL; i++) {
+        const o = 16 * i, was = sizeOf(before, o), now = sizeOf(out.petal, o);
+        if (was > 0 && now < was - st.size[i] / (K.SINK_S * 60) - 1e-6 && now < was - smallLeast / (K.SINK_S * 60) - 1e-6) blink++;
+        if (st.mode[i] === SINK) { const x = st.pos[3 * i], z = st.pos[3 * i + 2], floor = st.off[i] ? 0 : K.moundHeight(x, z); if (!near(st.pos[3 * i + 1], floor + 0.008, 1e-9)) sinkAir++; }
+        if (now > 0 && n % 4 === 0) { const w = reach(place(out.petal, o), now / 2); if (w > worst) { worst = w; worstWhat = 'a petal'; } lowest = Math.min(lowest, out.petal[o + 13]); }
+      }
+      for (let c = 0; c < C; c++) { const o = 16 * c, r = sizeOf(out.blossom, o); if (r > 0 && n % 4 === 0) { const w = reach(place(out.blossom, o), r); if (w > worst) { worst = w; worstWhat = 'a cluster'; } } }
+      const tp = tips(out); for (let i = 0; i < S; i++) { if (n % 4 === 0) { const w = reach(tp[i], TR.segs[i].r); if (w > worst) { worst = w; worstWhat = 'a piece of the tree'; } } }
+      before.set(out.petal); prevTips = tp;
+    }
+    // The furthest any petal can be: the corners of the room the day keeps them in.
+    let room = 0;
+    for (const z of [-K.ZMOST - K.KEEP[2], K.ZMOST + K.KEEP[2]]) for (const x of [K.WEST_MOST, K.leeOf(z) + 0.15 + K.KEEP[1]]) for (const y of [0, K.CEIL + K.KEEP[2]]) room = Math.max(room, reach([x, y, z], smallLeast / 2));
+    ok(blink === 0 && sinkAir === 0, 'no petal is seen to blink out: in a busy day (talking, a thump, a peak while bare, the wait over, a peak while it blossoms again, music, silence) at Petal density and Wind strength 100, a petal\'s drawn size only ever shrinks as it sinks away, lying on the ground, over ' + K.SINK_S + ' s (' + blink + ' that did otherwise, ' + sinkAir + ' sinking off the ground)');
+    ok(worst < 0.95 && room < 0.95 && lowest > -0.01, 'everything keeps inside the picture on every page with the camera swaying its furthest (Camera drift 100), at Petal density and Wind strength 100, petals drawn at the small page\'s least size, looked at every fourth step: the furthest is ' + worst.toFixed(3) + ' of the way to an edge (' + worstWhat + '), and the furthest a petal can ever be ' + room.toFixed(3));
+  }
+  {
+    // NOTHING JUMPS. A day at the usual settings, the voice as the kit hands it on all through (talking, a thump, a peak while bare, the wait
+    // over, a peak while it blossoms again, the wait over, music, silence), with Wind strength moved from 50 to 0 and from 0 to 100 in one
+    // step while a gust is on the tree. Every step, every petal drawn in it and the step before moves no further than its own speed takes
+    // it in a step, before or after, and a little more (SLACK: its wander and how far a petal past the room is brought back in a step);
+    // and in the step of each event and change, and the step after, no cluster or tip of the tree moves further than 1.5 times the most it
+    // moves to the same sound without them.
+    const SLACK = 0.3 * K.STEP + 0.02, levelAt = (i) => (i < 600 ? ((i % 18) < 12 ? 0.85 : 0.1) : i < 1200 ? 0.7 + 0.2 * Math.sin(i * 0.2) : 0);
+    const VOICE = kitVoice(levelAt, (i) => i < 1200 && i % 36 === 0, 2000);
+    const tipsOf = (o) => { const a = new Float64Array(3 * S); for (let i = 0; i < S; i++) { const b = 16 * i; a[3 * i] = o.wood[b + 12] + o.wood[b + 4]; a[3 * i + 1] = o.wood[b + 13] + o.wood[b + 5]; a[3 * i + 2] = o.wood[b + 14] + o.wood[b + 6]; } return a; };
+    const most3 = (a, b, n) => { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.hypot(a[3 * i] - b[3 * i], a[3 * i + 1] - b[3 * i + 1], a[3 * i + 2] - b[3 * i + 2])); return m; };
+    const centres = (o) => { const a = new Float64Array(3 * C); for (let c = 0; c < C; c++) { a[3 * c] = sizeOf(o.blossom, 16 * c) > 0 ? o.blossom[16 * c + 12] : NaN; a[3 * c + 1] = o.blossom[16 * c + 13]; a[3 * c + 2] = o.blossom[16 * c + 14]; } return a; };
+    const mostC = (a, b) => { let m = 0; for (let c = 0; c < C; c++) if (!Number.isNaN(a[3 * c]) && !Number.isNaN(b[3 * c])) m = Math.max(m, Math.hypot(a[3 * c] - b[3 * c], a[3 * c + 1] - b[3 * c + 1], a[3 * c + 2] - b[3 * c + 2])); return m; };
+    // The bound for clusters and tips: the same day's sound at the usual settings, without its thumps, peaks, waits and setting changes.
+    const base = mk(), bo = K.createSheet(); let bc = 0, bt = 0; K.dress(bo, base, look()); let pc = centres(bo), pt = tipsOf(bo);
+    steps(base, 1500, (i) => how({ flame: VOICE.fl[i], kick: VOICE.kk[i], bands: [0.3, 0.4, 0.5, 0.5, 0.6, 0.5, 0.4, 0.3] }), (s) => { K.dress(bo, s, look()); const c = centres(bo), tt = tipsOf(bo); bc = Math.max(bc, mostC(c, pc)); bt = Math.max(bt, most3(tt, pt, S)); pc = c; pt = tt; });
+    const st = mk(), out = K.createSheet(), events = { 250: 'thump', 430: 'jostle', 490: 'rebloom', 580: 'regrow', 640: 'rebloom' };
+    let wind = 1, petalOver = 0, worstPetal = '', clusterMost = 0, tipMost = 0, eventMost = {};
+    K.dress(out, st, look()); let prevP = Float32Array.from(out.petal), prevC = centres(out), prevT = tipsOf(out), prevV = Float64Array.from(st.vel), prevM = Uint8Array.from(st.mode);
+    for (let i = 0; i < 1500; i++) {
+      if (i === 100) wind = 0; if (i === 160) wind = 2; if (i === 200) wind = 1;
+      const e = events[i]; if (e === 'thump') K.strip(st, 1, 1); else if (e === 'jostle') K.strip(st, K.JOSTLE, 1); else if (e === 'regrow') K.strip(st, K.REGROW, 1); else if (e === 'rebloom') K.rebloom(st);
+      K.stepDay(st, how({ flame: VOICE.fl[i], kick: VOICE.kk[i], bands: [0.3, 0.4, 0.5, 0.5, 0.6, 0.5, 0.4, 0.3], wind })); K.dress(out, st, look());
+      for (let p = 0; p < K.POOL; p++) {
+        const o = 16 * p; if (!(sizeOf(prevP, o) > 0 && sizeOf(out.petal, o) > 0)) continue;
+        const d = Math.hypot(out.petal[o + 12] - prevP[o + 12], out.petal[o + 13] - prevP[o + 13], out.petal[o + 14] - prevP[o + 14]);
+        const sp = Math.max(Math.hypot(prevV[3 * p], prevV[3 * p + 1], prevV[3 * p + 2]), Math.hypot(st.vel[3 * p], st.vel[3 * p + 1], st.vel[3 * p + 2]));
+        if (d > sp * K.STEP + SLACK) { petalOver++; if (!worstPetal) worstPetal = 'step ' + i + ' mode ' + prevM[p] + '>' + st.mode[p] + ' moved ' + d.toFixed(3) + ' at ' + sp.toFixed(2) + ' a second'; }
+      }
+      const c = centres(out), tt = tipsOf(out), mc = mostC(c, prevC), mt = most3(tt, prevT, S);
+      const atEvent = e || i === 100 || i === 160 || events[i - 1] || i === 101 || i === 161;
+      if (atEvent) { clusterMost = Math.max(clusterMost, mc); tipMost = Math.max(tipMost, mt); eventMost[(e || events[i - 1] || 'wind') + ' ' + i] = [mc, mt].map((v) => +v.toFixed(3)).join('/'); }
+      prevP = Float32Array.from(out.petal); prevC = c; prevT = tt; prevV = Float64Array.from(st.vel); prevM = Uint8Array.from(st.mode);
+    }
+    ok(petalOver === 0 && clusterMost <= 1.5 * bc && tipMost <= 1.5 * bt,
+      'nothing jumps: through a day of talking, a thump, peaks while bare and while it blossoms again, the waits over, music, silence and Wind strength moved 50 to 0 to 100 mid-gust, no petal moves further in a step than its own speed takes it and ' + SLACK.toFixed(3) + ' more (' + petalOver + ' that did' + (worstPetal ? ', first ' + worstPetal : '') + '), and in the step of each event and change and the step after it no cluster or tip of the tree moves more than 1.5 times the most it moves to the same sound without them (' + clusterMost.toFixed(3) + ' and ' + tipMost.toFixed(3) + ' against ' + bc.toFixed(3) + ' and ' + bt.toFixed(3) + '; at the events ' + JSON.stringify(eventMost) + ')');
+    // The look follows Wind strength at LOOK_RATE.
+    const lk = mk(); steps(lk, 30, how({ flame: 1 })); K.stepDay(lk, how({ flame: 1, wind: 0 }));
+    ok(near(lk.windLook, Math.exp(-K.LOOK_RATE / 60), 1e-12), 'how far a gust combs the blossom and turns it pale follows Wind strength at ' + K.LOOK_RATE + ' a second, not at once');
+  }
+
+  // WHAT BREAKING THE ARITHMETIC SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    // The numbers the design gives, as the spike had them where it did.
+    ok(K.FLEX.join() === '0.024,0.048,0.08,0.136,0.21' && K.SPRING.join() === '3,4.2,5.6,7.5,10.5' && K.DAMP === 0.3 && K.WIND.join() === '0.45,1,1.3' && K.GUST_S === 1 && K.WEST === -2.5 && K.EAST === 2.5 && K.PUFF === 0.6
+      && K.STRIP_S === 0.35 && K.STRIP_CROSS === 0.3 && K.REBLOOM.join() === '0.15,0.25,0.5' && K.OPEN_RATE === 4 && K.SINK_S === 1.2 && K.OFF_LIE === 3 && K.LEAST_PX === 6 && K.GROUND_MOST === 140 && K.AIR_MOST === 160
+      && K.SWELL === 0.3 && K.GLOW.join() === '0.03,0.4' && K.RELEASE_FALL === 0.5 && K.LEVEL_RATE.join() === '18,4' && K.BREEZE_RATE.join() === '1.2,0.45' && K.LOOK_RATE === 6 && K.BAND_RUNS.join() === '2,3',
+      'the numbers the design gives: how far the wind bends each kind of piece, its spring and damping, the wind\'s parts, a crossing a second, the beat\'s puff, the strip, the re-blossoming, the sinking, the least petal, the most on the mound and in the air, a band\'s swell and glow, the ring\'s push dying, how fast a bough follows its band, the look following Wind strength, and the boughs\' runs of bands');
+    // Each piece its own spring, within a tenth of its kind's.
+    const kinds = [0, 1, 2, 3, 4].map((l) => TR.segs.filter((g) => g.level === l).map((g) => g.omega / K.SPRING[l]));
+    ok(kinds.every((a) => a.every((v) => v >= 0.9 && v <= 1.1)) && kinds.slice(1).every((a) => Math.max(...a) - Math.min(...a) > 0.05), 'each piece springs back at its own rate, within a tenth of its kind\'s');
+    // The spring itself, against the damped spring worked out exactly: two half steps a step keep within 2% of it.
+    const sp = mk(), w = 10.5, zeta = K.DAMP, wd = w * Math.sqrt(1 - zeta * zeta);
+    let worstSwing = 0;
+    for (let n = 1; n <= 120; n++) { K.swing(sp, 5, 0.2, w); const t = n / 60, exact = 0.2 * (1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + zeta * w / wd * Math.sin(wd * t))); worstSwing = Math.max(worstSwing, Math.abs(sp.th[5] - exact)); }
+    ok(worstSwing < 0.06 * 0.2, 'a piece swings as a damped spring would, worked out exactly, to within 6% (two half steps a step; one whole step is 8% off): ' + (worstSwing / 0.2 * 100).toFixed(2) + '%)');
+    // The wind on the tree: the idle air, the sound's share, and 1.3 of a blast.
+    const wa = mk(); steps(wa, 40, how({ flame: 0.7 })); wa.blast = 0.6;
+    ok(near(K.windAt(wa, 0.3, 0) - K.idleAir(0.3, wa.time), 1.3 * 0.6, 1e-12) && near(K.windAt(wa, 0.3, 2) - K.windAt(wa, 0.3, 0), 2 * (0.45 * wa.breeze + 1 * K.gustAt(wa, 0.3)), 1e-12) && wa.breeze > 0.2,
+      'the wind on the tree is its idle air, 0.45 of the breeze and the gust for Wind strength\'s share, and 1.3 of a thump\'s blast whatever the sound');
+    // The flutter grows with a blast.
+    const fa = mk(), fb = mk(); fb.blast = 1; fb.blastWant = 1; K.stepDay(fa, how()); K.stepDay(fb, how());
+    let grows = true; for (let i = 0; i < S; i++) { const g = TR.segs[i], s = Math.sin(g.flutRate * fa.time + g.flutAt); if (Math.abs(s) > 0.2 && !(Math.abs(fb.fl[i]) > Math.abs(fa.fl[i]) * 1.5)) grows = false; }
+    ok(grows, 'a piece flutters more in a thump\'s blast');
+    // The blast, the ring's letting go and the ring's spin die away.
+    const bl = mk(); K.strip(bl, 1, 1); steps(bl, 420, how());
+    const rl = mk(); K.rebloom(rl); K.stepDay(rl, how()); const r1 = rl.release;
+    ok(bl.blast < 0.01 && bl.blastWant === 0 && near(r1, Math.exp(-K.RELEASE_FALL / 60), 1e-12), 'a thump\'s blast dies away within seven seconds, and the push of the ring letting go at ' + K.RELEASE_FALL + ' a second');
+    // A ring petal goes round at its own speed times the ring's spin.
+    const rg = mk(); K.strip(rg, 1, 1); steps(rg, 60, how());
+    const ri = Array.from(rg.mode).indexOf(SPIN), a0 = rg.ring[4 * ri], wh = rg.whirl; K.stepDay(rg, how());
+    ok(ri >= 0 && near(rg.ring[4 * ri] - a0, rg.ring[4 * ri + 3] * rg.whirl * K.STEP, 1e-12) && rg.whirl !== 1 && wh > 0, 'a petal in the ring goes round at its own speed times the ring\'s spin');
+    // The ring's pull comes in over RING_EASE: a petal's first step is pulled a fraction of the full pull.
+    const pl = mk(); K.strip(pl, 1, 1); for (let n = 0; n < 60 && Array.from(pl.mode).indexOf(SPIN) < 0; n++) K.stepDay(pl, how());
+    const pi = Array.from(pl.mode).indexOf(SPIN), q = 4 * pi, o = 3 * pi, x0 = pl.pos[o], v0 = pl.vel[o];
+    K.stepDay(pl, how());
+    const age = pl.age[pi], a = pl.ring[q], R = pl.ring[q + 1], tx = R * Math.sin(a), k = K.RING_K * (age / K.RING_EASE) ** 2 * (3 - 2 * age / K.RING_EASE), vx = v0 + (k * (tx - x0) - K.RING_C * v0) * K.STEP;
+    ok(pi >= 0 && age < K.RING_EASE / 2 && near(pl.vel[o], vx, 1e-9), 'a petal coming into the ring is pulled to its place more and more over its first ' + K.RING_EASE + ' s');
+    // A cluster being stripped shrinks by an ease over STRIP_S and gives up its petals as it goes; one opening opens at OPEN_RATE.
+    const sc = mk(); K.strip(sc, 1, 1); const c0 = TR.clusters.findIndex((cl) => cl.rest[0] < -1.8), T0 = -sc.stripT[c0]; sc.owed[c0] = 10;
+    let half = null; steps(sc, Math.round((T0 + K.STRIP_S / 2) * 60), how(), (s) => { if (half === null && s.stripT[c0] >= K.STRIP_S / 2 - 1e-9) half = [s.stripT[c0], s.bloom[c0], s.given[c0], s.owed[c0]]; });
+    const u = half[0] / K.STRIP_S, e = u * u * (3 - 2 * u);
+    const op = mk(); op.bloom[3] = 0; op.want[3] = 0; op.wait[3] = 0.5 / 60; K.stepDay(op, how());
+    ok(near(half[1], 1 - e, 1e-9) && half[2] === Math.round(half[3] * e) && half[2] > 0 && half[2] < half[3] + (half[3] === 0 ? 1 : 0) && near(op.bloom[3], 1 - Math.exp(-K.OPEN_RATE / 60), 1e-12),
+      'a stripped cluster shrinks over ' + K.STRIP_S + ' s and gives up its petals as it goes (half way, ' + half[2] + ' of ' + half[3] + '); one opening again opens at ' + K.OPEN_RATE + ' a second');
+    ok(K.jostleOf(mk()) === K.REGROW && (() => { const b = mk(); b.bloom.fill(0); return K.jostleOf(b) === K.JOSTLE; })() && (() => { const b = mk(); b.bloom.fill(0); b.bloom[9] = 0.2; return K.jostleOf(b) === K.REGROW; })(),
+      'a peak while the tree is bare is a jostle that spins the ring; while any cluster has come back past ' + K.STRIP_LEAST + ' it strips again');
+    // The spawn rate: a few a second in still air, more for the gust and its front, times Petal density's share.
+    const sr = mk(); steps(sr, 33, (i) => how({ flame: i < 20 ? 1 : 0 }));
+    let gm = 0, fm = 0; for (let j = 0; j < 5; j++) { const x = K.WEST + j * (K.EAST - K.WEST) / 4; gm += K.gustAt(sr, x) / 5; fm += K.frontAt(sr, x) / 5; }
+    ok(K.spawnRate(mk(), 1) === K.SPAWN[0] && K.spawnRate(mk(), 2) === 2 * K.SPAWN[0] && K.spawnRate(mk(), 0) === 0 && fm > 0.05 && near(K.spawnRate(sr, 1), K.SPAWN[0] + K.SPAWN[1] * Math.pow(gm + 0.3 * sr.breeze, 1.6) + K.SPAWN[2] * fm, 1e-9) && near(K.spawnRate(sr, 2), 2 * K.spawnRate(sr, 1), 1e-9),
+      'the wind takes ' + K.SPAWN[0] + ' petals a second in still air, more for the mean gust over the canopy and more again for its front, times Petal density\'s share');
+    // No more than Petal density's share in the air while it talks; the mound's cap follows it too.
+    const cap = mk(); let airMost = 0, moundMost = 0; steps(cap, 1500, talking(0.5), (s) => { airMost = Math.max(airMost, s.air); moundMost = Math.max(moundMost, s.onMound); });
+    ok(airMost <= K.AIR_MOST * 0.5 + 3 && airMost > K.AIR_MOST * 0.5 - 10 && moundMost <= K.GROUND_MOST * 0.5, 'at half the usual Petal density no more than half the usual petals are in the air (' + airMost + ') and on the mound (' + moundMost + ')');
+    // A petal in the air: its own share of the wind; past the lee edge no wind, the air takes it down and no gust lifts it; past ZSOFT it drifts back toward the middle; past the ceiling or ZMOST it is brought back softly.
+    const one = (x, y, z, seed, h, n) => { const s = mk(); s.mode[0] = AIR; s.pos.set([x, y, z], 0); s.fall[0] = 0.3; s.seedOf[0] = seed; s.size[0] = 0.1; steps(s, n, h); return s; };
+    const lo = one(-1.5, 2.6, 0, 0.1, how({ flame: 1 }), 30), hi = one(-1.5, 2.6, 0, 0.5, how({ flame: 1 }), 30);
+    const catchOf = (seed) => K.CATCH[0] + K.CATCH[1] * ((seed * 1.618) % 1);
+    const lee = mk(); steps(lee, 90, how({ flame: 1 })); lee.mode[0] = AIR; lee.pos.set([K.leeOf(0) + 0.1, 2.5, 0], 0); lee.vel.set([0, 0, 0], 0); lee.fall[0] = 0.3; lee.seedOf[0] = 1; lee.size[0] = 0.1; const gustThere = K.gustAt(lee, K.leeOf(0) + 0.1); steps(lee, 60, how({ flame: 1 }));
+    const back = one(0, 2, 1.15, 1, how(), 60), ceil = one(0, K.CEIL + 0.15, 0, 1, how(), 1), deep = one(0, 2, K.ZMOST + 0.15, 1, how(), 1);
+    const hard = [one(0, K.CEIL + 0.6, 0, 1, how(), 1).pos[1] <= K.CEIL + K.KEEP[2] + 1e-9, one(0, 2, K.ZMOST + 0.6, 1, how(), 1).pos[2] <= K.ZMOST + K.KEEP[2] + 1e-9, one(K.leeOf(0) + 1.2, 2, 0, 1, how(), 1).pos[0] <= K.leeOf(0) + 0.15 + K.KEEP[1] + 1e-9];
+    ok(Math.abs(hi.vel[0] / lo.vel[0] - catchOf(0.5) / catchOf(0.1)) < 0.08 && Math.abs(lee.vel[0]) < 0.05 && near(lee.vel[1], -(0.3 + K.DOWN) * (1 - Math.exp(-K.DRAG)), 0.02) && back.pos[2] < 1.15 - 0.03
+      && ceil.pos[1] < K.CEIL + 0.15 && ceil.pos[1] > K.CEIL && deep.pos[2] < K.ZMOST + 0.15 && deep.pos[2] > K.ZMOST && hard.every(Boolean) && gustThere > 0.9,
+      'a petal catches its own share of the wind; past the lee edge the wind has died, the air takes it down and the gust does not lift it; past ' + K.ZSOFT + ' toward the viewer or away it drifts back; one the ring lets go past the ceiling or ' + K.ZMOST + ' is brought back softly, and is never further past them than ' + K.KEEP[1] + ' past the lee edge or ' + K.KEEP[2] + ' past the others');
+    // A petal comes off the tree with the wind there.
+    const lp = mk(); steps(lp, 40, how({ flame: 0.9 }));
+    let launchOk = 0, launchN = 0; const seen0 = Uint8Array.from(lp.mode); steps(lp, 30, how({ flame: 0.9 }), (s) => { for (let i = 0; i < K.POOL; i++) { if (seen0[i] === OFF && s.mode[i] === AIR) { launchN++; if (s.vel[3 * i] > 0.2) launchOk++; } seen0[i] = s.mode[i]; } });
+    ok(launchN > 5 && launchOk === launchN, 'a petal comes off the tree already moving downwind with the wind there (' + launchOk + ' of ' + launchN + ')');
+    // Every landing in talking is before the lee edge: the wind has died there.
+    const ld = mk(); let past = 0, lands = 0, beyond = 0; const lm = Uint8Array.from(ld.mode);
+    steps(ld, 1200, talking(1), (s) => { for (let i = 0; i < K.POOL; i++) { if (lm[i] === AIR && s.mode[i] === GROUND) { lands++; if (s.pos[3 * i] > K.leeOf(s.pos[3 * i + 2]) + 0.05) past++; if (s.pos[3 * i] > K.leeOf(s.pos[3 * i + 2]) + 0.15 + K.KEEP[1]) beyond++; } lm[i] = s.mode[i]; } });
+    ok(lands > 100 && past <= 0.05 * lands && beyond === 0, 'in talking nearly every petal settles before the lee edge, where the wind on it has died (' + past + ' of ' + lands + ' just past it, carried there)');
+    // A landed petal turns flat over LAND_S: half way it is between, and then it lies flat.
+    const lf = one(0.5, K.moundHeight(0.5, 0) + 0.02, 0, 1, how(), 0); lf.rot.set([0.9, 0.4, 0.3], 0);
+    let landedAt = -1; steps(lf, 20, how(), (s, n) => { if (landedAt < 0 && s.mode[0] === GROUND) landedAt = n; });
+    const out = K.createSheet(); lf.age[0] = K.LAND_S / 2; K.dress(out, lf, look()); const mid = out.petal[8 + 1] / Math.hypot(out.petal[8], out.petal[9], out.petal[10]);
+    lf.age[0] = K.LAND_S; K.dress(out, lf, look()); const flat = out.petal[9] / Math.hypot(out.petal[8], out.petal[9], out.petal[10]);
+    ok(landedAt >= 0 && flat > 0.96 && mid < flat - 0.02, 'a petal that lands turns over ' + K.LAND_S + ' s to lie flat (its face up ' + flat.toFixed(3) + ', half way ' + mid.toFixed(3) + ')');
+    // A petal lying in the lee of the tree is not lifted by a gust.
+    const ll = mk(); ll.mode[0] = GROUND; ll.pos.set([K.leeOf(0) - 0.1, 0.1, 0], 0); ll.size[0] = 0.1; steps(ll, 240, how({ flame: 1 }));
+    ok(ll.mode[0] === GROUND, 'a petal lying in the lee of the tree, where the wind has died, is not lifted by a gust');
+    // The gust is read up to half a crossing past the lee edge.
+    const gl = mk(); steps(gl, 100, (i) => how({ flame: (i + 1) / 100 }));
+    ok(near(K.gustAt(gl, K.EAST + 9), K.heard(gl, 90), 1e-12) && K.heard(gl, 90) !== K.heard(gl, 60), 'beyond the lee edge the gust is the voice up to a crossing and a half ago');
+    // The gust's flash: none at Wind strength 0, no more at 100 than at 50.
+    const fw = mk(); steps(fw, 30, (i) => how({ flame: i < 20 ? 0.3 : 0 })); const o0 = K.createSheet(), o1 = K.createSheet(), o2 = K.createSheet();
+    const oh = K.createSheet(); fw.windLook = 0; K.dress(o0, fw, look()); fw.windLook = 1; K.dress(o1, fw, look()); fw.windLook = 2; K.dress(o2, fw, look()); fw.windLook = 0.5; K.dress(oh, fw, look());
+    let f0 = 0, f1 = 0, f2 = 0, fh = 0; for (let c = 0; c < C; c++) { f0 += o0.glow[2 * c + 1]; f1 += o1.glow[2 * c + 1]; f2 += o2.glow[2 * c + 1]; fh += oh.glow[2 * c + 1]; }
+    ok(f0 === 0 && f1 > 10 && f2 === f1 && fh < 0.9 * f1 && fh > 0.2 * f1, 'at Wind strength 0 a gust turns no cluster pale, at 25 less than at 50, and at 100 no paler than at 50');
+  }
+
+  // THE CAMERA, THE FILES AND THE SETTINGS
+  ok(K.swayFor(0) === 0 && near(K.swayFor(50), K.SWAY) && near(K.swayFor(100), 2 * K.SWAY) && near(K.swayFor(undefined), K.SWAY) && K.orbitAt(0, 50) === 0 && near(K.orbitAt(Math.PI / 2 / K.ORBIT_RATE, 50), K.SWAY) && near(K.orbitAt(3, 100), 2 * K.SWAY * Math.sin(3 * K.ORBIT_RATE)) && K.SWAY === 0.1,
+    'the camera sways 0.1 radians each way at Camera drift 50, not at all at 0 and twice as far at 100');
+  {
+    const pages = [];
+    for (const name of ['mic-visualizers-1920x1080.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-300x220.html']) {
+      const html = await readFile(resolve(__dirname, 'overlay', name), 'utf8'), pos = html.indexOf('src="spring.js"');
+      pages.push(pos > html.indexOf('src="scene-kit.js"') && pos > html.indexOf('src="helix.js"') && html.indexOf('src="helix.js"') > 0 && pos < html.indexOf('src="factories/') && html.split('src="spring.js"').length === 2 && html.split('src="factories/spring-blossoms.js"').length === 2);
+    }
+    const factory = await readFile(resolve(__dirname, 'overlay/factories/spring-blossoms.js'), 'utf8'), source = await readFile(resolve(__dirname, 'overlay/spring.js'), 'utf8');
+    ok(pages.every(Boolean) && /VIZ_FACTORIES\['spring-blossoms'\] = TimbreScene\.factory\(\(\) => TimbreSpring\.definition\(\)\);/.test(factory) && !/WebGLRenderer|fetch\(|ctx\./.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|slices|frequencies\s*\[/.test(source)
+      && JSON.stringify(source.match(/\b(frequencies|heardBands|bins)\s*\[[^\]]*\]/g)) === '["bins[i]"]' && (await import('./tools/input-readers.mjs')).readers.some((r) => r.group === 9 && r.effects.includes('spring-blossoms')),
+      "all three overlay pages load spring.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the day's definition, with no renderer of its own and nothing drawn on the 2D canvas; the day takes no numbers from Math.random and hears the log bands only through loudness(), a run of three to a bough (the one place it indexes them, under any name), not the slices; tools/input-readers.mjs has its readers");
+    const old = T.sanitizeConfig({ activeViz: 'spring-blossoms', perViz: { 'spring-blossoms': { petalDensity: 80, windStrength: 30 } } }), odd = T.sanitizeConfig({ perViz: { 'spring-blossoms': { rebloomSeconds: 99, gustSensitivity: -4, bogus: 1 } } });
+    ok(JSON.stringify(T.DEFAULT_PER_VIZ['spring-blossoms']) === '{"petalDensity":50,"windStrength":50,"gustSensitivity":50,"rebloomSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['spring-blossoms']) === '{"rebloomSeconds":10}'
+      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'spring-blossoms' && T.VIZ_USES_3D.includes('spring-blossoms') && T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') === T.ACTIVE_VIZ_NAMES.indexOf('rose') + 1 && !T.VIZ_LABELS['spring-blossoms']
+      && old.activeViz === 'spring-blossoms' && JSON.stringify(old.perViz['spring-blossoms']) === '{"petalDensity":80,"windStrength":30,"gustSensitivity":50,"rebloomSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['spring-blossoms']) === '{"petalDensity":50,"windStrength":50,"gustSensitivity":0,"rebloomSeconds":10,"cameraDrift":50}',
+      'Spring is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Petal density, Wind strength, Gust sensitivity, Rebloom seconds (3, at most 10) and Camera drift; a saved Petal density and Wind strength are kept');
   }
 }
 
@@ -9253,8 +9800,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const byPosition = files.filter((f) => !['overlay/audio-capture.js', 'overlay/core.js', 'overlay/scene-kit.js'].includes(f) && /frequencies\s*\[/.test(text(f)));
     ok(files.length > 70 && byPosition.length === 0, `no effect file and no scene module reads \`frequencies\` by position (frequencies[...]): the log bands are read through TimbreHelix.spread, bandMean and levels, or summed up as micBands ${byPosition.join(' ')}`);
     const sliceReaders = files.filter((f) => /loudness\(slices,|(?<![.\w])slices(\.length|\[)|\? slices :/.test(text(f)) && !['overlay/audio-capture.js', 'overlay/core.js'].includes(f)).map((f) => f.replace(/^overlay\/(factories\/)?|\.js$/g, '')).sort();
-    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'spring-blossoms', 'st-patricks-shamrocks', 'summer-tide', 'sunburst', 'valentines-hearts'].join(),
-      `the slices are read by 11 scene modules, the nine seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate and the phosphor hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
+    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'summer-tide', 'sunburst', 'valentines-hearts'].join(),
+      `the slices are read by 11 scene modules, the eight seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor and Spring hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).includes(line));
