@@ -202,7 +202,7 @@
       seed, time: 0, left: 0,
       level: new Float32Array(n), lit: new Float32Array(n), want: new Uint8Array(n), wait: new Float64Array(n), flare: new Float32Array(n), scare: 0,
       bat: new Float32Array(BATS_MAX * 10), ang: new Float64Array(BATS_MAX), beat: new Float64Array(BATS_MAX), presence: new Float32Array(BATS_MAX), angV: new Float32Array(BATS_MAX), beatV: new Float32Array(BATS_MAX),
-      age: new Float32Array(P), life: new Float32Array(P), puff: new Float32Array(P * 6), out: 0, random: null,
+      age: new Float32Array(P), life: new Float32Array(P), puff: new Float32Array(P * 6), out: 0,
     };
     lay(st);
     return st;
@@ -220,11 +220,10 @@
     }
     st.presence.fill(0); st.angV.fill(0); st.beatV.fill(0);
     st.age.fill(0); st.life.fill(0); st.puff.fill(0); st.out = 0;
-    st.random = rng(st.seed + 1);
   }
   // How many bats should be out: a share of the most, more for the voice, beats lately and a fright.
   function batsOut(most, flame, burst, scare) {
-    return Math.min(most, Math.round(most * Math.min(1, PRESENT[0] + PRESENT[1] * flame + PRESENT[2] * burst + PRESENT[3] * scare)));
+    return Math.round(most * Math.min(1, PRESENT[0] + PRESENT[1] * flame + PRESENT[2] * burst + PRESENT[3] * scare));
   }
   // A thump (or a peak while the candles are out or catching again): every candle goes out, and
   // stays out until it is relit; a candle that was lit smokes, unless its last smoke is still

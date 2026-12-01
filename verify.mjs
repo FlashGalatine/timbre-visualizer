@@ -7662,6 +7662,9 @@ await import('./overlay/halloween.js');
     ok(tops === 14 && near(most, K.WIDE, 1e-3) && near(least / most, 1 - K.CREASE, 0.01) && near(front[0], 0, 1e-9) && near(front[2], K.WIDE, 1e-3) && inside && mirrored && matches && g.length === 17 * 9 * 3
       && nearTop < shoulder + 0.25 && K.SQUAT / K.WIDE < 0.8,
       'a lantern is squat and boxy, wider than it is tall, with fourteen fat lobes and sharp creases between them, one lobe in the middle of its front (toward the viewer), dented round the stem; the grid three.js draws is these points');
+    K.skinPoint(p, 0.25, 0.75, 1); const shoulder2 = [p[0], p[1], p[2]]; K.skinPoint(p, 0.25, 1, 1); const crown = p[1]; K.skinPoint(p, 0.25, 0, 1); const sole = p[1];
+    ok(near(least / most, 0.85, 0.005) && near(shoulder2[2], 1.12 * Math.pow(Math.SQRT1_2, 0.58), 1e-6) && near(shoulder2[1], Math.pow(Math.SQRT1_2, 0.8) * 0.86 * (1 - 0.22 * Math.exp(-0.5 / 0.04)), 1e-6) && near(crown, 0.86 * 0.78, 1e-9) && near(sole, -0.86 * 0.78, 1e-9),
+      'the shape in numbers, as the spike drew it: a crease 0.85 as far out as a lobe; halfway up the front 0.916 out and 0.652 up; the top and the foot dented to 0.671 from the middle');
     ok(near(K.TOP, K.SIT + K.STEM[3] + K.STEM[2] / 2, 1e-9) && K.LANTERNS[0][2] === 1 && K.LANTERNS[1][0] < -1.5 && K.LANTERNS[2][0] > 1.5 && K.LANTERNS[1][2] < 0.5 && K.LANTERNS[2][2] < 0.5 && K.LANTERNS[1][1] > 0.5 && K.LANTERNS[2][1] > 0.5
       && K.LANTERNS.map((l) => l[5]).join() === '0,0.55,0.95' && K.LANTERNS.map((l) => l[4]).join() === 'grin,round,sly',
       'a big lantern in the middle and a small one a little in front on each side, faces grin, round and sly; a lantern\'s top is its stem\'s');
@@ -7758,6 +7761,11 @@ await import('./overlay/halloween.js');
     // Going out is quick, catching slower.
     const st4 = mk(); K.blowOut(st4, K.rng(4)); K.stepNight(st4, how()); const goes = st4.lit[0]; K.relight(st4); K.stepNight(st4, how()); const back = st4.lit[0];
     ok(near(goes, Math.exp(-K.LIT_RATE[1] / 60), 1e-6) && near(back, goes + (1 - goes) * (1 - Math.exp(-K.LIT_RATE[0] / 60)), 1e-6), 'a candle goes out quickly and catches more slowly');
+    const sd = mk(); sd.scare = 0.5; sd.want.fill(0); sd.wait.fill(Infinity); sd.lit.fill(0.45); K.stepNight(sd, how());
+    const sl = mk(); sl.scare = 0.5; sl.lit.fill(0.55); K.stepNight(sl, how());
+    ok(sd.scare === 0.5 && near(sl.scare, 0.5 * Math.exp(-K.SCARE_FALL[0] / 60), 1e-9), 'the fright cannot pass below half while the candles are less than half lit on the mean, and passes once they are more');
+    const rl = mk(); rl.want[1] = 0; rl.wait[1] = Infinity; K.relight(rl);
+    ok(rl.wait[0] === 0 && rl.wait[2] === 0 && near(rl.wait[1], 0.55, 1e-12), 'relighting sets only the candles that are out to catch again');
   }
   {
     // The bats.
@@ -7795,12 +7803,12 @@ await import('./overlay/halloween.js');
     ok(ember && near(fl, K.FLICK[0], 1e-3) && near(fh, 1, 1e-3) && near(voiced, Math.min(K.LIGHT_MOST, f0), 1e-6) && near(lowLit, (K.EMBER + (1 - K.EMBER) * 0.4) * f1, 1e-6)
       && near(none[0], K.EMBER * f0, 1e-6) && near(none[1], K.EMBER * f1, 1e-6) && near(most, (K.EMBER + (1 - K.EMBER) * K.MOST) * f0, 1e-6) && near(kicked, K.EMBER * f0 + K.KICK, 1e-6) && near(flared, K.EMBER * f2 + K.FLARE, 1e-6) && Array.from(dark).slice(0, 2).every((v) => v === 0) && dark[7] === 0,
       'a lit candle never goes dark: an ember of 0.2 with a flicker (0.84 to 1 of it), and its sound on top by Candle glow (not at all at 0); a beat and a relighting flare add to it; a candle that is out gives nothing');
-    st.lit.fill(1); st.flare.fill(0); st.level[0] = 0.5; K.dress(o, st, look());
+    st.lit.fill(1); st.flare.fill(0); st.level[0] = 0.5; st.time = 0.3; K.dress(o, st, look());
     const L = o.lantern[0], r1 = K.LANTERNS[1][2];
     ok(near(o.lantern[2], K.CANDLE_LIGHT[0] + K.CANDLE_LIGHT[1] * L, 1e-4) && near(o.lantern[3], K.INNER[0] + K.INNER[1] + K.INNER[2] * L, 1e-5) && near(o.lantern[4], K.SHELL_GLOW[0] + K.SHELL_GLOW[1] * L, 1e-5) && near(o.lantern[5], K.FLESH_GLOW[0] + K.FLESH_GLOW[1], 1e-6)
       && near(o.lantern[6], K.FLAME[0] + K.FLAME[1] * L, 1e-6) && near(o.lantern[7], Math.min(1, K.FLAME[2] + L), 1e-6) && near(o.lantern[9 + 2], (K.CANDLE_LIGHT[0] + K.CANDLE_LIGHT[1] * o.lantern[9]) * r1 * r1, 1e-4)
-      && near(o.bloom[0], Math.min(1, K.BLOOM[0] + K.BLOOM[1] * L), 1e-6) && near(o.lantern[8], K.WANDER[1] * Math.sin(0), 1e-9),
-      'a candle\'s light is the light it throws (less for a smaller lantern, by its area), the glow of its inside, its shell and its flame; the big candle has a bloom');
+      && near(o.bloom[0], Math.min(1, K.BLOOM[0] + K.BLOOM[1] * L), 1e-6) && near(o.lantern[8], K.WANDER[1] * Math.sin(0.3 * K.WANDER[0]), 1e-7) && near(o.lantern[17], K.WANDER[1] * Math.sin((0.3 + K.FLICK[4]) * K.WANDER[0]), 1e-7),
+      'a candle\'s light is the light it throws (less for a smaller lantern, by its area), the glow of its inside, its shell and its flame, and the candle wanders a little, each in its own time; the big candle has a bloom');
   }
   {
     const st = mk(), o = sheet(), at = [0, 0, 0, 0];
@@ -7818,9 +7826,9 @@ await import('./overlay/halloween.js');
     K.batPlace(p, 1.2, 2.3, 1.1, -1, 0); K.batPlace(p2, 1.2 - 1e-4, 2.3, 1.1, -1, 0);
     const heading = [-Math.sin(p[3]), -Math.cos(p[3])], moved = [p2[0] - p[0], p2[2] - p[2]], ml = Math.hypot(...moved);
     K.batPlace(p, Math.PI / 2, 1.0, 0.9, 1, 0); const overBig = p[1];
-    K.batPlace(p, 0, 2, 0.9, 1, 1); const scared = [p[0], p[1], p[2]];
-    ok(far && near(heading[0], moved[0] / ml, 1e-3) && near(heading[1], moved[1] / ml, 1e-3) && near(overBig, K.TOP + K.CLEAR[2], 1e-6) && near(scared[0], 2 * (1 + K.FRIGHT[0]), 1e-9) && near(scared[1], 0.9 + K.FRIGHT[1], 1e-9),
-      'a bat flies a flat oval round the lanterns, nose first; one that would pass through a lantern rises clear over it; a fright sends it wider and higher');
+    K.batPlace(p, 0, 2, 0.9, 1, 1); const scared = [p[0], p[1], p[2]]; K.batPlace(p, Math.PI / 2, 2, 2.5, 1, 1); const shallow = p[2];
+    ok(far && near(heading[0], moved[0] / ml, 1e-3) && near(heading[1], moved[1] / ml, 1e-3) && near(overBig, K.TOP + K.CLEAR[2], 1e-6) && near(scared[0], 2 * (1 + K.FRIGHT[0]), 1e-9) && near(scared[1], 0.9 + K.FRIGHT[1], 1e-9) && near(shallow, K.BAT_Z + 2 * (1 + K.FRIGHT[0]) * (K.BAT_DEEP[0] - K.BAT_DEEP[1]), 1e-9),
+      'a bat flies a flat oval round the lanterns, nose first; one that would pass through a lantern rises clear over it; a fright sends it wider, higher and less far toward and away from the viewer');
   }
   {
     const st = mk(), o = sheet();
@@ -7834,6 +7842,12 @@ await import('./overlay/halloween.js');
     steps(st, 200, how()); K.dress(o, st, look());
     ok(before.every((v) => v === 0) && early.every((v, i) => near(v, want[i], 1e-5)) && later[1] > early[1] + 0.3 && later[3] > early[3] && later[4] < early[4] && ok2[0] === 0 && near(peak, K.SMOKE_A, 1e-4) && Array.from(o.puff).every((v) => v === 0),
       'smoke rises from each lantern as wisps that sway, lean with their sway, grow and stretch less as they rise, come in and fade away; a wisp not yet started or done is not drawn');
+  }
+  {
+    const st = mk(), o = sheet(); K.blowOut(st, K.rng(9)); steps(st, 30, how());
+    K.dress(o, st, look()); const y0 = o.puff[1]; st.left = 0.01; K.dress(o, st, look()); const y1 = o.puff[1];
+    const done = mk(); done.life[0] = 0.04; done.age[0] = 0; steps(done, 3, how());
+    ok(near(y1 - y0, (K.RISE[0] + K.RISE[1]) * 0.01, 1e-5) && done.life[0] === 0 && done.age[0] === 0, 'smoke is drawn as far on as the night is ahead of its steps; a wisp is done on the step its life runs out');
   }
 
   // INSIDE THE PICTURE
