@@ -246,7 +246,7 @@ console.log('\n[1] table consistency');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['thanksgiving-harvest']) === '{"candleGlow":50,"leafDensity":50,"cameraDrift":50}', 'thanksgiving knobs');
   ok(T.VIZ_SCENES.indexOf('winter-aurora') === 1 && T.VIZ_SCENES.indexOf('thanksgiving-harvest') === 0, 'winter-aurora is the second kit scene');
   const FLAG_IDS = ['pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes'];
-  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
+  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['pride-ribbon']) === '{"wind":50,"heartRate":50,"stripeStyle":0,"cameraDrift":50}'
     && ['bi', 'ace', 'trans'].every((p) => JSON.stringify(T.DEFAULT_PER_VIZ[p + '-pride-ribbon']) === '{"wind":50,"heartRate":50,"cameraDrift":50}'), 'pride flag knobs');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['july-fourth-stripes']) === '{"wind":50,"starTwinkle":50,"burstChance":50,"cameraDrift":50}', 'fourth of july flag knobs');
@@ -8481,9 +8481,563 @@ await import('./overlay/spring.js');
       "all three overlay pages load spring.js once, after the scene kit and the shatter machine (helix.js) and before the factories; the effect is the kit's factory around the day's definition, with no renderer of its own and nothing drawn on the 2D canvas; the day takes no numbers from Math.random and hears the log bands only through loudness(), a run of three to a bough (the one place it indexes them, under any name), not the slices; tools/input-readers.mjs has its readers");
     const old = T.sanitizeConfig({ activeViz: 'spring-blossoms', perViz: { 'spring-blossoms': { petalDensity: 80, windStrength: 30 } } }), odd = T.sanitizeConfig({ perViz: { 'spring-blossoms': { rebloomSeconds: 99, gustSensitivity: -4, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['spring-blossoms']) === '{"petalDensity":50,"windStrength":50,"gustSensitivity":50,"rebloomSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['spring-blossoms']) === '{"rebloomSeconds":10}'
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'spring-blossoms' && T.VIZ_USES_3D.includes('spring-blossoms') && T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') === T.ACTIVE_VIZ_NAMES.indexOf('rose') + 1 && !T.VIZ_LABELS['spring-blossoms']
+      && T.VIZ_SCENES.indexOf('spring-blossoms') === T.VIZ_SCENES.indexOf('summer-tide') - 1 && T.VIZ_USES_3D.includes('spring-blossoms') && T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') === T.ACTIVE_VIZ_NAMES.indexOf('rose') + 1 && !T.VIZ_LABELS['spring-blossoms']
       && old.activeViz === 'spring-blossoms' && JSON.stringify(old.perViz['spring-blossoms']) === '{"petalDensity":80,"windStrength":30,"gustSensitivity":50,"rebloomSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['spring-blossoms']) === '{"petalDensity":50,"windStrength":50,"gustSensitivity":0,"rebloomSeconds":10,"cameraDrift":50}',
-      'Spring is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Petal density, Wind strength, Gust sensitivity, Rebloom seconds (3, at most 10) and Camera drift; a saved Petal density and Wind strength are kept');
+      'Spring is a kit scene, listed just before Summer, in its old place in the list of effects and under its old name; its settings are Petal density, Wind strength, Gust sensitivity, Rebloom seconds (3, at most 10) and Camera drift; a saved Petal density and Wind strength are kept');
+  }
+}
+
+console.log('\n[26d] summer sea');
+await import('./overlay/summer.js');
+{
+  const K = globalThis.TimbreSummer, KIT = globalThis.TimbreScene, HXs = globalThis.TimbreHelix;
+  const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const TAU = Math.PI * 2, RAD = Math.PI / 180;
+  const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+  // THE VIEW AND THE WINDOW
+  {
+    const d = 2 / Math.tan(15 * RAD);
+    ok(K.FOV === 30 && K.TILT === 8 && K.FRAME.width === 8 && K.FRAME.height === 4 && K.FRAME.center.join() === '0,0.25,-1.5' && near(K.DIST, d) && K.CAM0[0] === 0
+      && near(K.CAM0[1], 0.25 + d * Math.sin(8 * RAD)) && near(K.CAM0[2], -1.5 + d * Math.cos(8 * RAD)) && [2, 1728 / 624, 1248 / 624, 260 / 130].every((aspect) => near(KIT.fitDistance(8, 4, 30, aspect), d, 1e-9)),
+      'the camera looks 8 degrees down at the middle of a frame 8 wide and 4 high, from as far as the frame\'s height asks on every page (the 300x220 and the 4:3 page are as wide as the frame, the 16:9 page wider): from (0, 1.289, 5.892)');
+    // The window: a wide soft-cornered shape in the camera's own view, 1 inside, 0 outside, soft at its edge; u across (1 at the canvas's side: the
+    // frame's on the narrowest pages), v up (1 at its top).
+    const W = K.WINDOW, r = (u, v) => Math.pow(Math.pow(Math.abs(u) / W[0], W[2]) + Math.pow(Math.abs(v - W[4]) / W[1], W[2]), 1 / W[2]);
+    let same = true, falls = true;
+    for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) { const u = -1.2 + 2.4 * i / 40, v = -1.2 + 2.4 * j / 40, want = 1 - ease((r(u, v) - (1 - W[3])) / W[3]); if (!near(K.windowAt(u, v), want, 1e-12)) same = false; }
+    for (const a of [0, 0.4, 1.1, 2, 3.5, 5]) { let last = 2; for (let k = 0; k <= 60; k++) { const m = K.windowAt(Math.cos(a) * k / 50, Math.sin(a) * k / 50); if (m > last + 1e-12) falls = false; last = m; } }
+    // On the narrowest pages (as wide as the frame) the canvas's sides are at u = 1 and its top and bottom at v = 1.
+    let edge = 0; for (let k = 0; k <= 400; k++) { const a = TAU * k / 400; for (let s = 1; s < 1.5; s += 0.002) { if (K.windowAt(s * Math.cos(a), s * Math.sin(a)) > 0) edge = Math.max(edge, Math.max(Math.abs(s * Math.cos(a)), Math.abs(s * Math.sin(a)))); } }
+    ok(same && falls && K.windowAt(0, 0) === 1 && K.windowAt(W[0], W[4]) === 0 && K.windowAt(0, W[4] - W[1]) === 0 && K.windowAt(0, W[4] + W[1]) === 0 && K.windowAt(0.5, 0.3) === 1 && W[0] <= 0.9 && W[4] + W[1] <= 0.94 + 1e-12 && W[4] - W[1] >= -0.9 - 1e-12 && edge < 0.95,
+      'the scene is seen through a window, a wide soft-cornered shape in the camera\'s own view (|u/' + W[0] + '|^' + W[2] + ' + |(v - ' + W[4] + ')/' + W[1] + '|^' + W[2] + ' = 1, faded over the last ' + W[3] + ' of the way): all of it inside, none of it outside, less the further out; on the narrowest page none of it reaches past ' + edge.toFixed(3) + ' of the way to an edge of the canvas');
+    // Where the sea, the horizon and the sun are in the view.
+    const hz = Math.atan2(K.CAM0[1], K.CAM0[2] - K.Z_FAR), vHorizon = Math.tan(8 * RAD - hz) / Math.tan(15 * RAD);
+    ok(near(K.HORIZON_E, -Math.sin(hz), 1e-12) && vHorizon > 0.25 && vHorizon < 0.35 && K.windowAt(0, vHorizon + 0.05) === 1 && K.windowAt(0.7, vHorizon) > 0.95 && K.Z_FAR === -16 && K.Z_NEAR === 3.4,
+      'the sea runs from z = -16, its horizon ' + (vHorizon).toFixed(3) + ' of the way up the view, where the sun sits whole inside the window and the window is nearly its full width');
+  }
+
+  // THE SETTINGS AND THE SOUND
+  ok([0, 50, 100, undefined, NaN, -5, 400, 25].map(K.shareOf).join() === '0,0.5,1,0.5,0.5,0,1,0.25' && [0, 50, 100, undefined, 30, 'x'].map(K.skyOf).join() === '0,0.5,1,1,0.3,1' && [0, 50, 100, 'x', 250].map(K.driftOf).join() === '0,1,2,1,2',
+    'Wave amplitude, Sun size and Sparkle rate are shares, 0 to 1, a half by default; Sky glow a share, all of it by default; Camera drift twice the usual at 100 and none at 0');
+  {
+    const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
+    ok(K.ROWS === 8 && K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && K.runOf(1.5) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
+      'each of the eight bands of depth hears its own run of three log bands, the farthest log bands 2 to 4 (84 to 137 Hz) and the nearest 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+  }
+  {
+    let least = 9, most = -9, turn = true;
+    for (let b = 0; b < 8; b++) for (let t = 0; t < 40; t += 0.01) { const v = K.idle(b, t); least = Math.min(least, v); most = Math.max(most, v); }
+    for (let b = 0; b < 8; b++) { const at = (Math.PI / 2 + 0.85 * b) / 0.5; if (!near(K.idle(b, at), (0.55 - 0.12) * 2.2 - 0.25, 1e-9) || !(K.idle(b, at - 1.7) < K.idle(b, at))) turn = false; }
+    ok(turn && near(least, -0.25, 1e-9) && near(most, 0.696, 1e-3), 'with the mic off and Idle animation on the bands of depth rise in turn, from the far one in, each 1.7 s after the one beyond it, between -0.25 and 0.70 of a row');
+  }
+
+  // THE SEA'S DAY AND ITS EAR
+  const silent8 = [0, 0, 0, 0, 0, 0, 0, 0];
+  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, treble: 0, bass: 0, gain: 1, amp: 0.5, sun: 0.5, sparkle: 0.5, sky: 1, drift: 1 }, over);
+  const mk = () => K.createSea(K.SEED);
+  const steps = (st, n, h, each) => { for (let i = 0; i < n; i++) { K.stepSea(st, typeof h === 'function' ? h(i) : h); if (each) each(st, i); } };
+  const snapshot = (st) => Object.keys(st).sort().map((k) => { const v = st[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''); }).join('|');
+  // The test's own generator (not the module's), for the voices below.
+  const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+  // Two voices with the shape of the recorded speech of tools/input-replay.mjs (a pitch of 150 Hz, and of 220 Hz): each band of depth's
+  // mean over the six seconds and how far it swings, as the sampler published them (the 220 Hz voice has far less in the farthest band,
+  // 84 to 137 Hz, which is below its pitch). Syllables of a fifth of a second with a tenth between, every band rising and falling with
+  // them, as they do in speech, and each syllable its own colour (the same for both voices: one seed).
+  const VOICES = { low: [[0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], [0.25, 0.30, 0.26, 0.28, 0.29, 0.27, 0.25, 0.22]], high: [[0.23, 0.52, 0.55, 0.56, 0.66, 0.60, 0.51, 0.46], [0.14, 0.25, 0.24, 0.26, 0.29, 0.27, 0.24, 0.22]] };
+  const speaking = (which, n, over = {}) => { const [m, sd] = VOICES[which], r = lcg(77), out = []; let own = silent8.slice(); for (let i = 0; i < n; i++) { const k = i % 18; if (k === 0) own = own.map(() => r() - 0.5); const on = k < 12;
+    out.push(how(Object.assign({ level: on ? 0.85 : 0.05, flame: on ? 0.8 : 0.1, bands: m.map((v, b) => Math.max(0, Math.min(1, v + sd[b] * (on ? 0.4 + 0.9 * own[b] : -0.8)))) }, over))); } return out; };
+  {
+    const st = mk(), again = mk();
+    ok(snapshot(st) === snapshot(again) && st.clock === 0 && st.left === 0 && Array.from(st.avg).every((v) => v === 0.3) && Array.from(st.spread).every((v) => v === 0.01) && st.size === 0.2 && st.gate === 0 && Array.from(st.rows).every((v) => v === 0) && st.avg.length === 8,
+      'a new sea is the same every time: its ear has learnt nothing yet (every band\'s average 0.3, its spread 0.1, the voice\'s shape 0.2), no row stands out, nothing has happened');
+    const a = mk(), b = mk(), c = mk(), big = mk(), tenth = mk(), early = mk();
+    let na = 0, nb = 0; for (let f = 0; f < 120; f++) na += K.advance(a, 1 / 60, how()); for (let f = 0; f < 60; f++) nb += K.advance(b, 1 / 30, how());
+    const nBig = K.advance(big, 0.5, how()), nTenth = K.advance(tenth, 0.1, how()), one = K.advance(early, 0.8 / 60, how()), two = K.advance(early, 0.8 / 60, how());
+    ok(na === 120 && nb === 120 && near(a.clock, 2, 1e-9) && nBig === 6 && big.left === 0 && nTenth === 6 && near(tenth.left, 0, 1e-12) && one === 1 && two === 1 && near(early.left, 1.6 / 60 - 2 / 60, 1e-12) && K.STEP === 1 / 60 && K.STEPS_MAX === 6,
+      'the sea is stepped 60 times a second whatever the frame rate, a step being taken once half of it is due; a frame of a tenth of a second is six steps, and a frame of half a second six too, the rest let go');
+    const s1 = mk(), s2 = mk(); for (let f = 0; f < 120; f++) K.advance(s1, 1 / 60, how({ level: 0.7, bands: [0.5, 0.4, 0.3, 0.6, 0.2, 0.5, 0.3, 0.4] })); for (let f = 0; f < 60; f++) K.advance(s2, 1 / 30, how({ level: 0.7, bands: [0.5, 0.4, 0.3, 0.6, 0.2, 0.5, 0.3, 0.4] }));
+    ok(snapshot(s1) === snapshot(s2), 'the same sound gives the same sea at 30 and at 60 frames a second, to the last digit');
+  }
+  {
+    // The ear, one step, worked out here from the design's numbers: an average and a spread that follow a band at a quarter a second, the
+    // spread at least 0.02 (as a square), learnt only while the level is over 0.08.
+    const st = mk(), x = [0.9, 0.5, 0.1, 0.3, 0.3, 0.7, 0.2, 0.6];
+    K.stepSea(st, how({ level: 0.5, bands: x }));
+    const k = 1 - Math.exp(-0.25 / 60), avg = x.map((v) => 0.3 + (v - 0.3) * k), spread = x.map((v, b) => 0.01 + ((v - avg[b]) ** 2 - 0.01) * k);
+    const z = x.map((v, b) => (v - avg[b]) / Math.sqrt(spread[b] + 0.02)), mean = z.reduce((s, v) => s + v, 0) / 8, size = 0.2 + (Math.sqrt(z.reduce((s, v) => s + (v - mean) ** 2, 0) / 8) - 0.2) * (1 - Math.exp(-0.5 / 60));
+    ok(avg.every((v, b) => near(st.avg[b], v, 1e-12)) && spread.every((v, b) => near(st.spread[b], v, 1e-12)) && near(st.size, size, 1e-12),
+      'the ear follows each band\'s average and spread at a quarter a second, and the size of the voice\'s shape (how far the bands stand apart, each against its own) at half a second');
+    const quiet = mk(); steps(quiet, 120, how({ level: 0.07, bands: x })); const off = mk(); steps(off, 120, how({ mic: false, level: 0.9, bands: x }));
+    ok(Array.from(quiet.avg).every((v) => v === 0.3) && Array.from(quiet.spread).every((v) => v === 0.01) && quiet.size === 0.2 && snapshot(off).includes('avg:' + new Array(8).fill(0.3).join()),
+      'the ear learns only from the voice: below a level of 0.08, or with the mic off, it learns nothing');
+  }
+  {
+    // Equal bands give no pattern: from a new ear, whatever the sound, so long as every band hears the same.
+    const st = mk(); let most = 0;
+    steps(st, 1800, (i) => { const v = 0.5 + 0.45 * Math.sin(i * 0.11) * Math.sin(i * 0.013); return how({ level: 0.2 + 0.7 * Math.abs(Math.sin(i * 0.05)), flame: 0.5, bands: new Array(8).fill(v) }); }, (s) => { for (let b = 0; b < 8; b++) most = Math.max(most, Math.abs(s.rows[b])); });
+    ok(most < 1e-9 && st.gate > 0.5, 'a sound as loud in every band (rising and falling as it likes) stands no row out: the most any row moved in thirty seconds is ' + most.toExponential(1));
+    // Two voices: their rows differ, most in the farthest band, below the 220 Hz voice's pitch. (These stand-ins for the recorded voices
+    // made 0.33 with the ear's least spread at 0.004 and 0.27 at 0.02; the recordings themselves, in the render suite, 0.34 and 0.38.)
+    const meanRows = (which) => { const s = mk(), sum = new Float64Array(8); let n = 0; const v = speaking(which, 2400); steps(s, 2400, (i) => v[i], (q, i) => { if (i >= 1200) { for (let b = 0; b < 8; b++) sum[b] += q.rows[b]; n++; } }); return Array.from(sum, (x) => x / n); };
+    const lo = meanRows('low'), hi = meanRows('high'), gap = lo.map((v, b) => v - hi[b]);
+    ok(gap[0] > 0.25 && Math.abs(gap[0]) === Math.max(...gap.map(Math.abs))&& lo.every((v) => v > -1 && v < 1.3) && hi.every((v) => v > -1 && v < 1.3),
+      'two voices with the recorded speech\'s shape make different rows: the 220 Hz voice, with little below its pitch, keeps the farthest band ' + gap[0].toFixed(2) + ' calmer than the 150 Hz voice does (rows on the mean over the second twenty seconds: ' + lo.map((v) => v.toFixed(2)).join(' ') + ' against ' + hi.map((v) => v.toFixed(2)).join(' ') + ')');
+  }
+  {
+    // In silence nothing blows up; the rows let go; a steady sound (no spread at all) does not make a small change huge.
+    const st = mk(), v = speaking('low', 600); steps(st, 600, (i) => v[i]);
+    const after = Array.from(st.rows); steps(st, 3600, how());
+    const finite = Object.keys(st).every((k) => { const x = st[k]; return ArrayBuffer.isView(x) ? Array.from(x).every((y) => Number.isFinite(y)) : typeof x !== 'number' || Number.isFinite(x) || x === Infinity; });
+    ok(after.some((r) => Math.abs(r) > 0.05) && Array.from(st.rows).every((r) => r === 0) && st.gate === 0 && finite, 'in a minute of silence after talking every number stays a number and the rows come to rest at 0');
+    // A sound held steady for a minute (its spread all but gone), then one band a hundredth louder: a row moves less than 0.3 (of the
+    // 2.3 a row spans); speech still swings its rows near enough as far (0.20 on these stand-ins with the old floors, 0.19 now).
+    const flat = mk(), steady = [0.4, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6]; steps(flat, 3600, how({ level: 0.6, bands: steady })); const sd = Math.max(...Array.from(flat.spread)), before = Array.from(flat.rows);
+    let worst = 0; steps(flat, 120, how({ level: 0.6, bands: [0.41, 0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6] }), (s) => { for (let b = 0; b < 8; b++) worst = Math.max(worst, Math.abs(s.rows[b] - before[b])); });
+    const swing = (() => { const s = mk(), sp = speaking('low', 2400), sum = new Float64Array(8), sq = new Float64Array(8); let n = 0; steps(s, 2400, (i) => sp[i], (q, i) => { if (i >= 1200) { for (let b = 0; b < 8; b++) { sum[b] += q.rows[b]; sq[b] += q.rows[b] ** 2; } n++; } }); return Array.from(sq, (x, b) => Math.sqrt(x / n - (sum[b] / n) ** 2)).reduce((a, x) => a + x, 0) / 8; })();
+    ok(sd < 1e-4 && worst < 0.3 && Number.isFinite(worst) && swing > 0.17,
+      'a sound held steady for a minute (its spread down to ' + sd.toExponential(1) + ') and then one band a hundredth louder moves a row ' + worst.toFixed(3) + ' (less than 0.3); speech still swings each row by ' + swing.toFixed(2) + ' on the mean');
+    // The rows show only while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12.
+    const g = mk(); K.stepSea(g, how({ level: 0.5, bands: [0.5, 0, 0, 0, 0, 0, 0, 0] })); const g1 = g.gate; K.stepSea(g, how({ level: 0.1 })); const g2 = g.gate;
+    ok(near(g1, 1 - Math.exp(-8 / 60), 1e-12) && near(g2, g1 * Math.exp(-12 / 60), 1e-12), 'the rows show while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12');
+    // After a gap the ear keeps what it has learnt (starting it again made a burst of rows at their limits): a sea that heard a gap
+    // in the middle of talking is, three seconds on, the sea that heard none.
+    const gk = mk(), twin = mk(), gv = speaking('low', 900); steps(gk, 600, (i) => gv[i]); steps(twin, 600, (i) => gv[i]);
+    const learnt = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]); K.heedGap(gk, false); const kept = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]) === learnt;
+    steps(gk, 300, (i) => gv[600 + i]); steps(twin, 300, (i) => gv[600 + i]);
+    ok(kept && snapshot(gk) === snapshot(twin), 'when the page has stopped drawing for a while the ear keeps what it has learnt: three seconds on, the sea is the sea that heard no gap');
+    // With the mic off and Idle animation on the rows rise in turn.
+    const id = mk(); let follows = true; steps(id, 600, how({ mic: false, idle: true }), (s) => { if (s.clock > 3) for (let b = 0; b < 8; b++) if (Math.abs(s.rows[b] - K.idle(b, s.clock)) > 0.25) follows = false; });
+    ok(follows && Math.max(...Array.from(id.rows)) > 0.2, 'with the mic off and Idle animation on the rows follow the bands of depth rising in turn');
+  }
+
+  // THE SWELL, THE LIGHT AND THE SETTINGS
+  // The middle of band of depth b, as a distance from the camera: the bands fill the sea from the horizon to 0.9 of the way to the frame's foot, evenly in 1 / distance.
+  const dFar = K.CAM0[2] + 16, dLow = K.CAM0[1] / Math.tan(23 * RAD), zoneD = (b) => 1 / (1 / dFar + ((b + 0.5) / (8 / 0.9)) * (1 / dLow - 1 / dFar));
+  {
+    const st = mk(); K.stepSea(st, how({ level: 0.8, flame: 0.6 })); const s1 = st.sea, l1 = st.lift;
+    K.stepSea(st, how()); const s2 = st.sea, l2 = st.lift;
+    ok(near(s1, 0.8 * (1 - Math.exp(-2.2 / 60)), 1e-12) && near(l1, 0.6 * (1 - Math.exp(-14 / 60)), 1e-12) && near(s2, s1 * Math.exp(-0.6 / 60), 1e-12) && near(l2, l1 * Math.exp(-3 / 60), 1e-12),
+      'the whole sea rises with the level (at 2.2 a second, and falls at 0.6) and is lifted by each syllable (at 14 a second, falling at 3)');
+    // Held long enough, each band's swell is its share of its distance: 0.0062 in silence, and 0.0125 of the level and 0.0105 of the voice more, times one and its row (at least a fifth; at most 2.3, as a row is held to 1.3), times Wave amplitude's share (0.4, and 1.2 more for all of it).
+    const held = (over, n = 2400) => { const s = mk(); steps(s, n, how(over)); return s; };
+    const loud = held({ level: 0.7, flame: 0.5, amp: 1 }), calm = held({ amp: 0 }), mid = held({ level: 0.7, flame: 0.5 });
+    const want = (s, wa) => [0, 1, 2, 3, 4, 5, 6, 7].map((b) => zoneD(b) * wa * (0.0062 + (0.0125 * s.sea + 0.0105 * s.lift) * Math.max(0.2, 1 + s.rows[b])));
+    ok(want(loud, 1.6).every((v, b) => near(loud.amps[b], v, 1e-6)) && want(calm, 0.4).every((v, b) => near(calm.amps[b], v, 1e-9)) && want(mid, 1.0).every((v, b) => near(mid.amps[b], v, 1e-6)) && near(loud.sea, 0.7, 1e-6) && loud.amps[0] > loud.amps[7] * 3,
+      'held long enough, each band of depth swells by its share of its distance (long and slow far out, short near), for the level, the voice and its row, times Wave amplitude\'s share: ' + Array.from(mid.amps, (v) => v.toFixed(4)).join(' '));
+    const low = mk(); steps(low, 600, how({ level: 0.7, flame: 0.5 })); low.rows[3] = -3; steps(low, 1200, how({ level: 0.7, flame: 0.5 }), (s) => { s.rows[3] = -3; });
+    ok(low.amps[3] > 0 && near(low.amps[3], zoneD(3) * (0.0062 + (0.0125 * low.sea + 0.0105 * low.lift) * 0.2), 1e-6), 'a band whose row is far below the others still swells a fifth as much as the rest');
+    // The swell rolls in: a crest every 3.4 s in silence, every 2.3 s when it is loud; a cross swell beside it at 0.8 of its pace.
+    const r1 = mk(); K.stepSea(r1, how()); const r2 = held({ level: 1 }, 600), p0 = r2.swell, c0 = r2.cross; K.stepSea(r2, how({ level: 1 }));
+    const wrapped = mk(); wrapped.swell = 64 - 1e-3; K.stepSea(wrapped, how());
+    ok(near(r1.swell, 1 / 3.4 / 60, 1e-12) && near(r1.cross, 0.8 * TAU / 3.4 / 60, 1e-12) && near((r2.swell - p0 + 64) % 64, 1 / 2.3 / 60, 1e-9) && near((r2.cross - c0 + TAU) % TAU, 0.8 * TAU / 2.3 / 60, 1e-9) && r2.swell >= 0 && r2.swell < 64 && r2.cross >= 0 && r2.cross < TAU
+      && near(wrapped.swell, 1 / 3.4 / 60 - 1e-3, 1e-9) && K.SWELL_TURNS === 64,
+      'the swell rolls in a crest every 3.4 s in silence and every 2.3 s when it is loud, counted in crests (turns) and kept below 64, so that each crest\'s own shape comes round whole; a cross swell beside it at 0.8 of its pace, kept within a turn');
+    // Whitecaps on the rows of a band that stands out while the voice is up.
+    const wc = held({ level: 0.9, flame: 0.8 }, 600); wc.rows.fill(0); wc.rows[5] = 1.2; for (let i = 0; i < 240; i++) { K.stepSea(wc, how({ level: 0.9, flame: 0.8 })); wc.rows.fill(0); wc.rows[5] = 1.2; }
+    const e5 = Math.min(0.9, (0.5 * wc.sea + 0.9 * 1.2 * Math.exp(-3.5 / 60) - 0.45) * 2.2), e0 = Math.max(0, Math.min(0.9, (0.5 * wc.sea - 0.45) * 2.2));
+    ok(near(wc.exc[5], e5, 1e-6) && near(wc.exc[0], e0, 1e-6) && wc.exc[5] > 0.5, 'whitecaps break on the crests of a band of depth that stands out while the voice is up (' + wc.exc[5].toFixed(2) + ' there, ' + wc.exc[0].toFixed(2) + ' where its row is even)');
+  }
+  {
+    // The light: treble over its own floor sets the glints twinkling; bass over its floor and the voice make the sun breathe.
+    const st = mk(); K.stepSea(st, how({ treble: 0.5, bass: 0.4, flame: 0.6, level: 0.6, gain: 2 }));
+    const tf = 0.5 * (1 - Math.exp(-3 / 60)), bf = 0.4 * (1 - Math.exp(-3 / 60)), tre = Math.min(1, (0.5 - tf) * 14 * 2), bas = Math.min(1, (0.4 - bf) * 3.5 * 2);
+    ok(near(st.trebleFloor, tf, 1e-12) && near(st.bassFloor, bf, 1e-12) && near(st.sparkle, tre * (1 - Math.exp(-10 / 60)), 1e-12) && near(st.breath, (0.55 * bas + 0.45 * 0.6) * (1 - Math.exp(-6 / 60)), 1e-12),
+      'treble above its own floor (which rises to it at 3 a second and falls at 0.05) sets the glints twinkling (followed up at 10 a second); bass above its floor and the voice make the sun breathe (up at 6)');
+    const steady = mk(); steps(steady, 1200, how({ treble: 0.5, level: 0.6 }));
+    ok(steady.sparkle < 0.01, 'a steady treble does not keep the glints twinkling: its floor rises to it');
+    const tw = mk(); K.stepSea(tw, how()); const t0 = tw.twinkle; K.stepSea(tw, how()); const quiet = tw.twinkle - t0; const tl = mk(); steps(tl, 30, how({ treble: 0.8, level: 0.8, sparkle: 1 })); const a = tl.twinkle; K.stepSea(tl, how({ treble: 0.8, level: 0.8, sparkle: 1 }));
+    ok(near(quiet, (3 + 7 * 0.15 * (0.3 + 1.4 * 0.5)) / 60, 1e-12) && tl.twinkle - a > quiet * 1.5, 'the glints twinkle three times a second, and up to seven more for the treble, by Sparkle rate');
+  }
+  {
+    // The settings are eased: a click that moves one from end to end is followed at 6 a second, not taken at once.
+    const st = mk(); K.snapLooks(st, how({ amp: 0.2, sun: 0.3, sparkle: 0.4, sky: 0.5, drift: 0.6 }));
+    ok(st.lookAmp === 0.2 && st.lookSun === 0.3 && st.lookSpark === 0.4 && st.lookSky === 0.5 && st.lookDrift === 0.6, 'when the scene starts its look is the settings as they are');
+    K.stepSea(st, how({ amp: 1, sun: 1, sparkle: 1, sky: 0, drift: 2 }));
+    const k = 1 - Math.exp(-6 / 60);
+    ok(near(st.lookAmp, 0.2 + 0.8 * k, 1e-12) && near(st.lookSun, 0.3 + 0.7 * k, 1e-12) && near(st.lookSpark, 0.4 + 0.6 * k, 1e-12) && near(st.lookSky, 0.5 - 0.5 * k, 1e-12) && near(st.lookDrift, 0.6 + 1.4 * k, 1e-12),
+      'Wave amplitude, Sun size, Sparkle rate, Sky glow and Camera drift moved in one go are each followed at 6 a second');
+    steps(st, 240, how({ amp: 1, sun: 1, sparkle: 1, sky: 0, drift: 2 }));
+    ok(st.lookAmp === 1 && st.lookSun === 1 && st.lookSpark === 1 && st.lookSky === 0 && st.lookDrift === 2, 'and come to rest on them exactly');
+    const id = mk(); steps(id, 1200, how({ mic: false, idle: true })); const none = mk(); steps(none, 1200, how({ mic: false, idle: false }));
+    ok(near(id.sea, 0.3, 1e-6) && near(id.lift, 0.2, 1e-6) && id.sparkle > 0.04 && none.sea === 0 && none.lift === 0 && none.sparkle === 0,
+      'with the mic off and Idle animation on the sea swells as if to a level of 0.3 and a voice of 0.2, and the glints twinkle a little; with neither it is calm');
+  }
+
+  // THE GREAT WAVE
+  // What the sea shows of its churn at depth z in column c (the shader's own rule, written out here): behind the back edge, before the
+  // whitewater's front; and what was churned before this wave, behind the back edge alone.
+  const shownChurn = (o, c, z) => Math.max(o.cc[4 * c] * ease((z + 6.0) / 1.4) * (1 - ease((z - o.cb[4 * c + 2] + 0.3) / 0.7)), o.cc[4 * c + 2] * ease((z + 6.0) / 1.4));
+  const wave = (tau, hc) => { const w = new Float64Array(7); K.waveAt(w, tau, hc); return Object.assign(w, { g: w[0], steep: w[1], curl: w[2], plunge: w[3], coll: w[4], H: w[5], zc: w[6] }); };
+  {
+    // Its life, worked out here from the design's times: it rises over 1.8 s from z = -15.5, steepens from 1.0 s to 2.15 s, curls from 2.0 s to
+    // 2.75 s, where it is at z = -3.4, plunges to 3.2 s, and collapses from 2.9 s to 3.75 s to an eighth of its height; it rolls on, slowing.
+    const ease3 = (a, b, v) => ease((v - a) / (b - a)), at = (t) => wave(t, 2);
+    const zAt = (t) => (t <= 2.75 ? -15.5 + (-3.4 + 15.5) * Math.max(0, Math.min(1, t / 2.75)) * (1.2 - 0.2 * Math.max(0, Math.min(1, t / 2.75))) : -3.4 + (12.1 * 0.8 / 2.75) * Math.min(t - 2.75, 2) * (1 - 0.25 * Math.min(t - 2.75, 2)));
+    let same = true;
+    for (let t = -1; t < 8; t += 0.013) { const w = at(t), H = 2 * Math.pow(ease3(0, 1.8, t), 1.4) * (1 - 0.25 * ease3(2.65, 3.2, t)) * (1 - 0.88 * ease3(2.9, 3.75, t)) * (1 - ease3(4.95, 5.95, t));
+      if (!(near(w.H, H, 1e-12) && near(w.zc, zAt(t), 1e-12) && near(w.steep, ease3(1.0, 2.15, t), 1e-12) && near(w.curl, ease3(2.0, 2.75, t), 1e-12) && near(w.plunge, ease3(2.65, 3.2, t), 1e-12) && near(w.coll, ease3(2.9, 3.75, t), 1e-12))) same = false; }
+    let speedJump = 0; for (let t = 0.01; t < 6; t += 0.01) { const v0 = at(t).zc - at(t - 0.01).zc, v1 = at(t + 0.01).zc - at(t).zc; speedJump = Math.max(speedJump, Math.abs(v1 - v0)); }
+    ok(same && speedJump < 1e-3 && at(0).H === 0 && at(-0.5).zc === -15.5 && near(at(2.75).zc, -3.4) && near(at(9).zc, -3.4 + 12.1 * 0.8 / 2.75) && near(K.TB, 2.95, 1e-12) && near(K.TDONE, 5.95, 1e-12),
+      'the great wave rises over 1.8 s from the horizon, steepens, curls and plunges at z = -3.4 2.75 s after the thump, collapses to an eighth of its height, which sinks away by the time it is done with (5.95 s), and rolls on slowing to a stop, its speed never jumping (the most it changes in a hundredth of a second: ' + speedJump.toExponential(1) + ')');
+    // Its profile: a long back, the crest, the lip curling over and down, the barrel's inside, the face down to the water.
+    const ctl = new Float64Array(16), prof = new Float64Array(2 * 64), seg = new Float64Array(64);
+    const n0 = K.controls(at(1.5), ctl), c0 = Array.from(ctl.slice(0, 2 * n0)), m0 = K.sampleProfile(ctl, n0, 7, prof, seg);
+    let through = true; for (let k = 0; k < n0; k++) if (!(near(prof[2 * 7 * k], ctl[2 * k], 1e-12) && near(prof[2 * 7 * k + 1], ctl[2 * k + 1], 1e-12) && seg[7 * k] === k)) through = false;
+    const w1 = at(1.5), crest1 = (K.controls(w1, ctl), ctl[5]);
+    const curled = at(3.0), nc = K.controls(curled, ctl), lip = Math.max(...[3, 4, 5, 6].map((k) => ctl[2 * k])), tip = K.tipOf(curled);
+    ok(n0 === 8 && m0 === 50 && through && near(c0[1], 0) && c0[15] === 0 && near(crest1, w1.H) && c0[0] < 0 && near(c0[0], -(0.9 + 1.4 * w1.H))
+      && nc === 8 && near(lip, ctl[4] + (0.78 + 0.25 * curled.plunge) * curled.H, 1e-12) && near(tip, 0.12 * curled.H * curled.steep + 0.18 * curled.H * curled.curl + (0.78 + 0.25 * curled.plunge) * curled.H * curled.curl, 1e-12),
+      'the wave\'s profile is eight points, a long back (0.9 and 1.4 of its height long), the crest at its height, the face down to the water, the lip curling over it as far as tipOf() says; the sheet is drawn through them, seven points to a stretch');
+    // Its height across: Wave amplitude 0, 50 and 100 make it 0.85, 1 and 1.15 of 1.8 where it is highest; its sides lower, and later (it peels from x = -1.2 at 0.09 s a unit).
+    const st = mk(); K.thump(st, 1);
+    const hc = (amp) => { st.lookAmp = amp; return K.hcOf(st, -0.48); };
+    st.waveT = 2; const tauMid = K.tauOf(st, -1.2), tauSide = K.tauOf(st, 6.8);
+    ok(near(hc(0) / 1.7, 0.88 * (0.93 + 0.07 * Math.cos(0.9 * -0.48 + 0.4)) * (1 + 0.03 * Math.sin(1.7 * -0.48 + 0.3) + 0.02 * Math.sin(3.1 * -0.48 + 1.9)), 1e-12) && near(hc(1) / hc(0), 1.12 / 0.88, 1e-12) && near(hc(0.5) / hc(0), 1 / 0.88, 1e-12)
+      && K.hcOf(st, 11) < 0.35 * hc(0.5) && tauMid === 2 && near(tauSide, 2 - 0.09 * 8, 1e-12),
+      'the great wave is 1.7 high where it is highest at Wave amplitude 50, 0.88 of that at 0 and 1.12 at 100 (so that it stands inside the window); its crest is not one straight line, its sides are lower, and it breaks first at x = -1.2 and peels to both sides');
+  }
+  {
+    // The wave as each column is told it, worked out here column by column from the wave's own life: where its crest's foot is, its height,
+    // how steep, curled, plunged and collapsed, the whitewater's front, the churn there and how much of the sheet is left.
+    const st = mk(); steps(st, 120, how()); K.thump(st, 1);
+    let worst = 0, n = 0;
+    for (const at of [1.0, 2.6, 3.1, 3.5, 4.0, 5.0, 6.5]) {
+      for (let g = 0; st.waveT < at - 1e-9 && g < 1200; g++) K.stepSea(st, how());
+      const ca = new Float32Array(4 * K.NCOL), cb = new Float32Array(4 * K.NCOL), cc = new Float32Array(4 * K.NCOL); K.waveCols(ca, cb, cc, st, 0);
+      for (let c = 0; c < K.NCOL; c++) {
+        const x = -12 + 24 * c / 47, tau = st.waveT - 0.09 * Math.abs(x + 1.2), hc = K.hcOf(st, x), w = wave(tau, hc), f = new Float64Array(2); K.whiteFront(f, tau, hc);
+        const want = [w.zc, w.H, w.steep, w.curl, w.plunge, w.coll, f[0], f[1], st.churn * ease((tau - 2.85) / 0.6) * (1 - ease((Math.abs(x) - 7) / 4)), (1 - ease((w.coll - 0.1) / 0.5)) * ease(w.H / 0.08), st.churnOld * (1 - ease((Math.abs(x) - 7) / 4))];
+        const got = [ca[4 * c], ca[4 * c + 1], ca[4 * c + 2], ca[4 * c + 3], cb[4 * c], cb[4 * c + 1], cb[4 * c + 2], cb[4 * c + 3], cc[4 * c], cc[4 * c + 1], cc[4 * c + 2]];
+        want.forEach((v, k) => { worst = Math.max(worst, Math.abs(v - got[k])); }); n++;
+      }
+    }
+    ok(worst < 1e-5 && n === 7 * 48, 'the wave is told to the sea and its sheet column by column, each as its own time has it: where its crest\'s foot is, its height, steepness, curl, plunge and collapse, the whitewater\'s front and its height, the churn there and how much of the sheet is left (the furthest any is off: ' + worst.toExponential(1) + ')');
+  }
+  {
+    // The thump: a wave from the horizon; another while it rises makes it stronger, not at once; one while it breaks churns the sea more; one after it, a new wave.
+    const st = mk(); K.thump(st, 0.65); const fresh = [st.waveOn, st.waveT, st.waveS, st.settleWanted];
+    steps(st, 30, how()); const sBefore = st.waveS; K.thump(st, 1); K.stepSea(st, how()); const sAfter = st.waveS;
+    ok(fresh.join() === 'true,0,0.65,false' && sBefore === 0.65 && st.waveWant === 1 && near(sAfter, 0.65 + 0.35 * (1 - Math.exp(-2 / 60)), 1e-12),
+      'a thump is a great wave, rising from the horizon; another while it rises makes it stronger, followed at 2 a second, not at once');
+    const br = mk(); K.thump(br, 1); steps(br, Math.round(3.4 * 60), how()); const before = [br.boost, br.sprayN]; K.thump(br, 1); const after = [br.boost, br.sprayN, br.waveT];
+    ok(before[0] === 0 && near(after[0], 0.25, 1e-12) && after[1] > before[1] + 30 && near(after[2], 3.4, 1e-9), 'a thump while the wave breaks churns the sea more and throws spray, and the wave goes on');
+    const done = mk(); K.thump(done, 1); steps(done, Math.round(7.5 * 60), how()); const churned = done.churn, sheetBefore = K.createSheet(); K.dress(sheetBefore, done); K.thump(done, 0.8); const sheetAfter = K.createSheet(); K.dress(sheetAfter, done);
+    let kept = true; for (let c = 0; c < K.NCOL; c++) for (const z of [-4, -1, 2]) if (Math.abs(shownChurn(sheetAfter, c, z) - shownChurn(sheetBefore, c, z)) > 1e-6) kept = false;
+    const old0 = done.churnOld; K.stepSea(done, how());
+    ok(churned > 0.3 && done.waveOn && near(done.waveT, 1 / 60, 1e-12) && near(done.waveS, 0.8, 1e-12) && kept && old0 === churned && near(done.churnOld, churned * Math.exp(-0.45 / 60), 1e-12),
+      'a thump after the wave has broken, while the sea is still churned, is a new wave; the churned sea stays where it was, whatever the new wave\'s front, and fades as it would (at 0.45 a second)');
+  }
+  {
+    // The calm: after the calm wait (and never before the water has run in and stayed churned a moment) the sea settles.
+    const life = (returnAt, n = 1800) => { const st = mk(), log = []; K.thump(st, 1); steps(st, n, (i) => { if (i === returnAt) K.calm(st); return how(); }, (s, i) => log.push([s.waveOn, s.churn, s.mist, s.lace, s.settle])); return { st, log }; };
+    const early = life(20), late = life(Math.round(9 * 60)), never = life(-1);
+    const settledBy = (lg) => lg.findIndex(([on, c, m, l]) => !on && c === 0 && m === 0 && l === 0);
+    const settledAt = settledBy(early.log) / 60, firstSettle = early.log.findIndex((r) => r[4] > 0) / 60;
+    // (The wave is done with once its furthest column, at x = 12, 13.2 from where it breaks first, has sunk away: 5.95 s and 0.09 s a unit.)
+    ok(firstSettle > 5.95 + 0.09 * 13.2 + 1.6 - 0.05 && firstSettle < 5.95 + 0.09 * 13.2 + 1.6 + 0.05 && settledAt > 0 && settledAt < 20 && early.st.sprayN === 0 && early.st.mistN === 0 && early.st.settleWanted === true,
+      'when the calm wait is over while the wave still rises (as soon as 0.3 s after the thump) the sea still waits for the wave to run in and stay churned 1.6 s, and then settles: calm again ' + settledAt.toFixed(1) + ' s after the thump, no spray, no mist, nothing left');
+    const lateSettle = late.log.findIndex((r) => r[4] > 0) / 60;
+    ok(Math.abs(lateSettle - 9) < 0.02 && never.log.every((r) => r[4] === 0) && never.st.churn > 0.3 && never.st.lace > 0.9,
+      'when the calm wait ends long after the water ran in, the sea settles at once; until it ends the sea stays churned, its foam broken into lace');
+    // Through the real shatter machine: Settle seconds 0 and a pushed 0.4, the thump held for two, three and six frames; then talking.
+    const viaMachine = (calmS, held) => { const m = HXs.createShatter({ random: HXs.rng(7) }), st = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })); let now = 100000, events = '', returnAt = -1;
+      for (let n = 0; n < 1800; n++) { now += 1000 / 60; const ev = m.step({ now, dt: 1 / 60, live: true, peak: n >= 40 && n < 40 + held ? 1 : 0, threshold: HXs.threshold(50), reconnectS: calmS, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+        if (ev === 'shatter') K.thump(st, 1); else if (ev === 'jostle') K.thump(st, st.waveOn ? 0.8 : 0.65); else if (ev === 'return') { K.calm(st); if (returnAt < 0) returnAt = (n - 40) / 60; } else if (ev === 'reset') K.calm(st);
+        if (ev) events += ev[0]; K.advance(st, 1 / 60, how({ level: n > 1500 ? 0.6 : 0, flame: n > 1500 ? 0.5 : 0 })); }
+      return { st, events, returnAt }; };
+    const runs = [[0, 2], [0, 3], [0, 6], [0.4, 3], [3, 3]].map(([c, h]) => viaMachine(c, h));
+    ok(runs.every((r) => !r.st.waveOn && r.st.churn === 0 && r.st.mist === 0 && r.st.lace === 0 && r.st.sprayN === 0 && r.st.settle === 1 && r.events.startsWith('s') && r.events.includes('r')) && runs[0].returnAt > 0.3 && runs[0].returnAt < 0.42 && runs[3].returnAt < 0.5,
+      'through the shatter machine, at Settle seconds 0, at a pushed 0.4 and at 3, the thump held for two, three or six frames: the calm wait ends ' + runs.map((r) => r.returnAt.toFixed(2)).join(', ') + ' s after the thump and the sea still settles whole, nothing left churned, misted or in the air (' + runs.map((r) => r.events).join(' ') + ')');
+    // After a gap the machine resets: the sea settles in its own time (nothing is snatched away), and the ear keeps what it learnt.
+    const gp = mk(); K.thump(gp, 1); steps(gp, 300, how()); const churnBefore = gp.churn, earBefore = Array.from(gp.avg).join(); K.heedGap(gp, true); const churnAfter = gp.churn, earAfter = Array.from(gp.avg).join(); steps(gp, 1800, how());
+    ok(churnBefore > 0.3 && churnAfter === churnBefore && earAfter === earBefore && gp.settleWanted && !gp.waveOn && gp.churn === 0 && gp.lace === 0, 'after the page has stopped drawing, the sea settles in its own time, without a jump, and the ear keeps what it learnt');
+  }
+  {
+    // Spray and mist: as many drops as the pool holds at most, each born unseen and fading out as it ends, even where it falls into the water.
+    const st = mk(); K.thump(st, 1); let most = 0, bornSeen = 0, outJump = 0, n = 0;
+    const was = new Float64Array(K.SPRAY_MOST);
+    steps(st, Math.round(9 * 60), how(), (s) => { most = Math.max(most, s.sprayN); for (let i = 0; i < K.SPRAY_MOST; i++) { const a = s.sprayOn[i] ? K.sprayAlpha(s, i) : 0; if (s.sprayOn[i] && s.sprayAge[i] <= 1 / 60 + 1e-9 && a > 0.3) bornSeen++; if (Math.abs(a - was[i]) > 0.3) outJump++; was[i] = a; n++; } });
+    let counted = 0; for (let i = 0; i < K.SPRAY_MOST; i++) counted += st.sprayOn[i];
+    ok(K.SPRAY_MOST === 1200 && most > 300 && most <= 1200 && bornSeen === 0 && outJump === 0 && counted === st.sprayN, 'a great wave throws spray (at most ' + most + ' drops at once, of a pool of 1200): a drop comes in over a few steps and goes out gently, even where it falls into the water');
+    const sx = mk(); K.thump(sx, 1); let maxMist = 0; steps(sx, Math.round(8 * 60), how(), (s) => { maxMist = Math.max(maxMist, s.mistN); });
+    ok(maxMist > 10 && maxMist <= K.MIST_MOST && sx.mist > 0.1, 'the break raises mist, a few dozen puffs at most');
+  }
+
+  // WHAT IS DRAWN
+  {
+    // Time reaches the shaders as phases, each wrapped where its wave comes round (a sine's at a turn, a noise's drift at the noise's own
+    // period of 256 cells), never as seconds that only grow: three days on, a phase still gives the sine it stands for.
+    const RATES = [0.17, -0.11, 0.05, 0.4, -1.7, 1.3, 1.7, -2.3, 3.1, 4.4, -1.3, 2.9, -3.3, -4.1, 2.1, -3.0, -1.7, 2.6, 0.9, -0.6];
+    const SC = [[0, -1.6], [0.7, -0.9], [0.04, -0.75], [-0.06, -1.1], [0.03, 0.05], [0.05, -0.6], [-0.08, -0.8], [0, -0.9], [0, 1], [0, -2], [-0.2, -0.45], [0.3, -0.5]];
+    const ph = new Float32Array(RATES.length), sc = new Float32Array(2 * SC.length);
+    let exact = true;
+    for (const t of [0, 1.234, 917.5, 86400 * 3 + 0.37]) {
+      K.phasesOf(ph, sc, t);
+      RATES.forEach((r, k) => { if (!(ph[k] >= 0 && ph[k] < TAU + 1e-6 && Math.abs(Math.sin(ph[k]) - Math.sin(r * t)) < 5e-6 && Math.abs(Math.cos(ph[k]) - Math.cos(r * t)) < 5e-6)) exact = false; });
+      SC.forEach(([vx, vy], k) => { for (const [v, got] of [[vx, sc[2 * k]], [vy, sc[2 * k + 1]]]) { const want = ((v * t) % 256 + 256) % 256; if (!(got >= 0 && got < 256 && Math.min(Math.abs(got - want), 256 - Math.abs(got - want)) < 1e-4 * Math.max(1, want))) exact = false; } });
+    }
+    ok(exact && K.PH_RATES.join() === RATES.join() && K.SCROLL.map((s) => s.join(':')).join() === SC.map((s) => s.join(':')).join() && K.NOISE_PERIOD === 256 && K.LEN_K.length === 2 && K.LEN_K.every((a) => Math.abs(a * 64 / TAU - Math.round(a * 64 / TAU)) < 1e-12),
+      'time reaches the shaders as phases wrapped where their waves come round (a sine\'s at a turn, a drifting noise\'s at its own 256 cells), not as seconds: three days on each still gives its sine to within 5e-6; each crest\'s own shape turns a whole number of times in 64 crests');
+    // The sun: its size, where it sits, its glow and its breath.
+    ok([0, 0.5, 1].every((s) => near(K.sunRadius(s, 0), 0.018 + 0.054 * s, 1e-15)) && near(K.sunRadius(1, 1), 0.072 * 1.05, 1e-15) && K.SUN_Z === -19.5,
+      'Sun size makes the sun 0.018 across (as a share of the view\'s distance) at 0, 0.045 at 50 and 0.072 at 100; it breathes a twentieth larger');
+    ok(K.orbitAt(5, 0) === 0 && near(K.orbitAt(5, 1), 0.045 * Math.sin(0.45) + 0.018 * Math.sin(2.15), 1e-15) && near(K.orbitAt(5, 2), 2 * K.orbitAt(5, 1), 1e-15) && near(K.orbitAt(0, 1), 0.018 * Math.sin(1), 1e-15),
+      'the camera drifts round the frame\'s middle on two slow waves (0.045 radians once in 70 s and 0.018 once in 27 s) at Camera drift 50, not at all at 0 and twice as far at 100');
+    // A sea in the middle of a thump, dressed as far on as it is ahead of its steps.
+    const st = mk(), talk = speaking('low', 240); steps(st, 240, (i) => talk[i]); K.thump(st, 1); steps(st, Math.round(3.3 * 60), how({ level: 0.5, treble: 0.4, bass: 0.6, flame: 0.4 })); st.left = 0.007;
+    const out = K.createSheet(); K.dress(out, st);
+    const ca = new Float32Array(4 * K.NCOL), cb = new Float32Array(4 * K.NCOL), cc = new Float32Array(4 * K.NCOL); K.waveCols(ca, cb, cc, st, 0.007);
+    const period = 3.4 + (2.3 - 3.4) * Math.min(1, Math.max(0, st.sea * 1.2)), R = (0.018 + 0.054 * st.lookSun) * (1 + 0.05 * st.breath), sd = K.CAM0[2] + 19.5, vis = 1 - 0.7 * st.mist;
+    let spray = true, top = 0; for (let i = 0; i < K.SPRAY_MOST; i++) { const o = 4 * i, p = 3 * i; if (!st.sprayOn[i]) { if (out.sprayA[o + 3] !== 0 || out.sprayB[o + 3] !== 0) spray = false; continue; } top = i + 1;
+      if (!([0, 1, 2].every((k) => near(out.sprayA[o + k], st.sprayPos[p + k] + st.sprayVel[p + k] * 0.007, 1e-5) && near(out.sprayB[o + k], st.sprayVel[p + k], 1e-5)) && near(out.sprayA[o + 3], st.spraySize[i], 1e-6) && near(out.sprayB[o + 3], K.sprayAlpha(st, i), 1e-6))) spray = false; }
+    let mist = true; for (let i = 0; i < K.MIST_MOST; i++) { const o = 4 * i, p = 3 * i; if (!st.mistOn[i]) { if (out.mistB[i] !== 0) mist = false; continue; } if (!([0, 1, 2].every((k) => near(out.mistA[o + k], st.mistPos[p + k] + st.mistVel[p + k] * 0.007, 1e-5)) && near(out.mistA[o + 3], st.mistSize[i] + st.mistGrow[i] * 0.007, 1e-5) && near(out.mistB[i], K.mistAlpha(st, i), 1e-6))) mist = false; }
+    ok(st.sprayN > 50 && st.mistN > 3 && Array.from(ca).every((v, i) => v === out.ca[i]) && Array.from(cb).every((v, i) => v === out.cb[i]) && Array.from(cc).every((v, i) => v === out.cc[i]) && spray && top === out.sprayCount && mist
+      && Array.from(st.amps).every((v, b) => near(out.amps[b], v, 1e-6)) && Array.from(st.exc).every((v, b) => near(out.exc[b], v, 1e-6)) && near(out.swellK, (st.swell + 0.007 / period) % 64, 1e-6) && near(out.cross, (st.cross + 0.8 * TAU * 0.007 / period) % TAU, 1e-6)
+      && near(out.sunR, R, 1e-12) && near(out.sunY, K.CAM0[1] + sd * Math.tan(Math.asin(K.HORIZON_E) + 0.72 * R), 1e-9) && near(out.sunVis, vis, 1e-12) && near(out.sunBright, 1 + 0.22 * st.breath, 1e-12) && near(out.glowSize, 2 * R * sd * (2.8 + 1.0 * st.breath), 1e-9) && near(out.glowA, (0.45 + 0.3 * st.breath) * (0.2 + 0.8 * vis), 1e-12)
+      && out.skyA === st.lookSky && near(out.sparkle, K.twinkleOf(st.sparkle, st.lookSpark), 1e-12) && out.twinkle === Math.floor(st.twinkle) && out.lace === st.lace && near(out.cap, Math.max(0, Math.min(0.8, (st.sea - 0.55) * 2.2)) * (1 - st.churn), 1e-12) && near(out.orbit, K.orbitAt(st.clock + 0.007, st.lookDrift), 1e-12),
+      'what is drawn is the sea as far on as it is ahead of its steps: the wave\'s columns, each band\'s swell and whitecaps, the swell\'s phase, the sun (its size, where it sits on the horizon, its breath, the mist dimming it), its glow, the sky\'s share, the glints, the lace, the camera\'s drift; every drop of spray where it is, moving, at its size and opacity (one not in the air: none), and every puff of mist');
+  }
+
+  // NOTHING JUMPS, AT ANY FRAME RATE
+  // A day with every event: talking; a thump; the calm wait over early (as Settle seconds 0 has it); a second thump while the wave rises;
+  // a third while it breaks; the calm wait over; every setting moved in one go; a thump while the sea is still churned after the wave;
+  // the wait over; the page stopping for a while; the mic off (Idle animation on), a thump late in that wave's break, and the mic on again;
+// talking and silence. Events are at
+  // seconds, the sound holds for each thirtieth of a second (as the sampler's looks do).
+  const DAY = [[5, 'thump'], [5.5, 'calm'], [6, 'thump', 0.8], [8, 'thump', 0.8], [8.7, 'calm'], [11.7, 'amp'], [12.7, 'sun'], [13.3, 'sparkle'], [14.3, 'sky'], [15, 'drift'],
+    [17, 'thump'], [18, 'calm'], [19, 'gap'], [20, 'micOff'], [21.5, 'thump', 0.8], [23.3, 'micOn'], [40, 'end']];
+  const dayHow = (t, set) => { const k = Math.floor(t * 30 + 1e-6), tq = k / 30, talkOn = (tq < 5 || (tq > 24 && tq < 30)) && k % 9 < 6, own = lcg(1000 + Math.floor(k / 9));
+    const bands = VOICES.low[0].map((m, b) => Math.max(0, Math.min(1, talkOn ? m + VOICES.low[1][b] * (0.4 + 0.9 * (own() - 0.5)) : 0)));
+    return how(Object.assign({ mic: !set.off, idle: true, level: talkOn ? 0.85 : 0.04, flame: talkOn ? 0.8 : 0.1, bands, treble: talkOn ? 0.3 + 0.2 * (k % 3) : 0.05, bass: talkOn ? 0.5 : 0.05 }, set.knobs)); };
+  // The day at `fps` frames a second: the sheet dressed after every frame, handed to `each`.
+  const runDay = (fps, each) => { const st = mk(), out = K.createSheet(), set = { off: false, knobs: { amp: 0.5, sun: 0.5, sparkle: 0.5, sky: 1, drift: 1 } }; let next = 0, f = 0;
+    for (; ; f++) { const t = f / fps;
+      while (next < DAY.length && DAY[next][0] <= t + 1e-9) { const [, e, s] = DAY[next++];
+        if (e === 'thump') K.thump(st, s || 1); else if (e === 'calm') K.calm(st); else if (e === 'gap') K.heedGap(st, true); else if (e === 'micOff') set.off = true; else if (e === 'micOn') set.off = false;
+        else if (e === 'amp') set.knobs.amp = 1; else if (e === 'sun') set.knobs.sun = 0; else if (e === 'sparkle') set.knobs.sparkle = 1; else if (e === 'sky') set.knobs.sky = 0; else if (e === 'drift') set.knobs.drift = 2; else if (e === 'end') return st; }
+      K.advance(st, 1 / fps, dayHow(t, set)); K.dress(out, st); if (each) each(st, out, (f + 1) / fps); } };
+  {
+    const ZS = [-5, -3.5, -2, -0.5, 1, 2.5], SLACK = 0.5 * 6.5 / 3600 + 1e-6;
+    const keep = (o) => ({ ca: Float32Array.from(o.ca), cb: Float32Array.from(o.cb), cc: Float32Array.from(o.cc), amps: Float32Array.from(o.amps), exc: Float32Array.from(o.exc), sprayA: Float32Array.from(o.sprayA), sprayB: Float32Array.from(o.sprayB), mistA: Float32Array.from(o.mistA), mistB: Float32Array.from(o.mistB),
+      swellK: o.swellK, cross: o.cross, sunR: o.sunR, sunY: o.sunY, glowA: o.glowA, glowSize: o.glowSize, skyA: o.skyA, sparkle: o.sparkle, lace: o.lace, cap: o.cap, orbit: o.orbit, sail: Array.from(o.sail) });
+    // The most each thing may move in a step: its own speed, worked out here from the design's rates (a value followed at r a second
+    // moves at most 1 - e^(-r/60) of the way in a step), and the wave's height its own life's steepest step at its tallest.
+    let hStep = 0; for (let t = -1; t < 8; t += 1 / 60) hStep = Math.max(hStep, Math.abs(wave(t + 1 / 60, 1.7 * 1.12 * 1.05)[5] - wave(t, 1.7 * 1.12 * 1.05)[5]));
+    const k = (r) => 1 - Math.exp(-r / 60);
+    const BOUND = { churn: k(4) + 2.5 / 60 + 0.01, mist: k(3), lace: k(1.5), sunR: 0.054 * k(6) + 0.072 * 0.05 * k(6), skyA: k(6), orbit: 2 * 0.063 * k(6) + 2 * (0.045 * 0.09 + 0.018 * 0.23) / 60, glowA: 0.3 * k(6) + 0.75 * 0.8 * 0.7 * k(3), sparkle: 1.7 * 0.85 * k(10) + 1.4 * k(6), cap: 2.2 * k(2.2) + 0.8 * k(4) + 0.01,
+      H: hStep + 1.7 * 1.12 * 1.05 * k(2) * 0.35 + 1.7 * 0.24 * 1.05 * k(6) + 1e-4, zc: 12.1 * 1.2 / 2.75 / 60 + 1e-4, front: (3 / 1.8 * 7 + 0.6 + 12.1 * 1.2 / 2.75 + 3) / 60 };
+    const worst = {}, at = {}, see = (name, d, t) => { if (!(d <= (worst[name] || 0))) { worst[name] = d; at[name] = +t.toFixed(3); } };
+    let prev = null, prevSt = null, steps0 = 0;
+    runDay(60, (st, o, t) => {
+      const now = keep(o);
+      if (prev) {
+        for (let c = 0; c < K.NCOL; c++) {
+          see('H', Math.abs(now.ca[4 * c + 1] - prev.ca[4 * c + 1]), t);
+          if (now.ca[4 * c + 1] > 1e-3 && prev.ca[4 * c + 1] > 1e-3) see('zc', Math.abs(now.ca[4 * c] - prev.ca[4 * c]), t);
+          const cx = Math.max(now.cc[4 * c], prev.cc[4 * c]), dFront = Math.abs(Math.min(now.cb[4 * c + 2], 3.8) - Math.min(prev.cb[4 * c + 2], 3.8));   // the front as far as it can be seen (the sea ends at 3.4)
+          if (Math.min(now.cc[4 * c], prev.cc[4 * c]) > 0.01) see('front', dFront, t);
+          for (const z of ZS) see('churn', Math.abs(shownChurn(now, c, z) - shownChurn(prev, c, z)) - 1.5 * Math.min(dFront, 0.4) / 0.7 * cx, t);
+        }
+        for (const key of ['mist', 'lace', 'sunR', 'skyA', 'orbit', 'glowA', 'sparkle', 'cap']) see(key, Math.abs((key === 'mist' ? st.mist : now[key]) - (key === 'mist' ? prevSt.mist : prev[key])), t);
+        see('swellK', Math.abs(((now.swellK - prev.swellK + 64) % 64) - 0) > 1 / 2.3 / 60 + 1e-9 ? 1 : 0, t);
+        for (let i = 0; i < K.SPRAY_MOST; i++) { const o4 = 4 * i; if (!(prev.sprayB[o4 + 3] > 0 && now.sprayB[o4 + 3] > 0)) continue;
+          const d = Math.hypot(now.sprayA[o4] - prev.sprayA[o4], now.sprayA[o4 + 1] - prev.sprayA[o4 + 1], now.sprayA[o4 + 2] - prev.sprayA[o4 + 2]), v = Math.max(Math.hypot(prev.sprayB[o4], prev.sprayB[o4 + 1], prev.sprayB[o4 + 2]), Math.hypot(now.sprayB[o4], now.sprayB[o4 + 1], now.sprayB[o4 + 2]));
+          see('spray', d - v / 60 - SLACK, t); see('sprayAlpha', Math.abs(now.sprayB[o4 + 3] - prev.sprayB[o4 + 3]), t); }
+        for (let i = 0; i < K.MIST_MOST; i++) { const o4 = 4 * i; if (!(prev.mistB[i] > 0 && now.mistB[i] > 0)) continue; see('mist puff', Math.hypot(now.mistA[o4] - prev.mistA[o4], now.mistA[o4 + 1] - prev.mistA[o4 + 1], now.mistA[o4 + 2] - prev.mistA[o4 + 2]) - Math.hypot(0.06, 0.16, 0.4) / 60, t); see('mist size', Math.abs(now.mistA[o4 + 3] - prev.mistA[o4 + 3]) - 0.42 / 60, t); see('mist alpha', Math.abs(now.mistB[i] - prev.mistB[i]), t); }
+        for (let b = 0; b < 8; b++) { see('amps', Math.abs(now.amps[b] - prev.amps[b]) / (zoneD(b) * 1.6 * (0.0062 + 0.023 * 2.3)), t); see('exc', Math.abs(now.exc[b] - prev.exc[b]), t); }
+      }
+      prev = now; prevSt = { mist: st.mist }; steps0++;
+    });
+    const over = Object.keys(BOUND).filter((key) => !(worst[key] <= BOUND[key])).concat(['spray', 'mist puff', 'mist size'].filter((key) => worst[key] > 0)).concat(worst.sprayAlpha > 0.3 ? ['sprayAlpha'] : []).concat(worst['mist alpha'] > 0.05 ? ['mist alpha'] : [])
+      .concat(worst.amps > k(5) ? ['amps'] : []).concat(worst.exc > 0.9 * k(6) ? ['exc'] : []).concat(worst.swellK ? ['swellK'] : []);
+    ok(over.length === 0 && steps0 > 2000,
+      'nothing jumps: through a day of talking, thumps (one while the wave rises, one while it breaks, one while the sea is still churned), the calm wait over early and late, every setting moved in one go, the page stopping, the mic off and on, every moving thing moves in a step no further than its own speed takes it: each drop of spray and puff of mist (and a hair for gravity), the wave\'s height and place in every column, the churn the sea shows at every depth, the mist, the lace, the sun, the sky, the camera, the glints, the whitecaps and each band\'s swell'
+      + (over.length ? ' (over: ' + over.map((key) => key + ' ' + (+worst[key]).toFixed(4) + ' at ' + at[key] + ' s, bound ' + (BOUND[key] !== undefined ? BOUND[key].toFixed(4) : 'its speed')).join('; ') + ')' : ''));
+    // The same day at 30, 60 and 144 frames a second: at 30 and 60 to the last digit; at 144, where frames and steps do not keep time, within a step's worth of each thing's change.
+    const sample = (fps) => { const got = []; let nextAt = 0.5; runDay(fps, (st, o, t) => { if (t + 1e-9 >= nextAt) { nextAt += 0.5; got.push([o.ca[4 * 23 + 1], Math.max(...Array.from(o.cc).filter((v, i) => i % 4 === 0)), st.mist, st.lace, o.sunR, o.skyA, o.orbit, ...Array.from(o.amps), st.sprayN, st.waveT]); } }); return got; };
+    const s30 = sample(30), s60 = sample(60), s144 = sample(144);
+    const tol = [BOUND.H * 1.5, BOUND.churn * 1.5, BOUND.mist * 1.5, BOUND.lace * 1.5, BOUND.sunR * 1.5, BOUND.skyA * 1.5, BOUND.orbit * 1.5, ...new Array(8).fill(0.2), 60, 1.5 / 60];
+    let off144 = []; s144.forEach((row, i) => row.forEach((v, j) => { const ref = s60[i] && s60[i][j], lim = j >= 7 && j < 15 ? tol[j] * Math.abs(ref) + 1e-6 : tol[j]; if (!(Math.abs(v - ref) <= lim)) off144.push(i / 2 + 0.5 + 's#' + j + ' ' + (+v).toFixed(4) + '/' + (+ref).toFixed(4)); }));
+    const off30 = s30.flatMap((row, i) => row.filter((v, j) => !(Math.abs(v - s60[i][j]) <= 1e-9 * Math.max(1, Math.abs(v)))).map(() => i));
+    ok(s30.length === s60.length && off30.length === 0 && s60.length > 70 && off144.length === 0,
+      'the same day at 30 and at 60 frames a second is the same to a billionth, every event and all (' + off30.length + ' off); at 144 frames a second, where frames and steps do not keep time, it is within a step and a half of each thing\'s change (the wave, the churn, the mist, the lace, the sun, the sky, the camera, the swell, the spray) ' + off144.slice(0, 4).join(', '));
+  }
+
+  // THE PICTURE, THE NUMBERS, THE FILES AND THE SETTINGS
+  {
+    // The great wave stands inside the window's clear part at Wave amplitude 100, wherever the camera drifts: the window frames it, it does not crop it.
+    const d = 2 / Math.tan(15 * RAD), camAt = (orbit) => { const c = K.FRAME.center, tilt = 8 * RAD; return [c[0] + d * Math.sin(orbit) * Math.cos(tilt), c[1] + d * Math.sin(tilt), c[2] + d * Math.cos(orbit) * Math.cos(tilt)]; };
+    const view = (p, orbit) => { const cam = camAt(orbit), c = K.FRAME.center, f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]], fl = Math.hypot(...f), fw = f.map((v) => v / fl), r = [-fw[2], 0, fw[0]], rl = Math.hypot(r[0], r[2]), right = [r[0] / rl, 0, r[2] / rl];
+      const up = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]], v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
+      return [(v[0] * right[0] + v[2] * right[2]) / depth / (4 / d), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / Math.tan(15 * RAD)]; };
+    const st = mk(); st.lookAmp = 1; K.thump(st, 1); st.lookAmp = 1;
+    let least = 1, where = '';
+    const ctl = new Float64Array(16), prof = new Float64Array(128), seg = new Float64Array(64);
+    for (let t = 0.5; t < 3.4; t += 0.05) { st.waveT = t;
+      for (let x = -6; x <= 6; x += 0.25) { const w = wave(K.tauOf(st, x), K.hcOf(st, x)), n = K.controls(w, ctl), m = K.sampleProfile(ctl, n, 7, prof, seg);
+        let top = 0; for (let j = 1; j < m; j++) if (prof[2 * j + 1] > prof[2 * top + 1]) top = j;
+        for (const orbit of [-0.126, 0, 0.126]) { const [u, v] = view([x, prof[2 * top + 1], w.zc + prof[2 * top]], orbit), win = Math.abs(u) < 0.45 ? K.windowAt(u, v) : 1; if (win < least) { least = win; where = 't ' + t.toFixed(2) + ' x ' + x + ' orbit ' + orbit; } } } }
+    ok(least > 0.97, 'at Wave amplitude 100 the great wave\'s crest, across the middle third of the window, stays inside its clear part wherever the camera drifts (Camera drift 100): the window frames its peak and does not crop it (its shoulders it does, as a window would): the least of the window over the crest there is ' + least.toFixed(3) + ' (' + where + ')');
+    // The numbers the design gives.
+    ok(K.WINDOW.join() === '0.86,0.92,6,0.09,0.02' && K.NORM.join() === '0.25,0.25,0.02,0.08' && K.EAR0.join() === '0.3,0.01,0.2' && K.SHAPE.join() === '0.5,0.12,0.55,-1,1.3' && K.TONE.join() === '1,0.1' && K.GATE.join() === '0.15,8,12' && K.VOICE_RATE.join() === '3,0.6' && K.ROW_RATE.join() === '9,3.5'
+      && K.SEA_RATE.join() === '2.2,0.6' && K.LIFT_RATE.join() === '14,3' && K.AMP_RATE.join() === '5,2' && K.AMP.join() === '0.0062,0.0125,0.0105' && K.ROW_LEAST === 0.2 && K.WAVE_AMP.join() === '0.4,1.2' && K.PERIOD.join() === '3.4,2.3' && K.CROSS === 0.8 && K.LAW.join() === '2.7,16,1.35'
+      && K.CAPS.join() === '0.5,0.9,0.45,2.2,0.9,0.5' && K.EXC_RATE.join() === '6,2.5' && K.FLOOR_RATE.join() === '3,0.05' && K.TREBLE === 14 && K.BASS === 3.5 && K.SPARKLE_RATE.join() === '10,3' && K.BREATH_RATE.join() === '6,1.5' && K.LOOK_RATE === 6
+      && K.WAVE_T.join() === '1.6,0.55,0.6,0.45,0.55,1.8' && K.Z_START === -15.5 && K.Z_BREAK === -3.4 && K.PEEL === 0.09 && K.PEAK_X === -1.2 && K.HMAX === 1.7 && K.WAVE_H.join() === '0.88,0.24' && K.WAVE_RATE === 2 && K.BOOST.join() === '0.25,0.5'
+      && K.CHURN.join() === '4,0.45,0.5,0.7' && K.MIST.join() === '3,0.35,0.32,0.6' && K.LACE.join() === '0.25,0.8,1.5' && K.HOLD_S === 1.6 && K.SETTLE_S === 4.5 && K.SPRAY_MOST === 1200 && K.MIST_MOST === 48 && K.GRAVITY === 6.5 && K.SPRAY_IN === 0.1 && K.SPRAY_OUT === 0.25
+      && K.SUN_R.join() === '0.018,0.054,0.05' && K.SUN_E_OVER === 0.72 && K.SWAY.join() === '0.045,0.09,0.018,0.23,1' && K.CAP_ALL.join() === '0.55,2.2,0.8' && K.JOSTLE.join() === '0.65,0.8' && K.GAP_S === 1 && K.STEPS_MAX === 6,
+      'the numbers the design gives: the window; the ear (its rates, its least spread and level, the shape\'s and the colour\'s shares, the gate); the swell (its rates, its share of the distance, a row\'s least share, Wave amplitude\'s share, its periods and law); the whitecaps, the floors, the glints and the breath; the look\'s rate; the great wave\'s life, place, peel, height and strengths; the churn, the mist, the lace and the calm; the spray and mist pools; the sun; the drift; a peak\'s strength; the gap; the most steps a frame');
+    // The files and the settings.
+    const pages = [];
+    for (const name of ['mic-visualizers-1920x1080.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-300x220.html']) {
+      const html = await readFile(resolve(__dirname, 'overlay', name), 'utf8'), pos = html.indexOf('src="summer.js"');
+      pages.push(pos > html.indexOf('src="scene-kit.js"') && pos > html.indexOf('src="helix.js"') && pos > html.indexOf('src="spring.js"') && html.indexOf('src="helix.js"') > 0 && pos < html.indexOf('src="factories/') && html.split('src="summer.js"').length === 2 && html.split('src="factories/summer-tide.js"').length === 2);
+    }
+    const factory = await readFile(resolve(__dirname, 'overlay/factories/summer-tide.js'), 'utf8'), source = await readFile(resolve(__dirname, 'overlay/summer.js'), 'utf8');
+    ok(pages.every(Boolean) && /VIZ_FACTORIES\['summer-tide'\] = TimbreScene\.factory\(\(\) => TimbreSummer\.definition\(\)\);/.test(factory) && factory.split('\n').filter((l) => l.trim() && !/^\s*(\/\*|\*|\/\/)/.test(l) && !/\*\/\s*$/.test(l)).length === 1 && !/WebGLRenderer|fetch\(|ctx\./.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|getContext\(|slices|frequencies\s*\[/.test(source)
+      && JSON.stringify(source.match(/\b(frequencies|heardBands|bins)\s*\[[^\]]*\]/g)) === '["bins[i]"]' && !/\bnow\s*\/\s*1000|performance\.now|Date\.now/.test(source) && (await import('./tools/input-readers.mjs')).readers.some((r) => r.group === 10 && r.effects.includes('summer-tide'))
+      && source.includes('bands[b] = micActive ? loudness(heardBands, b, 1) : 0;') && !/wide\(\s*heardBands|HX\.wide\(|TimbreHelix\.wide\(/.test(source),
+      "all three overlay pages load summer.js once, after the scene kit, the shatter machine (helix.js) and spring.js and before the factories; the effect is the kit's factory around the sea's definition, one line, with no renderer or context of its own and nothing drawn on the 2D canvas; the sea takes no numbers from Math.random and reads no clock; it hears the log bands only through loudness(), a run of three to a band of depth, without Gain (the one place it indexes them, under any name; no wide bands made from them when the sampler has none), not the slices; tools/input-readers.mjs has its readers");
+    const old = T.sanitizeConfig({ activeViz: 'summer-tide', perViz: { 'summer-tide': { waveAmplitude: 80, sunSize: 20, sparkleRate: 65 } } }), odd = T.sanitizeConfig({ perViz: { 'summer-tide': { settleSeconds: 99, waveSensitivity: -4, skyGlow: 400, bogus: 1 } } });
+    ok(JSON.stringify(T.DEFAULT_PER_VIZ['summer-tide']) === '{"waveAmplitude":50,"sunSize":50,"sparkleRate":50,"skyGlow":100,"waveSensitivity":50,"settleSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['summer-tide']) === '{"settleSeconds":10}'
+      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'summer-tide' && T.VIZ_USES_3D.includes('summer-tide') && T.ACTIVE_VIZ_NAMES.indexOf('summer-tide') === T.ACTIVE_VIZ_NAMES.indexOf('spring-blossoms') + 1 && !T.VIZ_LABELS['summer-tide']
+      && old.activeViz === 'summer-tide' && JSON.stringify(old.perViz['summer-tide']) === '{"waveAmplitude":80,"sunSize":20,"sparkleRate":65,"skyGlow":100,"waveSensitivity":50,"settleSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['summer-tide']) === '{"waveAmplitude":50,"sunSize":50,"sparkleRate":50,"skyGlow":100,"waveSensitivity":0,"settleSeconds":10,"cameraDrift":50}',
+      'Summer is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Wave amplitude, Sun size, Sparkle rate, Sky glow (all of it by default), Wave sensitivity, Settle seconds (3, at most 10) and Camera drift; a saved Wave amplitude, Sun size and Sparkle rate are kept');
+  }
+
+  // WHAT BREAKING THE ARITHMETIC SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    const k6 = 1 - Math.exp(-6 / 60);
+    ok(K.settle(5e-4) === 5e-4 && K.settle(-5e-4) === -5e-4 && K.settle(9e-5) === 0 && K.settle(-9e-5) === 0, 'what dies away comes to rest once it is under a ten-thousandth, and not before');
+    const lk = mk(); lk.lookAmp = 0.995; K.looks(lk, how({ amp: 1 }));
+    ok(near(lk.lookAmp, 0.995 + 0.005 * k6, 1e-12), 'a setting moved a little is followed too, not put on at once: only within a ten-thousandth is the look put on its setting');
+    // Whitecaps go down on a sea churned by an earlier wave as well as under the wave in hand.
+    const wc = mk(), loud = how({ level: 0.95, flame: 0.9 }); steps(wc, 600, loud, (s) => { s.rows[3] = 1.2; }); const capsBefore = wc.exc[3]; wc.churnOld = 0.8; steps(wc, 30, loud, (s) => { s.rows[3] = 1.2; });
+    ok(capsBefore > 0.5 && wc.exc[3] < 0.75 * capsBefore, 'whitecaps go down on a sea churned by an earlier wave too (' + capsBefore.toFixed(2) + ' to ' + wc.exc[3].toFixed(2) + ' in half a second), not only under the wave in hand');
+    const tg = mk(); K.stepSea(tg, how({ treble: 0.02, gain: 2, level: 0.5 })); const tf = 0.02 * (1 - Math.exp(-3 / 60));
+    ok(near(tg.sparkle, Math.min(1, (0.02 - tf) * 14 * 2) * (1 - Math.exp(-10 / 60)), 1e-12), 'Gain makes a soft treble set the glints twinkling more');
+    const r0 = mk(), r1 = mk(); K.snapLooks(r0, how({ sparkle: 0 })); K.snapLooks(r1, how({ sparkle: 1 })); K.stepSea(r0, how({ sparkle: 0 })); K.stepSea(r1, how({ sparkle: 1 }));
+    ok(near(r0.twinkle, (3 + 7 * 0.15 * 0.3) / 60, 1e-12) && near(r1.twinkle, (3 + 7 * 0.15 * 1.7) / 60, 1e-12), 'the glints change more often at Sparkle rate 100 than at 0, even with no treble');
+    ok(K.twinkleOf(1, 1) === 1.3 && near(K.twinkleOf(0.5, 0.5), 0.575, 1e-12) && near(K.twinkleOf(0, 0), 0.045, 1e-12), 'what is shown of the twinkling is 0.15 of it and 0.85 more for the treble, times 0.3 and 1.4 more for Sparkle rate, at most 1.3');
+    // The profile through its points by Catmull-Rom, each stretch from the point before it (its own at the start).
+    const cp = new Float64Array([0, 0, 1, 2, 3, 1, 4, 3, 6, 0]), pr = new Float64Array(64), sg = new Float64Array(32), mm = K.sampleProfile(cp, 5, 4, pr, sg);
+    const crs = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    ok(mm === 17 && near(pr[10], crs(0, 1, 3, 4, 0.25), 1e-12) && near(pr[11], crs(0, 2, 1, 3, 0.25), 1e-12) && near(pr[4], crs(0, 0, 1, 3, 0.5), 1e-12) && near(pr[29], crs(1, 3, 0, 0, 0.5), 1e-12) && near(sg[5], 1.25, 1e-12),
+      'the sheet is drawn through its points by Catmull-Rom, each stretch shaped by the point before it and the point after (the ends their own neighbours)');
+    const hs = mk(); K.thump(hs, 1); hs.lookAmp = 0.5; const sideOf = (x) => (1 - 0.72 * ease((Math.abs(x + 0.48) - 5) / 6)) * (0.93 + 0.07 * Math.cos(0.9 * x + 0.4)) * (1 + 0.03 * Math.sin(1.7 * x + 0.3) + 0.02 * Math.sin(3.1 * x + 1.9));
+    ok([7, 8.5, -9, 10.5].every((x) => near(K.hcOf(hs, x), 1.7 * sideOf(x), 1e-12)), 'the great wave is lower at its sides, from 5 to 11 either way of where it is highest, to 0.28 of its height');
+    // The whitewater's front, worked out here: from where the lip lands to past the sea's near edge (3.4) in 1.8 s, slowing; on at 0.6 a unit a second after.
+    const wf = new Float64Array(2), z0 = (hc) => { const w = wave(2.95, hc); return w.zc + K.tipOf(w); };
+    let fronts = true;
+    for (const [tau, hc] of [[3.4, 1.7], [3.85, 1.5], [4.75, 1.7], [5.5, 1.2], [2.5, 1.7]]) {
+      K.whiteFront(wf, tau, hc);
+      const u = (tau - 2.95) / 1.8, w = wave(tau, hc), want = tau < 2.95 ? [w.zc + K.tipOf(w), 0] : [z0(hc) + (4.4 - z0(hc)) * (1 - Math.pow(1 - Math.min(1, u), 3)) + Math.max(0, tau - 4.75) * 0.6, 0.14 * hc * ease((u - 0.06) / 0.24) * Math.pow(1 - Math.min(1, u), 0.8)];
+      if (!(near(wf[0], want[0], 1e-9) && near(wf[1], want[1], 1e-12))) fronts = false;
+    }
+    ok(fronts, 'the whitewater runs in from where the lip lands to a unit past the sea\'s near edge in 1.8 s, slowing, and on at 0.6 a unit a second after; a roller 0.14 of the wave\'s height at its front at most, rising quickly and dying as it goes');
+    const sw = mk(); K.thump(sw, 1); K.calm(sw); const wanted = sw.settleWanted; K.thump(sw, 0.8);
+    ok(wanted && !sw.settleWanted && sw.settleAt === Infinity, 'a peak starts the calm wait again: the sea no longer means to settle until the machine says the wait is over once more');
+    const hold = mk(); K.thump(hold, 1); steps(hold, 1500, how());
+    ok(near(hold.churn, 0.5, 1e-3) && near(hold.mist, 0.32, 1e-3) && !hold.waveOn, 'until the calm wait is over the churned sea is held at a half and its mist at 0.32');
+    const sr = mk(); K.thump(sr, 1); K.calm(sr); let startAt = -1, doneAt = -1; steps(sr, 1500, how(), (s, i) => { if (startAt < 0 && s.settle > 0) startAt = i; if (doneAt < 0 && s.settle === 1) doneAt = i; });
+    ok(startAt > 0 && Math.abs(doneAt - startAt - 269.5) <= 0.5, 'the sea settles over 4.5 s from when it begins (' + (doneAt - startAt) + ' steps)');
+    const co = mk(); K.thump(co, 1); K.calm(co); steps(co, 600, how()); co.churnOld = 0.5; K.stepSea(co, how());
+    ok(co.settle > 0 && near(co.churnOld, 0.5 * Math.exp(-0.7 / 60), 1e-12), 'what an earlier wave left churned fades at 0.7 a second while the sea settles');
+    const cs = mk(); cs.boost = 0.001; K.stepSea(cs, how());
+    ok(cs.churn > 0 && near(cs.churn, 0.001 * (1 - Math.exp(-4 / 60)), 1e-15), 'a churn still rising, however little, is not taken for none');
+    const la = mk(); K.thump(la, 1); K.calm(la); let laceAtStart = -1, droppedEarly = false;
+    steps(la, 1500, how(), (s) => { if (s.settle > 0 && laceAtStart < 0) laceAtStart = s.lace; if (laceAtStart >= 0 && Math.max(s.churn, s.churnOld) >= 0.01 && s.lace < laceAtStart - 1e-9) droppedEarly = true; });
+    ok(laceAtStart > 0.5 && !droppedEarly && la.lace === 0, 'while the sea settles its lace holds until the churn has all but gone, and then mends');
+    const gr = mk(), g0 = K.drop(gr, 0, 2, -3, 0, 1, 0, 0.02, 5, 0.5); K.stepSea(gr, how());
+    ok(near(gr.sprayVel[3 * g0 + 1], 1 - 6.5 / 60, 1e-12) && near(gr.sprayPos[3 * g0 + 1], 2 + (1 - 6.5 / 60) / 60, 1e-12), 'a drop of spray falls at 6.5 a second each second');
+    const cp2 = mk(); steps(cp2, 1200, how({ level: 1, flame: 1 })); const so = K.createSheet(); K.dress(so, cp2);
+    ok(near(cp2.sea, 1, 1e-6) && near(so.cap, 0.8, 1e-9), 'on a loud sea whitecaps break on every crest, at most 0.8 of the way');
+    // The swell's height for what rides on it (the sail), worked out here as the sea's shader works it out.
+    const swellOwn = (amps, swellK, cross, ph, x, z) => { const D = Math.max(K.CAM0[2] - z, 0.5), q = (1 / D - 1 / dFar) / (1 / dLow - 1 / dFar) * (8 / 0.9), chop = ease((q - 2.5) / 5), dk = Math.pow(D, -0.35), KC = (TAU / 2.7) * Math.pow(16, 1.35) / 0.35;
+      const pp = -KC * dk + TAU * swellK + 0.7 * Math.sin(0.31 * x + ph[0]) + 0.35 * Math.sin(0.73 * x + ph[1] + 1.3) + 0.5 * Math.sin(0.13 * x + 0.9), prof = Math.exp(1.6 * (Math.cos(pp) - 1)), kk = pp / TAU;
+      const len = 0.5 + 0.5 * Math.sin(0.37 * x + TAU * 23 / 64 * kk + 0.4) * Math.sin(0.23 * x - TAU * 17 / 64 * kk + 2.1);
+      let along = (0.84 + 0.16 * Math.sin(0.45 * x + 1.7 + ph[2])) * (0.15 + 0.85 * len); const seg = 0.5 + 0.5 * Math.sin(2.3 * x + 0.9 * Math.sin(1.7 * z) + ph[3]); along *= 1 + (0.25 + 0.95 * seg - 1) * chop * 0.8;
+      const xsw = 0.38 * Math.sin(-KC * 0.62 * dk + 1.9 * x / D * 6 + cross + 1.1), ch = chop * 0.35 * Math.sin(9 * (0.55 * x + 0.83 * z) + ph[4]) * Math.sin(7 * (-0.6 * x + 0.8 * z) + ph[5]);
+      const qc = Math.max(0, Math.min(7, q - 0.5)), i = Math.floor(qc), j = Math.min(i + 1, 7), amp = amps[i] + (amps[j] - amps[i]) * ease(qc - i);
+      return amp * (along * (prof - 0.3) + xsw + ch); };
+    const sh = mk(); steps(sh, 300, how({ level: 0.8, flame: 0.6 })); const so2 = K.createSheet(); K.dress(so2, sh);
+    let worstSwell = 0; for (const [x, z] of [[-3, -12.2], [0.5, -8], [2, -2], [-1, 1.5]]) worstSwell = Math.max(worstSwell, Math.abs(K.swellHeight(sh.amps, so2.swellK, so2.cross, so2.ph, x, z) - swellOwn(sh.amps, so2.swellK, so2.cross, so2.ph, x, z)));
+    ok(worstSwell < 1e-9 && so2.sail[5] === 1 && near(so2.sail[1], swellOwn(sh.amps, so2.swellK, so2.cross, so2.ph, so2.sail[0], -12.2) - 0.03, 1e-9),
+      'what rides the swell (the sail) rides it as the sea\'s shader shapes it: crests that come and go along their length, the cross swell, the chop near');
+    ok(Array.from(mk().amps).every((v, b) => near(v, zoneD(b) * (0.4 + 1.2 * 0.5) * 0.0062, 1e-12)), 'a new sea starts at the swell of silence, so it does not grow from flat when the scene starts');
+    const us = mk(); K.thump(us, 1); K.calm(us); steps(us, 720, how()); const s0 = us.settle; K.thump(us, 1); K.stepSea(us, how());
+    ok(s0 > 0.5 && s0 < 1 && near(us.settle, s0 - 1 / 36, 1e-12), 'a new wave takes a settling sea back from settled at 1/0.6 a second');
+    const br = mk(); K.stepSea(br, how({ flame: 0.6, level: 0.2 }));
+    ok(near(br.breath, 0.45 * 0.6 * (1 - Math.exp(-6 / 60)), 1e-12), 'the sun breathes with the voice (the kit\'s flame), not with the level');
+    const sd = mk(), d0 = K.drop(sd, 0, 3, -3, 0, 0, 0, 0.02, 0.5, 0.5); let goneAt = -1; steps(sd, 60, how(), (s, i) => { if (goneAt < 0 && !s.sprayOn[d0]) goneAt = i + 1; });
+    ok(goneAt === 30 && sd.sprayN === 0, 'a drop is gone the step its life ends: none lingers in the pool unseen');
+    let hazeWhileSettling = 0;
+    for (let n = 1; n <= 8; n++) { const hz = K.createSea(K.SEED + n), was = new Uint8Array(K.MIST_MOST); K.thump(hz, 1); K.calm(hz); steps(hz, 1500, how(), (s) => { for (let i = 0; i < K.MIST_MOST; i++) { if (!was[i] && s.mistOn[i] && s.settle > 0) hazeWhileSettling++; was[i] = s.mistOn[i]; } }); }
+    ok(hazeWhileSettling === 0, 'once the sea settles no more haze rises (eight days)');
+    const bt = mk(); K.thump(bt, 1); let first = -1; steps(bt, 240, how(), (s) => { if (first < 0 && s.broke[35]) first = s.waveT; });
+    const tau35 = (t) => t - 0.09 * Math.abs(-10.5 + 21 * 35 / 80 + 1.2);
+    ok(first > 0 && tau35(first) >= 2.95 - 1e-9 && tau35(first - 1 / 60) < 2.95, 'the lip throws its spray where it lands: a column bursts the step its own time reaches 2.95 s');
+    const sp = mk(); K.thump(sp, 1); let late = 0, drift = 0; const on0 = new Uint8Array(K.SPRAY_MOST);
+    steps(sp, 300, how(), (s) => { for (let i = 0; i < K.SPRAY_MOST; i++) { if (!on0[i] && s.sprayOn[i] && s.sprayOp[i] === 0.3) { drift++; const tau = s.waveT - 0.09 * Math.abs(s.sprayPos[3 * i] + 1.2); if (ease((tau - 2.65) / 0.55) > 0.53) late++; } on0[i] = s.sprayOn[i]; } });
+    ok(drift > 50 && late === 0, 'spindrift is blown off the crest as it rears and curls, and stops once its plunge is half done (' + drift + ' drops, ' + late + ' after)');
+    // Once the whitewater has run in (1.8 s after the lip lands at 2.95 s) the churn is held at a half while the wave is still on, as after it.
+    const hw = mk(); K.thump(hw, 1); steps(hw, Math.round(5.2 * 60), how()); hw.churn = 0.5; hw.mist = 0.32; K.stepSea(hw, how());
+    ok(hw.waveOn && hw.waveT > 4.75 && hw.churn === 0.5 && hw.mist === 0.32, 'once the whitewater has run in, the churned sea is held at a half and its mist at 0.32 while the wave is still on, as after it');
+    // When the wave is done with, every column of it has already sunk away: nothing of it goes in one step.
+    const en = mk(); K.thump(en, 1); const ea = new Float32Array(4 * K.NCOL), eb = new Float32Array(4 * K.NCOL), ec = new Float32Array(4 * K.NCOL);
+    const shown = () => { K.waveCols(ea, eb, ec, en, 0); const v = []; for (let c = 0; c < K.NCOL; c++) v.push(ea[4 * c + 1], eb[4 * c + 3], ec[4 * c + 1]); return v; };   // its height, its front's and how much of its sheet is left
+    let endStep = -1, endJump = Infinity;
+    for (let i = 0; i < 900 && endStep < 0; i++) { const was = shown(); K.stepSea(en, how()); if (!en.waveOn) { endStep = i; const now = shown(); endJump = Math.max(...now.map((v, k) => Math.abs(v - was[k]))); } }
+    ok(endStep > 0 && near(endStep / 60, 5.95 + 0.09 * 13.2, 0.02) && endJump < 1e-4, 'the wave is done with once its furthest column (at x = 12, 13.2 from where it breaks first) has sunk away, 5.95 s and 0.09 s a unit after the thump, so nothing of it goes in one step (the most any column changes then is ' + endJump.toExponential(1) + ')');
+  }
+
+  // WHAT A REVIEW'S BREAKS SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    // The voice's colour is taken against the mean of the eight averages, but never against less than 0.1: a quiet voice's colour is not blown up.
+    const tq = mk(); tq.avg.set([0.05, 0.02, 0.01, 0, 0, 0.01, 0.03, 0.04]); K.hear(tq, how({ level: 0.05 }));
+    const m8 = 0.16 / 8;
+    ok(Array.from(tq.tone).every((v, b) => near(v, (tq.avg[b] - m8) / 0.1, 1e-12)), 'a quiet voice\'s colour is taken against at least 0.1, not against the little its bands average (' + m8.toFixed(3) + ')');
+    // A row rises toward what it is asked at 9 a second and falls at 3.5 (with the mic off and Idle animation on, what it is asked is known).
+    const rr = mk(); for (let b = 0; b < 8; b++) rr.rows[b] = b % 2 ? -1 : 1; K.stepSea(rr, how({ mic: false, idle: true }));
+    ok([0, 1, 2, 3, 4, 5, 6, 7].every((b) => { const want = K.idle(b, 1 / 60), from = b % 2 ? -1 : 1; return near(rr.rows[b], from + (want - from) * (1 - Math.exp(-(want > from ? 9 : 3.5) / 60)), 1e-12); }),
+      'a row rises toward what it is asked at 9 a second and falls at 3.5');
+    // The sun breathes with the bass over its floor, times Gain, as the glints twinkle with the treble.
+    const bg = mk(); K.stepSea(bg, how({ bass: 0.02, gain: 2, level: 0.5 })); const bf = 0.02 * (1 - Math.exp(-3 / 60));
+    ok(near(bg.breath, 0.55 * Math.min(1, (0.02 - bf) * 3.5 * 2) * (1 - Math.exp(-6 / 60)), 1e-12), 'Gain makes a soft bass make the sun breathe more');
+    // With the mic off and Idle animation on, whitecaps break half as readily.
+    const capOf = (mic) => { const s = mk(); s.sea = 0.3; s.rows.fill(1); K.swell(s, how(mic ? { level: 0.3 } : { mic: false, idle: true })); return s.exc[2]; };
+    const capIdle = capOf(false), capMic = capOf(true);
+    ok(capMic > 0 && near(capIdle, capMic / 2, 1e-12), 'with the mic off and Idle animation on, whitecaps break half as readily (' + capIdle.toFixed(4) + ' against ' + capMic.toFixed(4) + ')');
+    // A thump late in the break, after the whitewater has run in (4.5 s), churns the sea more; it does not start a new wave.
+    const late = mk(); K.thump(late, 1); steps(late, Math.round(4.5 * 60), how()); const lateBefore = [late.waveT, late.sprayN]; K.thump(late, 0.8);
+    ok(late.waveOn && late.waveT === lateBefore[0] && near(late.boost, 0.2, 1e-12) && late.sprayN === Math.min(1200, lateBefore[1] + 48), 'a thump late in the break (4.5 s on) churns the sea more and throws ' + (late.sprayN - lateBefore[1]) + ' drops; it does not start a new wave');
+    // A thump's extra churn dies away at half a second.
+    const bo = mk(); bo.boost = 0.4; K.stepSea(bo, how());
+    ok(near(bo.boost, 0.4 * Math.exp(-0.5 / 60), 1e-12), 'what a thump while the wave breaks adds to the churn dies away at 0.5 a second');
+    // A burst throws sixty drops for a full thump, fewer for a softer one.
+    const bu = mk(); K.thump(bu, 1); K.burst(bu, 0.5); const half = bu.sprayN; K.burst(bu, 1);
+    ok(half === 30 && bu.sprayN === 90, 'a burst throws sixty drops for a full thump and thirty for half of one');
+    // Mist: every puff drifts out to sea and comes in from nothing; the whitewater's front throws spray only while it runs in; every
+    // column breaks, even at Wave amplitude 0 where the wave's sides are lowest.
+    const ms = mk(); ms.lookAmp = 0; K.thump(ms, 1); ms.lookAmp = 0; let inward = 0, bornMist = 0, lateFront = 0, puffs = 0; const mOn = new Uint8Array(K.MIST_MOST), sOn = new Uint8Array(K.SPRAY_MOST);
+    steps(ms, Math.round(7.2 * 60), how({ amp: 0 }), (s) => {
+      for (let i = 0; i < K.MIST_MOST; i++) { if (s.mistOn[i] && !mOn[i]) { puffs++; if (K.mistAlpha(s, i) > 0.02) bornMist++; } if (s.mistOn[i] && s.mistVel[3 * i + 2] >= 0) inward++; mOn[i] = s.mistOn[i]; }
+      for (let i = 0; i < K.SPRAY_MOST; i++) { if (s.sprayOn[i] && !sOn[i] && s.sprayOp[i] === 0.7 && s.waveT > 2.95 + 1.8 + 0.09 * 13.2 + 0.05) lateFront++; sOn[i] = s.sprayOn[i]; } });
+    const shouldBreak = Array.from({ length: K.SPRAY_COLS }, (_, i) => K.hcOf(ms, -10.5 + 21 * i / 80) >= 0.05);
+    ok(puffs > 10 && inward === 0 && bornMist === 0, 'every puff of mist drifts back out to sea and comes in from nothing (' + puffs + ' puffs, ' + bornMist + ' seen at birth, ' + inward + ' drifting in)');
+    ok(lateFront === 0 && shouldBreak.every((want, i) => !want || ms.broke[i] === 1) && shouldBreak.filter(Boolean).length === K.SPRAY_COLS && Math.min(...shouldBreak.map((w, i) => K.hcOf(ms, -10.5 + 21 * i / 80))) < 0.5,
+      'at Wave amplitude 0 every column breaks, the wave\'s lowest sides too; the whitewater\'s front throws spray only while it runs in (' + lateFront + ' drops after)');
+    // The whitecaps are lowered by any churn, the earlier wave's too.
+    const wc2 = mk(); steps(wc2, 1200, how({ level: 1, flame: 1 })); wc2.churn = 0.1; wc2.churnOld = 0.5; const o2 = K.createSheet(); K.dress(o2, wc2);
+    ok(near(o2.cap, Math.max(0, Math.min(0.8, (wc2.sea - 0.55) * 2.2)) * (1 - 0.5), 1e-12) && o2.cap > 0.3, 'whitecaps on a loud sea are lowered by an earlier wave\'s churn as by the wave in hand\'s (' + o2.cap.toFixed(3) + ')');
+    // The sail pitches with the swell's slope as the sea's shader shapes it: up toward the swell that is nearer.
+    const sl = mk(); steps(sl, 300, how({ level: 0.8, flame: 0.6, amp: 1 })); const o3 = K.createSheet(); K.dress(o3, sl);
+    const hAt = (x, z) => K.swellHeight(sl.amps, o3.swellK, o3.cross, o3.ph, x, z);
+    ok(o3.sail[5] === 1 && near(o3.sail[3], Math.atan2(hAt(o3.sail[0], -12.2 + 0.3) - hAt(o3.sail[0], -12.2), 0.3) * 0.6, 1e-12) && Math.abs(o3.sail[3]) > 1e-4, 'the sail pitches with the swell\'s slope toward the camera (' + o3.sail[3].toFixed(4) + ')');
+    // The wave's columns are drawn as far on as the sea is ahead of its steps, worked out here from the wave's life.
+    const ah = mk(); K.thump(ah, 1); steps(ah, Math.round(2.4 * 60), how()); ah.left = 0.009; const o4 = K.createSheet(); K.dress(o4, ah);
+    let aheadWorst = 0; for (let c = 0; c < K.NCOL; c++) { const x = -12 + 24 * c / 47, w = wave(ah.waveT + 0.009 - 0.09 * Math.abs(x + 1.2), K.hcOf(ah, x)); aheadWorst = Math.max(aheadWorst, Math.abs(o4.ca[4 * c] - w.zc), Math.abs(o4.ca[4 * c + 1] - w.H)); }
+    ok(aheadWorst < 1e-5, 'the wave\'s columns are drawn as far on as the sea is ahead of its steps (' + aheadWorst.toExponential(1) + ')');
   }
 }
 
@@ -9800,8 +10354,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const byPosition = files.filter((f) => !['overlay/audio-capture.js', 'overlay/core.js', 'overlay/scene-kit.js'].includes(f) && /frequencies\s*\[/.test(text(f)));
     ok(files.length > 70 && byPosition.length === 0, `no effect file and no scene module reads \`frequencies\` by position (frequencies[...]): the log bands are read through TimbreHelix.spread, bandMean and levels, or summed up as micBands ${byPosition.join(' ')}`);
     const sliceReaders = files.filter((f) => /loudness\(slices,|(?<![.\w])slices(\.length|\[)|\? slices :/.test(text(f)) && !['overlay/audio-capture.js', 'overlay/core.js'].includes(f)).map((f) => f.replace(/^overlay\/(factories\/)?|\.js$/g, '')).sort();
-    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'summer-tide', 'sunburst', 'valentines-hearts'].join(),
-      `the slices are read by 11 scene modules, the eight seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor and Spring hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
+    ok(sliceReaders.join() === ['autumn-leaves', 'blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'sunburst', 'valentines-hearts'].join(),
+      `the slices are read by 11 scene modules, the seven seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring and Summer hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).includes(line));
