@@ -12,7 +12,8 @@ import '../overlay/chladni.js';
 import '../overlay/phosphor.js';
 import '../overlay/spring.js';
 import '../overlay/summer.js';
-const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer;
+import '../overlay/autumn.js';
+const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer, AUTUMN = globalThis.TimbreAutumn;
 
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const avg = (f, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += f[i]; return sum / ((to - from) * 255); };
@@ -20,7 +21,7 @@ const rms64 = (w) => Math.sqrt(w.reduce((sum, v) => sum + ((v - 128) / 128) ** 2
 const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
-const SEASONAL = ['autumn-leaves', 'dia-de-muertos-calavera', 'easter-eggs', 'lunar-new-year-lanterns', 'new-year-fireworks', 'st-patricks-shamrocks', 'valentines-hearts'];
+const SEASONAL = ['dia-de-muertos-calavera', 'easter-eggs', 'lunar-new-year-lanterns', 'new-year-fireworks', 'st-patricks-shamrocks', 'valentines-hearts'];
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -66,11 +67,11 @@ export const readers = [
 
   // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
   { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
-  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL.filter((n) => n !== 'autumn-leaves' && n !== 'new-year-fireworks'), limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
+  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL.filter((n) => n !== 'new-year-fireworks'), limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
   { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32) },
 
   // Group 6: the scene kit's level.
-  { group: 6, name: "the scene kit's level", effects: ['every kit scene (23 effects)'], limit: 0.05,
+  { group: 6, name: "the scene kit's level", effects: ['every kit scene (24 effects)'], limit: 0.05,
     mirrors: [['overlay/scene-kit.js', 'if (bands) return Math.min(1, bands.level * cfgGain);']],
     old: (t) => Math.min(1, Math.max(rms64(t.w) * 3, avg(t.f, 0, 6) * 1.1)), new: (t) => (t.b ? Math.min(1, t.b.level) : NaN) },
 
@@ -106,6 +107,14 @@ export const readers = [
   ...Array.from({ length: SUMMER.ROWS }, (_, b) => ({ group: 10, name: `summer's band of depth ${b} (was the bass, values 0-4; now log bands ${SUMMER.runOf(b)[0]}-${SUMMER.runOf(b)[1] - 1})`, effects: ['summer-tide'],
     mirrors: b === 0 ? [['overlay/summer.js', 'for (let b = 0; b < ROWS; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;']] : undefined,
     old: (t) => avg(t.f, 0, 5), new: (t) => SUMMER.loudness(t.f, b, 1) })),
+
+  // Group 11: Autumn's eight voices. The 2D leaves heard the bass (bandAverage(0, 0.18), values 0-4) and the treble (bandAverage(0.55, 1), values
+  // 17-31) of the slices; voice b is the mean of a run of three log bands (runOf(b)), from 84 Hz for the left-hand toadstool to 4.4 kHz for the
+  // right-hand one, as its loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit:
+  // `--steps state --only autumn-leaves --watch rows` reads the rows as the scene makes them.
+  ...Array.from({ length: AUTUMN.VOICES }, (_, b) => ({ group: 11, name: `autumn's voice ${b} (was the bass, values 0-4; now log bands ${AUTUMN.runOf(b)[0]}-${AUTUMN.runOf(b)[1] - 1})`, effects: ['autumn-leaves'],
+    mirrors: b === 0 ? [['overlay/autumn.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 5), new: (t) => AUTUMN.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is
