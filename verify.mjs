@@ -9975,6 +9975,23 @@ await import('./overlay/autumn.js');
     const fz = mk(); steps(fz, 30, still); const bm = M.findIndex((T) => T.kind === 'bonnet'), topY = fz.capP[3 * bm + 1] + 0.48 * fz.capS[3 * bm + 1];
     const fzI = K.dropLeaf(fz, fz.capP[3 * bm], topY + 0.04, fz.capP[3 * bm + 2]); fz.vel[3 * fzI + 1] = -6; K.stepLeaves(fz, still);
     ok(fz.mode[fzI] === MO.CAP && fz.toad[fzI] === bm, 'a fast leaf (6 a second, straight down) that crosses a bonnet\'s thin top within a single step comes down on it where it crossed');
+    // A very fast leaf going across and down over the bonnet's top in one step (from 0.6 of its radius on one side to 2.4 on the other, so it
+    // ends well past the cap) comes down where it crossed, near the middle; one crossing the top 0.9 of the radius out, straight down as fast, does not.
+    const swp = mk(); steps(swp, 30, still); const R = swp.capS[3 * bm], Hc = swp.capS[3 * bm + 1], cxb = swp.capP[3 * bm], czb = swp.capP[3 * bm + 2], topB = swp.capP[3 * bm + 1] + 0.48 * Hc;
+    const swI = K.dropLeaf(swp, cxb - 0.6 * R, topB + 0.3 * Hc, czb); swp.vel[3 * swI] = 3 * R * 60; swp.vel[3 * swI + 1] = -3 * Hc * 60; swp.vel[3 * swI + 2] = 0;
+    const swJ = K.dropLeaf(swp, cxb + 0.9 * R, topB, czb); swp.vel[3 * swJ] = 0; swp.vel[3 * swJ + 1] = -30; swp.vel[3 * swJ + 2] = 0;
+    K.stepLeaves(swp, still); const swR = Math.hypot(swp.local[3 * swI], swp.local[3 * swI + 2]);
+    ok(swp.mode[swI] === MO.CAP && swp.toad[swI] === bm && swR < 0.5 && swp.mode[swJ] !== MO.CAP, 'a very fast leaf going across and down over a bonnet\'s top in one step, ending well past the cap, comes down where it crossed (' + swR.toFixed(2) + ' of the radius out); one crossing 0.9 of the radius out does not come down on it');
+    // A leaf falling onto a cep's middle (from 0.45 over it, at 1 a second, in still air) comes down near the middle: a stem keeps leaves out
+    // only up to its cap.
+    const cpm = M.findIndex((T) => T.kind === 'cep'), cf = mk(); steps(cf, 30, still);
+    const cfI = K.dropLeaf(cf, cf.capP[3 * cpm], cf.capP[3 * cpm + 1] + 0.48 * cf.capS[3 * cpm + 1] + 0.45, cf.capP[3 * cpm + 2]); cf.vel[3 * cfI + 1] = -1;
+    for (let n = 0; n < 120 && cf.mode[cfI] === MO.AIR; n++) K.stepLeaves(cf, still);
+    const cfR = Math.hypot(cf.local[3 * cfI], cf.local[3 * cfI + 2]);
+    ok(cf.mode[cfI] === MO.CAP && cf.toad[cfI] === cpm && cfR < 0.3, 'a leaf falling onto a cep\'s middle comes down near it (' + cfR.toFixed(2) + ' of the radius out): a stem keeps leaves out only up to its cap');
+    // A calm on a ring never thumped (the machine starting again after a gap, before any thump) moves nothing: no toadstool rises or wobbles.
+    const nc = mk(); steps(nc, 60, how()); K.heedGap(nc, true); let ncMoved = 0; steps(nc, 120, how(), (s) => { for (let m = 0; m < NM; m++) if (s.wob[m] !== 0 || s.d[m] !== 0) ncMoved++; });
+    ok(ncMoved === 0, 'a calm on a ring never thumped moves nothing: no toadstool rises or wobbles (' + ncMoved + ')');
     // M7, M8, M31: the clearing's wall and the top of the view: a place past the wall is put back on it (0.97 of the clearing's radius) and
     // loses only its speed outward; one over the top of the view is put under it and loses only its speed up.
     const P = new Float64Array(3), V = new Float64Array(3), kc = (x, z) => Math.hypot(x / 3.7, (z + 0.75) / 1.55);
