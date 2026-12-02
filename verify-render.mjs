@@ -6223,7 +6223,7 @@ async function main() {
     const bandRuns = [];
     for (const b of [0, 3, 7]) { const bands = new Array(32).fill(0); for (let k = 2 + 3 * b; k < 5 + 3 * b; k++) bands[k] = 255; bandRuns.push(await springRun([Object.assign({ secs: 0.5 }, hush), { level: 0, bands, secs: 1 }], still)); }
     const [gainBand] = await springRun([{ level: 0, bands: Array.from({ length: 32 }, (_, k) => (k >= 8 && k <= 10 ? 51 : 0)), secs: 1 }], { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 3 });
-    check('spring: each of the eight main boughs hears its own run of three log bands, the lowest bough the lowest (84 to 137 Hz), the highest 3.2 to 4.4 kHz: while its band sounds its blossom swells and glows, and no other bough\'s does; Gain makes them louder to it',
+    check('spring: each of the eight main boughs hears its own run of three log bands, the lowest bough the lowest (84 to 137 Hz), the highest 2.7 to 4.4 kHz: while its band sounds its blossom swells and glows, and no other bough\'s does; Gain makes them louder to it',
       bandRuns.every((r, k) => { const b = [0, 3, 7][k], lv = r[1].state.levels; return lv[b] > 0.99 && lv.every((v, j) => j === b || v === 0) && r[1].boughSize[b] > 1.25 && r[1].boughSize.every((v, j) => j === b || v < 1.02) && r[1].half[0][1] + r[1].half[1][1] > r[0].half[0][1] + r[0].half[1][1]; })
       && Math.abs(gainBand.state.levels[2] - 0.6) < 1e-3 && bandRuns.every((r) => r.every(remade)) && remade(gainBand),
       JSON.stringify({ levels: bandRuns.map((r) => round3(r[1].state.levels)), size: bandRuns.map((r) => round3(r[1].boughSize)), gain: gainBand.state.levels[2] }));

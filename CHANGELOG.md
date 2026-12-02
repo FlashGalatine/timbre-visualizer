@@ -40,12 +40,15 @@ source and the dock; nothing to re-paste into Streamer.bot.
   at their feet; a lower or higher voice raises the left ones more or less, and Gain raises the
   whole ring without changing that shape. Leaves fall through the light, more of them the louder
   you are, and the air turns round the ring; the treble flips them and sets motes twinkling in the
-  light. A thump of the mic puffs a cloud of spores from under every cap, which billows up (out and
-  down from a cap high in the picture), drifts round with the air and thins away, and the ring ducks into the litter, only the tops of the caps
-  showing, while a gust whirls the fallen leaves round it; after
-  a calm wait (Regrow seconds) the toadstools push back up one by one round the ring, shedding the
-  leaves that came down on them. Nothing ever reaches the edge of the source, and the spores and
-  motes show over a bright backdrop as well as a dark one. The scene keeps its own autumn colours
+  light. A thump of the mic puffs a cloud of spores from under every cap, which billows out and up
+  (more of it out and down the higher in the picture its cap stands), drifts round with the air and
+  thins away, and the ring ducks into the litter, only the tops of the caps showing, while a gust
+  whirls the fallen leaves round it; after a calm wait (Regrow seconds), once the whirl has died
+  down, the toadstools push back up one by one round the ring, shedding the leaves that came down
+  on them. Leaves keep out of the toadstools: one blown against a stem or a cap stops at it, and
+  one that comes down on a cap rides it and slides off toward the middle of the clearing. Nothing
+  ever reaches the edge of the source, and the spores and motes show over a bright backdrop as well
+  as a dark one. The scene keeps its own autumn colours
   and does not follow the palette, as before. The effect's name and id are unchanged.
 - **Autumn hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists six
   seasonal 2D effects that read `slices`, and the render suite's guard of the seasonal 2D effects

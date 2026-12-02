@@ -8012,7 +8012,7 @@ await import('./overlay/spring.js');
   {
     const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
     ok(K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
-      'each bough hears its own run of three log bands, the lowest bough log bands 2 to 4 (84 to 137 Hz) and the highest 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+      'each bough hears its own run of three log bands, the lowest bough log bands 2 to 4 (84 to 137 Hz) and the highest 23 to 25 (2.7 to 4.4 kHz): their mean, times Gain, at most 1');
   }
   {
     let none = true, most = 0;
@@ -8523,7 +8523,7 @@ await import('./overlay/summer.js');
   {
     const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
     ok(K.ROWS === 8 && K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && K.runOf(1.5) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
-      'each of the eight bands of depth hears its own run of three log bands, the farthest log bands 2 to 4 (84 to 137 Hz) and the nearest 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+      'each of the eight bands of depth hears its own run of three log bands, the farthest log bands 2 to 4 (84 to 137 Hz) and the nearest 23 to 25 (2.7 to 4.4 kHz): their mean, times Gain, at most 1');
   }
   {
     let least = 9, most = -9, turn = true;
@@ -9094,7 +9094,7 @@ await import('./overlay/autumn.js');
   {
     const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
     ok(K.VOICES === 8 && K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && K.runOf(1.5) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
-      'each of the eight voices of the ring hears its own run of three log bands, the left one log bands 2 to 4 (84 to 137 Hz) and the right one 23 to 25 (3.2 to 4.4 kHz): their mean, times Gain, at most 1');
+      'each of the eight voices of the ring hears its own run of three log bands, the left one log bands 2 to 4 (84 to 137 Hz) and the right one 23 to 25 (2.7 to 4.4 kHz): their mean, times Gain, at most 1');
     let least = 9, most = -9, turn = true;
     for (let b = 0; b < 8; b++) for (let t = 0; t < 40; t += 0.01) { const v = K.idle(b, t); least = Math.min(least, v); most = Math.max(most, v); }
     for (let b = 0; b < 8; b++) { const at = (Math.PI / 2 + 0.85 * b) / 0.5; if (!near(K.idle(b, at), (0.55 - 0.12) * 2.2 - 0.25, 1e-9) || !(K.idle(b, at - 1.7) < K.idle(b, at))) turn = false; }
@@ -9419,12 +9419,13 @@ await import('./overlay/autumn.js');
     const c = counts(st);
     ok(liftedBy > 0 && liftedBy <= 36 && mostSwirl >= 0.85 * lyingBefore && wHold && over === 0 && outside === 0 && c[MO.SWIRL] === 0 && st.whirl === 0 && st.d.every((v) => v === 0) && st.vanished === 0,
       'a thump lifts ' + mostSwirl + ' of the ' + lyingBefore + ' lying leaves into a whirl round the ring within ' + (liftedBy / 60).toFixed(2) + ' s; it holds 1.5 s and slows, letting them go; nothing in the air ever goes above the top of the view or off the clearing (' + over + ', ' + outside + '); 15 s on all are down and the ring has risen');
-    // The rise waits for the whirl to slow and most of its leaves to be down, but not for ever: not at Leaf density 0, not at Vortex strength 100, not
-    // with leaves held on ducked caps.
+    // The rise waits for the whirl to slow below 0.06 and for no leaf to be whirling, never sooner than 1.5 s after the thump; a whirl still up
+    // once the calm wait is over and those 1.5 s are past is brought down at its quickest, so the ring is not kept waiting: not at Leaf density 0,
+    // not at Vortex strength 100, not with leaves held on ducked caps.
     const riseAfter = (over2, calmAt) => { const s = mk(); if (over2.density !== undefined) { s.lookDensity = over2.density; K.snapLooks(s, how(over2)); } K.thump(s, 1); let at = -1; steps(s, 1200, (n) => { if (n === calmAt) K.calm(s); return how(over2); }, (q, n) => { if (at < 0 && q.dTo[0] === 0 && n >= calmAt) at = n; }); return { at: at / 60, s }; };
     const dflt = riseAfter({}, 21), none = riseAfter({ density: 0 }, 21), hard = riseAfter({ vortex: 1 }, 21), late = riseAfter({}, 300);
-    ok(dflt.at >= 1.5 && dflt.at <= 0.35 + 3 + 0.05 && none.at >= 1.5 && none.at <= 0.35 + 3 + 0.05 && hard.at <= 0.35 + 3 + 0.05 && late.at >= 5 && late.at <= 8 + 0.05 && [dflt, none, hard, late].every((r) => r.s.d.every((v) => v === 0) && counts(r.s)[MO.SWIRL] === 0),
-      'the ring rises once the whirl has slowed and most of its leaves are down, never sooner than 1.5 s after the thump nor later than 3 s after the calm wait: ' + [dflt, none, hard, late].map((r) => r.at.toFixed(2)).join(', ') + ' s after the thump (the calm wait over at 0.35 s; at Leaf density 0; at Vortex strength 100; the calm wait over at 5 s)');
+    ok(dflt.at >= 1.5 && dflt.at <= 1.5 + 1 && none.at >= 1.5 && none.at <= 1.5 + 1 && hard.at >= 1.5 && hard.at <= 1.5 + 1 && late.at >= 5 && late.at <= 5 + 1 && [dflt, none, hard, late].every((r) => r.s.d.every((v) => v === 0) && counts(r.s)[MO.SWIRL] === 0),
+      'the ring rises once the whirl has slowed below 0.06 and no leaf still whirls, never sooner than 1.5 s after the thump; a whirl still up once the calm wait is over and those 1.5 s are past is brought down at its quickest, so the ring rises within 1 s of then: ' + [dflt, none, hard, late].map((r) => r.at.toFixed(2)).join(', ') + ' s after the thump (the calm wait over at 0.35 s; at Leaf density 0; at Vortex strength 100; the calm wait over at 5 s)');
     // A second and third thump while the leaves whirl, and after: the whirl holds again; nothing jumps (see below); nothing is left whirling.
     const tw = mk(); K.thump(tw, 1); steps(tw, 40, how()); K.thump(tw, 0.6); steps(tw, 90, how()); K.thump(tw, 0.6); steps(tw, 120, how()); K.calm(tw); steps(tw, 1200, how());
     ok(counts(tw)[MO.SWIRL] === 0 && tw.whirl === 0 && tw.d.every((v) => v === 0) && tw.vanished === 0, 'a second and a third thump while the leaves whirl hold the whirl again; in the end nothing is left whirling or ducked');
@@ -9456,7 +9457,7 @@ await import('./overlay/autumn.js');
     const tg = mk(); K.stepWood(tg, how({ treble: 0.02, bass: 0.05, gain: 2 })); const tf = 0.02 * k60(3), bf = 0.05 * k60(3);
     ok(near(tg.sparkle, (0.02 - tf) * 14 * 2 * k60(10), 1e-12) && near(tg.bas, (0.05 - bf) * 3.5 * 2 * k60(6), 1e-12) && tg.sparkle < 0.9 && tg.bas < 0.9, 'Gain makes a soft treble twinkle the motes more, and a soft bass turn the air more');
     const tw = mk(); tw.sparkle = 0.5; K.levels(tw, how()); const tw1 = tw.twinkle; K.levels(tw, how());
-    ok(near(tw1, (1.5 + 4 * tw.sparkle / Math.exp(-3 / 60)) / 60, 1e-12) && near(tw.twinkle - tw1, (1.5 + 4 * tw.sparkle) / 60, 1e-12), 'the motes\' twinkle goes on 1.5 turns a second, and 4 more for the treble');
+    ok(near(tw1, (1.5 + 4 * tw.sparkle / Math.exp(-3 / 60)) / 60, 1e-12) && near(tw.twinkle - tw1, (1.5 + 4 * tw.sparkle) / 60, 1e-12), 'the motes\' twinkle goes on at 1.5 radians a second, and 4 more for the treble');
     // Each toadstool's own lean: at most 0.05 radians either way, a clump's members 0.09 more apart aside and 0.054 back or forth.
     const clumpOf = (T) => M.filter((U) => U.angle === T.angle).length;
     ok(M.every((T) => clumpOf(T) > 1 ? Math.abs(T.lean[1]) >= 0.04 - 1e-12 && Math.abs(T.lean[1]) <= 0.14 + 1e-12 && Math.abs(T.lean[0]) >= 0.004 - 1e-12 && Math.abs(T.lean[0]) <= 0.104 + 1e-12 : Math.abs(T.lean[0]) <= 0.05 && Math.abs(T.lean[1]) <= 0.05) && M.filter((T) => clumpOf(T) > 1).length === 12,

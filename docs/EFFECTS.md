@@ -2192,8 +2192,8 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   0.05 down) times 14 and 3.5 and Gain twinkle the motes and turn the air (`TREBLE`, `BASS`).
   `looks(st, how)` eases Leaf density, Vortex strength and Cap glow toward their settings at 6 a
   second, and Camera drift at 0.3 (`DRIFT_RATE`), so the camera never lurches when it is moved in
-  one go (about 0.05 radians a second at most as it catches up from 0 to 100 or back, measured a step
-  at a time; 0.06 at the most it can be).
+  one go: as it catches up it swings at most 0.063 radians a second (0.0628 from 100 to 0, 0.0598
+  from 0 to 100: the worst of every moment it might be moved, swept every 0.05 s over 20 minutes).
 - **The toadstools.** `toadStep(st, how)`: a voice grows toward (0.62 of the level and 0.55 of the
   syllables) times one and its row (at least 0.15), at most 1.6, at 6 a second up and 2.5 down
   (`GROW`, `GROW_RATE`); the buttons toward 0.35 of a voice that stands even (`FRONT`). `poseOne`
@@ -2213,13 +2213,18 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   (`DUCK`), until only the top of its cap shows in the litter, 0.42 of its height (`SHOW`). The
   gust lifts the lying leaves into a whirl (below), its hold and fall fitted inside the calm wait.
   `calm(st)` is the calm wait over (the machine calls it Regrow seconds after the last peak): the ring
-  is ready once the whirl has slowed below 0.06, the least a whirled leaf is let go at (so none still
-  whirls), or at most 3 s after the calm wait, and never sooner than 1.5 s after the thump
-  (`RISE_WAIT`). The whirl being fitted to have slowed by then, the ring starts to rise as the calm
-  wait ends: through the real shatter machine, at Leaf density 0, 50 or 100, within 0.1 s after
-  Regrow seconds (1.5 s at 1.5 or less), later for every half second of the setting from there (1.55
-  s at 1.5, 3.05 at 3, 10.03 at 10). It rises round the ring from the left, 0.15 s on and 0.3
-  s apart (the buttons 0.15 s apart after them, from the right), each over 0.9 s (`RISE`); at its
+  is ready once the whirl has slowed below 0.06, the least a whirled leaf is let go at, and no leaf
+  still whirls, never sooner than 1.5 s after the thump (`RISE_WAIT`). The whirl being fitted to
+  have slowed by then, the ring starts to rise as the calm wait ends: through the real shatter
+  machine, at Leaf density 0, 50 or 100, within 0.1 s after Regrow seconds (1.5 s at 1.5 or less),
+  later for every half second of the setting from there (1.55 s at 1.5, 3.05 at 3, 10.03 at 10).
+  When the rise is due (the calm wait over and those 1.5 s past) and the whirl is still up, as when
+  Regrow seconds is raised just after the calm wait or a page stall brings the calm early, the
+  whirl's hold ends there and it slows at its quickest, as at Regrow seconds 1.5 or less (3.64 a
+  second), its steps no larger than they ever are, and the ring rises as it drops under 0.06: within
+  a second (2.43 to 2.47 s after the thump in verify's cases), never through the whirl. It rises
+  round the ring from the left, 0.15 s on and 0.3 s apart (the buttons 0.15 s apart after them, from
+  the right), each over 0.9 s (`RISE`); at its
   top each cap is set wobbling by a kick to a spring (10 radians a second, damping 0.18: `WOBBLE`).
   A second calm while the ring rises (the machine starting again after a stall) leaves the
   toadstools already rising, or waiting their turn, as they were. A peak while the ring is down
@@ -2228,8 +2233,14 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   however the thumps and the calm come. `heedGap(st, reset)`: after the page has stopped, the ear
   keeps what it learnt; if the shatter machine started again, the ring rises in its own time.
 - **The leaves.** A pool of 520 (`POOL`): 135 lie at the start at Leaf density 50 and at most 175
-  (`LIE`, times its share); new leaves fall in only while fewer than 70 are in the air (`AIR_MOST`:
-  as a gust's whirl lets go, up to about 160 are). Leaves fall, 0.2 a second in
+  (`LIE`, times its share); new leaves fall in only while fewer than 70 are in the air (`AIR_MOST`,
+  a limit on new leaves only). As a gust's whirl lets go many more are: through the real shatter
+  machine, about as many as were lying, as a thump lifts them all: about 130 to 140 after one
+  thump in silence at Leaf density 50 and 270 to 360 at 100; while talking with a thump every 5 to
+  15 s, up to about 220 at 50 (260 counting the whirl) and 340 to 455 at 100; with peaks 3 s apart
+  or closer, up to about 390 at 50, and at 100 the whole pool of 520 can be in the air or whirling
+  at once (with thumps 5 s apart or closer), so for a while no new leaf falls. Leaves fall, 0.2 a
+  second in
   silence and more for the level (2.6 of it to the power 1.3) and the syllables (0.6) (`SPAWN`),
   each coming in from nothing 0.05 under the top of the view and growing over half a second
   (`GROW_IN`). A leaf's own speed is 0.34 to 0.52 a second, faster for the level (`FALL`); in still
@@ -2242,10 +2253,20 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   standing stem keeps leaves out of it (1.45 of its radius, along the line from its foot to its
   cap, so a leaning stem is followed: `STEM_KEEP`): a leaf in the air coming in stops at the edge,
   one already inside (a stem rising past it) is put back out gently, at most 0.6 a second, and a
-  stem rising up through a lying leaf eases it out along the litter as gently. A leaf's step is
-  swept for caps, so one that crosses a thin cap's top in a single step comes down where it
-  crossed; leaves the air blows in under a cap's rim from the side may lie there. On the floor a leaf lies flat over 0.3 s (`LAND_S`); one
-  too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
+  stem rising up through a lying leaf eases it out along the litter as gently (only a stem part way
+  up is looked at: a standing one never comes up through a lying leaf, a ducked one is under the
+  litter). A cap's body, from its underside (as its lathe draws it) to its top, keeps the leaves in
+  the air out too: a leaf's step is swept for caps, so one that crosses a thin cap's top in a single
+  step comes down where it crossed (within 0.8 of its radius); one whose nearest way out of a cap is
+  its top comes down on it (within 0.95 of its radius), as a cap rising or growing under it catches
+  it; one coming in from the side or from under the rim stops where its own path met the cap, never
+  moved further than it was going; one a moving cap has come up round is put out the nearest way,
+  at most 0.6 a second; each loses its speed into the cap, and one put out of a cap of a clump is
+  tried against the others once more. Verify holds it through the real machine with thumps: no step
+  of a leaf in the air inside a standing cap, and for caps ducking, rising or growing round leaves 40
+  steps at most in its three runs (29 now), never deeper than 0.05 of a unit (0.027). Leaves the air
+  blows in under a cap's rim from the side may lie there. On the floor a leaf lies flat over 0.3 s
+  (`LAND_S`); one too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
   any other way is counted, `vanished`, and verify holds it at 0). One that comes down on a cap
   rides it, settling onto it, for 2.5 to 6 s (`CAP_HOLD`), then slides off toward the clearing's
   middle (at 1.6 of the cap's radii a second each second: `SLIDE_A`), at once if its voice swells
@@ -2253,13 +2274,16 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   ducked cap to the litter lies there, once clear of the stem's foot (until then it slides on over
   the litter). A slide never leaves a rim past the clearing's keep line: one that would (the back
   agaric's rim reaches over it) slides straight toward the middle instead, aimed so as it sets off
-  with 0.06 of the clearing's radius to spare for the cap's own movement. A leaf steering home to a ducked cap
+  with 0.06 of the clearing's radius to spare for the cap's own movement, and judged again every
+  step it runs: one its cap carries out toward the line as it rises or tips back turns toward the
+  middle, eased, at most 3 radians a second (`SLIDE_TURN`). A leaf steering home to a ducked cap
   stops once that cap starts to rise. A thump's gust lifts the lying leaves 0.05 s on, later
   toward the ring's edge (`LIFT_AT`), into a whirl round the ring that holds 1.5 s and slows at 1.3
   a second (`WHIRL`: under 0.06 about 4 s after the thump), both shortened in proportion when the
   calm wait (Regrow seconds, or the 1.5 s floor) is shorter than 4.2 s (`WHIRL_FIT`), so it has
   slowed by the time the wait ends, and worked out each step from the setting as it is, so lowering
-  Regrow seconds while the ring is down slows the whirl with it; each whirled leaf
+  Regrow seconds while the ring is down slows the whirl with it (and a whirl the rise is waiting on
+  slows at its quickest, above); each whirled leaf
   has a round 0.7 to 2.6 out (0.27 to 1 of the ring's half-width) and a height 0.25 to 0.95 of
   the room under the top of the view there (`WHIRL_ORBIT`, `WHIRL_H`), so the
   whirl is shaped to the view: tall in front, low at the back. As it slows the leaves are let go
@@ -2271,21 +2295,24 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   that swells, living 3.2 to 5.2 s. Every puff starts at its own cap: from under it and round its
   rim (0.15 to 1 of its radius out, from 0.45 of its height under its middle to 0.65 over it), with
   some depth (a cloud, not a ring), billowing out and up (0.05 to 1.15 a second, more for a big
-  cap); a cap high in the view, with no more than 0.35 of room over it, sends its spores out and
-  down along its rim instead, and one with 0.35 to 1.15 between the two (`SPORE_HIGH`); a spore
-  that would be born past the clearing's keep line is born on the other side of its cap. Each
-  spore comes in over 0.3 s (`SPORE_IN`) and fades out over the last
-  two thirds of its life, takes the air's speed at 1.8 a second (`SPORE_DRAG`), goes round with
+  cap), each setting off outward along its own offset from its cap's axis; a cap high in the view,
+  with no more than 0.35 of room over it, sends its spores out and down along its rim instead, and
+  one with 0.35 to 1.15 sends down a share of them that falls from all to none across that span,
+  each as fast as it would go up, so every puff has height whatever room its cap has
+  (`SPORE_HIGH`); a spore that would be born past the clearing's keep line is born on the other
+  side of its cap (and so sets off that way). One that comes down to the litter settles on it. Each
+  spore comes in over 0.3 s (`SPORE_IN`) and fades out over the last two thirds of its life, takes the air's speed at 1.8 a second (`SPORE_DRAG`), goes round with
   the air as one body (0.2 of its turn times how far out it is, so a puff is never sheared into a
   bar: `SPORE_SWIRL`), is drawn in toward the ring's middle (0.15 of the turn, and hard past the
   ring: `SPORE_PULL`), wanders a little its own way (up to 0.07 a second: `SPORE_WANDER`), and
   rises at 0.06 a second where it has more than 0.35 of room under the top of the view and sinks a
   little where it has less (`SPORE_RISE`, `SPORE_ROOM`). It fades out toward the top of the view
-  (gone within 0.05 of it, whole past 0.35, so the tallest caps' puffs, which start in it, are seen) and toward the clearing's wall (whole within 0.84 of its
-  radius, gone past 0.95: `SPORE_WALL`) rather than gathering there. Its opacity as drawn moves
+  (gone within 0.05 of it, whole past 0.35, so the tallest caps' puffs, which start in it, are
+  seen) and toward the clearing's wall (whole within 0.84 of its radius, gone past 0.95:
+  `SPORE_WALL`) rather than gathering there. Its opacity as drawn moves
   toward what its age, room and place make it at 2.4 a second at most (`SPORE_SHOW`), so it never
-  jumps, however those fades and its coming in combine. 90 motes drift in the shaft of light (`MOTES`), each
-  coming and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2
+  jumps, however those fades and its coming in combine. 90 motes drift in the shaft of light
+  (`MOTES`), each coming and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2
   more for the treble, at 1.5 radians a second and 4 more for the treble, each mote a whole number of
   tenths from 0.7 to 1.3 as fast: `MOTE`); their twinkle's phase wraps at 20 pi, where every
   mote's is whole, so none jumps there (`TWINKLE_WRAP`).

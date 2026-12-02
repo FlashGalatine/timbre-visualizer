@@ -70,11 +70,12 @@ export const readers = [
   { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL.filter((n) => n !== 'new-year-fireworks'), limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
   // (The render suite's guard has only Valentine's hearts for the treble: the lanterns work it out and never use it, and read as 0 it moves the
   // Dia de Muertos candles, the shamrocks' spin and the eggs' sparkles by under a tenth of the guard's tolerance in that frame; the fireworks
-  // have next to nothing drawn then. So for each of the six, every line of bandAverage is written out here and held (the slices it picks, a
-  // and b; the line summing them; the count; the line dividing the sum), and the treble line together with what follows it to the end of its
-  // branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
+  // have next to nothing drawn then. So for each of the six, every line of bandAverage is written out here and held (its guard against no
+  // slices, held with the line naming the function; the slices it picks, a and b; the sum's start, held with the line summing them, as the
+  // fireworks have a second `let s = 0;` in getRMS; the count; the line dividing the sum), and the treble line together with what follows it
+  // to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
   { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
-    mirrors: SEASONAL.flatMap((n) => ['const a = Math.floor(lo * slices.length);', 'const b = Math.min(slices.length, Math.floor(hi * slices.length));', 'for (let i = a; i < b; i++) s += slices[i];', 'const n = Math.max(1, b - a);',
+    mirrors: SEASONAL.flatMap((n) => ['function bandAverage(lo, hi) {\n    if (!slices || slices.length === 0) return 0;', 'const a = Math.floor(lo * slices.length);', 'const b = Math.min(slices.length, Math.floor(hi * slices.length));', 'let s = 0;\n    for (let i = a; i < b; i++) s += slices[i];', 'const n = Math.max(1, b - a);',
       'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);' + (n === 'new-year-fireworks' || n === 'valentines-hearts' ? '\n        rms = getRMS();' : '') + '\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
 
   // Group 6: the scene kit's level.

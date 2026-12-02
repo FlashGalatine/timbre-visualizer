@@ -927,7 +927,8 @@
       st.dFrom[m] = dNow(st, m, st.clock); st.dTo[m] = 1; st.dAt[m] = st.clock + DUCK[0] + DUCK[2] * MEMBERS[m].ringPos; st.dDur[m] = DUCK[1]; st.rise[m] = 0; st.kicked[m] = 0;
     }
   }
-  // The calm wait is over: the ring rises once the whirl has slowed and its leaves are mostly down (or the wait is at its longest).
+  // The calm wait is over: the ring rises once the whirl has slowed below RISE_WAIT[0] and no leaf still whirls, never sooner than RISE_WAIT[1]
+  // after the thump (a whirl still up then is brought down at its quickest: stepLeaves).
   function calm(st) {
     st.calmWanted = true; st.calmAt = st.clock;
   }
@@ -1030,7 +1031,6 @@
     bonnet: { top: [0.06, 0.94, 1, 0.8, 0], under: [0.52, 0.32, 0.12, 0.03], gills: 34 },
     button: { top: [0.22, 0.78, 2, 0.55, 0], under: [0.16, 0.1, 0.05, 0.1], gills: 40 },
   };
-  // A cap's top at radius share r (0 at its middle, 1 at its rim), over where its stem meets it, in its heights.
   // Is a place, at L in member T's cap's own radii and heights, inside the cap's body (under its top, over its underside, within its rim)?
   function inCap(T, L) {
     const rl = Math.hypot(L[0], L[2]);
@@ -1038,9 +1038,9 @@
   }
   // Leaf i in the air, at PL in member k's cap's own radii and heights (from P0, where it was at the step's start, or null): if its middle is
   // inside the cap's body, it is put out. Its nearest way out the top, it comes down on the cap (within 0.95 of its radius), as a cap rising
-  // or growing up under a leaf catches it: 2. One that came in during the step is stopped where it came in, on its own path; one already inside (a cap ducking, rising or
-  // growing round it) is moved out the nearest way at 0.6 a second, as a stem puts one out; either way its speed into the cap is taken away: 1.
-  // Outside: 0.
+  // or growing up under a leaf catches it: 2. One that came in during the step is stopped where it came in, on its own path; one already
+  // inside (a cap ducking, rising or growing round it) is moved out the nearest way at 0.6 a second, as a stem puts one out; either way its
+  // speed into the cap is taken away: 1. Outside: 0.
   function outOfCap(st, i, k, PL, mayLand, P0) {
     const T = MEMBERS[k], o = 3 * i;
     if (!inCap(T, PL)) return 0;
@@ -1070,6 +1070,7 @@
     const u = Math.min(1, (r - inner) / (0.96 - inner));
     return (S[2] - S[0]) * Math.pow(u, 0.8) + (S[1] - (S[0] + S[2]) / 2) * Math.sin(Math.PI * u) * 0.6;
   }
+  // A cap's top at radius share r (0 at its middle, 1 at its rim), over where its stem meets it, in its heights.
   function capTop(kind, r) {
     const P = CAP_SHAPE[kind].top, q = Math.max(0, 1 - Math.pow(clamp(r, 0, 1), P[2]));
     return P[0] + P[1] * Math.pow(q, P[3]) + P[4] * Math.exp(-r * r * 40) - CAP_SHAPE[kind].under[0];

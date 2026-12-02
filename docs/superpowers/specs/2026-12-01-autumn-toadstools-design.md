@@ -52,15 +52,17 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
   motes twinkling.
 - **A thump** (the shatter machine, as every thump scene hears it): every standing cap squashes
   as it puffs a cloud of spores from under it and round its rim, which billows out and up (out and
-  down from a cap high in the view, with little room over it), drifts round with the air and thins
+  down from a cap high in the view, with little room over it, and part of it down from one with a
+  little more, so every puff has height), drifts round with the air and thins
   away (when the pool of spores is short, as on a second peak soon after, every standing cap puffs
   the same share of what it asks); each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
   top of its cap shows; the gust lifts the lying leaves into a whirl round the ring, shaped under
   the top of the view, which slows and lets them go. A peak while the ring is down ducks it again
   from wherever it is. The whirl's hold and fall are fitted inside the calm wait (Regrow seconds,
   the machine's own rule, at least 0.3 s), shortened in proportion when it is shorter than 4.2 s,
-  and follow the setting as it is moved. As the calm wait ends (once the whirl is under 0.06, so no
-  leaf still whirls; at most 3 s after the calm wait; never sooner than 1.5 s after the thump) the
+  and follow the setting as it is moved. As the calm wait ends (once the whirl is under 0.06 and no
+  leaf still whirls, never sooner than 1.5 s after the thump; a whirl still up then is brought down
+  at its quickest, so the ring never rises through it) the
   toadstools push back up round the ring from the left, each over 0.9 s, their caps wobbling as
   they reach the top and shedding the leaves that came down on them. So the ring starts to rise
   Regrow seconds after the thump at every setting, later for every step of the slider: 1.5 s at
@@ -169,10 +171,13 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
   in across the canvas's top edge (which lies in the middle of the box on the overlay pages).
 - The ring rises as the calm wait ends: the whirl is fitted inside it (shortened in proportion
   below 4.2 s and followed as the setting moves), so Regrow seconds sets the rise at every value;
-  never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still shows the duck), and at
-  most 3 s after the calm wait whatever the whirl does.
+  never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still shows the duck), and never
+  through the whirl: one still up when the rise is due (Regrow seconds raised after the calm wait,
+  or a page stall bringing the calm early) slows at its quickest, and the ring rises as it drops.
 - A cap high in the view, with little room over it, sends its spores out and down along its rim,
-  so its puff starts at the cap but is not a flat band under the top of the view.
+  so its puff starts at the cap but is not a flat band under the top of the view; one with some
+  room sends that share of them down and the rest up, so no puff is a flat disc, at rest or not.
+  Each spore sets off outward from where it is born, away from its cap's axis.
 - The seasonal 2D guard of the recorded-speech checks holds `lunar-new-year-lanterns` where it held
   `autumn-leaves` (for the bass and the middle; `new-year-fireworks`, which reads what Autumn
   Leaves read, has next to nothing drawn at the guarded moment). Only Valentine's hearts guard the
@@ -180,8 +185,11 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
   treble reader's lines are held in all six files instead.
 - A standing stem keeps leaves out of it: those in the air (along its lean), and lying ones it rises
   through, eased out along the litter; a leaf sliding down a ducked cap lies clear of the stem's
-  foot. Leaves the air blows in under a cap's rim from the side may lie there. A slide never leaves
-  a rim past the clearing's keep line (the back agaric's reaches over it).
+  foot. A cap's body keeps the leaves in the air out too: one coming down on it lands on it, one
+  coming in from the side stops where it met it, one a moving cap has come up round is eased out.
+  Leaves the air blows in under a cap's rim from the side may lie there. A slide never leaves a rim
+  past the clearing's keep line (the back agaric's reaches over it), judged again every step it
+  runs, as its cap rises and tips back under it.
 
 ## What differs from the spike as the owner saw it
 
