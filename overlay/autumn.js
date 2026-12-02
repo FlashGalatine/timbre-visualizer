@@ -974,18 +974,20 @@
       // the warts: low domes on its top, more on a larger cap
       const n = Math.round(14 + 26 * T.cr / 0.36);
       for (let i = 0; i < n; i++) {
-        const r = 0.14 + 0.72 * Math.sqrt((i + 0.5) / n), a = i * 2.39996 + 0.3 * random(), y = capTop('agaric', r), dy = (capTop('agaric', Math.min(1, r + 0.02)) - capTop('agaric', r - 0.02)) / 0.04;
+        const r = 0.14 + 0.72 * Math.sqrt((i + 0.5) / n), a = i * 2.39996 + 0.3 * random(), k3 = r * r * r, dy = (capTop('agaric', Math.min(1, r + 0.02)) - capTop('agaric', r - 0.02)) / 0.04;
+        // (on the cap as its lathe makes it: its rim's lift and its wave, its uneven round)
+        const y = capTop('agaric', r) + lift * Math.sin(5 * a + ph) * sstep(0.75, 1, r) + 0.03 * k3 * Math.sin(2 * a + ph), round = 1 + (w1 * Math.sin(3 * a + ph) + w2 * Math.sin(7 * a + 2 * ph) + w3 * Math.sin(13 * a + 3 * ph)) * k3;
         const nx = -dy * Math.cos(a) * (T.ch / T.cr), nz = -dy * Math.sin(a) * (T.ch / T.cr), nl = Math.hypot(nx, 1, nz), N = [nx / nl, 1 / nl, nz / nl];
-        const wr = (0.05 + 0.04 * random()) * (1.1 - 0.4 * r), base = pos.length / 3, cx = r * Math.cos(a), cz = r * Math.sin(a);
+        const wr = (0.05 + 0.04 * random()) * (1.1 - 0.4 * r), base = pos.length / 3, cx = r * round * Math.cos(a), cz = r * round * Math.sin(a);
         // a dome of 6 round and 2 up, its height in the cap's own heights (a cap is wider than it is tall)
         const T1 = [N[1], -N[0], 0], tl = Math.hypot(T1[0], T1[1]) || 1, t1 = [T1[0] / tl, T1[1] / tl, 0], t2 = [N[1] * t1[2] - N[2] * t1[1], N[2] * t1[0] - N[0] * t1[2], N[0] * t1[1] - N[1] * t1[0]];
         for (let ring = 0; ring <= 2; ring++) {
           const el = (ring / 2) * Math.PI / 2, rad = wr * Math.cos(el), up = wr * 0.55 * Math.sin(el);
           for (let q = 0; q < 6; q++) { const b = (q / 6) * Math.PI * 2, ox = rad * Math.cos(b), oz = rad * Math.sin(b);
-            pos.push(cx + t1[0] * ox + t2[0] * oz + N[0] * up, y - u0 - 0.004 + (t1[1] * ox + t2[1] * oz + N[1] * up) * (T.cr / T.ch), cz + t1[2] * ox + t2[2] * oz + N[2] * up);
+            pos.push(cx + t1[0] * ox + t2[0] * oz + N[0] * up, y - 0.004 + (t1[1] * ox + t2[1] * oz + N[1] * up) * (T.cr / T.ch), cz + t1[2] * ox + t2[2] * oz + N[2] * up);
             col.push(WART[0], WART[1], WART[2]); under.push(0); grid.push(-1, -1); }
         }
-        for (let ring = 0; ring < 2; ring++) for (let q = 0; q < 6; q++) { const a0 = base + ring * 6 + q, a1 = base + ring * 6 + (q + 1) % 6; idx.push(a0, a0 + 6, a1, a1, a0 + 6, a1 + 6); }
+        for (let ring = 0; ring < 2; ring++) for (let q = 0; q < 6; q++) { const a0 = base + ring * 6 + q, a1 = base + ring * 6 + (q + 1) % 6; idx.push(a0, a1, a0 + 6, a1, a1 + 6, a0 + 6); }   // (wound to face outward)
       }
     }
     const g = new THREE.BufferGeometry();

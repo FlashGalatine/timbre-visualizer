@@ -9243,6 +9243,35 @@ await import('./overlay/autumn.js');
     ok(worst < 1e-9 && st.grow[0] > 0.5, 'a toadstool stands on the floor, leans by its own lean less 0.08 of its growth (back) and sways 0.04 side to side, its stem stretched 0.4 of its growth; its cap sits on the stem\'s top, tips back 0.38 of its growth so its gills face the camera, and swells 0.18 of it, breathing 0.014 (the furthest off: ' + worst.toExponential(1) + ')');
   }
   {
+    // A fly agaric's warts stand on its cap as its lathe makes it, and out of it: each made through a stand-in for three.js, the foot of each
+    // wart (the middle of its lowest ring) on the cap's top just under it, and its top clear of it. The cap's top there is read off the lathe:
+    // along its two rounds either side, between the two points either side of the wart's distance out, and between the rounds.
+    const THREEs = { BufferGeometry: class { setAttribute(n, a) { this[n] = a; } setIndex(i) { this.index = i; } computeVertexNormals() {} }, Float32BufferAttribute: class { constructor(a, k) { this.array = a; this.k = k; } } };
+    let foot = 0, clear = Infinity, warts = 0, faces = 0, inward = 0;
+    for (const T of M.filter((U) => U.kind === 'agaric')) {
+      const g = K.capGeometry(THREEs, T, K.rng(9)), p = g.position.array, gr = g.aGrid.array, un = g.aUnder.array, rounds = new Map();
+      const SEGn = Math.round(1 / Math.min(...Array.from(gr).filter((x, i) => i % 2 === 0 && x > 0)));
+      for (let i = 0; i < p.length / 3; i++) if (gr[2 * i] >= 0 && un[i] === 0) { const s = Math.round(gr[2 * i] * SEGn); if (!rounds.has(s)) rounds.set(s, []); rounds.get(s).push([Math.hypot(p[3 * i], p[3 * i + 2]), p[3 * i + 1]]); }
+      for (const list of rounds.values()) list.sort((a, b) => a[0] - b[0]);
+      const along = (s, rho) => { const l = rounds.get(s); for (let k = 0; k < l.length - 1; k++) if (rho >= l[k][0] && rho <= l[k + 1][0]) return l[k][1] + (l[k + 1][1] - l[k][1]) * (rho - l[k][0]) / (l[k + 1][0] - l[k][0]); return NaN; };
+      const surface = (x, z) => { const a = (Math.atan2(z, x) + TAU) % TAU, sf = a / TAU * SEGn, s0 = Math.floor(sf), f = sf - s0, rho = Math.hypot(x, z); return along(s0, rho) * (1 - f) + along(s0 + 1, rho) * f; };
+      const first = Array.from({ length: p.length / 3 }, (_, i) => i).find((i) => gr[2 * i] < 0);
+      const feet = new Map();
+      for (let b = first; b < p.length / 3; b += 18) {
+        let fx = 0, fy = 0, fz = 0; for (let q = 0; q < 6; q++) { fx += p[3 * (b + q)] / 6; fy += p[3 * (b + q) + 1] / 6; fz += p[3 * (b + q) + 2] / 6; }
+        const s = surface(fx, fz); foot = Math.max(foot, Math.abs(fy - s)); clear = Math.min(clear, p[3 * (b + 12) + 1] - surface(p[3 * (b + 12)], p[3 * (b + 12) + 2])); warts++; feet.set(b, [fx, fy, fz]);
+      }
+      // each face of a wart turned outward, away from its foot (the caps are drawn from their front only)
+      const ix = g.index, P3 = (i) => [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
+      for (let t = 0; t < ix.length; t += 3) { if (ix[t] < first) continue;
+        const [A, B, C] = [P3(ix[t]), P3(ix[t + 1]), P3(ix[t + 2])], u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const F = feet.get(first + Math.floor((ix[t] - first) / 18) * 18), c = [(A[0] + B[0] + C[0]) / 3 - F[0], (A[1] + B[1] + C[1]) / 3 - F[1], (A[2] + B[2] + C[2]) / 3 - F[2]];
+        if (Math.hypot(n[0], n[1], n[2]) < 1e-12) continue;   // (the six that meet at its top are no faces)
+        faces++; if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] <= 0) inward++; }
+    }
+    ok(warts > 50 && foot < 0.012 && clear > 0.02 && faces === 18 * warts && inward === 0, 'a fly agaric\'s warts stand on its cap as its lathe makes it and out of it, facing outward: ' + warts + ' warts, each one\'s foot within ' + foot.toFixed(3) + ' of the cap\'s top under it and its top ' + clear.toFixed(3) + ' or more clear of it (in the cap\'s heights); ' + inward + ' of their ' + faces + ' faces turned inward');
+  }
+  {
     // Each stem reaches into its cap far enough that no gap opens as the cap tips back, and never through its top: at every growth, squash, wobble
     // and sway, the rim of its lathe's top (as round and as uneven as the lathe can make it: 1.16 of its radius) stays over where it meets its cap and
     // under the cap's top.
