@@ -6860,7 +6860,9 @@ async function main() {
     // every other frame comes that share of a frame early and the rest that much late; alone: the names of the parts drawn in the step (the
     // others hidden); backdrop: the grey the canvas is laid over for `over` (what a light or dark page shows); ticks: a recording's looks
     // played instead of level and bands. Beside the scene, the wood is made again here from the arithmetic alone, frame for frame (the
-    // events and gaps as the scene reports them, the sound as it hears it), and model says how far the scene's own is from it.
+    // events and gaps as the scene reports them, the sound as it hears it), and model says how far the scene's own is from it; drawn says
+    // how far what the scene hands three.js is from what its own arithmetic dressed (each list of leaves, each stem's and cap's place in the
+    // world, the shaft of light, each beam's brightness), and which sides of a leaf are drawn. (`alone` hides the voices' lights too.)
     const WOOD_ID = 'autumn-leaves';
     const woodRun = (steps, { fps = 60, knobs = null, hue = null, colorSpeed = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, colorSpeed, gain, size }) => {
       window.frame = function () {};
@@ -6890,7 +6892,7 @@ async function main() {
           frequencies = slices = f; micBands = st.noWide ? null : TimbreHelix.wide(f);
           TimbreScene.testLevel = st.ticks ? null : st.level;
           micPeak = st.peak || 0;
-          const parts = window.__timbre.scene.state.parts, flat = { floor: parts.floor, leaves: parts.leaves, spores: [parts.spores], motes: [parts.motes], beams: parts.beams, stems: parts.stems, caps: parts.caps };
+          const parts = window.__timbre.scene.state.parts, flat = { floor: parts.floor, leaves: parts.leaves, spores: [parts.spores], motes: [parts.motes], beams: parts.beams, stems: parts.stems, caps: parts.caps, lights: parts.lights };
           if (st.alone) for (const name of Object.keys(flat)) for (const o of flat[name]) o.visible = st.alone.includes(name);
           if (st.gap) now += st.gap;
           let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, phases = [], frames = 0, sporesMost = 0, swirlMost = 0, msMost = 0, msSum = 0, programsMost = 0, vanished = 0;
@@ -6929,12 +6931,13 @@ async function main() {
           const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
           const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
           const at = (x, y) => { const k = (y * w + x) * 4; return x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [px[k], px[k + 1], px[k + 2], px[k + 3]]; };
-          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0, onLight = 0, onDark = 0;
+          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0, onLight = 0, onDark = 0, bright = 0;
           const bg = st.backdrop === undefined ? 217 : st.backdrop;
           for (let i = 0; i < px.length; i += 4) {
             const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], near = x < 4 || y < 4 || x >= w - 4 || y >= h - 4;
             if (a >= 250) { solid++; sx += x; if (near) edge++; } else if (a >= 25) { part++; if (near) edge++; }
             if (px[i] + px[i + 1] + px[i + 2] >= 24) { lit++; if (a === 0) litBare++; }
+            bright += px[i] + px[i + 1] + px[i + 2];
             // what the picture shows over a light page and over a dark one (the canvas's colours are premultiplied: each plus the backdrop times what it leaves of it)
             const l = (px[i] + px[i + 1] + px[i + 2]) / 3;
             if (Math.abs(l + 217 * (1 - a / 255) - 217) >= 18) onLight++; if (Math.abs(l + 30 * (1 - a / 255) - 30) >= 18) onDark++;
@@ -6945,10 +6948,15 @@ async function main() {
           const diff = { n: 0, max: 0 };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
           last = px;
+          const PT = state.parts, ma = PT.leaves[0].instanceMatrix.array, oa = PT.leaves[1].instanceMatrix.array;
+          const drawn = { leafGap: 0, solidGap: 0, spotGap: Math.hypot(PT.spot.position.x - sent.spot[0], PT.spot.position.y - sent.spot[1], PT.spot.position.z - sent.spot[2]),
+            beamGap: Math.max(...PT.beams.map((b, i) => Math.abs(b.material.uniforms.uOpacity.value - sent.beam[i]))), leafSide: PT.leaves.map((l) => l.material.side) };
+          for (let j = 0; j < ma.length / 16; j++) for (let q = 0; q < 16; q++) drawn.leafGap = Math.max(drawn.leafGap, Math.abs(ma[16 * j + q] - sent.leaf[32 * j + q]), Math.abs(oa[16 * j + q] - sent.leaf[32 * j + 16 + q]));
+          for (let mm = 0; mm < PT.stems.length; mm++) { const a = PT.stems[mm].matrixWorld.elements, b = PT.caps[mm].matrixWorld.elements; for (let q = 0; q < 16; q++) drawn.solidGap = Math.max(drawn.solidGap, Math.abs(a[q] - sent.stem[16 * mm + q]), Math.abs(b[q] - sent.cap[16 * mm + q])); }
           const model = { ok: m.ok, gapSent: 0, gapState: 0 };
           for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(a[i] - b[i])); } else if (typeof a === 'number') model.gapSent = Math.max(model.gapSent, Math.abs(a - b)); }
           for (const key of Object.keys(m.st)) { const a = m.st[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
-          out.push({ state: Object.assign({}, state), model, solid, part, edge, lit, litBare, onLight, onDark, pools, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sporesMost, swirlMost,
+          out.push({ state: Object.assign({}, state), model, drawn, bright, solid, part, edge, lit, litBare, onLight, onDark, pools, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sporesMost, swirlMost,
             rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), growMean: Array.from(growSum, (v) => v / Math.max(1, frames)), msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
             cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, view: state.view, proj: state.proj,
             orders: Object.fromEntries(Object.entries(flat).map(([k, list]) => [k, list.map((o) => o.renderOrder)])) });
@@ -6973,6 +6981,17 @@ async function main() {
 
     await activate(WOOD_ID);
     const woodState = await sceneState();
+    const fullLeafVerts = await wide.evaluate(() => window.__timbre.scene.state.parts.leaves.map((l) => l.geometry.attributes.position.count));
+    // The shapes: each cap's top stands so many of its heights over where its stem meets it (as the arithmetic's ducking takes it to), and each stem's
+    // top is bent to where the arithmetic sits its cap.
+    const shapesW = await wide.evaluate(() => { const P = window.__timbre.scene.state.parts, M = TimbreAutumn.MEMBERS, TOP = { cep: 0.85, agaric: 0.9, bell: 0.63, bonnet: 0.48, button: 0.84 }; let capTop = 0, stemTop = 0, bent = 0;
+      for (let m = 0; m < M.length; m++) { const T = M[m], cp = P.caps[m].geometry.attributes.position, sp = P.stems[m].geometry.attributes.position; let best = Infinity, near = Infinity;
+        for (let i = 0; i < cp.count; i++) if (Math.hypot(cp.getX(i), cp.getZ(i)) < 1e-6) best = Math.min(best, Math.abs(cp.getY(i) - TOP[T.kind]));
+        for (let i = 0; i < sp.count; i++) if (Math.abs(sp.getY(i) - 1.2) < 1e-6) near = Math.min(near, Math.hypot(sp.getX(i) - T.bend[0], sp.getZ(i) - T.bend[1]));
+        capTop = Math.max(capTop, best); stemTop = Math.max(stemTop, near); if (Math.hypot(T.bend[0], T.bend[1]) > 0.01) bent++; }
+      return { capTop, stemTop, bent }; });
+    check('autumn: each cap\'s top stands as far over where its stem meets it as the duck reckons (0.85 of its height for a cep, 0.9 for a fly agaric, 0.63 for a bell cap, 0.48 for a bonnet, 0.84 for a button: within ' + shapesW.capTop.toExponential(1) + '), and each stem\'s top is bent to where its cap sits (within ' + shapesW.stemTop.toExponential(1) + '; ' + shapesW.bent + ' of them bent more than 0.01)',
+      shapesW.capTop < 1e-5 && shapesW.stemTop < 1e-6 && shapesW.bent >= 10, JSON.stringify(shapesW));
     const quietW = await woodRun([Object.assign({ secs: 1 }, hushS), Object.assign({ secs: 0.5 }, hushS)], still), qw = quietW[1], qws = qw.state;
     const farW = 3.21 / 2 / Math.tan(Math.PI / 12) * (8.9 / 3.21) / (qw.canvas[0] / qw.canvas[1]);
     check('autumn is a kit scene: a fairy ring of toadstools on a clearing of the forest floor, drawn solid in the middle of the canvas and nothing at its edges; seen from as far as the frame (8.9 by 3.21) asks, looking 25 degrees down; every part drawn from the first frame (its programs made then), no material changed from frame to frame, the spores not sent while there are none',
@@ -7009,6 +7028,9 @@ async function main() {
     check('autumn: a thump of the mic puffs spores from every cap, ducks the ring into the litter (only the tops of the caps showing) and whirls the leaves round it, all inside the picture, no part made at the thump; after the calm wait it rises, and nothing is left ducked or whirling',
       tHit.state.thumps === 1 && tHit.state.phase === 'pieces' && tPuff.sporesMost > 1500 && down(tDown) && tWhirl.swirlMost > 100 && settled(tAfter) && tAfter.state.returns === 1 && th.every((r) => r.edge === 0 && r.edgeFrames === 0) && th.slice(1).every((r) => r.programsMost === th[0].programs) && th.every(remade),
       JSON.stringify({ spores: tPuff.sporesMost, duck: r3(tDown.state.duck), swirl: tWhirl.swirlMost, after: { duck: tAfter.state.duck.every((v) => v === 0), swirl: tAfter.state.swirl, whirl: tAfter.state.whirl }, programs: [th[0].programs, ...th.slice(1).map((r) => r.programsMost)], edge: th.map((r) => r.edgeFrames) }));
+    check('autumn: what is drawn is what the arithmetic says, every frame through a thump: every leaf in its own list (the maples and the oaks), every stem and cap where it is posed, the shaft of light where it sways, each beam as bright as it breathes; the leaves drawn from both sides; both lists of leaves and the motes sent every frame',
+      th.every((r) => r.drawn.leafGap === 0 && r.drawn.solidGap < 1e-6 && r.drawn.spotGap === 0 && r.drawn.beamGap === 0) && th[0].drawn.leafSide.every((sd) => sd === 2) && [0, 1, 3].every((q) => tAfter.state.uploads[q] >= th[0].state.uploads[q] + 600),
+      JSON.stringify({ drawn: th.map((r) => r.drawn), uploads: [th[0].state.uploads, tAfter.state.uploads] }));
     // Regrow seconds 0 and a pushed 0.4: the calm wait ends while they still duck and the leaves still rise; they still come back properly.
     const early = [];
     for (const secs of [0, 0.4]) early.push(await woodRun([Object.assign({ secs: 1 }, hushS), thumpS, Object.assign({ secs: 0.6 }, hushS), Object.assign({ secs: 15 }, hushS)], { knobs: { cameraDrift: 0, regrowSeconds: secs }, colorSpeed: 0, gain: 1 }));
@@ -7029,14 +7051,24 @@ async function main() {
     for (const v of [0, 100]) glows.push((await woodRun([Object.assign({ secs: 0.5 }, hushS), ...talkingS(3)], { knobs: { cameraDrift: 0, capGlow: v }, colorSpeed: 0, gain: 1 })).pop());
     check('autumn: Cap glow is how brightly the gills glow and light the litter: not at all at 0, twice at 100 as at 50', glows[0].state.glow.every((v) => v === 0) && Math.max(...glows[1].state.glow) > 1.8 * Math.max(...talkW[talkW.length - 2].state.glow) - 0.2 && glows[1].pools.reduce((a, v) => a + v, 0) > glows[0].pools.reduce((a, v) => a + v, 0) + 200 && glows.every(remade),
       JSON.stringify({ glow: glows.map((r) => r3(r.state.glow)), pools: glows.map((r) => r3(r.pools)) }));
+    // The gills' own glow, apart from the light the voices throw (their lights hidden): the caps alone while talking, at Cap glow 0 and 100.
+    const capsLit = [];
+    for (const g of [0, 100]) capsLit.push((await woodRun([Object.assign({ secs: 0.5 }, hushS), ...talkingS(2).map((x) => Object.assign({ alone: ['caps'] }, x))], { knobs: { cameraDrift: 0, capGlow: g }, colorSpeed: 0, gain: 1 })).pop());
+    check('autumn: the gills glow of themselves, apart from the light they throw: the caps alone, their voices\' lights hidden, are ' + (capsLit[1].bright / Math.max(1, capsLit[0].bright)).toFixed(3) + ' times as bright at Cap glow 100 as at 0',
+      capsLit[1].bright > 1.1 * capsLit[0].bright && capsLit.every(remade), JSON.stringify(capsLit.map((r) => [r.bright, r.solid + r.part])));
+    // Ducked, nothing of a stem is drawn under the litter (the floor hidden): only the tops that stand inside their caps.
+    const [standStems] = await woodRun([Object.assign({ secs: 0.5, alone: ['stems'] }, hushS)], still), [, , duckStems] = await woodRun([Object.assign({ secs: 0.5 }, hushS), thumpS, Object.assign({ secs: 2, alone: ['stems'] }, hushS)], calm3W);
+    check('autumn: ducked, nothing of a stem is drawn under the litter: the stems alone cover ' + (duckStems.solid + duckStems.part) + ' pixels ducked and ' + (standStems.solid + standStems.part) + ' standing',
+      down(duckStems) && duckStems.solid + duckStems.part < 0.25 * (standStems.solid + standStems.part) && remade(duckStems) && remade(standStems), JSON.stringify({ ducked: duckStems.solid + duckStems.part, standing: standStems.solid + standStems.part }));
     const [, , never] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 0.5 }, hushS)], { knobs: { cameraDrift: 0, puffSensitivity: 0 }, colorSpeed: 0, gain: 1 });
     const [, , oneS] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 1.2 }, hushS)], { knobs: { cameraDrift: 0, regrowSeconds: 1 }, colorSpeed: 0, gain: 1 }), [, , threeS] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 1.2 }, hushS)], calm3W);
     check('autumn: Puff sensitivity 0 never puffs; Regrow seconds is the calm wait before the ring rises', never.state.thumps === 0 && never.state.duck.every((v) => v === 0) && oneS.state.returns === 1 && threeS.state.returns === 0,
       JSON.stringify({ never: never.state.thumps, returns: [oneS.state.returns, threeS.state.returns] }));
     const drift = [];
     for (const d of [0, 50, 100]) drift.push((await woodRun([Object.assign({ secs: 2 }, hushS)], { knobs: { cameraDrift: d }, colorSpeed: 0, gain: 1 }))[0]);
-    check('autumn: Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && drift.every(remade),
-      JSON.stringify({ orbit: drift.map((r) => r.state.orbit) }));
+    check('autumn: Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50, the kit\'s camera swung round the frame\'s middle as far as the drift says', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && drift.every(remade)
+      && drift.every((r) => Math.abs(Math.atan2(r.kitCam[0], r.kitCam[2] + 0.6) - r.state.orbit) < 1e-9),
+      JSON.stringify({ orbit: drift.map((r) => r.state.orbit), kit: drift.map((r) => Math.atan2(r.kitCam[0], r.kitCam[2] + 0.6)) }));
     const [, moved] = await woodRun([Object.assign({ secs: 1 }, hushS), Object.assign({ secs: 1 / 60, knobs: { leafDensity: 100, vortexStrength: 100, capGlow: 100, cameraDrift: 100 } }, hushS)], still);
     const k6 = 1 - Math.exp(-6 / 60);
     check('autumn: Leaf density, Vortex strength, Cap glow and Camera drift moved in one go are followed at 6 a second, not taken at once', [1 + k6, 0.3 + 0.7 * k6, 1 + k6, 2 * k6].every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify(moved.state.looks));
@@ -7053,9 +7085,38 @@ async function main() {
     check('autumn: the spores and the motes show on a light page as on a dark one (' + [puffAlone, moteAlone].map((r) => r.onLight + ' and ' + r.onDark).join('; ') + ' pixels away from each backdrop by 18 of 255 or more); the beams are light added, nothing written to alpha (' + (beamAlone.solid + beamAlone.part) + ' pixels), so they only brighten a page: ' + beamAlone.lit + ' pixels lit on a dark one',
       puffAlone.onLight > 1500 && puffAlone.onDark > 1500 && puffAlone.onLight > 0.4 * puffAlone.onDark && moteAlone.onLight > 20 && moteAlone.onDark > 20 && beamAlone.solid + beamAlone.part === 0 && beamAlone.lit === beamAlone.litBare && beamAlone.lit > 20000 && [puffAlone, moteAlone, beamAlone].every(remade),
       JSON.stringify({ puff: [puffAlone.onLight, puffAlone.onDark, puffAlone.state.spores], motes: [moteAlone.onLight, moteAlone.onDark], beams: [beamAlone.onLight, beamAlone.onDark] }));
+    // A spore as drawn, alone on a fresh wood: as wide as its size says on this canvas (a point's size worked out for the canvas the kit
+    // sized), and darker at its edge than in its middle. The canvas's colours are premultiplied and the output pass works on them, so the
+    // edge (0.8 of the way out) is set against the middle of a second, faint spore of the same colour and the same coverage there.
+    const sporeDot = await wide.evaluate(() => { const fr = window.frame, heard = { micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz['autumn-leaves']); window.frame = function () {};
+      try {
+        micActive = false; micPeak = 0; TimbreScene.testLevel = 0; perViz['autumn-leaves'].cameraDrift = 0; setActiveViz('visualizer'); setActiveViz('autumn-leaves');
+        const P = window.__timbre.scene.state.parts, gl = document.getElementById('vizCanvas3D').getContext('webgl2');
+        for (const o of [...P.floor, ...P.leaves, ...P.stems, ...P.caps, ...P.beams, P.motes]) o.visible = false;
+        const a = P.spores.geometry.attributes, size = 0.3, spots = [[-0.7, 0.7, -0.75], [0.7, 0.7, -0.75]];
+        const lay = (faint) => { spots.forEach((at, i) => { a.position.array.set(at, 3 * i); a.aSize.array[i] = size; a.aAlpha.array[i] = i ? faint : 1; a.aColor.array.set([0.8, 0.8, 0.8], 3 * i); });
+          for (const key of ['position', 'aSize', 'aAlpha', 'aColor']) a[key].needsUpdate = true; P.spores.geometry.setDrawRange(0, 2); };
+        const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+        let now = 300000;
+        const shoot = (faint) => { lay(faint); for (let i = 0; i < 20; i++) currentViz.draw(now += 1000 / 60, 1 / 60); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+        const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
+        const centre = (at) => { const eye = mul(st.view, [at[0], at[1], at[2], 1]), c = mul(st.proj, eye); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h), -eye[2]]; };
+        const pix = (x, y) => { const k = (y * w + x) * 4; return [px[k] + px[k + 1] + px[k + 2], px[k + 3]]; };
+        shoot(0.3);
+        const st = window.__timbre.scene.state;
+        const [cx, cy, depth] = centre(spots[0]);
+        let x0 = cx, x1 = cx; while (x0 > 0 && px[(cy * w + x0 - 1) * 4 + 3] > 0) x0--; while (x1 < w - 1 && px[(cy * w + x1 + 1) * 4 + 3] > 0) x1++;
+        const ex = Math.round(cx + 0.8 * (x1 - x0) / 2), [, edgeA] = pix(ex, cy);
+        shoot(edgeA / 255);
+        const [fx, fy] = centre(spots[1]), [edgeRGB, edgeA2] = pix(ex, cy), [faintRGB, faintA] = pix(fx, fy);
+        return { width: x1 - x0 + 1, want: size * h / (2 * Math.tan(Math.PI / 12)) / depth, edgeRGB, edgeA: edgeA2, faintRGB, faintA, midA: pix(cx, cy)[1] };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['autumn-leaves'], knobs0); setActiveViz('visualizer'); } });
+    check('autumn: a spore is drawn as wide as its size says on this canvas (' + sporeDot.width + ' pixels; ' + sporeDot.want.toFixed(1) + ' worked out), and darker at its edge than in its middle (0.8 of the way out ' + sporeDot.edgeRGB + ' of 765, against ' + sporeDot.faintRGB + ' for a faint spore of the same colour and coverage, ' + sporeDot.edgeA + ' and ' + sporeDot.faintA + ' of 255)',
+      Math.abs(sporeDot.width / sporeDot.want - 1) < 0.1 && sporeDot.midA > 200 && sporeDot.edgeA > 20 && Math.abs(sporeDot.edgeA - sporeDot.faintA) <= 3 && sporeDot.edgeRGB < 0.85 * sporeDot.faintRGB, JSON.stringify(sporeDot));
+    await activate(WOOD_ID);
     // Transparent things are drawn in an order of their own, whatever way the camera has drifted: each has a place of its own in it.
-    const ords = qw.orders, flatOrders = [ords.spores[0], ords.motes[0], ...ords.beams];
-    check('autumn: the transparent things are drawn in a fixed order of their own, whichever way the camera drifts (the clearing\'s fading rim, the spores, the motes, the beams)', new Set(flatOrders).size === flatOrders.length && ords.spores[0] < ords.motes[0] && ords.motes[0] < Math.min(...ords.beams) && flatOrders.every((v) => v > 1), JSON.stringify(ords));
+    const ords = qw.orders, flatOrders = [ords.floor[1], ords.spores[0], ords.motes[0], ...ords.beams];
+    check('autumn: the transparent things are drawn in a fixed order of their own, whichever way the camera drifts (the clearing\'s fading rim, the spores, the motes, the beams)', new Set(flatOrders).size === flatOrders.length && ords.floor[1] < ords.spores[0] && ords.spores[0] < ords.motes[0] && ords.motes[0] < Math.min(...ords.beams) && flatOrders.every((v) => v > 0), JSON.stringify(ords));
 
     // The mic off; nothing live; frame rates.
     const idleW = await woodRun([{ level: 0.3, idle: true, secs: 8 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
@@ -7105,11 +7166,12 @@ async function main() {
       TimbreScene.testLevel = 0; micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
       for (let i = 0; i < 240; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); edgeMost = Math.max(edgeMost, read().edge); }
       const s2 = window.__timbre.scene.state;
-      return { canvas: [w, h], quiet, edgeMost, thumps: s2.thumps, swirl: s2.swirl, least, plain, smallest, screen: s0.screen, visible: s0.visible };
+      return { canvas: [w, h], quiet, edgeMost, thumps: s2.thumps, swirl: s2.swirl, least, plain, smallest, screen: s0.screen, visible: s0.visible, leafVerts: s0.parts.leaves.map((l) => l.geometry.attributes.position.count) };
     } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz['autumn-leaves'], knobs0); setActiveViz('visualizer'); } });
     check('autumn: on the small page the ring is drawn in the middle of its canvas, a leaf no smaller than 5 pixels of it long (' + (smallW.least || 0).toFixed(3) + ' units), in the plainer outlines a small box draws; a thump there whirls the leaves with nothing at the edges',
-      smallW.quiet.solid > 0.15 * smallW.canvas[0] * smallW.canvas[1] && smallW.quiet.edge === 0 && smallW.edgeMost === 0 && smallW.thumps === 1 && smallW.plain === true && Math.abs(smallW.least - 5 * smallW.visible / smallW.screen) < 1e-9 && smallW.smallest >= smallW.least - 1e-6,
-      JSON.stringify(smallW));
+      smallW.quiet.solid > 0.15 * smallW.canvas[0] * smallW.canvas[1] && smallW.quiet.edge === 0 && smallW.edgeMost === 0 && smallW.thumps === 1 && smallW.plain === true && Math.abs(smallW.least - 5 * smallW.visible / smallW.screen) < 1e-9 && smallW.smallest >= smallW.least - 1e-6
+      && smallW.leafVerts.every((n, i) => n < fullLeafVerts[i]),
+      JSON.stringify(Object.assign({ fullLeafVerts }, smallW)));
     await wide.bringToFront();
     await wide.waitForTimeout(300);
     // The canvas's size is read from the camera the kit sizes, not from the page every frame (a layout read).
