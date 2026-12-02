@@ -9754,7 +9754,7 @@ await import('./overlay/autumn.js');
       return { top, under }; };
     const wl = [0, 1.5, 3, 6, 10].map(whirlOf), fit = [1.5, 1.5, 3];
     ok(wl.every((r) => r.top >= 0.9) && wl.slice(0, 3).every((r, k) => r.under >= 0.85 * fit[k] && r.under <= fit[k]) && wl.slice(3).every((r) => r.under > 3.8 && r.under < 4.2),
-      'the whirl is fitted inside the calm wait: under 0.06 ' + wl.map((r) => r.under.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 1.5, 3, 6 and 10 (by 0.85 to 1 of the wait below 4.2, about 4 s from there up), each time built to 0.9 or more (' + wl.map((r) => r.top.toFixed(2)).join(' ') + ')');
+      'the whirl is fitted inside the calm wait: under 0.06 ' + wl.map((r) => (r.under === null ? 'never' : r.under.toFixed(2))).join(', ') + ' s after a thump at Regrow seconds 0, 1.5, 3, 6 and 10 (by 0.85 to 1 of the wait below 4.2, about 4 s from there up), each time built to 0.9 or more (' + wl.map((r) => r.top.toFixed(2)).join(' ') + ')');
   }
   {
     // Regrow seconds lowered while the ring is down (3 to 0 half a second after a thump, 10 to 0 and 3 to 1 a second after it): the whirl
@@ -9768,7 +9768,7 @@ await import('./overlay/autumn.js');
       return { riseAt, whirlAt, swirlAt, lifted, step, ok: settledW(w) }; });
     const loweredAt = [1.5, 2.0, 2.0];
     ok(lowered.every((r, k) => r.riseAt !== null && Math.abs(r.riseAt - loweredAt[k]) <= 2 / 60 + 1e-9 && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
-      'Regrow seconds lowered while the ring is down (3 to 0, 10 to 0, 3 to 1): the whirl follows it, so the ring rises ' + lowered.map((r) => r.riseAt.toFixed(2)).join(', ') + ' s after the thump (1.50, 2.00 and 2.00 within two frames) with the whirl at ' + lowered.map((r) => r.whirlAt.toFixed(3)).join(', ') + ' and ' + lowered.map((r) => r.swirlAt + ' of ' + r.lifted).join(', ') + ' leaves still whirling; the whirl moves at most ' + Math.max(...lowered.map((r) => r.step)).toFixed(3) + ' in a step');
+      'Regrow seconds lowered while the ring is down (3 to 0, 10 to 0, 3 to 1): the whirl follows it, so the ring rises ' + lowered.map((r) => (r.riseAt === null ? 'never' : r.riseAt.toFixed(2))).join(', ') + ' s after the thump (1.50, 2.00 and 2.00 within two frames) with the whirl at ' + lowered.map((r) => (r.whirlAt === null ? '-' : r.whirlAt.toFixed(3))).join(', ') + ' and ' + lowered.map((r) => r.swirlAt + ' of ' + r.lifted).join(', ') + ' leaves still whirling; the whirl moves at most ' + Math.max(...lowered.map((r) => r.step)).toFixed(3) + ' in a step');
   }
   {
     // The ring never starts to rise while the whirl is 0.06 or more or any leaf still whirls: when Regrow seconds is raised just after the
