@@ -183,11 +183,14 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
   Leaves read, has next to nothing drawn at the guarded moment). Only Valentine's hearts guard the
   treble there now: no other seasonal effect both uses it and changes its frame enough, so the
   treble reader's lines are held in all six files instead.
-- A standing stem keeps leaves out of it: those in the air (along its lean), and lying ones it rises
-  through, eased out along the litter; a leaf sliding down a ducked cap lies clear of the stem's
-  foot. A cap's body keeps the leaves in the air out too: one coming down on it lands on it, one
-  coming in from the side stops where it met it, one a moving cap has come up round is eased out.
-  Leaves the air blows in under a cap's rim from the side may lie there. A slide never leaves a rim
+- A standing stem keeps leaves out of it: those in the air (along its lean, and down to its foot),
+  and lying ones it rises through, eased out along the litter; a leaf sliding down a ducked cap lies
+  clear of the stem's foot, and one that comes to lie inside a stem's keep by any other way is eased
+  out as it lies. A cap's body keeps the leaves in the air out too, met along their path over the
+  cap as the cap moves: one coming into it through the top lands on it where it came in, one
+  meeting its side or underside goes on along it with a little speed out, so no leaf is ever held at
+  one spot against a cap; one found inside is eased out. Leaves the air blows in under a cap's rim
+  from the side may lie there. A slide never leaves a rim
   past the clearing's keep line (the back agaric's reaches over it), judged again every step it
   runs, as its cap rises and tips back under it.
 

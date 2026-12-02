@@ -1066,7 +1066,7 @@
       for (let n = 0; n < 10; n++) { const f = (lo + hi) / 2; CQE[0] = a0 + (PL[0] - a0) * f; CQE[1] = a1 + (PL[1] - a1) * f; CQE[2] = a2 + (PL[2] - a2) * f; if (inCap(T, CQE)) hi = f; else lo = f; }
       const lx = a0 + (PL[0] - a0) * lo, ly = a1 + (PL[1] - a1) * lo, lz = a2 + (PL[2] - a2) * lo, re = Math.hypot(lx, lz);
       if (ly >= capTop(T.kind, Math.min(re, 1))) {
-        // (through the top: it comes down on the cap there)
+        // (through the top: it comes down on the cap there, within 0.95 of its radius, settling onto it)
         fromCap(CQE, st, k, lx, ly, lz); st.pos[o] = CQE[0]; st.pos[o + 1] = CQE[1]; st.pos[o + 2] = CQE[2];
         const s = Math.min(1, 0.95 / Math.max(re, 1e-9)); capLeaf(st, i, k, lx * s, lz * s); return 2;
       }

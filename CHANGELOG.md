@@ -45,8 +45,9 @@ source and the dock; nothing to re-paste into Streamer.bot.
   thins away, and the ring ducks into the litter, only the tops of the caps showing, while a gust
   whirls the fallen leaves round it; after a calm wait (Regrow seconds), once the whirl has died
   down, the toadstools push back up one by one round the ring, shedding the leaves that came down
-  on them. Leaves keep out of the toadstools: one blown against a stem or a cap stops at it, and
-  one that comes down on a cap rides it and slides off toward the middle of the clearing. Nothing
+  on them. Leaves keep out of the toadstools: one blown against a stem stops at it, one blown
+  against a cap goes on along it and past, and one that comes down on a cap rides it and slides
+  off toward the middle of the clearing. Nothing
   ever reaches the edge of the source, and the spores and motes show over a bright backdrop as well
   as a dark one. The scene keeps its own autumn colours
   and does not follow the palette, as before. The effect's name and id are unchanged.

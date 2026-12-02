@@ -10142,7 +10142,7 @@ await import('./overlay/autumn.js');
     // is never held there in the air: in still air, just inside the rim of every cap (at the outermost of 0.97, 0.95, 0.93 and 0.9 of its
     // radius where its body is 0.01 thick or more: a bonnet's lathes meet at its rim), three ways round, it comes down on the cap where it came
     // in (within 0.95 of its radius) in its first step on it.
-    const hdCases = []; let hdHeld = 0, hdBad = [];
+    const hdCases = []; let hdHeld = 0, hdBad = [], hdUnder = Infinity;
     for (let m = 0; m < NM; m++) for (const ang of [0, 2.1, 4.2]) {
       const hw = mk(); steps(hw, 30, still); const hT = M[m], hr0 = [0.97, 0.95, 0.93, 0.9].find((r) => (K.capTop(hT.kind, r) - K.capUnder(hT, r)) * hw.capS[3 * m + 1] >= 0.01) || 0.9;
       const hP = K.fromCap(new Float64Array(3), hw, m, hr0 * Math.cos(ang), K.capTop(hT.kind, hr0) + 0.01, hr0 * Math.sin(ang));
@@ -10151,8 +10151,9 @@ await import('./overlay/autumn.js');
       for (; hSteps < 60 && hw.mode[hI] === MO.AIR; hSteps++) { K.stepLeaves(hw, still); const p = [hw.pos[3 * hI], hw.pos[3 * hI + 1], hw.pos[3 * hI + 2]];
         if (hw.mode[hI] === MO.AIR && Math.hypot(p[0] - hWas[0], p[1] - hWas[1], p[2] - hWas[2]) < 0.002) hHeld++; hWas = p; }
       hdHeld = Math.max(hdHeld, hHeld); const hr = Math.hypot(hw.local[3 * hI], hw.local[3 * hI + 2]);
+      if (hw.mode[hI] === MO.CAP) hdUnder = Math.min(hdUnder, hw.local[3 * hI + 1] - K.capTop(hT.kind, hr0));
       hdCases.push(hw.mode[hI] === MO.CAP && hw.toad[hI] === m && hr <= 0.95 + 1e-9); if (!hdCases[hdCases.length - 1]) hdBad.push('m' + m + ' (' + hw.mode[hI] + ', ' + hHeld + ')'); }
-    ok(hdCases.every(Boolean) && hdHeld === 0, 'a leaf falling straight down onto a cap\'s top just inside its rim (the rim its nearest way out of the cap\'s body) is never held there in the air: on all ' + NM + ' caps, just inside the rim, three ways round, it comes down on the cap where it came in, within 0.95 of its radius (' + hdCases.filter(Boolean).length + ' of ' + hdCases.length + '; held ' + hdHeld + ' steps at the most' + (hdBad.length ? '; not: ' + hdBad.slice(0, 6).join(' ') : '') + ')');
+    ok(hdCases.every(Boolean) && hdHeld === 0 && hdUnder >= -0.03, 'a leaf falling straight down onto a cap\'s top just inside its rim (the rim its nearest way out of the cap\'s body) is never held there in the air: on all ' + NM + ' caps, just inside the rim, three ways round, it comes down on the cap where it came in, within 0.95 of its radius (' + hdCases.filter(Boolean).length + ' of ' + hdCases.length + '; held ' + hdHeld + ' steps at the most; it lands where it met the top, not in it: ' + hdUnder.toFixed(4) + ' of the cap\'s heights over the top where it fell at the least (-0.03 at least)' + (hdBad.length ? '; not: ' + hdBad.slice(0, 6).join(' ') : '') + ')');
     // A leaf skimming the litter fast into a standing stem's foot (its last step in the air dipping below the foot's height, as a fast low
     // leaf's can) comes to lie outside the stem's keep, 1.45 of its radius from its middle (the drawn foot's edge is 1.3), not inside it.
     const ftOut = [];

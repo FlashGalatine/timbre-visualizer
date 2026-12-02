@@ -2222,10 +2222,10 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   Regrow seconds is raised just after the calm wait or a page stall brings the calm early, the
   whirl's hold ends there and it slows at its quickest, as at Regrow seconds 1.5 or less (3.64 a
   second), its steps no larger than they ever are, and the ring rises as it drops under 0.06: within
-  a second (2.43 to 2.47 s after the thump in verify's cases), never through the whirl. It rises
-  round the ring from the left, 0.15 s on and 0.3 s apart (the buttons 0.15 s apart after them, from
-  the right), each over 0.9 s (`RISE`); at its
-  top each cap is set wobbling by a kick to a spring (10 radians a second, damping 0.18: `WOBBLE`).
+  a second (2.43 s after the thump at Regrow seconds 4, 2.47 s at 5 and 10 in verify's cases, held
+  there within two frames), never through the whirl. It rises round the ring from the left, 0.15 s
+  on and 0.3 s apart (the buttons 0.15 s apart after them, from the right), each over 0.9 s
+  (`RISE`); at its top each cap is set wobbling by a kick to a spring (10 radians a second, damping 0.18: `WOBBLE`).
   A second calm while the ring rises (the machine starting again after a stall) leaves the
   toadstools already rising, or waiting their turn, as they were. A peak while the ring is down
   (`JOSTLE`, 0.6) ducks it again from wherever it is, and a thump cancels a rise still to come.
@@ -2237,10 +2237,12 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   a limit on new leaves only). As a gust's whirl lets go many more are: through the real shatter
   machine, about as many as were lying, as a thump lifts them all: about 130 to 140 after one
   thump in silence at Leaf density 50 and 270 to 360 at 100; while talking with a thump every 5 to
-  15 s, up to about 220 at 50 (260 counting the whirl) and 340 to 455 at 100; with peaks 3 s apart
-  or closer, up to about 390 at 50, and at 100 the whole pool of 520 can be in the air or whirling
-  at once (with thumps 5 s apart or closer), so for a while no new leaf falls. Leaves fall, 0.2 a
-  second in
+  15 s, up to about 220 at 50 (260 counting the whirl) and 340 to 455 at 100. With peaks 3 s apart
+  or closer the count climbs for minutes, as the jostles keep lifting the lying leaves and a leaf
+  goes only by sinking: at 50, with a peak every 3 s, the most in the air is about 200 in the first
+  minute, 380 by the fourth and 500 to 510 from the sixth, the whole pool of 520 counting the whirl
+  (about 510 to 520 with peaks 1 to 3 s apart); at 100 the whole pool is in the air or whirling with
+  thumps 5 s apart or closer. Then for a while no new leaf falls. Leaves fall, 0.2 a second in
   silence and more for the level (2.6 of it to the power 1.3) and the syllables (0.6) (`SPAWN`),
   each coming in from nothing 0.05 under the top of the view and growing over half a second
   (`GROW_IN`). A leaf's own speed is 0.34 to 0.52 a second, faster for the level (`FALL`); in still
@@ -2251,21 +2253,33 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   (2.6 out from its middle, in the scene's units across, depth drawn in by the ring's own
   proportions), and nothing in the air is ever past 0.97 of the clearing's radius (`KEEP`). A
   standing stem keeps leaves out of it (1.45 of its radius, along the line from its foot to its
-  cap, so a leaning stem is followed: `STEM_KEEP`): a leaf in the air coming in stops at the edge,
-  one already inside (a stem rising past it) is put back out gently, at most 0.6 a second, and a
-  stem rising up through a lying leaf eases it out along the litter as gently (only a stem part way
-  up is looked at: a standing one never comes up through a lying leaf, a ducked one is under the
-  litter). A cap's body, from its underside (as its lathe draws it) to its top, keeps the leaves in
-  the air out too: a leaf's step is swept for caps, so one that crosses a thin cap's top in a single
-  step comes down where it crossed (within 0.8 of its radius); one whose nearest way out of a cap is
-  its top comes down on it (within 0.95 of its radius), as a cap rising or growing under it catches
-  it; one coming in from the side or from under the rim stops where its own path met the cap, never
-  moved further than it was going; one a moving cap has come up round is put out the nearest way,
-  at most 0.6 a second; each loses its speed into the cap, and one put out of a cap of a clump is
-  tried against the others once more. Verify holds it through the real machine with thumps: no step
-  of a leaf in the air inside a standing cap, and for caps ducking, rising or growing round leaves 40
-  steps at most in its three runs (29 now), never deeper than 0.05 of a unit (0.027). Leaves the air
-  blows in under a cap's rim from the side may lie there. On the floor a leaf lies flat over 0.3 s
+  cap, so a leaning stem is followed, and down to its foot, so a fast low leaf whose last step dips
+  below the foot's height is kept out too: `STEM_KEEP`): a leaf in the air coming in stops at the
+  edge, one already inside (a stem rising past it) is put back out gently, at most 0.6 a second, and
+  a stem rising up through a lying leaf eases it out along the litter as gently; a leaf that comes
+  to lie inside the keep of a stem not fully ducked by any other way (as one sliding off a
+  neighbouring cap could) is marked as it lies and eased out as gently. (Only a stem part way up,
+  and the one a leaf was marked for, is looked at for a lying leaf: a standing one never comes up
+  through one, a ducked one is under the litter.) A cap's body, from its underside (as its lathe
+  draws it) to its top, keeps the leaves in the air out too. A leaf is met against a cap by its path
+  over the cap, as the cap was posed at the step's start and as it is now, so a cap moving onto a
+  leaf meets it as a leaf moving onto a cap does: a leaf's step is swept for caps, so one that
+  crosses a thin cap's top in a single step comes down where it crossed (within 0.8 of its radius);
+  one that comes into the body through the top (coming down onto it, or the cap rising or growing
+  under it) comes down on the cap where it came in (within 0.95 of its radius); one that meets the
+  side or the underside goes on along the surface from where it met it (the underside as the lathe
+  slopes there), with at least 0.2 a second out from it (`CAP_OFF`), so no leaf is ever held at one
+  spot against a cap; one found already inside (as after the page has stopped) comes down on the cap
+  if the top is its nearest way out, or else is put out the nearest way at 0.6 a second (a cap moves
+  a leaf once a step), losing its speed into the cap; one put out of a cap of a clump is tried
+  against the others once more. Verify holds it through the real machine with thumps, in three runs:
+  no step of a leaf in the air inside a standing cap; for caps ducking, rising or growing round
+  leaves 40 steps at most (5 now), never deeper than 0.06 of a unit (0.052, once: a leaf riding a
+  clump's agaric that the fat cep's cap had squashed into, put out for a step before it came down on
+  the cep); no leaf in the air near a cap within 0.02 of one spot for more than a quarter second
+  (0.200 s); a leaf coming down on a cap moves on that step at most 0.03 beyond its own speed
+  (0.022); and no lying leaf inside a standing stem's foot. Leaves the air blows in under a cap's rim
+  from the side may lie there. On the floor a leaf lies flat over 0.3 s
   (`LAND_S`); one too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
   any other way is counted, `vanished`, and verify holds it at 0). One that comes down on a cap
   rides it, settling onto it, for 2.5 to 6 s (`CAP_HOLD`), then slides off toward the clearing's
