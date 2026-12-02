@@ -10060,6 +10060,15 @@ await import('./overlay/autumn.js');
     const gFirst = Math.hypot(gs.pos[3 * gsI] - gx, gs.pos[3 * gsI + 2] - gz); for (let n = 0; n < 59; n++) K.stepLeaves(gs, still);
     const gu = (gs.pos[3 * gsI + 1] - gs.stemP[3 * slm + 1]) / (gs.capP[3 * slm + 1] - gs.stemP[3 * slm + 1]), gOut = Math.hypot(gs.pos[3 * gsI] - (gs.stemP[3 * slm] + (gs.capP[3 * slm] - gs.stemP[3 * slm]) * gu), gs.pos[3 * gsI + 2] - (gs.stemP[3 * slm + 2] + (gs.capP[3 * slm + 2] - gs.stemP[3 * slm + 2]) * gu)) / M[slm].rs;
     ok(gFirst <= 0.6 / 60 + 0.002 && gOut >= 1.4, 'a leaf left inside a standing stem is put out gently (' + gFirst.toFixed(4) + ' in its first step, 0.6 a second at most) and is out within a second (' + gOut.toFixed(2) + ' of the stem\'s radius from its middle)');
+    // A stem rising up through a lying leaf eases it out along the litter at 0.6 a second (0.01 a step), no faster, to 1.45 of its radius from
+    // its middle and no further (the toadstool held part way up, a leaf laid 0.2 of the stem's radius off its middle).
+    const ez = mk(); steps(ez, 30, still); const ezI = Array.from(ez.mode).findIndex((md) => md === MO.GROUND), ers = M[slm].rs;
+    ez.pos[3 * ezI] = ez.stemP[3 * slm] + 0.2 * ers; ez.pos[3 * ezI + 2] = ez.stemP[3 * slm + 2]; ez.pos[3 * ezI + 1] = K.floorY(ez.pos[3 * ezI], ez.pos[3 * ezI + 2]) + 0.008; ez.d[slm] = 0.5;
+    const eFrom = (s) => Math.hypot(s.pos[3 * ezI] - s.stemP[3 * slm], s.pos[3 * ezI + 2] - s.stemP[3 * slm + 2]);
+    let ezMost = 0, ezPrev = eFrom(ez), ezSteps = 0;
+    for (let n = 0; n < 60; n++) { K.stepLeaves(ez, still); const e = eFrom(ez); ezMost = Math.max(ezMost, Math.abs(e - ezPrev)); if (e < 1.45 * ers - 1e-9) ezSteps++; ezPrev = e; }
+    ok(ez.mode[ezI] === MO.GROUND && near(ezMost, 0.01, 1e-6) && Math.abs(ezPrev - 1.45 * ers) < 1e-6 && ezSteps === Math.ceil((1.25 * ers - 1e-9) / 0.01) - 1,
+      'a stem rising up through a lying leaf eases it out along the litter at 0.6 a second (' + ezMost.toFixed(4) + ' a step at most), to 1.45 of its radius (' + (ezPrev / ers).toFixed(3) + ') in ' + (ezSteps + 1) + ' steps');
     // A calm on a ring never thumped (the machine starting again after a gap, before any thump) moves nothing: no toadstool rises or wobbles.
     const nc = mk(); steps(nc, 60, how()); K.heedGap(nc, true); let ncMoved = 0; steps(nc, 120, how(), (s) => { for (let m = 0; m < NM; m++) if (s.wob[m] !== 0 || s.d[m] !== 0) ncMoved++; });
     ok(ncMoved === 0, 'a calm on a ring never thumped moves nothing: no toadstool rises or wobbles (' + ncMoved + ')');

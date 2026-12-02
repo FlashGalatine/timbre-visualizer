@@ -644,9 +644,10 @@
       } else if (m === GROUND) {
         if (st.landAge[i] < LAND_S) st.landAge[i] = Math.min(LAND_S, st.landAge[i] + STEP);
         if (st.clock >= st.liftAt[i]) { toSwirl(st, i, 1); continue; }
-        // a stem coming up through it (rising from its duck): it is eased out along the litter, as gently as one in the air
+        // a stem coming up through it (rising from its duck): it is eased out along the litter, as gently as one in the air (only a stem part
+        // way up is tested: one standing never comes up through a lying leaf, one ducked is under the litter)
         for (let k = 0; k < NM; k++) {
-          if (st.d[k] >= 1) continue;
+          if (st.d[k] >= 1 || st.d[k] <= 0) continue;
           const ex = st.pos[o] - st.stemP[3 * k], ez = st.pos[o + 2] - st.stemP[3 * k + 2];
           if (Math.abs(ex) > 0.7 || Math.abs(ez) > 0.7) continue;
           const e = Math.sqrt(ex * ex + ez * ez), keep = STEM_KEEP[0] * MEMBERS[k].rs;
