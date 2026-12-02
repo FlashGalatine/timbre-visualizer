@@ -10,6 +10,44 @@ traceability.
 
 ## [Unreleased]
 
+Autumn is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
+source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **Autumn settings**: `capGlow` (0 to 100, default 50: how brightly the toadstools' gills glow
+  and light the litter; none at 0, twice at 100), `puffSensitivity` (0 to 100, default 50: how hard
+  a peak of the mic must be to puff the spores and duck the ring; never at 0), `regrowSeconds` (0 to
+  10, default 3: the calm wait before the ring rises again) and `cameraDrift` (0 to 100, default 50)
+  for the Autumn effect, which also has the shared Scene placement sliders now. `leafDensity` and
+  `vortexStrength` stay, with any saved values: Leaf density is how many leaves fall and lie (none
+  at 0, twice as many at 100), and Vortex strength how hard the air turns round the ring and how
+  fast the thump's whirl goes round. What the new Autumn is made of is in `overlay/autumn.js`
+  (`TimbreAutumn`), loaded by all three overlay pages and by `verify` under Node, and documented
+  in `docs/EFFECTS.md` ("The Autumn ring").
+
+### Changed
+
+- **Autumn is now a fairy ring of toadstools**, a scene on the scene kit. The wind tunnel of flat
+  leaves is gone. A clearing of forest floor floats in the box, lit by a low shaft of golden light
+  through unseen trees, and a fairy ring of toadstools stands on it: fly agarics, ceps, bell caps
+  and bonnets round its back and sides, small buttons closing its front. Your voice is the ring:
+  the toadstools are cut into eight voices that each hear one part of the sound, from about 84 Hz
+  at the left to 4.4 kHz at the right (where your voice is), so the shape of what you say makes
+  some stand taller than others, tip their caps back and glow from their gills, lighting the litter
+  at their feet; a lower or higher voice raises the left ones more or less, and Gain raises the
+  whole ring without changing that shape. Leaves fall through the light, more of them the louder
+  you are, and the air turns round the ring; the treble flips them and sets motes twinkling in the
+  light. A thump of the mic puffs a cloud of spores from every cap and the ring ducks into the
+  litter, only the tops of the caps showing, while a gust whirls the fallen leaves round it; after
+  a calm wait (Regrow seconds) the toadstools push back up one by one round the ring, shedding the
+  leaves that came down on them. Nothing ever reaches the edge of the source, and the spores and
+  motes show over a bright backdrop as well as a dark one. The scene keeps its own autumn colours
+  and does not follow the palette, as before. The effect's name and id are unchanged.
+- **Autumn hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists six
+  seasonal 2D effects that read `slices`, and the render suite's guard of the seasonal 2D effects
+  under the recorded speech holds the Lunar New Year lanterns where it held Autumn.
+
 ## [1.0.268] — 2026-12-01
 
 Summer is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre

@@ -2130,6 +2130,145 @@ Worth knowing:
   still, and its slow tail on the sun's glow leaves a few pixels a level off a while longer.
 - The gull of the spike is gone (see the design).
 
+## The Autumn ring (`TimbreAutumn`)
+
+`overlay/autumn.js` is the Autumn effect (id `autumn-leaves`), as `globalThis.TimbreAutumn`: a
+fairy ring of toadstools on an oval clearing of forest floor, lit by a low shaft of light through
+unseen trees, whose toadstools answer the voice through eight voices round the ring, which leaves
+fall on and swirl round, and which a thump of the mic makes puff its spores and duck into the
+litter. `factories/autumn-leaves.js` is one line,
+`VIZ_FACTORIES['autumn-leaves'] = TimbreScene.factory(() => TimbreAutumn.definition())`. It
+follows the Summer sea and the Spring cherry tree closely. It offers:
+
+- **The view.** The camera looks 25 degrees down at a frame 8.9 wide and 3.21 high (`FRAME`,
+  centred at (0, 0.58, -0.6)), as wide for its height as the 1920 page's drawing area, so on the
+  2:1 pages (the 1440 and the 300x220) the width sets the distance and there is room above and
+  below. `project(out, x, y, z, orbit, aspect)` is where a place falls in the view, swung by the
+  drift. `ceilAt(x, z)` is the height at which a place there is seen 0.84 of the way up the view
+  (`CEIL_V`), the least over the camera's drift (as far as Camera drift 100 takes it, 0.2 radians:
+  `ORBIT_MOST`); over the clearing the 1920 page's view is always the lower of the two shapes, so
+  only its three drifts are worked out (`CEIL_CAMS`; verify holds that over the whole clearing).
+  The leaves and the spores keep 0.1 under it (`CEIL_MARGIN`), and the motes drift lower still
+  (verify holds them at least 0.05 under that), so nothing is ever drawn at a canvas's edge on any
+  page. `orbitAt(t, share)` is the camera's drift: 0.075
+  radians once in 105 s and 0.025 once in 37 s at Camera drift 50 (`SWAY`).
+- **The clearing.** An oval 7.4 wide and 3.1 deep (`PATCH`), a low dome (`floorY`), its middle
+  opaque and its rim fading softly out from 0.8 to 0.99 of its radius (`CORE`, `EDGE`); the fairy
+  ring an oval 5.2 by 2.5 on it (`RING`). The litter is painted once: dark loam and old brown
+  leaves, quiet in the middle so that the leaves that fall on it stand out, brighter leaves only
+  toward the edge, moss, and the fairy ring itself as a band of darker, lusher grass.
+- **The ring of toadstools.** `growRing(seed)` places 20 (`MEMBERS`): eight voices round the back
+  and sides of the ring, evenly from 1.92 radians either side of its back (`ARC`), left (low) to
+  right (high), each further right on the 1920 page than the one before (`VOICE_PLAN`): a fat cep,
+  a fly agaric, a cep, a fly agaric, two bell caps, a fly agaric, three bell caps and three bonnets;
+  a clump moves as one voice, its members leaning a little apart (`CLUMP`). Seven small buttons in
+  five clumps close the ring's front (`FRONT_PLAN`). Cap radii are 0.15 to 0.36 (the spike's 0.15
+  to 0.48), a voice's caps together at most 1.8 times another's, and the two ends, as the 1920 page
+  sees them, within half again of each other.
+- **The sound and the settings.** `densityOf(v)` is Leaf density's share (1 at 50, twice at 100,
+  none at 0); `vortexOf(v)` Vortex strength's (0 to 1, 0.3 by default); `glowOf(v)` Cap glow's (1
+  at 50, twice at 100); `driftOf(v)` Camera drift's (none at 0, twice at 100). `runOf(b)` is the
+  run of log bands voice `b` hears, three from band `2 + 3b` (`BAND_RUNS`): the left one 84 to 137
+  Hz, the right one 3.2 to 4.4 kHz. `loudness(bins, b, gain)` is the mean of that run times `gain`,
+  at most 1; the scene hands it no Gain (1). The level and the voice are the kit's `audio.level`
+  and `audio.flame`; treble and bass the sampler's `micBands` (none without the sampler). It does
+  not read `slices`; it reads the log bands only through `loudness` (mirrored in
+  `tools/input-readers.mjs`, group 11). `idle(b, t)`: with the mic off and Idle animation on the
+  voices rise in turn round the ring from the left, each 1.7 s after the one before.
+- **The ear (Summer's).** `hear(st, how)`: each voice against its own running average and spread
+  (0.25 a second, learnt only while the level is over 0.08, the spread at least 0.02 as a square),
+  what is common to all eight taken out, what is left scaled by its own running size (0.5 a
+  second, at least 0.12), 0.55 of it shown while the level is over 0.15 (in at 8 a second, out at
+  12); beside it the voice's colour (each band's average against the mean of the eight's, at least
+  0.1), in at 3 a second and out at 0.6. A row is the two together, held to -1 and 1.3, followed
+  at 9 a second up and 3.5 down. Equal bands stand no toadstool out; Gain does not change the
+  pattern; after a gap the ear keeps what it learnt. The level follows at 2.2 up and 0.6 down, the
+  syllables at 14 and 3 (`SEA_RATE`, `LIFT_RATE`); treble and bass over their own floors (3 up,
+  0.05 down) times 14 and 3.5 and Gain twinkle the motes and turn the air (`TREBLE`, `BASS`).
+  `looks(st, how)` eases Leaf density, Vortex strength, Cap glow and Camera drift toward their
+  settings at 6 a second.
+- **The toadstools.** `toadStep(st, how)`: a voice grows toward (0.62 of the level and 0.55 of the
+  syllables) times one and its row (at least 0.15), at most 1.6, at 6 a second up and 2.5 down
+  (`GROW`, `GROW_RATE`); the buttons toward 0.35 of a voice that stands even (`FRONT`). `poseOne`
+  poses a member: it stands on the floor, leans by its own lean less 0.08 of its growth (back) and
+  sways 0.04 radians aside; its stem stretches 0.4 of its growth; its cap sits on the stem's top,
+  tips back 0.38 of its growth (its gills to the camera) and swells 0.18 of it, breathing 0.014
+  (`STRETCH`, `LEAN_BACK`, `SIDE`, `TIP`, `SWELL`, `BREATH`). A voice's gills glow (0.06 and its
+  growth) times how far it stands, squared, times Cap glow's share (`GLOW`), the buttons a third;
+  each voice throws a light from 0.12 of the way up to its largest cap and 1.5 of its radii toward
+  the camera (`LIGHT_AT`), so its glow lights the litter at its foot.
+- **The thump, the duck and the rise.** `thump(st, strength)`: every cap still standing (ducked
+  less than 0.7) puffs its spores; every cap squashes, 0.3 lower and 0.14 wider and its stem 0.12
+  shorter, coming at 16 a second for 0.15 s and going at 3.5 (`SQUASH`); each toadstool then sinks
+  from wherever it is over 0.8 s, 0.12 s after the thump and up to 0.25 s later round the ring
+  (`DUCK`), until only the top of its cap shows in the litter, 0.42 of its height (`SHOW`). The
+  gust lifts the lying leaves into a whirl (below). `calm(st)` is the calm wait over: the ring rises
+  once the whirl has slowed below 0.15 and 0.7 of the whirled leaves are down, or 3 s after the
+  calm wait at most, and never sooner than 1.5 s after the thump (`RISE_WAIT`); round the ring
+  from the left, 0.15 s on and 0.3 s apart (the buttons 0.15 s apart after them, from the right),
+  each over 0.9 s (`RISE`); at its top each cap is set wobbling by a kick to a spring (10 radians a
+  second, damping 0.18: `WOBBLE`). A peak while the ring is down (`JOSTLE`, 0.6) ducks it again
+  from wherever it is. `dNow(st, m, t)` is where a member is in its duck at any time, an eased
+  curve, so nothing jumps however the thumps and the calm come. `heedGap(st, reset)`: after the
+  page has stopped, the ear keeps what it learnt; if the shatter machine started again, the ring
+  rises in its own time.
+- **The leaves.** A pool of 520 (`POOL`): 135 lie at the start at Leaf density 50 and at most 175
+  (`LIE`, times its share), at most 70 in the air (`AIR_MOST`). Leaves fall, 0.2 a second in
+  silence and more for the level (2.6 of it to the power 1.3) and the syllables (0.6) (`SPAWN`),
+  each coming in from nothing 0.05 under the top of the view and growing over half a second
+  (`GROW_IN`). A leaf falls at 0.34 to 0.52 a second, faster for the level (`FALL`), rocking
+  (`ROCK`), taking the air's speed at 1.8 a second (`DRAG`); the air turns round the ring at 0.1
+  radians a second, and 0.42 more for the level and 0.5 for the bass, times 0.25 and 2.5 more of
+  Vortex strength's share (`VORT`, `TURN`), drawn in past 2.6 of the ring's widths and never past
+  0.97 of the clearing's radius (`KEEP`). On the floor a leaf lies flat over 0.3 s (`LAND_S`); one
+  too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
+  any other way is counted, `vanished`, and verify holds it at 0). One that comes down on a cap
+  rides it, settling onto it, for 2.5 to 6 s (`CAP_HOLD`), then slides off toward the clearing's
+  middle (at 1.6 of the cap's radii a second each second: `SLIDE_A`), at once if its voice swells
+  faster than 1.5 a second or its toadstool rises from the litter (`SHAKE`); one that slides down a
+  ducked cap to the litter lies there. A thump's gust lifts the lying leaves 0.05 s on, later
+  toward the ring's edge (`LIFT_AT`), into a whirl round the ring that holds 1.5 s and slows at 1.3
+  a second (`WHIRL`); each whirled leaf has a round 0.7 to 2.6 of the ring's widths and a height
+  0.25 to 0.95 of the room under the top of the view there (`WHIRL_ORBIT`, `WHIRL_H`), so the
+  whirl is shaped to the view: tall in front, low at the back. As it slows the leaves are let go
+  and fall, at most two coming down on each ducked cap (`HOME_N`). A leaf lifted from the litter
+  or from a cap carries on the turn it was drawn with there (`lyingTurn`, `capTurn`).
+- **Spores and motes.** A cap 0.36 across puffs 170 spores and 10 more (fewer for a smaller one:
+  `SPORE_N`), from a pool of 2400: fine dust, and a quarter a faint haze that swells; each comes in
+  over 0.3 s (`SPORE_IN`) and fades out over the last two thirds of its life, slows at 2.6 a
+  second, rises at 0.13, goes round at 0.2 of the air's turn, and within 0.35 of the top of the
+  view slows and fades (`SPORE_ROOM`). 90 motes drift in the shaft of light (`MOTES`), each coming
+  and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2 more for
+  the treble, at 1.5 and 4 more for the treble turns a second: `MOTE`).
+- **What is drawn.** `createSheet()` is what `dress(out, st, least)` fills, as far on as the wood
+  is ahead of its steps: every stem's and cap's matrix, each voice's glow and light, every leaf's
+  matrix (in the air as far on as its speed takes it, on a cap where the cap is drawn, at least
+  `least` long), every spore and mote, the shaft of light (`spotAt`), its beams' brightness
+  (`beamOf`) and the camera's drift.
+- **The step.** `stepWood(st, how)` is one step of 1/60 s: the ear, the looks, the level and the
+  light, the toadstools, the leaves, the spores. `advance(st, dt, how)` takes the steps that are
+  due, a step once half of it is due and six at most.
+
+Worth knowing:
+
+- The toadstools are a stem and a cap each, posed every frame from the arithmetic; every stem
+  shares one material and each voice's caps one (whose glow is the voice's), and the shaders work
+  out the floor's height themselves to draw nothing of a ducked toadstool below the litter. Caps
+  have gills (radial on the agarics, bells, bonnets and buttons, pores on the ceps), a speckled,
+  uneven, a little wavy rim, a fly agaric's warts; the agarics a ring and the cup they grew from;
+  stems not quite round, uneven up their length and bent.
+- The spores and the motes are soft points, normally blended, each its own colour with a darker
+  edge (`EDGE_DARK`), so they show on a light page as on a dark one. The beams are gold light
+  added (nothing written to alpha), broken into rays: they show on a dark page and only brighten
+  a light one.
+- A leaf is drawn at least 5 pixels of the canvas long (`LEAST_PX`, from the canvas's height as
+  the kit sized the camera, never read from the page a frame); a box that asks more than 0.9 of a
+  leaf's own least length draws plainer outlines (the maple's lobes cut less deep: `PLAIN`).
+- The transparent things are drawn in a fixed order of their own: the clearing's fading rim, the
+  spores, the motes, the beams.
+- Its colours are its own: the palette does not recolour it.
+- With the mic and Idle animation off no step is taken: the wood and the camera's drift stop.
+
 ## When Streamer.bot is away (the `offline` class)
 
 An overlay shows nothing special on air when its connection to Streamer.bot is down: it
