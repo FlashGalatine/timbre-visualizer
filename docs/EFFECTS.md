@@ -100,13 +100,14 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the eight seasonal 2D effects (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the six seasonal 2D effects (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
-  Spring cherry tree, rebuilt from another, hears runs of the log bands (see its section); and
-  `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
+  Spring cherry tree, the Summer sea and the Autumn ring, each rebuilt from another, hear runs of
+  the log bands (see their sections); and `npm run verify` lists exactly which files still read
+  `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
   bands from `i × 32 / count` to the next bar's first, so 20 bars cover 60 Hz to 12 kHz
@@ -2156,15 +2157,19 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   opaque and its rim fading softly out from 0.8 to 0.99 of its radius (`CORE`, `EDGE`); the fairy
   ring an oval 5.2 by 2.5 on it (`RING`). The litter is painted once: dark loam and old brown
   leaves, quiet in the middle so that the leaves that fall on it stand out, brighter leaves only
-  toward the edge, moss, and the fairy ring itself as a band of darker, lusher grass.
+  toward the edge, moss, and the fairy ring itself as a band of darker, lusher grass. The shaft of
+  light does not reach the clearing's edge, so the litter there has a little light of its own (its
+  colour times 1, coming in from 0.55 of the radius to 0.86: `FLOOR_LIFT`): over a light page it
+  fades out to its edge without a band darker than its middle (the render suite holds that).
 - **The ring of toadstools.** `growRing(seed)` places 20 (`MEMBERS`): eight voices round the back
   and sides of the ring, evenly from 1.92 radians either side of its back (`ARC`), left (low) to
   right (high), each further right on the 1920 page than the one before (`VOICE_PLAN`): a fat cep,
   a fly agaric, a cep, a fly agaric, two bell caps, a fly agaric, three bell caps and three bonnets;
   a clump moves as one voice, its members leaning a little apart (`CLUMP`). Seven small buttons in
-  five clumps close the ring's front (`FRONT_PLAN`). Cap radii are 0.15 to 0.36 (the spike's 0.15
-  to 0.48), a voice's caps together at most 1.8 times another's, and the two ends, as the 1920 page
-  sees them, within half again of each other.
+  five clumps close the ring's front (`FRONT_PLAN`). The voices' cap radii are 0.15 to 0.36 (the
+  spike's 0.15 to 0.48; the buttons' 0.08 to 0.12), a voice's caps together at most 1.8 times
+  another's, and the two ends, as the 1920 page sees them, within half again of each other (the
+  left 1.23 times the right).
 - **The sound and the settings.** `densityOf(v)` is Leaf density's share (1 at 50, twice at 100,
   none at 0); `vortexOf(v)` Vortex strength's (0 to 1, 0.3 by default); `glowOf(v)` Cap glow's (1
   at 50, twice at 100); `driftOf(v)` Camera drift's (none at 0, twice at 100). `runOf(b)` is the
@@ -2185,8 +2190,9 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   pattern; after a gap the ear keeps what it learnt. The level follows at 2.2 up and 0.6 down, the
   syllables at 14 and 3 (`SEA_RATE`, `LIFT_RATE`); treble and bass over their own floors (3 up,
   0.05 down) times 14 and 3.5 and Gain twinkle the motes and turn the air (`TREBLE`, `BASS`).
-  `looks(st, how)` eases Leaf density, Vortex strength, Cap glow and Camera drift toward their
-  settings at 6 a second.
+  `looks(st, how)` eases Leaf density, Vortex strength and Cap glow toward their settings at 6 a
+  second, and Camera drift at 0.3 (`DRIFT_RATE`), so the camera never lurches when it is moved in
+  one go (at most 0.063 radians a second as it catches up from 0 to 100, measured).
 - **The toadstools.** `toadStep(st, how)`: a voice grows toward (0.62 of the level and 0.55 of the
   syllables) times one and its row (at least 0.15), at most 1.6, at 6 a second up and 2.5 down
   (`GROW`, `GROW_RATE`); the buttons toward 0.35 of a voice that stands even (`FRONT`). `poseOne`
@@ -2203,24 +2209,34 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   from wherever it is over 0.8 s, 0.12 s after the thump and up to 0.25 s later round the ring
   (`DUCK`), until only the top of its cap shows in the litter, 0.42 of its height (`SHOW`). The
   gust lifts the lying leaves into a whirl (below). `calm(st)` is the calm wait over: the ring rises
-  once the whirl has slowed below 0.15 and 0.7 of the whirled leaves are down, or 3 s after the
-  calm wait at most, and never sooner than 1.5 s after the thump (`RISE_WAIT`); round the ring
-  from the left, 0.15 s on and 0.3 s apart (the buttons 0.15 s apart after them, from the right),
-  each over 0.9 s (`RISE`); at its top each cap is set wobbling by a kick to a spring (10 radians a
-  second, damping 0.18: `WOBBLE`). A peak while the ring is down (`JOSTLE`, 0.6) ducks it again
-  from wherever it is. `dNow(st, m, t)` is where a member is in its duck at any time, an eased
-  curve, so nothing jumps however the thumps and the calm come. `heedGap(st, reset)`: after the
-  page has stopped, the ear keeps what it learnt; if the shatter machine started again, the ring
-  rises in its own time.
+  once the whirl has slowed below 0.15 and 0.7 of the whirled leaves are down, or at most 3 s (or
+  Regrow seconds, if fewer) after the calm wait, and never sooner than 1.5 s after the thump
+  (`RISE_WAIT`). So Regrow seconds works across its range: through the real shatter machine the
+  ring starts to rise 1.5 s after a thump at Regrow seconds 0 (the leaves may still be settling), 2
+  s at 1, about 5.3 s at 3 and 10 s at 10. It rises round the ring from the left, 0.15 s on and 0.3
+  s apart (the buttons 0.15 s apart after them, from the right), each over 0.9 s (`RISE`); at its
+  top each cap is set wobbling by a kick to a spring (10 radians a second, damping 0.18: `WOBBLE`).
+  A second calm while the ring rises (the machine starting again after a stall) leaves the
+  toadstools already rising, or waiting their turn, as they were. A peak while the ring is down
+  (`JOSTLE`, 0.6) ducks it again from wherever it is, and a thump cancels a rise still to come.
+  `dNow(st, m, t)` is where a member is in its duck at any time, an eased curve, so nothing jumps
+  however the thumps and the calm come. `heedGap(st, reset)`: after the page has stopped, the ear
+  keeps what it learnt; if the shatter machine started again, the ring rises in its own time.
 - **The leaves.** A pool of 520 (`POOL`): 135 lie at the start at Leaf density 50 and at most 175
   (`LIE`, times its share), at most 70 in the air (`AIR_MOST`). Leaves fall, 0.2 a second in
   silence and more for the level (2.6 of it to the power 1.3) and the syllables (0.6) (`SPAWN`),
   each coming in from nothing 0.05 under the top of the view and growing over half a second
-  (`GROW_IN`). A leaf falls at 0.34 to 0.52 a second, faster for the level (`FALL`), rocking
-  (`ROCK`), taking the air's speed at 1.8 a second (`DRAG`); the air turns round the ring at 0.1
-  radians a second, and 0.42 more for the level and 0.5 for the bass, times 0.25 and 2.5 more of
-  Vortex strength's share (`VORT`, `TURN`), drawn in past 2.6 of the ring's widths and never past
-  0.97 of the clearing's radius (`KEEP`). On the floor a leaf lies flat over 0.3 s (`LAND_S`); one
+  (`GROW_IN`). A leaf's own speed is 0.34 to 0.52 a second, faster for the level (`FALL`); in still
+  air it falls at 0.7 to 1 of that as it rocks (0.24 to 0.52 a second: `ROCK`), taking the air's
+  speed at 1.8 a second (`DRAG`); the air turns round the ring at 0.1 radians a second, and 0.42
+  more for the level and 0.5 for the bass, times 0.25 and 2.5 more of Vortex strength's share
+  (`VORT`, `TURN`), drawing a leaf in a little (0.04 of its turn: `VORT_IN`) and hard past the ring
+  (2.6 out from its middle, in the scene's units across, depth drawn in by the ring's own
+  proportions), and nothing in the air is ever past 0.97 of the clearing's radius (`KEEP`). A
+  standing stem puts a leaf in the air back outside it, gently (at most 0.6 a second:
+  `STEM_KEEP`), and a leaf's step is swept for caps, so one that crosses a thin cap's top in a
+  single step comes down where it crossed; leaves the air blows in under a cap's rim from the side
+  may lie there. On the floor a leaf lies flat over 0.3 s (`LAND_S`); one
   too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
   any other way is counted, `vanished`, and verify holds it at 0). One that comes down on a cap
   rides it, settling onto it, for 2.5 to 6 s (`CAP_HOLD`), then slides off toward the clearing's
@@ -2228,23 +2244,41 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   faster than 1.5 a second or its toadstool rises from the litter (`SHAKE`); one that slides down a
   ducked cap to the litter lies there. A thump's gust lifts the lying leaves 0.05 s on, later
   toward the ring's edge (`LIFT_AT`), into a whirl round the ring that holds 1.5 s and slows at 1.3
-  a second (`WHIRL`); each whirled leaf has a round 0.7 to 2.6 of the ring's widths and a height
-  0.25 to 0.95 of the room under the top of the view there (`WHIRL_ORBIT`, `WHIRL_H`), so the
+  a second at Regrow seconds 3 or more, a third as long at 1 or less (`WHIRL`); each whirled leaf
+  has a round 0.7 to 2.6 out (0.27 to 1 of the ring's half-width) and a height 0.25 to 0.95 of
+  the room under the top of the view there (`WHIRL_ORBIT`, `WHIRL_H`), so the
   whirl is shaped to the view: tall in front, low at the back. As it slows the leaves are let go
   and fall, at most two coming down on each ducked cap (`HOME_N`). A leaf lifted from the litter
   or from a cap carries on the turn it was drawn with there (`lyingTurn`, `capTurn`).
-- **Spores and motes.** A cap 0.36 across puffs 170 spores and 10 more (fewer for a smaller one:
-  `SPORE_N`), from a pool of 2400: fine dust, and a quarter a faint haze that swells; each comes in
-  over 0.3 s (`SPORE_IN`) and fades out over the last two thirds of its life, slows at 2.6 a
-  second, rises at 0.13, goes round at 0.2 of the air's turn, and within 0.35 of the top of the
-  view slows and fades (`SPORE_ROOM`). 90 motes drift in the shaft of light (`MOTES`), each coming
-  and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2 more for
-  the treble, at 1.5 and 4 more for the treble turns a second: `MOTE`).
-- **What is drawn.** `createSheet()` is what `dress(out, st, least)` fills, as far on as the wood
-  is ahead of its steps: every stem's and cap's matrix, each voice's glow and light, every leaf's
-  matrix (in the air as far on as its speed takes it, on a cap where the cap is drawn, at least
-  `least` long), every spore and mote, the shaft of light (`spotAt`), its beams' brightness
-  (`beamOf`) and the camera's drift.
+- **Spores and motes.** A cap of radius 0.36 puffs 170 spores and 10 more (fewer for a smaller
+  one, to the power 0.8: `SPORE_N`; a cap ducked part way, 1 less 0.8 of how far it is down; none
+  ducked past 0.7), from a pool of 2400: fine dust living 2.2 to 4.2 s, and a quarter a faint haze
+  that swells, living 3.2 to 5.2 s. A puff billows up and out from under its cap with some depth
+  (a cloud, not a ring); each spore comes in over 0.3 s (`SPORE_IN`) and fades out over the last
+  two thirds of its life, takes the air's speed at 1.8 a second (`SPORE_DRAG`), goes round with
+  the air as one body (0.2 of its turn times how far out it is, so a puff is never sheared into a
+  bar: `SPORE_SWIRL`), is drawn in toward the ring's middle (0.15 of the turn, and hard past the
+  ring: `SPORE_PULL`), wanders a little its own way (up to 0.07 a second: `SPORE_WANDER`), and
+  rises at 0.06 a second where it has more than 0.35 of room under the top of the view and sinks a
+  little where it has less (`SPORE_RISE`, `SPORE_ROOM`). It fades out toward the top of the view
+  (gone within 0.2 of it, whole past 0.7) and toward the clearing's wall (whole within 0.84 of its
+  radius, gone past 0.95: `SPORE_WALL`) rather than gathering there, and none is born within 0.35
+  of the top of the view (`SPORE_BORN`). 90 motes drift in the shaft of light (`MOTES`), each
+  coming and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2
+  more for the treble, at 1.5 and 4 more for the treble turns a second, each mote a whole number of
+  tenths from 0.7 to 1.3 as fast: `MOTE`); their twinkle's phase wraps at 20 pi, where every
+  mote's is whole, so none jumps there (`TWINKLE_WRAP`).
+- **What is drawn.** `createSheet()` is what `dress(out, st, least)` fills: every stem's and cap's
+  matrix, each voice's glow and light, every leaf's matrix (at least `least` long), every spore and
+  mote, the shaft of light (`spotAt`), its beams' brightness (`beamOf`) and the camera's drift.
+  Drawn as far on as the wood is ahead of its steps: each toadstool's duck and wobble (and so where
+  it stands, and where its light is), every leaf in the air or the whirl (where its speed takes
+  it), a leaf on a cap (where the cap is drawn), a leaf growing in, sinking or easing flat, every
+  spore's place, the motes' places and the phase of their twinkle, the shaft of light, its beams
+  and the camera's drift. Drawn as the last step left them (so, at a frame rate that is not a whole
+  number of steps, they move up to a step behind): the growth, the squash and the glow (and so how
+  bright a voice's light is), a leaf's spin and its slide on a cap, how much the treble raises the
+  motes' twinkle, and a spore's opacity.
 - **The step.** `stepWood(st, how)` is one step of 1/60 s: the ear, the looks, the level and the
   light, the toadstools, the leaves, the spores. `advance(st, dt, how)` takes the steps that are
   due, a step once half of it is due and six at most.
@@ -2264,13 +2298,17 @@ Worth knowing:
   wobble).
 - The spores and the motes are soft points, normally blended, each its own colour with a darker
   edge (`EDGE_DARK`), so they show on a light page as on a dark one. The beams are gold light
-  added (nothing written to alpha), broken into rays: they show on a dark page and only brighten
-  a light one.
+  added (nothing written to alpha), broken into rays with little haze between them and kept faint:
+  they show on a dark page and only brighten a light one, where they read as rays rather than white
+  slabs (over a pale sky about a seventh of their light turns white; the render suite holds it
+  under 15%). A fly agaric's red is little deeper at its middle than toward its rim, so a ducked
+  cap, which shows only its middle, is the same red as a standing one.
 - A leaf is drawn at least 5 pixels of the canvas long (`LEAST_PX`, from the canvas's height as
   the kit sized the camera, never read from the page a frame); a box that asks more than 0.9 of a
   leaf's own least length draws plainer outlines (the maple's lobes cut less deep: `PLAIN`).
 - The transparent things are drawn in a fixed order of their own: the clearing's fading rim, the
-  spores, the motes, the beams.
+  beams, the spores, the motes (light added first, so the spores and motes in front of a beam are
+  not lit through).
 - Its colours are its own: the palette does not recolour it.
 - With the mic and Idle animation off no step is taken: the wood and the camera's drift stop.
 

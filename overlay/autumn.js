@@ -334,7 +334,7 @@
   const SQUASH = [0.3, 0.14, 0.12], SQ_RATE = [16, 3.5], SQUASH_HOLD = 0.15;   // a thump squashes a cap this much lower and this much wider and its stem this much shorter, coming and going at these rates, held this long
   const DUCK = [0.12, 0.8, 0.25], SHOW = 0.42;   // the duck: it sinks from this long after the thump, over this long, up to this much later round the ring; ducked, this share of its cap's height shows
   const RISE = [0.15, 0.3, 0.15, 0.9];      // the rise: from this long after it is ready, the voices this far apart, the buttons this far apart after them, each over this long
-  const RISE_WAIT = [0.15, 0.7, 3, 1.5];    // it is ready once the whirl has slowed below this and this share of the whirled leaves are down, or at most this long after the calm wait; never sooner than this after the thump
+  const RISE_WAIT = [0.15, 0.7, 3, 1.5];    // it is ready once the whirl has slowed below this and this share of the whirled leaves are down, or at most this long after the calm wait (or Regrow seconds, if fewer); never sooner than this after the thump
   const WOBBLE = [10, 0.18, 2.4, 0.5, 0.7, 0.4];   // the wobble as a cap comes up: its pace (radians a second), damping and kick; its share in the cap's tip, the stem's lean back and its lean aside
   const GLOW = [0.06, 1];                   // a voice's gills glow this, and its growth, times how far it stands (squared) and Cap glow's share
   const LIGHT_AT = [0.12, 1.5];              // the light a voice's gills throw is this share of the way up from the floor to its largest cap, this many of its radii toward the camera
@@ -411,10 +411,10 @@
   const GROW_IN = 0.5, SPAWN_DROP = 0.05;   // a new leaf grows from nothing over this long, coming in this far under the top of the view
   const CEIL_MARGIN = 0.1;                  // what is in the air keeps this far under the ceiling (ceilAt)
   const VORT = [0.1, 0.42, 0.5, 2.0], TURN = [0.25, 2.5], VORT_IN = 0.04;   // the air's turn round the ring (radians a second): always, for the level, for the bass, turning as one inside this radius; times this and this more of Vortex strength's share; drawn in this much
-  const KEEP = [2.6, 0.97, 2.5];            // past this (in the ring's own widths) the air draws a leaf back in, so fast a second for each unit past; and nothing in the air is ever past this share of the clearing's radius
+  const KEEP = [2.6, 0.97, 2.5];            // past this far from the ring's middle (in the scene's units across, depth drawn in by the ring's own proportions: 2.6 is the ring itself) the air draws a leaf back in, so fast a second for each unit past; and nothing in the air is ever past this share of the clearing's radius
   const LAND_S = 0.3, SINK_S = 1.6;         // a leaf lies flat over this long; one too many lying sinks into the litter over this long
-  const WHIRL = [1.5, 1.3, 6];              // a thump's whirl holds this long, then slows at this rate a second; it builds at this rate
-  const WHIRL_ORBIT = [0.7, 2.6], WHIRL_H = [0.25, 0.95], WHIRL_V = [0.6, 1.3], WHIRL_LIFT = 0.3, WHIRL_AIR = 1.1;   // a whirled leaf's round (in the ring's widths), its height (a share of the room under the ceiling), its speed (this and this more for Vortex strength); the whirl lifts and turns the air too
+  const WHIRL = [1.5, 1.3, 6];              // a thump's whirl holds this long, then slows at this rate a second (at Regrow seconds 3 or more; a third as long at 1 or less); it builds at this rate
+  const WHIRL_ORBIT = [0.7, 2.6], WHIRL_H = [0.25, 0.95], WHIRL_V = [0.6, 1.3], WHIRL_LIFT = 0.3, WHIRL_AIR = 1.1;   // a whirled leaf's round (as far out as this, in the same units: 0.27 to 1 of the ring's half-width), its height (a share of the room under the ceiling), its speed (this and this more for Vortex strength); the whirl lifts and turns the air too
   const RING_K = 15, RING_C = 6, RING_EASE = 0.45;   // how hard the whirl pulls a leaf to its place, how damped, eased in over this long
   const LIFT_AT = [0.05, 0.4, 0.1];         // a lying leaf is lifted this long after a thump, this much later at the ring's edge, and up to this much later again
   const HOME_N = 2;                         // leaves that come down on each ducked cap as the whirl lets go
@@ -735,7 +735,7 @@
   // up and out, then the cloud drifts round with the air as one body, drawn in toward the ring's middle, each spore wandering a little its own
   // way; it rises gently where there is room and sinks a little where there is not, and thins away, fading out toward the top of the view and
   // toward the clearing's wall rather than gathering there. Motes drift in the shaft of light, twinkling for the treble.
-  const SPORE_POOL = 2400, SPORE_N = 170;   // spores in the pool; a cap 0.36 across puffs this many (and 10 more), a smaller one fewer
+  const SPORE_POOL = 2400, SPORE_N = 170;   // spores in the pool; a cap of radius 0.36 puffs this many (and 10 more), a smaller one fewer (to the power 0.8)
   const SPORE_DRAG = 1.8, SPORE_RISE = 0.06, SPORE_SWIRL = 0.2, SPORE_IN = 0.3;   // a spore takes the air's speed at this, a second; rises at this where it has room; goes round at this share of the air's turn; comes in over this long
   const SPORE_PULL = [0.15, 2.6];           // drawn in toward the ring's middle at this share of the air's turn, and hard past this (the ring, in its own widths)
   const SPORE_ROOM = [0.2, 0.7, 0.35, 0.3]; // near the top of the view: gone within the first, whole past the second; it rises where it has more room than the third and sinks a little where it has less (over the fourth)

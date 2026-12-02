@@ -51,14 +51,18 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
   for Vortex strength; more leaves fall the louder the voice; the treble flips them and sets the
   motes twinkling.
 - **A thump** (the shatter machine, as every thump scene hears it): every standing cap squashes
-  as it puffs a cloud of spores; each toadstool sinks into the litter over 0.8 s, staggered round
-  the ring, until only the top of its cap shows; the gust lifts the lying leaves into a whirl round
-  the ring, shaped under the top of the view, which slows and lets them go. A peak while the ring
-  is down ducks it again from wherever it is. After the calm wait (Regrow seconds; the machine's
-  own rule, at least 0.3 s), once the whirl has slowed and most of its leaves are down (or 3 s
-  after the calm wait at most, and never sooner than 1.5 s after the thump), the toadstools push
-  back up round the ring from the left, each over 0.9 s, their caps wobbling as they reach the top
-  and shedding the leaves that came down on them.
+  as it puffs a cloud of spores, which billows up and out, drifts round with the air and thins
+  away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
+  top of its cap shows; the gust lifts the lying leaves into a whirl round the ring, shaped under
+  the top of the view, which slows and lets them go. A peak while the ring is down ducks it again
+  from wherever it is. After the calm wait (Regrow seconds; the machine's own rule, at least 0.3 s),
+  once the whirl has slowed and most of its leaves are down (or at most 3 s, or Regrow seconds if
+  fewer, after the calm wait; never sooner than 1.5 s after the thump), the toadstools push back up
+  round the ring from the left, each over 0.9 s, their caps wobbling as they reach the top and
+  shedding the leaves that came down on them. The whirl holds and slows as Regrow seconds asks too
+  (as before at 3 s or more, a third as long at 1 s or less), so the setting works across its
+  range: the ring starts to rise 1.5 s after a thump at 0 (its leaves may still be settling), 2 s
+  at 1, about 5.3 s at 3 and 10 s at 10.
 - **The camera drifts slowly** round the frame's middle.
 
 With the mic off and Idle animation on the voices rise in turn round the ring, leaves fall and the
@@ -68,8 +72,9 @@ not even the camera.
 ## Colours
 
 Its own, as the old effect's were: the palette does not recolour it. Leaves in Autumn Leaves' own
-eight colours. Caps (linear): cep top `0.30, 0.14, 0.055` to its rim; fly agaric red `0.66,
-0.03, 0.012` with white warts; bell caps tan; bonnets grey; buttons pale tan. The gills' glow:
+eight colours. Caps (linear): cep top `0.30, 0.14, 0.055` to its rim; fly agaric red `0.8,
+0.13, 0.03` at its middle to `0.9, 0.24, 0.045` at its rim (little deeper at the middle, so a
+ducked cap, which shows only its middle, is the same red as a standing one) with white warts; bell caps tan; bonnets grey; buttons pale tan. The gills' glow:
 yellow-green for the ceps, warm gold for the agarics, bells and buttons, green (foxfire) for the
 bonnets. Spores each kind's own, darker at their edges. The shaft of light `#ffc27a`; its beams
 gold `1.0, 0.66, 0.3` (linear).
@@ -82,11 +87,11 @@ gold `1.0, 0.66, 0.3` (linear).
 | `vortexStrength` | 0 to 100, 30 | How hard the air turns round the ring (0.25 of the usual turn at 0, 1 at 30, 2.75 at 100) and how fast the thump's whirl goes round. Kept, with any saved value. |
 | `capGlow` | 0 to 100, 50 | How brightly the gills glow and light the litter: none at 0, twice at 100. New. |
 | `puffSensitivity` | 0 to 100, 50 | How hard a peak must be to puff the spores and duck the ring, by DNA's rule; never at 0. New. |
-| `regrowSeconds` | 0 to 10, 3 | The calm wait before the ring rises (at least 0.3 s, the machine's least). New. |
+| `regrowSeconds` | 0 to 10, 3 | The calm wait before the ring rises (at least 0.3 s, the machine's least), and how long the whirl holds before it lets the leaves go: the ring starts to rise 1.5 s after a thump at 0, about 5.3 s at 3, 10 s at 10. New. |
 | `cameraDrift` | 0 to 100, 50 | How far the camera drifts: none at 0, twice as far at 100. New. |
 
-Leaf density, Vortex strength, Cap glow and Camera drift moved in one go (a click or a push) are
-followed at 6 a second, not taken at once. The old effect had no other setting, so none is retired.
+Leaf density, Vortex strength and Cap glow moved in one go (a click or a push) are followed at 6 a
+second, not taken at once; Camera drift at 0.3 a second, so the camera never lurches. The old effect had no other setting, so none is retired.
 
 ## How it is made
 
@@ -111,11 +116,15 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
    clearing fills 79% of the 1920 page's drawing area (80% on the 2:1 pages).
 2. **A light backdrop.** The spores and the motes are soft points, normally blended, each its own
    colour with a darker edge, so they read on a light page as on a dark one. The beams are gold
-   light added, softer and broken into rays: on a dark page they read as light (the spike's were
-   dull brown streaks); on a light one they can only brighten it, never grey or darken it.
-3. **Balanced ends.** Cap radii run 0.15 to 0.36 (the spike's 0.15 to 0.48); the right-hand
+   light added, faint and broken into rays with little haze between them: on a dark page they read
+   as light (the spike's were dull brown streaks); on a light one they can only brighten it, never
+   grey or darken it, and read as rays, not white slabs. The clearing's edge, which the shaft of
+   light does not reach, has a little light of its own, so over a light page it fades out without a
+   band darker than its middle.
+3. **Balanced ends.** The voices' cap radii run 0.15 to 0.36 (the spike's 0.15 to 0.48); the right-hand
    voices are clumps of two and three or sturdy (the bonnets' stems 0.032 to 0.038, the spike's
-   0.024); the two ends, as the 1920 page sees them, are within a quarter of each other. Ducked,
+   0.024); the two ends, as the 1920 page sees them, are within a quarter of each other (the left
+   1.23 times the right). Ducked,
    every toadstool leaves the top of its cap in the litter, 0.42 of its height.
 4. **The duck's weight.** Every cap squashes at once as it puffs (0.3 lower, 0.14 wider, its stem
    0.12 shorter, coming at 16 a second for 0.15 s), then each sinks over 0.8 s from 0.12 s after
@@ -123,8 +132,9 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
    faster than its easing allows (a duck at most 1.5/48 of its depth a step).
 5. **Character.** Gills under the caps (radial on agarics, bells, bonnets and buttons, pores on the
    ceps), a speckled top, an uneven, a little wavy rim, a slight tilt and lean of its own; the fly
-   agarics' warts, a ring hanging high on their stems and the ragged cup they grew from; stems
-   not quite round, uneven up their length and bent toward their tops.
+   agarics' white warts, a ring hanging high on their stems and the ragged cup they grew from;
+   stems not quite round, uneven up their length and bent toward their tops, each reaching into its
+   cap only as far as the cap's thickness allows (none shows through its cap).
 6. **Lying leaves that read.** The painted litter is quiet in the clearing (dark loam, old leaves
    gone brown, little contrast); brighter painted leaves only toward the edge. The 3D leaves are lit
    through by the low sun and glint, with a little light of their own.
@@ -139,7 +149,9 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
    that room, so the whirl is shaped to the view (tall in front, low at the back) rather than
    leaves taken away; new leaves come in from nothing just under that top. A leaf goes only by
    sinking into the litter, and the wood counts one gone any other way (`vanished`); the render
-   suite watches the canvas's edges every frame of busy days on the 1920, 4:3 and small pages.
+   suite watches the canvas's edges every frame of busy days on the 1920, 4:3 and small pages. The
+   spores do not gather at the top of the view or on the clearing's wall: they fade out toward both,
+   are drawn in toward the ring's middle, and none is born near the top.
 10. **A voiced toadstool at a glance.** It rises 0.4 of its growth (at most 1.6: two thirds taller)
     and tips its cap back 0.38 of its growth with its stem leaning back 0.08 more (the spike: 0.15 and 0.13), so
     its glowing gills face the camera; each voice throws a light low in front of its foot that
@@ -152,11 +164,17 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
 - A cap's leaves slide off toward the clearing's middle, so they leave it over the clearing.
 - Leaves come in from nothing just under the top of the view, on every page, rather than falling
   in across the canvas's top edge (which lies in the middle of the box on the overlay pages).
-- The thump's whirl does not wait for ever: the ring rises 3 s after the calm wait at most, and
-  never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still shows the duck).
+- The thump's whirl does not wait for ever: the ring rises at most 3 s (or Regrow seconds, if fewer)
+  after the calm wait, and never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still
+  shows the duck); the whirl holds and slows as Regrow seconds asks, so the setting works across its
+  range.
 - The seasonal 2D guard of the recorded-speech checks holds `lunar-new-year-lanterns` where it held
-  `autumn-leaves` (`new-year-fireworks`, which reads what Autumn Leaves read, has next to nothing
-  drawn at the guarded moment).
+  `autumn-leaves` (for the bass and the middle; `new-year-fireworks`, which reads what Autumn
+  Leaves read, has next to nothing drawn at the guarded moment). Only Valentine's hearts guard the
+  treble there now: no other seasonal effect both uses it and changes its frame enough, so the
+  treble reader's lines are held in all six files instead.
+- A standing stem keeps leaves in the air out of it; leaves the air blows in under a cap's rim from
+  the side may lie there.
 
 ## What differs from the spike as the owner saw it
 
@@ -164,7 +182,8 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
   ring, not four buttons across its middle.
 - Smaller, sturdier, clumped toadstools to the right; the big cep smaller.
 - The duck slower and weighted; the rise eased, with a wobble.
-- The beams gold light broken into rays; the spores and motes normally blended.
+- The beams gold light broken into faint rays; the spores and motes normally blended; the spores
+  a soft cloud that billows, drifts and thins, not a ring that spreads.
 - The litter quieter in the clearing.
 - Leaves on caps slide off; the whirl shaped under the top of the view.
 - Its own settings (Cap glow, Puff sensitivity, Regrow seconds, Camera drift), the old two kept.
@@ -172,6 +191,7 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
 ## Left alone, and known
 
 - On a light page the beams brighten it as light does; there is no way for added light to know
-  the page under it.
+  the page under it. Over a pale sky about a seventh of their light still turns white (the cores
+  of the rays).
 - A resize changes the least leaf size with the canvas (a leaf drawn at its least is so many
   pixels long), so leaves at their least change size when the canvas does.

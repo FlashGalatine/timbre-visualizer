@@ -18,7 +18,9 @@ source and the dock; nothing to re-paste into Streamer.bot.
 - **Autumn settings**: `capGlow` (0 to 100, default 50: how brightly the toadstools' gills glow
   and light the litter; none at 0, twice at 100), `puffSensitivity` (0 to 100, default 50: how hard
   a peak of the mic must be to puff the spores and duck the ring; never at 0), `regrowSeconds` (0 to
-  10, default 3: the calm wait before the ring rises again) and `cameraDrift` (0 to 100, default 50)
+  10, default 3: the calm wait before the ring rises again, and how long the gust's whirl holds; the
+  ring starts to rise 1.5 s after a thump at 0, about 5 s at 3 and 10 s at 10) and `cameraDrift`
+  (0 to 100, default 50; moved in one go, the camera follows slowly)
   for the Autumn effect, which also has the shared Scene placement sliders now. `leafDensity` and
   `vortexStrength` stay, with any saved values: Leaf density is how many leaves fall and lie (none
   at 0, twice as many at 100), and Vortex strength how hard the air turns round the ring and how
@@ -38,15 +40,17 @@ source and the dock; nothing to re-paste into Streamer.bot.
   at their feet; a lower or higher voice raises the left ones more or less, and Gain raises the
   whole ring without changing that shape. Leaves fall through the light, more of them the louder
   you are, and the air turns round the ring; the treble flips them and sets motes twinkling in the
-  light. A thump of the mic puffs a cloud of spores from every cap and the ring ducks into the
-  litter, only the tops of the caps showing, while a gust whirls the fallen leaves round it; after
+  light. A thump of the mic puffs a cloud of spores from every cap, which billows up, drifts round
+  with the air and thins away, and the ring ducks into the litter, only the tops of the caps
+  showing, while a gust whirls the fallen leaves round it; after
   a calm wait (Regrow seconds) the toadstools push back up one by one round the ring, shedding the
   leaves that came down on them. Nothing ever reaches the edge of the source, and the spores and
   motes show over a bright backdrop as well as a dark one. The scene keeps its own autumn colours
   and does not follow the palette, as before. The effect's name and id are unchanged.
 - **Autumn hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists six
   seasonal 2D effects that read `slices`, and the render suite's guard of the seasonal 2D effects
-  under the recorded speech holds the Lunar New Year lanterns where it held Autumn.
+  under the recorded speech holds the Lunar New Year lanterns where it held Autumn; the treble those
+  effects read is held line by line in all six of them.
 
 ## [1.0.268] — 2026-12-01
 

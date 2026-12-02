@@ -9713,12 +9713,12 @@ await import('./overlay/autumn.js');
     // Regrow seconds, through the real shatter machine in silence: from the thump to the start of the rise. At 0 the ring rises at the floor
     // (1.5 s after the thump), at 3 about as before (the whirl's hold and fall as they were), at 10 as the calm wait ends; never sooner for a
     // longer setting; every time it ends standing, nothing whirling.
-    const riseOf = (regrow) => { let thumpAt = null, riseAt = null;
-      const { w } = play(regrow, 60 * 26, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt !== null && riseAt === null && wd.dTo[0] === 0) riseAt = wd.clock; } }));
-      return { t: riseAt - thumpAt, ok: settledW(w) }; };
+    const riseOf = (regrow) => { let thumpAt = null, riseAt = null, whirlAt = null;
+      const { w } = play(regrow, 60 * 26, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt !== null && riseAt === null && wd.dTo[0] === 0) { riseAt = wd.clock; whirlAt = wd.whirl; } } }));
+      return { t: riseAt - thumpAt, whirl: whirlAt, ok: settledW(w) }; };
     const rs = [0, 0.5, 1, 3, 10].map(riseOf), t = rs.map((r) => r.t);
-    ok(t[0] > 1.5 - 1e-9 && t[0] < 1.6 && t[1] > 1.5 - 1e-9 && t[1] < 1.6 && t[2] > 1.5 - 1e-9 && t[2] < 2.1 && t[3] > 4.5 && t[3] < 6.1 && t[4] > 10 - 1e-9 && t[4] < 10.2 && t.every((x, i) => i === 0 || x >= t[i - 1]) && rs.every((r) => r.ok),
-      'Regrow seconds works across its range, through the real shatter machine: the ring starts to rise ' + t.map((x) => x.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 0.5, 1, 3 and 10, and ends standing, nothing whirling' + ' [' + t.map((x) => x.toFixed(4)).join(' ') + ' ' + rs.map((r) => r.ok).join(' ') + ']');
+    ok(t[0] > 1.5 - 1e-9 && t[0] < 1.6 && t[1] > 1.5 - 1e-9 && t[1] < 1.6 && t[2] > 1.5 - 1e-9 && t[2] < 2.1 && t[3] > 4.5 && t[3] < 6.1 && t[4] > 10 - 1e-9 && t[4] < 10.2 && t.every((x, i) => i === 0 || x >= t[i - 1]) && rs.every((r) => r.ok && r.whirl < 0.15),
+      'Regrow seconds works across its range, through the real shatter machine: the ring starts to rise ' + t.map((x) => x.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 0.5, 1, 3 and 10, the whirl by then under 0.15 (' + rs.map((r) => r.whirl.toFixed(2)).join(' ') + ': at Regrow seconds 1 or less it holds a third as long and falls three times as fast), and ends standing, nothing whirling');
   }
   {
     // The machine's own paths: it is whole again while the ring is still ducked (the rise waits for the whirl), and a thump then ducks it
@@ -9862,6 +9862,10 @@ await import('./overlay/autumn.js');
     const pz = mk(); K.thump(pz, 1); let dust = 0, haze = 0, lives = true;
     for (let i = 0; i < K.SPORE_POOL; i++) { if (!pz.sporeOn[i]) continue; const isHaze = pz.sporePeak[i] < 0.2, l = pz.sporeLife[i]; if (isHaze) { haze++; if (l < 3.2 || l > 5.2) lives = false; } else { dust++; if (l < 2.2 || l > 4.2) lives = false; } }
     ok(lives && Math.abs(haze / (dust + haze) - 0.25) < 0.02, 'a puff is a quarter haze (' + (haze / (dust + haze)).toFixed(3) + '); a dust spore lives 2.2 to 4.2 s, a haze one 3.2 to 5.2 s');
+    // A fast leaf (6 a second, straight down) that crosses a thin cap's top within a single step comes down on it where it crossed.
+    const fz = mk(); steps(fz, 30, still); const bm = M.findIndex((T) => T.kind === 'bonnet'), topY = fz.capP[3 * bm + 1] + 0.48 * fz.capS[3 * bm + 1];
+    const fzI = K.dropLeaf(fz, fz.capP[3 * bm], topY + 0.04, fz.capP[3 * bm + 2]); fz.vel[3 * fzI + 1] = -6; K.stepLeaves(fz, still);
+    ok(fz.mode[fzI] === MO.CAP && fz.toad[fzI] === bm, 'a fast leaf (6 a second, straight down) that crosses a bonnet\'s thin top within a single step comes down on it where it crossed');
     // M7, M8, M31: the clearing's wall and the top of the view: a place past the wall is put back on it (0.97 of the clearing's radius) and
     // loses only its speed outward; one over the top of the view is put under it and loses only its speed up.
     const P = new Float64Array(3), V = new Float64Array(3), kc = (x, z) => Math.hypot(x / 3.7, (z + 0.75) / 1.55);
