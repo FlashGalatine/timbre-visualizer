@@ -320,3 +320,102 @@ says otherwise.
   (under eight breaks that recolour nothing; every one but the flag failed another check too): it
   allows 0.1% now. Run again, the clean module passing all 33 checks: the haze caught, the flag
   slipped, and the three breaks with the fewest other failures still caught.
+
+## The second fix round, after five more reviews
+
+The findings are numbered c0 to c20 as the review gave them. Each code fix had its check written
+first and seen to fail for the stated reason, unless it says otherwise.
+
+- **c0, every puff at its own cap.** Keeping births 0.7 under the top of the view (the first round's
+  last change) moved whole puffs of the tallest caps down to the stem: 4125 of 13530 spores born
+  outside their cap's band. Every spore is born at its cap again (0 of 13495 outside its band, 35
+  born over the top of the view and held there unseen). A cap with no more than 0.35 of room under
+  the top sends its spores out and down along its rim (their speed, not their place), one with 1.15
+  or more up, between the two between (`SPORE_HIGH`); a spore that would be born past the clearing's
+  keep line is born on the other side of its cap; a puff billows a little taller and narrower
+  (upward speed 0.05 to 1.15, born 0.15 to 1 of the radius out), so no puff is a flat band (the
+  flattest 0.47 to 0.58 of its width, the line 0.38). Born at the cap, a spore can come down out of
+  the top's fade as it comes in; its opacity as drawn now moves toward what its age, room and place
+  make it at 2.4 a second at most (`SPORE_SHOW`), so it cannot jump however they combine. Node
+  check: each spore within its own cap's band, silent, talking and at the loudest. Seen in the
+  stills after that: the tallest caps' puffs started in the top of the view's fade (0.2 to 0.7 under
+  it) and showed a fifth as much as the others a quarter second on, almost a cap's height under the
+  cap. The fade is 0.05 to 0.35 under the top now: the faintest puff shows 0.60 of the middle one,
+  0.52 of its cap's height under the cap's middle (Node check first: 0.19 and 0.94 before; at least
+  0.5, at most 0.75); the cloud check still finds nothing near the top.
+- **c6, a puff rises.** Node check: a puff from a cap with room over it rises (what is seen of it at
+  least 0.06 up half a second on, 0.1 a second on; the least now 0.153 and 0.242), and no spore is
+  seen under the litter. The review's break making puffs go down as often as up (re-texted to the
+  new speeds) fails it. (Not check-first: a check.)
+- **c18, the pool shared.** A peak 0.6 s after a thump found 145 of 2400 free and only the three
+  left voices puffed (57/57, 63/63, 25/61, the rest 0). A thump that finds the pool short gives
+  every standing cap the same share of what it asks: 0.13 to 0.15 each now. Node check.
+- **c1, c14, Regrow seconds sets the rise everywhere.** Regrow 3, 4 and 5 all rose at about 5.27 s:
+  the rise waited for the whirl and 0.7 of the leaves, the whirl at full length from 3 up. The
+  whirl's hold and fall are now fitted inside the calm wait at every setting (shortened in
+  proportion below 4.2 s, or the 1.5 s floor: `WHIRL_FIT`), and the ring is ready once the whirl is
+  under 0.06, the least a whirled leaf is let go at, so none still whirls (`RISE_WAIT`). Through the
+  real machine, at Leaf density 0, 50 and 100 alike, thump to rise for Regrow 0 to 10 by 0.5: 1.50
+  1.50 1.50 1.55 2.05 2.55 3.05 3.55 4.05 4.55 5.05 5.55 6.05 6.55 7.05 7.55 8.05 8.53 9.03 9.53
+  10.03 s. Node check: the sweep, each within 0.1 s after the setting (or the floor), later at every
+  step from 1.5. The documents say so.
+- **c2, Regrow lowered while the ring is down.** The whirl was fixed at the thump, so the ring rose
+  through it (whirl 0.999, all 135 lifted leaves whirling). Its hold and fall are now worked out
+  each step from the setting as it is: lowered from 3 or 10 to 0, or 3 to 1, the ring rises at 1.50,
+  2.00 and 2.00 s with the whirl at 0.053 and no leaf whirling, and the whirl never moves more than
+  0.095 in a step. Node check, through the real machine.
+- **c11, how long the whirl lasts.** Node check: under 0.06 1.48, 1.48, 2.97, 4.17 and 4.17 s after
+  a thump at Regrow 0, 1.5, 3, 6 and 10 (by 0.85 to 1 of the wait below 4.2, about 4 s from there
+  up), built to 0.9 or more each time. The review's halving break fails it.
+- **c3, no leaf left lying in a stem.** A toadstool rising from its duck came up through leaves
+  lying at its foot (most slid off its ducked cap) and they stayed until the next thump. A rising
+  stem now eases a lying leaf out along the litter, as gently as one in the air, and a leaf sliding
+  down a ducked cap lies only once clear of the stem's foot. Node check over the stem check's 90 s
+  and a second run (Vortex 100, Regrow 0, two minutes): lying leaves inside a standing stem's foot,
+  7938 steps (17 leaves) before, 0 now.
+- **c4, a slide never leaves a rim past the keep line.** A slide that would leave the back agaric's
+  rim past the clearing's keep line slides toward the middle instead: aimed so as it sets off, with
+  0.06 of the clearing's radius to spare for the cap's own movement (a turn-back on the rim, tried
+  as well, did nothing the checks need and was taken out). Rim exits past the keep line in the
+  second run: 7 of 345 before, 0 of 333 now. Node check.
+- **c5, leaves in the air against the leaning stem.** Node check, in both runs: no leaf in the air
+  inside a standing stem under its cap, along the line from its foot to its cap (so the lean is
+  followed); the review's upright-axis break fails it. Two leftovers found on the way were fixed: a
+  leaf steering home to a ducked cap kept steering once the cap rose, into the stem under it (it
+  stops now), and a fast leaf could get its middle into a thin stem for a step before the gentle
+  push (one coming in now stops at the keep's edge). Leaves can still be inside a cep's cap as it
+  grows or rises round them (seen, left).
+- **c7, c8, c9, c10, c12, check gaps.** The dress check works out a leaf growing in and a sinking
+  one's size itself with a least size under every leaf (the three leaf-size breaks fail it). The
+  treble pins hold every line of bandAverage and the treble line with what follows it to the end of
+  its branch (round for floor, `i <= b`, the top slice dropped, the count off by one and an
+  overwrite on the next line each fail in all six files); pins are compared with line ends set
+  aside. The palette check's run ends just after a thump, so the spores are drawn, and allows 10 lit
+  pixels and 100 on a channel's sum (two runs differ by 0 to 1 and up to 7). The agaric,
+  clearing-edge and beam lines sit midway between broken and fixed (0.086, 7.4 grey levels, 28.5%).
+  The spores' wander phases must differ and span a turn. (Not check-first: checks.)
+- **c15, the drift's swing.** The drift check's first interval was two steps taken as one (the 0.063
+  it reported). It now steps one at a time from 14 starting moments, both ways: 0.0435 at most (the
+  review's finer sampling found about 0.05), against 0.06, the most it can be. The documents say
+  about 0.05.
+- **Documents.** c13 and c17 (`CAP_REST` and `SETTLE` have their comment back), c16 (the right-hand
+  voice is 2.7 to 4.4 kHz, in Spring's and Summer's sections too), c19 (`AIR_MOST` is a cap on new
+  leaves; up to about 160 are in the air as a whirl lets go), c20 (the motes' twinkle is in radians
+  a second), and every change above.
+- **More of the review's breaks that slipped.** Five that were not among c0 to c20 also slipped (a
+  second calm skipping by the rise flag, the stem's keep reaching over its cap, the sweep looking
+  only where a leaf ends, landing it half way, landing it out to 1.1 of the radius): each now fails
+  a check of its own.
+- **Breaking it again.** my own arithmetic breaks, 148 now (eleven of the first round's re-texted to
+  code that changed, eleven new for this round's code, one taken out with the code it broke),
+  against the section's 115 checks on the final module: all caught. Six slipped on the way: five now
+  fail a check of their own (a spore coming in over 0.05 s, a slide drifting sideways, a slide in
+  any direction, a leaf sliding off a ducked cap lying in its stem's foot, and the stem's keep
+  breaks below); the sixth took out a turn-back on the rim for a slide carried past the keep line,
+  which did nothing the checks need, so it was taken out. The second review's 42 breaks, rerun with
+  its own harness: the 28 that still apply are all caught; ten more broke code that changed and were
+  re-texted to it (with its old-birth pair and the first review's M22: 12 in all, all caught; two of
+  them, a puff born as a ring again and a stem pushing a leaf out at once, slipped first and have
+  checks now); N7, N8, N9, N10, N15 and N21 broke code that is gone by design. The first review's
+  44: 38 apply and are caught but M34 (it cannot matter, as before); M1, M15 and M23 re-texted (4
+  caught), M22 as above, M39 gone with the leaves' share in the rise.
