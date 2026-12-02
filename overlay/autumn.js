@@ -413,6 +413,7 @@
   const CEIL_MARGIN = 0.1;                  // what is in the air keeps this far under the ceiling (ceilAt)
   const VORT = [0.1, 0.42, 0.5, 2.0], TURN = [0.25, 2.5], VORT_IN = 0.04;   // the air's turn round the ring (radians a second): always, for the level, for the bass, turning as one inside this radius; times this and this more of Vortex strength's share; drawn in this much
   const KEEP = [2.6, 0.97, 2.5];            // past this far from the ring's middle (in the scene's units across, depth drawn in by the ring's own proportions: 2.6 is the ring itself) the air draws a leaf back in, so fast a second for each unit past; and nothing in the air is ever past this share of the clearing's radius
+  const SLIDE_TURN = 3;                   // a slide that would leave the rim past the keep line turns toward the clearing's middle at this at most, radians a second
   const LAND_S = 0.3, SINK_S = 1.6;         // a leaf lies flat over this long; one too many lying sinks into the litter over this long
   const WHIRL = [1.5, 1.3, 6];              // a thump's whirl holds this long, then slows at this rate a second (under RISE_WAIT[0] about 4 s after the thump); it builds at this rate
   const WHIRL_FIT = 4.2;                 // for a calm wait (Regrow seconds, or RISE_WAIT[1] if more) shorter than this, the whirl's hold and fall are shortened in proportion, so it has slowed by the time the wait ends
@@ -706,6 +707,17 @@
           const px = st.local[o], pz = st.local[o + 2], dx = Math.cos(st.slideA[i]), dz = Math.sin(st.slideA[i]), pd = px * dx + pz * dz, tx = -pd + Math.sqrt(Math.max(0, pd * pd - (px * px + pz * pz - 1)));
           fromCap(LC, st, k, px + tx * dx, capTop(T.kind, 1) + CAP_REST, pz + tx * dz);
           if (patchRho(LC[0], LC[2]) > KEEP[1] - 0.06) st.slideA[i] = inA;
+        } else if (st.slide[i] > 0) {
+          // (and every step it runs: if it would now leave the rim past the keep line, or within 0.06 of it, its cap having carried it out,
+          // its way turns toward the middle, at most SLIDE_TURN radians a second)
+          const px = st.local[o], pz = st.local[o + 2], dx = Math.cos(st.slideA[i]), dz = Math.sin(st.slideA[i]), pd = px * dx + pz * dz, tx = -pd + Math.sqrt(Math.max(0, pd * pd - (px * px + pz * pz - 1)));
+          fromCap(LC, st, k, px + tx * dx, capTop(T.kind, 1) + CAP_REST, pz + tx * dz);
+          if (patchRho(LC[0], LC[2]) > KEEP[1] - 0.06) {
+            CQ[0] = -st.capQ[4 * k]; CQ[1] = -st.capQ[4 * k + 1]; CQ[2] = -st.capQ[4 * k + 2]; CQ[3] = st.capQ[4 * k + 3];
+            qTurn(CV, CQ, 0, PATCH[0] - st.capP[3 * k], 0, PATCH[1] - st.capP[3 * k + 2]);
+            const inA = Math.atan2(CV[2], CV[0]), off = Math.atan2(Math.sin(inA - st.slideA[i]), Math.cos(inA - st.slideA[i]));
+            st.slideA[i] += clamp(off, -SLIDE_TURN * STEP, SLIDE_TURN * STEP);
+          }
         }
         let r = Math.hypot(st.local[o], st.local[o + 2]);
         // (it settles onto the cap's top, at SETTLE a second)
@@ -1621,7 +1633,7 @@
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, FLOOR_LIFT, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, capUnder, outOfCap, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
-    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, WHIRL_FIT, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_HIGH, SPORE_SHOW, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporeCount, sporePuff, sporeAlpha, sporeTarget, stepSpores, motes,
+    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, WHIRL_FIT, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SLIDE_TURN, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_HIGH, SPORE_SHOW, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporeCount, sporePuff, sporeAlpha, sporeTarget, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();
