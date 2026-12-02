@@ -10073,7 +10073,16 @@ await import('./overlay/autumn.js');
     ok(sdw.mode[sdI] === MO.CAP && offMid <= Math.PI / 3 + 1e-9, 'a leaf set to slide straight away from the clearing\'s middle sets off within 60 degrees of the way to it (' + (offMid * 180 / Math.PI).toFixed(1) + ' degrees)');
     // A slide is judged again every step it runs: on the back agaric, whose far rim reaches past the clearing's keep line, a leaf already
     // sliding straight away from the clearing's middle (as its cap, rising or tipping back, can carry one) turns toward the middle at
-    // SLIDE_TURN radians a second, eased (never more in a step), and leaves the rim inside the keep line less 0.05.
+    // SLIDE_TURN radians a second, eased (never more in a step), and leaves the rim inside the keep line less 0.05. As a slide sets off, its
+    // aim is judged by where it will leave the rim ahead of the leaf: one at the back agaric's middle set to slide straight away from the
+    // clearing's middle sets off 60 degrees off the way to it (the most it is turned), and as it would leave the rim that way inside the keep
+    // line less 0.06, it is not turned further.
+    const sow = mk(); steps(sow, 30, still); const soI = K.dropLeaf(sow, sow.capP[9], sow.capP[10] + 0.3, sow.capP[11]); sow.age[soI] = K.GROW_IN; sow.fresh[soI] = 0;
+    for (let n = 0; n < 200 && sow.mode[soI] !== MO.CAP; n++) K.stepLeaves(sow, still);
+    const soMid = K.onCapAt(new Float64Array(3), sow, 3, K.PATCH[0], sow.capP[10], K.PATCH[1]), soMidA = Math.atan2(soMid[2], soMid[0]), soLanded = sow.mode[soI] === MO.CAP;
+    sow.local[3 * soI] = 0; sow.local[3 * soI + 2] = 0; sow.local[3 * soI + 1] = K.capTop(K.MEMBERS[3].kind, 0) + K.CAP_REST; sow.slideA[soI] = soMidA + Math.PI; sow.hold[soI] = 0; K.stepLeaves(sow, still);
+    const soOff = Math.abs(Math.atan2(Math.sin(sow.slideA[soI] - soMidA), Math.cos(sow.slideA[soI] - soMidA)));
+    const soEx = K.fromCap(new Float64Array(3), sow, 3, Math.cos(sow.slideA[soI]), K.capTop(K.MEMBERS[3].kind, 1) + K.CAP_REST, Math.sin(sow.slideA[soI])), soExRho = K.patchRho(soEx[0], soEx[2]);
     const stw = mk(); steps(stw, 30, still); const stm = 3, stI = K.dropLeaf(stw, stw.capP[3 * stm], stw.capP[3 * stm + 1] + 0.3, stw.capP[3 * stm + 2]); stw.age[stI] = K.GROW_IN; stw.fresh[stI] = 0;
     for (let n = 0; n < 200 && stw.mode[stI] !== MO.CAP; n++) K.stepLeaves(stw, still);
     const stMid = K.onCapAt(new Float64Array(3), stw, stm, K.PATCH[0], stw.capP[3 * stm + 1], K.PATCH[1]), stAway = Math.atan2(stMid[2], stMid[0]) + Math.PI;
@@ -10082,8 +10091,8 @@ await import('./overlay/autumn.js');
     const stTurns = []; let stWas = stw.slideA[stI], stExit = null;
     for (let n = 0; n < 150 && stw.mode[stI] === MO.CAP; n++) { K.stepLeaves(stw, still);
       if (stw.mode[stI] === MO.CAP) { stTurns.push(Math.abs(Math.atan2(Math.sin(stw.slideA[stI] - stWas), Math.cos(stw.slideA[stI] - stWas)))); stWas = stw.slideA[stI]; } else stExit = K.patchRho(stw.pos[3 * stI], stw.pos[3 * stI + 2]); }
-    ok(stLanded && stRimRho > K.KEEP[1] && stTurns.length > 0 && near(stTurns[0], K.SLIDE_TURN / 60, 1e-9) && Math.max(...stTurns) <= K.SLIDE_TURN / 60 + 1e-9 && stExit !== null && stExit <= K.KEEP[1] - 0.05,
-      'a slide is judged every step it runs: on the back agaric (its far rim at ' + stRimRho.toFixed(3) + ' of the clearing\'s radius, the keep line ' + K.KEEP[1] + '), a leaf sliding straight away from the middle turns toward it ' + (stTurns.length ? stTurns[0].toFixed(4) : '-') + ' radians a step (' + K.SLIDE_TURN + ' a second, ' + (stTurns.length ? Math.max(...stTurns).toFixed(4) : '-') + ' at most) and leaves the rim at ' + (stExit === null ? 'none' : stExit.toFixed(3)) + ' (' + (K.KEEP[1] - 0.05).toFixed(2) + ' at most)');
+    ok(stLanded && stRimRho > K.KEEP[1] && stTurns.length > 0 && near(stTurns[0], K.SLIDE_TURN / 60, 1e-9) && Math.max(...stTurns) <= K.SLIDE_TURN / 60 + 1e-9 && stExit !== null && stExit <= K.KEEP[1] - 0.05 && soLanded && near(soOff, Math.PI / 3, 1e-6) && soExRho <= K.KEEP[1] - 0.06,
+      'a slide is judged every step it runs: on the back agaric (its far rim at ' + stRimRho.toFixed(3) + ' of the clearing\'s radius, the keep line ' + K.KEEP[1] + '), a leaf sliding straight away from the middle turns toward it ' + (stTurns.length ? stTurns[0].toFixed(4) : '-') + ' radians a step (' + K.SLIDE_TURN + ' a second, ' + (stTurns.length ? Math.max(...stTurns).toFixed(4) : '-') + ' at most) and leaves the rim at ' + (stExit === null ? 'none' : stExit.toFixed(3)) + ' (' + (K.KEEP[1] - 0.05).toFixed(2) + ' at most); one at its middle set to slide that way sets off ' + (soOff * 180 / Math.PI).toFixed(1) + ' degrees off the way to the middle (60), leaving the rim that way at ' + soExRho.toFixed(3) + ', inside the keep line less 0.06, so not turned further (its exit judged ahead of it, not behind)');
     // A leaf left inside a standing stem (as when the stem rises past it) is put out gently, no more than 0.6 a second (and its own drift), and
     // is out within a second.
     const gs = mk(); steps(gs, 30, still); const gsy = gs.stemP[3 * slm + 1] + 0.5 * (gs.capP[3 * slm + 1] - gs.stemP[3 * slm + 1]);
