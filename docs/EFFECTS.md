@@ -2238,12 +2238,20 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   a limit on new leaves only). As a gust's whirl lets go many more are: through the real shatter
   machine, about as many as were lying, as a thump lifts them all: about 130 to 140 after one
   thump in silence at Leaf density 50 and 270 to 360 at 100; while talking with a thump every 5 to
-  15 s, up to about 220 at 50 (260 counting the whirl) and 340 to 455 at 100. With peaks 3 s apart
-  or closer the count climbs for minutes, as the jostles keep lifting the lying leaves and a leaf
-  goes only by sinking: at 50, with a peak every 3 s, the most in the air is about 200 in the first
-  minute, 380 by the fourth and 500 to 510 from the sixth, the whole pool of 520 counting the whirl
-  (about 510 to 520 with peaks 1 to 3 s apart); at 100 the whole pool is in the air or whirling with
-  thumps 5 s apart or closer. Then for a while no new leaf falls. Leaves fall, 0.2 a second in
+  15 s, up to about 220 at 50 (260 counting the whirl) and 340 to 455 at 100. With peaks 2.7 to 3 s
+  apart the count climbs for minutes, as the jostles keep lifting the lying leaves and a leaf goes
+  only by sinking: at 50 (Vortex strength 30, Regrow 3, talking), with a peak every 3 s, the most in
+  the air is about 200 in the first minute, 380 by the fourth and 500 to 510 from the sixth, the
+  whole pool of 520 counting the whirl (510 to 513 with a peak every 2.7 or 2.8 s or at random gaps
+  of 2 to 3 s, 520 at random gaps of 1 to 3 s). With peaks closer than that the whirl keeps the
+  leaves and the air empties: a whirled leaf is let go only once the whirl has slowed below its own
+  level (0.06 to 0.36), after a jostle at Regrow 3 the whirl is under the lowest only 2.70 s on, and
+  each jostle whirls the leaves in the air again and lifts the lying ones, so from about the fourth
+  minute every leaf is in the air or the whirl, and by the eighth nearly all are whirling. The most
+  in the air, from the first minute to the eighth: with a peak every 2.6 s 151 falling to 14, every
+  2.5 s 142 to 0, every 2 s 90 to 0, every 1.5 s 8 to 0, and at random gaps of 1.5 to 2.5 s 152 to
+  15. At 100 the whole pool is in the air or whirling with thumps 5 s apart or closer. Then for a
+  while no new leaf falls. Leaves fall, 0.2 a second in
   silence and more for the level (2.6 of it to the power 1.3) and the syllables (0.6) (`SPAWN`),
   each coming in from nothing 0.05 under the top of the view and growing over half a second
   (`GROW_IN`). A leaf's own speed is 0.34 to 0.52 a second, faster for the level (`FALL`); in still
@@ -2269,17 +2277,26 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   one that comes into the body through the top (coming down onto it, or the cap rising or growing
   under it) comes down on the cap where it came in (within 0.95 of its radius); one that meets the
   side or the underside goes on along the surface from where it met it (the underside as the lathe
-  slopes there), with at least 0.2 a second out from it (`CAP_OFF`), so no leaf is ever held at one
-  spot against a cap; one found already inside (as after the page has stopped) comes down on the cap
-  if the top is its nearest way out, or else is put out the nearest way at 0.6 a second (a cap moves
+  slopes there), with at least 0.2 a second out from it (`CAP_OFF`). A strong wind can still hold a
+  leaf against a cap for a moment, as it pushes the leaf back against the cap within a few steps of
+  each 0.2 out, but only briefly: in ten-minute runs of loud talk at Vortex strength 100 without
+  thumps (Leaf density 50) the longest a leaf in the air near a cap stayed within 0.02 of one spot
+  was 0.83 s, once, at the fat cep's rim, and otherwise 0.28 to 0.53 s at the two ceps' rims and the
+  left fly agaric, or under a quarter second (a hold over a quarter second every 4 to 30 minutes);
+  at Vortex strength 60, 0.3 s at the most, and at 30 none of a quarter second. One found already
+  inside (as after the page has stopped) comes down on the cap if the top is its nearest way out, or
+  else is put out the nearest way at 0.6 a second (a cap moves
   a leaf once a step), losing its speed into the cap; one put out of a cap of a clump is tried
   against the others once more. Verify holds it through the real machine with thumps, in three runs:
   no step of a leaf in the air inside a standing cap; for caps ducking, rising or growing round
   leaves 40 steps at most (5 now), never deeper than 0.06 of a unit (0.052, once: a leaf riding the
   left fly agaric, whose cap the fat cep's in front of it had squashed into as both ducked, put out
-  for a step before it came down on the cep); no leaf in the air near a cap within 0.02 of one spot for more than a quarter second
-  (0.200 s); a leaf coming down on a cap moves on that step at most 0.03 beyond its own speed
-  (0.022); and no lying leaf inside a standing stem's foot. Leaves the air blows in under a cap's rim
+  for a step before it came down on the cep); no leaf in the air near a cap within 0.02 of one spot
+  for more than a quarter second (0.200 s; these runs all have thumps); a leaf coming down on a cap
+  moves on that step at most 0.03 beyond its own speed (0.022); and no lying leaf inside a standing
+  stem's foot. It holds too that a leaf driven steadily at 2.3 a second up into a cep's underside
+  near its stem, or in against its rim's side, makes its way along the surface, never inside it: at
+  least 0.2 in half a second (0.445 at the least). Leaves the air blows in under a cap's rim
   from the side may lie there. On the floor a leaf lies flat over 0.3 s
   (`LAND_S`); one too many lying sinks into the litter over 1.6 s (`SINK_S`), the only way a leaf goes (a leaf gone
   any other way is counted, `vanished`, and verify holds it at 0). One that comes down on a cap

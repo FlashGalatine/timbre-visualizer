@@ -188,9 +188,10 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
   clear of the stem's foot, and one that comes to lie inside a stem's keep by any other way is eased
   out as it lies. A cap's body keeps the leaves in the air out too, met along their path over the
   cap as the cap moves: one coming into it through the top lands on it where it came in, one
-  meeting its side or underside goes on along it with a little speed out, so no leaf is ever held at
-  one spot against a cap; one found inside is eased out. Leaves the air blows in under a cap's rim
-  from the side may lie there. A slide never leaves a rim
+  meeting its side or underside goes on along it with a little speed out (a strong wind can still
+  hold one against a cap for a moment: 0.83 s at the most measured, at a cep's rim in loud talk at
+  Vortex strength 100 without thumps); one found inside is eased out. Leaves the air blows in under
+  a cap's rim from the side may lie there. A slide never leaves a rim
   past the clearing's keep line (the back agaric's reaches over it), judged again every step it
   runs, as its cap rises and tips back under it.
 

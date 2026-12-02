@@ -551,11 +551,16 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   (`CAP_OFF`); only one found already inside (as after the page has stopped) is pushed out the
   nearest way at 0.6 a second. Node check first: a leaf falling straight down onto every cap just
   inside its rim (the outermost of 0.97 to 0.9 where the cap has a body: a bonnet's lathes meet at
-  its rim) comes down on it where it came in, never held: 15 of 60 before, held up to the whole
+  its rim) comes down on it where it came in, never held: 25 of 60 before, held up to the whole
   second; 60 of 60 now. The stem check's three runs now also measure how long a leaf in the air near
   a cap stays within 0.02 of one spot: 0.617 s before, 0.200 s now (0.25 allowed). The review's own
   harness, three ten-minute runs of loud talk at Vortex 100: holds of a quarter second or more, 0 (it
-  found 6, 6 and 11 of half a second or more at 4cc5240, the longest 5.8 s).
+  found 6, 6 and 11 of half a second or more at 4cc5240, the longest 5.8 s). That harness counts a
+  frame toward a hold only while the leaf's speed is over 0.3 a second, so it cannot see a leaf held
+  at a cap with about `CAP_OFF`'s 0.2 (0.1 to 0.15 a second, the fifth review measured): by verify's
+  measure (a leaf in the air near a cap within 0.02 of one spot) the same three runs give 1, 0 and 0
+  holds over a quarter second, the longest 0.483 s at the second cep's rim (the fifth fix round below
+  has the rest).
 - **c3, no leaf lying in a standing stem's foot.** A fast low leaf whose last step in the air dipped
   below the foot's height skipped the stem's keep and lay inside the foot, and since the third round's
   c5 nothing eased it out (up to about a minute). The stem's keep in the air now reaches down to the
@@ -571,14 +576,15 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   moved it in the first. Node check first: one step moves such a leaf 0.0202 before, 0.0102 now
   (0.01 and its own fall); and only its speed into the cap is taken away.
 - **The moving-cap count.** A leaf in the air inside a cap ducking, rising or growing round it, in the
-  stem check's three runs: 5 steps now (29 at 4cc5240; 139 with only c5's change, before the leaves
-  were met along their path over the moving caps). The deepest is 0.052, once: a leaf riding the
-  left fly agaric, whose cap the fat cep's in front of it had squashed into as both ducked, put out
-  for one step before it came down on the cep (a leaf riding one cap is not kept out of another). The bound on depth is 0.06 now (0.05 before).
+  stem check's three runs: 5 steps now (29 at 4cc5240; 100 at 4cc5240 with only c5's skip put in,
+  before the leaves were met along their path over the moving caps). The deepest is 0.052, once: a
+  leaf riding the left fly agaric, whose cap the fat cep's in front of it had squashed into as both
+  ducked, put out for one step before it came down on the cep (a leaf riding one cap is not kept out
+  of another). The bound on depth is 0.06 now (0.05 before).
 - **c4, where a top landing puts a leaf.** The stem check's three runs measure how far a leaf coming
   down on a cap moves on that step beyond its own speed: 0.022 now (0.015 at 4cc5240; a leaf landing
   on a moving cap lands where the cap's surface is), 0.03 allowed. The review's N4 (pulled in to 0.6
-  of the radius) gives 0.151, and the same on the came-in landing 0.175: both fail.
+  of the radius) gives 0.1176, and the same on the came-in landing 0.1761: both fail.
 - **c0, the rise's time held.** The guarded check now holds each rise within two frames of its own
   time: 2.43 s after the thump at Regrow 4, 2.47 s at 5 and 10, and a new case, Regrow 1 raised to 10
   just after the calm (1.03 s on), 1.85 s. The review's hurryrg42, hurryrg5, hurrylate and hurrylate3
@@ -591,7 +597,9 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   module, Leaf density 50, Vortex 30, Regrow 3, talking: with a peak every 3 s the most in the air is
   203, 265, 324, 384, 447, 501, 508 and 510 in minutes 1 to 8, the whole pool of 520 counting the
   whirl from the sixth; every 2.8 s 510, random 2 to 3 s 513, random 1 to 3 s 520. EFFECTS.md says so
-  (it said about 390, the third round's one-minute run).
+  (it said about 390, the third round's one-minute run). It also said 510 to 520 for every spacing
+  from 1 to 3 s, which was wrong: with peaks 2.6 s apart or closer the air empties into the whirl
+  (the fifth fix round below).
 - **A top landing lands on the top.** The held-leaf check also holds that a leaf coming down on a
   cap's top lands at the height it met the top (-0.0034 of the cap's heights at the least, -0.03
   allowed), drawn in to 0.95 of the radius from there and settling onto the top as leaves on caps do;
@@ -599,17 +607,23 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   at 0.95 instead was tried and taken out: on the steep caps it made a landing hop of up to 0.07.)
 - **Breaking it again.** My own arithmetic breaks, 199 now (five of the third round's re-texted to code
   that changed, 23 new for this round's code), against the section's 122 checks: 185 caught. Of the
-  14 that slipped, these show nothing a viewer could see: ending the whirl's hold when it is hurried
+  14 that slipped, 13 show nothing a viewer could see: ending the whirl's hold when it is hurried
   (it always ends by 1.5 s anyway); testing the standing stems in the lying-leaf loop, or every
   step, and the mark on a laid leaf never cleared or set only for standing stems (cost, not what is
   seen); a leaf sliding off a ducked cap kept riding to the rim instead of lying where it reached the
   litter (it lies there the next step, the air's keep-out now holding it out of the stem's foot); the
   set-off redirect taken out (the every-step judgement turns those slides: no rim exit past the keep
   line in eight two-minute runs of the review's replay); the clump's second pass and a rim exit into
-  a neighbouring cap not handled (the leaf is met there the next step, a frame later); and any one of
-  the three ways a leaf that meets a cap's side gets past (on along the surface, put on the surface
-  ahead, the speed out), or the underside's slope, or the normal's scaling, taken out alone (the
-  others still get it past: no hold over a quarter second in the runs). The fourth review's own 41
+  a neighbouring cap not handled (the leaf is met there the next step, a frame later); and, taken out
+  alone, the cut of the step's rest to its part along the surface (the leaf is then put on the
+  surface ahead), the underside's slope, the normal's scaling or the speed out (no hold over a
+  quarter second in verify's runs; in the fifth round's steady loud wind no longer than the module's
+  own, 0.33 s at the most). The fourteenth, which I listed with those at first as harmless, is not:
+  dropping the rest of the step along the surface (the fifth review's B4), so that a leaf meeting a
+  cap's underside or side stays where it met it, holds a leaf up under the second cep near its stem
+  in a steady loud wind at Vortex 100 for minutes (the review measured up to 507 s), mostly hidden
+  behind the stem; verify's three runs all have thumps, so their hold bound never met it. It is
+  caught now, by the fifth round's new check. The fourth review's own 41
   breaks with its own harness: of the 22 leaf breaks, 19 apply and all are caught but N12 and N13 (the
   clump's second pass and a rim exit into a neighbour, as above), N5, N8 and N9 failing a new check of
   their own (a leaf found inside a cap loses only its speed into the cap, and one under its top near
@@ -626,3 +640,69 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   rule for this work: three times inside `node -e` (twice a line-ending count with a regular
   expression, once an edit of two numbers in `verify.mjs` with escaped quotes, which changed what it
   was meant to) and twice in a search pattern; each did what was meant and nothing more.
+
+## The fifth fix round
+
+A recheck of 42876d5 confirmed four minor findings, c0 to c3, none disputed, all in the documents or
+the checks. `overlay/autumn.js` is not changed this round (it is 42876d5's, byte for byte), so the
+139 stills stay valid. The bound of 0.06 on depth in a moving cap and the rule of meeting a leaf
+along its path over the cap stand, as ruled.
+
+- **c0, holds at a cap are short, not none.** EFFECTS.md and the spec said that a leaf meeting a
+  cap's side or underside goes on with a little speed out, so that no leaf is ever held at one spot
+  against a cap. A strong wind can hold one there for a moment: `CAP_OFF` gives it 0.2 a second out,
+  the wind pushes it back against the rim within a few steps, and it creeps along at 0.1 to 0.15 a
+  second. By verify's own measure (a leaf in the air near a cap within 0.02 of one spot), in
+  ten-minute runs of loud talk at Vortex 100 without thumps, Leaf density 50: the review's nine runs
+  had a longest hold of 0.28 to 0.83 s in the seven that had one over a quarter second (16 such holds
+  in all, every one at the two ceps, traced at their rims, the longest at the fat cep); my four, with
+  verify's own loud sound on wood seeds 0 to 3 on, had none in two and 0.333 s and 0.300 s at the
+  left fly agaric in the others; one run at Vortex 60 had 0.300 s at the second cep, one at Vortex 30
+  none of a quarter second. 4cc5240 held up to 5.8 s. Both documents now say so, with the worst and
+  where, and the fourth round's note above says why the review's old harness showed 0. The rule is
+  not changed.
+- **c1, a check for the slide along the surface.** The review's break B4 leaves a leaf where it met
+  a cap's underside or side, without the rest of its step along the surface (my own break 184 does
+  the same). All 122 checks passed it, while in a steady loud wind at Vortex 100 it holds a leaf up
+  under the second cep near its stem for minutes (up to 507 s), mostly hidden behind the stem (0 to
+  4 per cent of the leaf seen on average, the second reviewer worked out); verify's three runs all
+  have thumps, so its hold bound never met it. New check, seen to fail on the break: on the two
+  ceps, three ways round, a leaf driven steadily (2.3 a second, set afresh every step, still air
+  otherwise) up into the underside at 0.4 of the radius and in against the rim's side halfway up its
+  body has gone at least 0.2 along the surface half a second on, and was never inside the cap: 0.445
+  at the least now (123 passed); with B4, 0.005 (122 passed, 1 failed); 4cc5240 fails it too. Its
+  work takes 14.6 ms a run (timed after a warm-up), about 0.015 s of the suite. The fourth round's
+  account of the breaks above is corrected: it called this break one a viewer could not see, for a
+  reason that held only in verify's runs.
+- **c2, the air count with peaks close together, restated.** EFFECTS.md said the most in the air
+  reaches about 510 to 520 with peaks 1 to 3 s apart. It does only with peaks 2.7 s apart or more,
+  or random gaps some of which are that long: a whirled leaf is let go only once the whirl is below
+  its own level (0.06 to 0.36); after a jostle at Regrow 3 the whirl is under 0.06 2.70 s on
+  (measured, six jostles alike); and each jostle whirls the leaves in the air again, so with peaks
+  closer than that the whole pool ends up whirling and the air empties. Measured with the review's
+  air harness on 42876d5's module (Leaf density 50, Vortex 30, Regrow 3, talking, 480 s), the most in
+  the air from minute 1 to minute 8: every 2.7 s up to 512; every 2.6 s 151 falling to 14; every
+  2.5 s 142 to 0; every 2 s 90 to 0; every 1.5 s 8 to 0; random gaps of 1.5 to 2.5 s 152 to 15; in
+  each, air and whirl together hold the whole 520 from about the fourth to the sixth minute. The
+  paragraph in EFFECTS.md now gives these ranges; the spec and CHANGELOG.md do not repeat it.
+- **c3, the fourth round's numbers from before.** Re-measured with the committed checks: the
+  held-leaf check on 4cc5240's module gives 25 of 60 (held 60 steps at the most), not 15 of 60 (the
+  review got 15 only by trying every cap at 0.97 of its radius, not the committed rule); the
+  review's N4 gives a landing hop of 0.1176, not 0.151, and on the came-in landing 0.1761 (written
+  0.175). The moving-cap count's 139 with only c5's change could not be rebuilt either: 4cc5240 with
+  only the second pass's skip put in gives 100 under the committed check (and 4cc5240 itself 29, as
+  written). All three are corrected above; each still fails its bound, so no conclusion changes.
+- **Breaking it again.** My fourteen breaks that slipped in the fourth round, run again against the
+  123 checks: the slide's (184, as B4) is caught now, the other thirteen still slip, so 186 of 199
+  are caught. In the steady loud wind (verify's hold measure, on the two wood seeds where the module
+  itself holds 0.333 and 0.300 s), the four other side-branch breaks hold no longer than the module:
+  0.333 and 0.300 s with the part into the cap left on the step's rest, 0.333 and 0.267 s without
+  the underside's slope, 0.317 s and none of a quarter second without the normal's scaling, none
+  and 0.250 s without the speed out. The slide's break by the same measure: 1.233 and 1.067 s, with
+  607 and 9 holds over a quarter second (its pinned leaf creeps past 0.02 now and then, so this
+  measure splits one long hold into many).
+- **Checks.** verify 1681 of 1681 (the Autumn section 123, one more). The render suite was
+  not run again: neither `verify-render.mjs` nor the module changed this round, so its 1269 checks
+  on 42876d5 stand. `git diff 42876d5..HEAD --stat` does not list `overlay/autumn.js`.
+- **Working rules.** Once this round a command in the shell carried a backslash against the rule: a
+  `'\n'` inside a `node -e` that only printed one line of `verify.mjs`; it did that and nothing more.
