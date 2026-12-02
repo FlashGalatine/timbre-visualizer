@@ -772,7 +772,7 @@
   const SPORE_HIGH = [0.35, 0.8];          // a cap with no more room under the top of the view than the first puffs out and down along its rim (its spores' upward speed turned down); one with the first and the second or more, up and out; between the two, between
   const SPORE_SHOW = 2.4;               // a spore's opacity as drawn moves toward what its age, room and place make it at this at most, a second (so it never jumps, however they combine)
   const KIND_INDEX = { cep: 0, agaric: 1, bell: 2, bonnet: 3, button: 4 }, KIND_NAMES = ['cep', 'agaric', 'bell', 'bonnet', 'button'];
-  const SP = new Float64Array(3);
+  const SP = new Float64Array(3), AXV = new Float64Array(3);
   // How many spores member m puffs, as strong as `strength`.
   function sporeCount(m, strength) {
     return Math.round(SPORE_N * strength * Math.pow(MEMBERS[m].cr / 0.36, 0.8) + 10);
@@ -780,8 +780,10 @@
   // Member m puffs its spores, as strong as `strength` (and `share` of them, when the pool is short).
   function sporePuff(st, m, strength, share = 1) {
     const T = MEMBERS[m], n = Math.max(1, Math.round(sporeCount(m, strength) * share)), big = Math.sqrt(T.cr / 0.36);
-    // a cap high in the view, with little room over it, puffs out and down along its rim; one with room, up and out
+    // a cap high in the view, with little room over it, sends its spores out and down along its rim; one with room, up and out; between the
+    // two, that share of them down (each as fast as it would go up), so every puff has height
     const capRoom = ceilAt(st.capP[3 * m], st.capP[3 * m + 2]) - CEIL_MARGIN - st.capP[3 * m + 1], high = 1 - clamp((capRoom - SPORE_HIGH[0]) / SPORE_HIGH[1], 0, 1);
+    qTurn(AXV, st.capQ, 4 * m, 0, 1, 0);   // (the cap's axis)
     for (let j = 0; j < n; j++) {
       let i = -1;
       for (let k = 0; k < SPORE_POOL; k++) { const c = (st.sporeNext + k) % SPORE_POOL; if (!st.sporeOn[c]) { i = c; st.sporeNext = (c + 1) % SPORE_POOL; break; } }
@@ -790,12 +792,15 @@
       let a = rand(st) * Math.PI * 2;
       const haze = j % 4 === 0, rr = 0.15 + 0.85 * rand(st), o = 3 * i, ly = -0.45 + 1.1 * rand(st);
       fromCap(SP, st, m, rr * Math.cos(a), ly, rr * Math.sin(a));
-      // (one that would be past the clearing's keep line, a cap at the back reaching over it, is born on the other side of its cap, going the other way)
+      // (one that would be past the clearing's keep line, a cap at the back reaching over it, is born on the other side of its cap)
       if (patchRho(SP[0], SP[2]) > KEEP[1]) { a += Math.PI; fromCap(SP, st, m, rr * Math.cos(a), ly, rr * Math.sin(a)); }
+      // it sets off outward from where it is born: across, along its offset from the cap's axis
+      const ox = SP[0] - st.capP[3 * m], oy = SP[1] - st.capP[3 * m + 1], oz = SP[2] - st.capP[3 * m + 2], along = ox * AXV[0] + oy * AXV[1] + oz * AXV[2];
+      const px = ox - along * AXV[0], pz = oz - along * AXV[2], pl = Math.sqrt(px * px + pz * pz) || 1e-9, down = ((j + 0.5) * 0.6180339887498949) % 1 < high;
       const out = (0.08 + 0.3 * rand(st)) * (0.5 + 0.5 * big) * strength * (haze ? 0.7 : 1), up = (0.05 + 1.1 * rand(st)) * (0.6 + 0.4 * big) * strength;
       st.sporeOn[i] = 1; st.sporeAge[i] = -0.1 * rand(st); st.sporeLife[i] = (haze ? 3.2 : 2.2) + 2.0 * rand(st);
       st.sporePos[o] = SP[0]; st.sporePos[o + 1] = SP[1]; st.sporePos[o + 2] = SP[2];
-      st.sporeVel[o] = Math.cos(a) * out; st.sporeVel[o + 1] = up * (1 - 2 * high); st.sporeVel[o + 2] = Math.sin(a) * out;
+      st.sporeVel[o] = px / pl * out; st.sporeVel[o + 1] = down ? -up : up; st.sporeVel[o + 2] = pz / pl * out;
       if (haze) { st.sporeSize[i] = (0.06 + 0.07 * rand(st)) * (0.6 + 0.4 * big); st.sporeGrow[i] = 0.02 + 0.025 * rand(st); st.sporePeak[i] = 0.08 + 0.06 * rand(st); }
       else { st.sporeSize[i] = (0.014 + 0.018 * rand(st)) * (0.7 + 0.3 * big); st.sporeGrow[i] = 0.003 + 0.006 * rand(st); st.sporePeak[i] = 0.36 + 0.3 * rand(st); }
       st.sporeRoom[i] = keepIn(st.sporePos, st.sporeVel, o); st.sporeSeed[i] = rand(st) * Math.PI * 2; st.sporeShow[i] = 0;
@@ -830,6 +835,8 @@
       const ty = SPORE_RISE * clamp((room - SPORE_ROOM[2]) / SPORE_ROOM[3], -1, 1) + 0.5 * SPORE_WANDER * Math.sin(0.9 * age + 3 * s);
       st.sporeVel[o] = st.sporeVel[o] * sd + (1 - sd) * tx; st.sporeVel[o + 1] = st.sporeVel[o + 1] * sd + (1 - sd) * ty; st.sporeVel[o + 2] = st.sporeVel[o + 2] * sd + (1 - sd) * tz;
       st.sporePos[o] += st.sporeVel[o] * STEP; st.sporePos[o + 1] += st.sporeVel[o + 1] * STEP; st.sporePos[o + 2] += st.sporeVel[o + 2] * STEP;
+      // (it settles on the litter rather than going under it: the floor is never higher than 0.17)
+      if (st.sporePos[o + 1] < 0.17) { const fl = floorY(st.sporePos[o], st.sporePos[o + 2]) + 0.01; if (st.sporePos[o + 1] < fl) { st.sporePos[o + 1] = fl; if (st.sporeVel[o + 1] < 0) st.sporeVel[o + 1] = 0; } }
       st.sporeRoom[i] = keepIn(st.sporePos, st.sporeVel, o);
       st.sporeSize[i] += st.sporeGrow[i] * STEP;
       const want = sporeTarget(st, i), was = st.sporeShow[i];
