@@ -9714,6 +9714,24 @@ await import('./overlay/autumn.js');
     ok(near(first, 2 * (1 - Math.exp(-0.3 / 60)), 1e-12) && fastest < 0.08 && cd.lookDrift > 1.99, 'Camera drift moved from 0 to 100 in one go is followed at 0.3 a second: the camera swings at most ' + fastest.toFixed(3) + ' radians a second as it catches up');
   }
 
+  {
+    // No leaf comes through a standing cap or a stem: through a minute and a half of talking at Leaf density 100 (a thump every 15 s), of the
+    // leaves that come to lie on the litter under a standing cap (within 0.8 of its radius), none was over the cap's top inside its rim a
+    // step before (it would have come through the cap), and none lies inside a stem (a standing stem puts a leaf in the air back outside
+    // it). Leaves the air blows in under a cap's rim from the side may lie there.
+    const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], loc = new Float64Array(3), prevP = new Float64Array(3 * K.POOL); let landed = 0, under = 0, through = 0, inStem = 0, onCaps = 0; const wasL = new Uint8Array(K.POOL);
+    const { w: lw } = play(3, 60 * 90, (f) => ({ peak: f % 900 === 600 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2 } : { level: 0.03, density: 2 },
+      after: (d) => { for (let i = 0; i < K.POOL; i++) {
+        if (d.mode[i] === MO.GROUND && wasL[i] === MO.AIR) { landed++; const x = d.pos[3 * i], z = d.pos[3 * i + 2];
+          for (let m = 0; m < NM; m++) { if (d.d[m] > 0.05) continue; if (Math.hypot(x - d.capP[3 * m], z - d.capP[3 * m + 2]) >= 0.8 * d.capS[3 * m]) continue;
+            under++; K.onCapAt(loc, d, m, prevP[3 * i], prevP[3 * i + 1], prevP[3 * i + 2]); const rl = Math.hypot(loc[0], loc[2]); if (rl < 1 && loc[1] > K.capTop(M[m].kind, rl)) through++;
+            if (Math.hypot(x - M[m].x, z - M[m].z) < 1.3 * M[m].rs) inStem++; break; } }
+        if (d.mode[i] === MO.CAP && wasL[i] !== MO.CAP) onCaps++;
+        wasL[i] = d.mode[i]; for (let q = 0; q < 3; q++) prevP[3 * i + q] = d.pos[3 * i + q]; } } }));
+    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0,
+      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps');
+  }
+
   // THE CAMERA, THE LIGHT AND THE NUMBERS
   {
     ok(K.orbitAt(5, 0) === 0 && near(K.orbitAt(5, 1), 0.075 * Math.sin(0.3) + 0.025 * Math.sin(0.85 + 1), 1e-15) && near(K.orbitAt(5, 2), 2 * K.orbitAt(5, 1), 1e-15) && near(K.orbitAt(0, 1), 0.025 * Math.sin(1), 1e-15),

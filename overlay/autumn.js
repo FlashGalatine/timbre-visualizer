@@ -419,7 +419,9 @@
   const LIFT_AT = [0.05, 0.4, 0.1];         // a lying leaf is lifted this long after a thump, this much later at the ring's edge, and up to this much later again
   const HOME_N = 2;                         // leaves that come down on each ducked cap as the whirl lets go
   const CAP_HOLD = [2.5, 3.5], SLIDE_A = 1.6, SHAKE = [1.5, 1.2], LEAF_SPEED_MOST = 2.5;   // a leaf on a cap stays this long and up to this much more, then slides off (in its radii a second, a second); a cap whose voice swells faster than this a second sheds its leaves at once, from this speed; a leaf leaves a cap no faster than this
-  const CAP_REST = 0.03, SETTLE = 12;       // a leaf on a cap lies this far over it, in the cap's heights, settling onto it at this rate a second
+  const CAP_REST = 0.03, SETTLE = 12;
+  const STEM_KEEP = [1.45, 0.6];            // a leaf in the air keeps this many of a stem's radii from its middle (the stem's widest, at its foot), put back out at this speed at most
+       // a leaf on a cap lies this far over it, in the cap's heights, settling onto it at this rate a second
   // A new leaf, or -1.
   function freeLeaf(st) {
     for (let n = 0; n < POOL; n++) { const i = (st.leafNext + n) % POOL; if (st.mode[i] === OFF) { st.leafNext = (i + 1) % POOL; return i; } }
@@ -559,7 +561,7 @@
     const o = 3 * i, wx = st.spin[o] * mul + rockTurn * st.rockAx[2 * i + 1], wy = st.spin[o + 1] * mul, wz = st.spin[o + 2] * mul - rockTurn * st.rockAx[2 * i], w = Math.hypot(wx, wy, wz);
     if (w > 1e-7) { qAxis(SQ, 0, wx / w, wy / w, wz / w, w * STEP); qMul(st.q, 4 * i, SQ, 0, st.q, 4 * i); }
   }
-  const PL = new Float64Array(3);
+  const PL = new Float64Array(3), PP = new Float64Array(3);
   // One step of the leaves: new ones fall in; each in the air, lying, whirling, on a cap or sinking; too many lying sink.
   function stepLeaves(st, how) {
     const t = st.clock, KZ = RING[3] / RING[2];
@@ -593,18 +595,40 @@
         const h = st.home[i];
         if (h >= 0) { const hx = st.capP[3 * h] - x, hz = st.capP[3 * h + 2] - z, hd = Math.hypot(hx, hz), sp = Math.min(1.4, 2.6 * hd); tx = hd > 1e-6 ? hx / hd * sp : 0; tz = hd > 1e-6 ? hz / hd * sp : 0; }
         st.vel[o] += (tx - st.vel[o]) * drag; st.vel[o + 1] += (ty - st.vel[o + 1]) * drag; st.vel[o + 2] += (tz - st.vel[o + 2]) * drag;
+        const py = st.pos[o + 1];   // (where it was: x, py, z)
         st.pos[o] += st.vel[o] * STEP; st.pos[o + 1] += st.vel[o + 1] * STEP; st.pos[o + 2] += st.vel[o + 2] * STEP;
         keepIn(st.pos, st.vel, o);
+        // a standing stem is in its way: inside one (between its foot and its cap), it is put back outside (gently, so a stem rising past it never
+        // moves it at once), its speed into the stem taken away
+        for (let k = 0; k < NM; k++) {
+          const T = MEMBERS[k], fy = st.stemP[3 * k + 1], cy = st.capP[3 * k + 1], ly = st.pos[o + 1];
+          if (ly < fy || ly > cy || Math.abs(st.pos[o] - T.x) > 0.7 || Math.abs(st.pos[o + 2] - T.z) > 0.7) continue;
+          const u = (ly - fy) / (cy - fy), ax = st.stemP[3 * k] + (st.capP[3 * k] - st.stemP[3 * k]) * u, az = st.stemP[3 * k + 2] + (st.capP[3 * k + 2] - st.stemP[3 * k + 2]) * u;
+          const ex = st.pos[o] - ax, ez = st.pos[o + 2] - az, e = Math.hypot(ex, ez), keep = STEM_KEEP[0] * T.rs;
+          if (e >= keep) continue;
+          const ux = e > 1e-9 ? ex / e : 1, uz = e > 1e-9 ? ez / e : 0, into = st.vel[o] * ux + st.vel[o + 2] * uz, out = Math.min(keep - e, STEM_KEEP[1] * STEP);
+          st.pos[o] += ux * out; st.pos[o + 2] += uz * out;
+          if (into < 0) { st.vel[o] -= into * ux; st.vel[o + 2] -= into * uz; }
+        }
         spinLeaf(st, i, spinMul, ROCK[2] * Math.sin(ROCK[1] * t + seed * 40));
-        // it comes down on a cap (through its top, never from under its rim), or on the floor
+        // it comes down on a cap (through its top, never from under its rim), or on the floor; the step is swept, so a leaf that crossed a
+        // cap's top during it (a thin cap, a fast leaf) comes down where it crossed
         const nx = st.pos[o], ny = st.pos[o + 1], nz = st.pos[o + 2];
         let landed = false;
         for (let k = 0; k < NM && !landed; k++) {
-          const R = st.capS[3 * k];
-          if ((nx - st.capP[3 * k]) * (nx - st.capP[3 * k]) + (nz - st.capP[3 * k + 2]) * (nz - st.capP[3 * k + 2]) > 1.2 * R * R || !(st.vel[o + 1] < 0 || h === k)) continue;
+          const R = st.capS[3 * k], cx = st.capP[3 * k], cz = st.capP[3 * k + 2];
+          if (Math.min((nx - cx) * (nx - cx) + (nz - cz) * (nz - cz), (x - cx) * (x - cx) + (z - cz) * (z - cz)) > 1.2 * R * R || !(st.vel[o + 1] < 0 || h === k)) continue;
           onCapAt(PL, st, k, nx, ny, nz);
           const rl = Math.hypot(PL[0], PL[2]), surf = capTop(MEMBERS[k].kind, rl) + CAP_REST;
-          if (rl < 0.8 && PL[1] <= surf && PL[1] > surf - 0.15) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; }
+          if (rl < 0.8 && PL[1] <= surf && PL[1] > surf - 0.15) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; continue; }
+          if (PL[1] > surf) continue;
+          onCapAt(PP, st, k, x, py, z);
+          const above = PP[1] - (capTop(MEMBERS[k].kind, Math.hypot(PP[0], PP[2])) + CAP_REST);
+          if (above <= 0) continue;
+          const f = above / (above + surf - PL[1]), lx = PP[0] + (PL[0] - PP[0]) * f, lz = PP[2] + (PL[2] - PP[2]) * f;
+          if (Math.hypot(lx, lz) >= 0.8) continue;
+          st.pos[o] = x + (nx - x) * f; st.pos[o + 1] = py + (ny - py) * f; st.pos[o + 2] = z + (nz - z) * f;
+          capLeaf(st, i, k, lx, lz); landed = true;
         }
         if (!landed && ny <= floorY(nx, nz) + 0.012) lieLeaf(st, i, false);
       } else if (m === GROUND) {
@@ -1461,7 +1485,7 @@
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
-    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
+    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();
