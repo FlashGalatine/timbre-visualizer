@@ -644,7 +644,7 @@
           }
           // inside the cap's body (under its top, over its underside, within its rim): out the nearest way
           P0V[0] = x; P0V[1] = py; P0V[2] = z;
-          const out = outOfCap(st, i, k, PL, falling || h === k, P0V);
+          const out = outOfCap(st, i, k, PL, P0V);
           if (out === 2) landed = true; else if (out === 1) pushed = true;
         }
         // (put out of one cap of a clump, it may be in its neighbour: the caps are tried once more)
@@ -653,7 +653,7 @@
           if ((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz) > 1.2 * R * R || Math.abs(qy - cy) > R) continue;
           onCapAt(PL, st, k, qx, qy, qz);
           P0V[0] = x; P0V[1] = py; P0V[2] = z;
-          if (outOfCap(st, i, k, PL, falling || h === k, P0V) === 2) landed = true;
+          if (outOfCap(st, i, k, PL, P0V) === 2) landed = true;
         }
         if (!landed && ny <= floorY(nx, nz) + 0.012) lieLeaf(st, i, false);
       } else if (m === GROUND) {
@@ -751,7 +751,7 @@
           // (off the rim into a neighbouring cap's body, it is put out of it there and then)
           for (let q = 0; q < NM; q++) { if (q === k) continue; const R = st.capS[3 * q], cx = st.capP[3 * q], cy = st.capP[3 * q + 1], cz = st.capP[3 * q + 2];
             if ((LC[0] - cx) * (LC[0] - cx) + (LC[2] - cz) * (LC[2] - cz) > 1.2 * R * R || Math.abs(LC[1] - cy) > R) continue;
-            onCapAt(PL, st, q, st.pos[o], st.pos[o + 1], st.pos[o + 2]); if (outOfCap(st, i, q, PL, vy < 0, null) === 2) break; }
+            onCapAt(PL, st, q, st.pos[o], st.pos[o + 1], st.pos[o + 2]); if (outOfCap(st, i, q, PL, null) === 2) break; }
           continue;
         }
         st.pos[o] = LC[0]; st.pos[o + 1] = LC[1]; st.pos[o + 2] = LC[2];
@@ -1041,7 +1041,7 @@
   // or growing up under a leaf catches it: 2. One that came in during the step is stopped where it came in, on its own path; one already
   // inside (a cap ducking, rising or growing round it) is moved out the nearest way at 0.6 a second, as a stem puts one out; either way its
   // speed into the cap is taken away: 1. Outside: 0.
-  function outOfCap(st, i, k, PL, mayLand, P0) {
+  function outOfCap(st, i, k, PL, P0) {
     const T = MEMBERS[k], o = 3 * i;
     if (!inCap(T, PL)) return 0;
     const rl = Math.hypot(PL[0], PL[2]), top = capTop(T.kind, rl), under = capUnder(T, rl);
