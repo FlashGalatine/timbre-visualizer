@@ -9759,7 +9759,9 @@ await import('./overlay/autumn.js');
   {
     // Regrow seconds lowered while the ring is down (3 to 0 half a second after a thump, 10 to 0 and 3 to 1 a second after it): the whirl
     // follows the setting, so the ring never rises through a whirl (under 0.06 at the rise, no leaf whirling), and the whirl never
-    // jumps (no step more than 0.11: it builds at 6 a second and slows at twice its fall, 6.24 a second at its quickest).
+    // jumps (no step more than 0.11: it builds at 6 a second, 0.095 a step at the most, and slows at twice its fall, 7.28 a second at its
+    // quickest (twice 3.64); a whole step at that rate would be 0.114, but as it slows its want is never that far below it: the largest step
+    // down measured is 0.031, and the largest step either way 0.0952, the build's).
     const lowered = [[3, 0, 0.5], [10, 0, 1], [3, 1, 1]].map(([from, to, at]) => { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, lifted = 0, step = 0, was = 0;
       const { w } = play(from, 60 * 16, (f, wd) => ({ peak: f >= 60 && f < 63 ? 1 : 0, regrow: thumpAt !== null && wd.clock - thumpAt >= at ? to : from, after: (wd2, m, ev) => {
         if (ev === 'shatter') { thumpAt = wd2.clock; lifted = wd2.lifted; }
@@ -9774,20 +9776,21 @@ await import('./overlay/autumn.js');
     // The ring never starts to rise while the whirl is 0.06 or more or any leaf still whirls: when Regrow seconds is raised just after the
     // calm (0 to 4, and 0 to 10, half a second after the thump), and after a page stall early in the duck (1.2 s and 5 s, 0.5 s after the
     // thump, at Regrow seconds 4, 5 and 10: the machine starts again and the calm comes at once). The whirl is brought down at its quickest,
-    // no step larger than its own largest (0.11), and the rise follows.
+    // no step larger than its own largest (0.11), and the rise follows: within two frames of 2.43 s after the thump at Regrow 4 and 2.47 s at
+    // 5 and 10 (the whirl fitted to 4 and to 4.2 s and more).
     const guarded = [];
     for (const [from, to] of [[0, 4], [0, 10]]) { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, step = 0, was = 0;
       const { w } = play(from, 60 * 20, (f, wd) => ({ peak: f >= 60 && f < 63 ? 1 : 0, regrow: thumpAt !== null && wd.clock - thumpAt >= 0.5 ? to : from, after: (wd2, m, ev) => {
         if (ev === 'shatter') thumpAt = wd2.clock; step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
         if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
-      guarded.push({ name: 'raised ' + from + ' to ' + to, riseAt, whirlAt, swirlAt, step, ok: settledW(w) }); }
+      guarded.push({ name: 'raised ' + from + ' to ' + to, due: to === 4 ? 2.43 : 2.47, riseAt, whirlAt, swirlAt, step, ok: settledW(w) }); }
     for (const regrow of [4, 5, 10]) for (const gap of [1200, 5000]) { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, step = 0, was = 0, reset = false;
       const { w } = play(regrow, 60 * 24, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, gapMs: f === 90 ? gap : 0, after: (wd2, m, ev) => {
         if (ev === 'shatter') thumpAt = wd2.clock; if (ev === 'reset') reset = true; step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
         if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
-      guarded.push({ name: 'a ' + gap / 1000 + ' s stall at Regrow ' + regrow + (reset ? '' : ' (no reset)'), riseAt, whirlAt, swirlAt, step, ok: settledW(w) && reset }); }
-    ok(guarded.every((r) => r.riseAt !== null && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
-      'the ring never starts to rise while the whirl is up or a leaf still whirls: ' + guarded.map((r) => r.name + ', rise at ' + (r.riseAt === null ? 'none' : r.riseAt.toFixed(2) + ' s') + ' with the whirl at ' + (r.whirlAt === null ? '-' : r.whirlAt.toFixed(3)) + ' and ' + r.swirlAt + ' whirling').join('; ') + '; the whirl moves at most ' + Math.max(...guarded.map((r) => r.step)).toFixed(3) + ' in a step (0.11 at most)');
+      guarded.push({ name: 'a ' + gap / 1000 + ' s stall at Regrow ' + regrow + (reset ? '' : ' (no reset)'), due: regrow === 4 ? 2.43 : 2.47, riseAt, whirlAt, swirlAt, step, ok: settledW(w) && reset }); }
+    ok(guarded.every((r) => r.riseAt !== null && Math.abs(r.riseAt - r.due) <= 2 / 60 + 1e-9 && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
+      'the ring never starts to rise while the whirl is up or a leaf still whirls: ' + guarded.map((r) => r.name + ', rise at ' + (r.riseAt === null ? 'none' : r.riseAt.toFixed(2) + ' s') + ' with the whirl at ' + (r.whirlAt === null ? '-' : r.whirlAt.toFixed(3)) + ' and ' + r.swirlAt + ' whirling (' + r.due.toFixed(2) + ' within two frames)').join('; ') + '; the whirl moves at most ' + Math.max(...guarded.map((r) => r.step)).toFixed(3) + ' in a step (0.11 at most)');
   }
   {
     // The machine's own paths: the ring rises as the calm wait ends, so the machine is whole again only once it has started to rise; a thump
@@ -9822,7 +9825,11 @@ await import('./overlay/autumn.js');
     // cap's height below the cap's middle, as above that it is in the cap), and no lying leaf is inside a
     // standing stem's foot (within 1.3 stem radii, the drawn foot's edge: a rising stem eases lying leaves out, and a leaf sliding off a
     // ducked cap lies clear of the stem). Again at Vortex strength 100 and Regrow seconds 0, a thump every 9 s for two minutes, where also no
-    // leaf leaves a cap's rim past the clearing's keep line (0.97 of its radius).
+    // leaf leaves a cap's rim past the clearing's keep line (0.97 of its radius). A third run is loud at Leaf density 50, Vortex 100 and
+    // Regrow 0, a thump every 4 s. In all three: no leaf in the air is inside a standing cap's body; one inside a cap ducking, rising or
+    // growing round it is so for 40 steps at most and never deeper than 0.06; no leaf in the air near a cap stays within 0.02 of one spot for
+    // more than a quarter second (a leaf that meets a cap goes on along it, or comes down on it); and a leaf coming down on a cap moves on
+    // that step no more than 0.03 beyond its own speed (it comes down where it met the cap's top).
     // (a cap's underside as its lathe is drawn: from where the stem meets it out to 0.96 of the radius, in the cap's own heights)
     const underAt = (m, r) => { const S = K.CAP_SHAPE[M[m].kind].under, inner = Math.min(0.5, (M[m].rs / M[m].cr) * (M[m].kind === 'cep' ? 1 : 0.9)); if (r <= inner) return 0;
       const u = Math.min(1, (r - inner) / (0.96 - inner)); return (S[2] - S[0]) * Math.pow(u, 0.8) + (S[1] - (S[0] + S[2]) / 2) * Math.sin(Math.PI * u) * 0.6; };
@@ -9845,8 +9852,22 @@ await import('./overlay/autumn.js');
         for (let m = 0; m < NM; m++) { const rs = M[m].rs, fx = d.stemP[3 * m], fy = d.stemP[3 * m + 1], fz = d.stemP[3 * m + 2];
           if (md === MO.GROUND) { if (d.d[m] <= 0.02 && Math.hypot(x - fx, z - fz) < 1.3 * rs) { tally.lying++; tally.lyingLeaves.add(i); } continue; }
           if (d.d[m] > 0.05) continue; const cx = d.capP[3 * m], cy = d.capP[3 * m + 1], cz = d.capP[3 * m + 2]; if (y < fy || y > cy - 0.5 * d.capS[3 * m + 1]) continue;
-          const u = (y - fy) / (cy - fy); if (Math.hypot(x - (fx + (cx - fx) * u), z - (fz + (cz - fz) * u)) < rs) { if (tally.still[m]) { tally.air++; tally.airLeaves.add(i); } else tally.airMove++; } } } };
-    const tallyOf = () => ({ prevCap: new Float64Array(3 * NM), still: new Uint8Array(NM), airMove: 0, air: 0, lying: 0, exits: 0, exitOut: 0, fromCapIn: 0, capStand: 0, capStandDeep: 0, capMove: 0, capMoveDeep: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
+          const u = (y - fy) / (cy - fy); if (Math.hypot(x - (fx + (cx - fx) * u), z - (fz + (cz - fz) * u)) < rs) { if (tally.still[m]) { tally.air++; tally.airLeaves.add(i); } else tally.airMove++; } } }
+      // (a leaf coming down on a cap: how far it moved on that step beyond its own speed; a leaf in the air near a cap: how long it stays
+      // within 0.02 of one spot)
+      tally.n++;
+      for (let i = 0; i < K.POOL; i++) { const md = d.mode[i], o = 3 * i;
+        if (md === MO.CAP && tally.pMode[i] === MO.AIR) tally.hop = Math.max(tally.hop, Math.hypot(d.pos[o] - tally.pPos[o], d.pos[o + 1] - tally.pPos[o + 1], d.pos[o + 2] - tally.pPos[o + 2]) - Math.hypot(tally.pVel[o], tally.pVel[o + 1], tally.pVel[o + 2]) / 60);
+        let nearCap = false;
+        if (md === MO.AIR) for (let m = 0; m < NM && !nearCap; m++) { const R = d.capS[3 * m];
+          if (Math.abs(d.pos[o] - d.capP[3 * m]) > 1.3 * R || Math.abs(d.pos[o + 2] - d.capP[3 * m + 2]) > 1.3 * R || Math.abs(d.pos[o + 1] - d.capP[3 * m + 1]) > 1.3 * R) continue;
+          K.onCapAt(CL, d, m, d.pos[o], d.pos[o + 1], d.pos[o + 2]); const rl = Math.hypot(CL[0], CL[2]), rr = Math.min(rl, 1);
+          if (rl < 1.15 && CL[1] < K.capTop(M[m].kind, rr) + 0.3 && CL[1] > underAt(m, rr) - 0.3) nearCap = true; }
+        if (!nearCap) tally.ancN[i] = -1;
+        else if (tally.ancN[i] < 0 || Math.hypot(d.pos[o] - tally.anc[o], d.pos[o + 1] - tally.anc[o + 1], d.pos[o + 2] - tally.anc[o + 2]) >= 0.02) { tally.ancN[i] = tally.n; tally.anc[o] = d.pos[o]; tally.anc[o + 1] = d.pos[o + 1]; tally.anc[o + 2] = d.pos[o + 2]; }
+        else tally.dwell = Math.max(tally.dwell, tally.n - tally.ancN[i]);
+        tally.pMode[i] = md; for (let q = 0; q < 3; q++) { tally.pPos[o + q] = d.pos[o + q]; tally.pVel[o + q] = d.vel[o + q]; } } };
+    const tallyOf = () => ({ n: 0, hop: 0, dwell: 0, pPos: new Float64Array(3 * K.POOL), pVel: new Float64Array(3 * K.POOL), pMode: new Uint8Array(K.POOL), anc: new Float64Array(3 * K.POOL), ancN: new Int32Array(K.POOL).fill(-1), prevCap: new Float64Array(3 * NM), still: new Uint8Array(NM), airMove: 0, air: 0, lying: 0, exits: 0, exitOut: 0, fromCapIn: 0, capStand: 0, capStandDeep: 0, capMove: 0, capMoveDeep: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
     const t1 = tallyOf(), t2 = tallyOf(), t3 = tallyOf();
     const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], loc = new Float64Array(3), prevP = new Float64Array(3 * K.POOL); let landed = 0, under = 0, through = 0, inStem = 0, onCaps = 0; const wasL = new Uint8Array(K.POOL);
     const { w: lw } = play(3, 60 * 90, (f) => ({ peak: f % 900 === 600 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2 } : { level: 0.03, density: 2 },
@@ -9860,8 +9881,8 @@ await import('./overlay/autumn.js');
     const loudAt = (f) => { let s = (Math.floor(f / 2) * 2654435761) >>> 0; const r = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; return { level: 1, flame: 1, bands: TALK.map(() => 0.6 + 0.4 * r()), treble: 0.6, bass: 0.9, density: 1, vortex: 1 }; };
     const { w: lw3 } = play(0, 60 * 120, (f) => ({ peak: f % 240 === 120 ? 1 : 0, how: loudAt(f), after: (d) => stemsSeen(d, t3) }));
     const { w: lw2 } = play(0, 60 * 120, (f) => ({ peak: f % 540 === 300 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2, vortex: 1 } : { level: 0.03, density: 2, vortex: 1 }, after: (d) => stemsSeen(d, t2) }));
-    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0 && t3.exits > 100 && t3.exitOut === 0 && lw3.vanished === 0 && t3.air + t3.lying + t3.fromCapIn + t3.capStand === 0 && t1.fromCapIn + t2.fromCapIn === 0 && t1.capStand + t2.capStand === 0 && t1.airMove + t2.airMove + t3.airMove <= 40 && t1.capMove + t2.capMove + t3.capMove <= 40 && Math.max(t1.capMoveDeep, t2.capMoveDeep, t3.capMoveDeep) <= 0.05,
-      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line (and ' + t3.exitOut + ' of ' + t3.exits + ' in a third run, loud at Leaf density 50, Vortex 100 and Regrow 0, a thump every 4 s, its leaves ' + [t3.air, t3.lying, t3.fromCapIn, t3.capStand].join('/') + ' steps in the air in a stem, lying in a foot, slid into a foot and in a standing cap), ' + (t1.fromCapIn + t2.fromCapIn) + ' slid off a cap to lie in its stem\'s foot; a leaf in the air inside a cap\'s body: ' + (t1.capStand + t2.capStand) + ' steps for a standing cap (0 allowed; deepest ' + Math.max(t1.capStandDeep, t2.capStandDeep).toFixed(3) + '), ' + (t1.capMove + t2.capMove + t3.capMove) + ' for a cap ducking, rising or growing round it, in all three runs (and ' + (t1.airMove + t2.airMove + t3.airMove) + ' in a moving stem, 40 at most; in a moving cap 40 at most, the deepest ' + Math.max(t1.capMoveDeep, t2.capMoveDeep, t3.capMoveDeep).toFixed(3) + ', 0.05 at most)');
+    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0 && t3.exits > 100 && t3.exitOut === 0 && lw3.vanished === 0 && t3.air + t3.lying + t3.fromCapIn + t3.capStand === 0 && t1.fromCapIn + t2.fromCapIn === 0 && t1.capStand + t2.capStand === 0 && t1.airMove + t2.airMove + t3.airMove <= 40 && t1.capMove + t2.capMove + t3.capMove <= 40 && Math.max(t1.capMoveDeep, t2.capMoveDeep, t3.capMoveDeep) <= 0.06 && Math.max(t1.dwell, t2.dwell, t3.dwell) <= 15 && Math.max(t1.hop, t2.hop, t3.hop) <= 0.03,
+      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line (and ' + t3.exitOut + ' of ' + t3.exits + ' in a third run, loud at Leaf density 50, Vortex 100 and Regrow 0, a thump every 4 s, its leaves ' + [t3.air, t3.lying, t3.fromCapIn, t3.capStand].join('/') + ' steps in the air in a stem, lying in a foot, slid into a foot and in a standing cap), ' + (t1.fromCapIn + t2.fromCapIn) + ' slid off a cap to lie in its stem\'s foot; a leaf in the air inside a cap\'s body: ' + (t1.capStand + t2.capStand) + ' steps for a standing cap (0 allowed; deepest ' + Math.max(t1.capStandDeep, t2.capStandDeep).toFixed(3) + '), ' + (t1.capMove + t2.capMove + t3.capMove) + ' for a cap ducking, rising or growing round it, in all three runs (and ' + (t1.airMove + t2.airMove + t3.airMove) + ' in a moving stem, 40 at most; in a moving cap 40 at most, the deepest ' + Math.max(t1.capMoveDeep, t2.capMoveDeep, t3.capMoveDeep).toFixed(3) + ', 0.06 at most); no leaf in the air is held near a cap: the longest one stays within 0.02 of one spot there is ' + (Math.max(t1.dwell, t2.dwell, t3.dwell) / 60).toFixed(3) + ' s (0.250 at most); a leaf coming down on a cap moves on that step at most ' + Math.max(t1.hop, t2.hop, t3.hop).toFixed(4) + ' beyond its own speed (0.03 at most)');
   }
 
   {
@@ -10110,6 +10131,39 @@ await import('./overlay/autumn.js');
     for (let n = 0; n < 60; n++) { K.stepLeaves(ez, still); const e = eFrom(ez); ezMost = Math.max(ezMost, Math.abs(e - ezPrev)); if (e < 1.45 * ers - 1e-9) ezSteps++; ezPrev = e; }
     ok(ez.mode[ezI] === MO.GROUND && near(ezMost, 0.01, 1e-6) && Math.abs(ezPrev - 1.45 * ers) < 1e-6 && ezSteps === Math.ceil((1.25 * ers - 1e-9) / 0.01) - 1,
       'a stem rising up through a lying leaf eases it out along the litter at 0.6 a second (' + ezMost.toFixed(4) + ' a step at most), to 1.45 of its radius (' + (ezPrev / ers).toFixed(3) + ') in ' + (ezSteps + 1) + ' steps');
+    // A leaf falling straight down onto a cap's top just inside its rim (where the rim, not the top, is the nearest way out of the cap's body)
+    // is never held there in the air: in still air, just inside the rim of every cap (at the outermost of 0.97, 0.95, 0.93 and 0.9 of its
+    // radius where its body is 0.01 thick or more: a bonnet's lathes meet at its rim), three ways round, it comes down on the cap where it came
+    // in (within 0.95 of its radius) in its first step on it.
+    const hdCases = []; let hdHeld = 0, hdBad = [];
+    for (let m = 0; m < NM; m++) for (const ang of [0, 2.1, 4.2]) {
+      const hw = mk(); steps(hw, 30, still); const hT = M[m], hr0 = [0.97, 0.95, 0.93, 0.9].find((r) => (K.capTop(hT.kind, r) - K.capUnder(hT, r)) * hw.capS[3 * m + 1] >= 0.01) || 0.9;
+      const hP = K.fromCap(new Float64Array(3), hw, m, hr0 * Math.cos(ang), K.capTop(hT.kind, hr0) + 0.01, hr0 * Math.sin(ang));
+      const hI = K.dropLeaf(hw, hP[0], hP[1], hP[2]); hw.age[hI] = K.GROW_IN; hw.fresh[hI] = 0; hw.vel[3 * hI] = 0; hw.vel[3 * hI + 1] = -0.5; hw.vel[3 * hI + 2] = 0;
+      let hWas = [hP[0], hP[1], hP[2]], hSteps = 0, hHeld = 0;
+      for (; hSteps < 60 && hw.mode[hI] === MO.AIR; hSteps++) { K.stepLeaves(hw, still); const p = [hw.pos[3 * hI], hw.pos[3 * hI + 1], hw.pos[3 * hI + 2]];
+        if (hw.mode[hI] === MO.AIR && Math.hypot(p[0] - hWas[0], p[1] - hWas[1], p[2] - hWas[2]) < 0.002) hHeld++; hWas = p; }
+      hdHeld = Math.max(hdHeld, hHeld); const hr = Math.hypot(hw.local[3 * hI], hw.local[3 * hI + 2]);
+      hdCases.push(hw.mode[hI] === MO.CAP && hw.toad[hI] === m && hr <= 0.95 + 1e-9); if (!hdCases[hdCases.length - 1]) hdBad.push('m' + m + ' (' + hw.mode[hI] + ', ' + hHeld + ')'); }
+    ok(hdCases.every(Boolean) && hdHeld === 0, 'a leaf falling straight down onto a cap\'s top just inside its rim (the rim its nearest way out of the cap\'s body) is never held there in the air: on all ' + NM + ' caps, just inside the rim, three ways round, it comes down on the cap where it came in, within 0.95 of its radius (' + hdCases.filter(Boolean).length + ' of ' + hdCases.length + '; held ' + hdHeld + ' steps at the most' + (hdBad.length ? '; not: ' + hdBad.slice(0, 6).join(' ') : '') + ')');
+    // A leaf skimming the litter fast into a standing stem's foot (its last step in the air dipping below the foot's height, as a fast low
+    // leaf's can) comes to lie outside the stem's keep, 1.45 of its radius from its middle (the drawn foot's edge is 1.3), not inside it.
+    const ftOut = [];
+    for (const m of [1, 3, 6, 7, 13]) {
+      const fw = mk(); steps(fw, 30, still); const frs = M[m].rs, ffx = fw.stemP[3 * m], ffy = fw.stemP[3 * m + 1], ffz = fw.stemP[3 * m + 2], fdx = K.PATCH[0] - ffx, fdz = K.PATCH[1] - ffz, fdl = Math.hypot(fdx, fdz);
+      const fI = K.dropLeaf(fw, ffx + fdx / fdl * 1.7 * frs, ffy + 0.02, ffz + fdz / fdl * 1.7 * frs); fw.age[fI] = K.GROW_IN; fw.fresh[fI] = 0; fw.vel[3 * fI] = -fdx / fdl * 2; fw.vel[3 * fI + 1] = -2; fw.vel[3 * fI + 2] = -fdz / fdl * 2;
+      for (let n = 0; n < 10 && fw.mode[fI] === MO.AIR; n++) K.stepLeaves(fw, still);
+      ftOut.push({ m, ground: fw.mode[fI] === MO.GROUND, out: Math.hypot(fw.pos[3 * fI] - ffx, fw.pos[3 * fI + 2] - ffz) / frs }); }
+    ok(ftOut.every((r) => r.ground && r.out >= 1.45 - 1e-6), 'a leaf skimming the litter fast into a standing stem\'s foot, its last step in the air dipping below the foot\'s height, comes to lie outside the stem\'s keep: ' + ftOut.map((r) => 'm' + r.m + ' ' + r.out.toFixed(3)).join(', ') + ' of the stem\'s radius out (1.45 at least; the drawn foot\'s edge 1.3)');
+    // A leaf already inside a cap's body (as when the cap grows, ducks or rises round it) is put out the nearest way at 0.6 a second: one step
+    // moves it 0.01 at most, and its own fall (0.0005), whichever cap it is in (a cep's and an agaric's, 0.85 to 0.93 of the radius out,
+    // halfway up the body, where the rim is nearer than the top).
+    let inMost = 0;
+    for (const m of [0, 2, 1, 3]) for (const r0 of [0.85, 0.9, 0.93]) {
+      const iw = mk(); steps(iw, 30, still); const iT = M[m], iMid = (K.capTop(iT.kind, r0) + K.capUnder(iT, r0)) / 2, iP = K.fromCap(new Float64Array(3), iw, m, r0, iMid, 0);
+      const iI = K.dropLeaf(iw, iP[0], iP[1], iP[2]); iw.age[iI] = K.GROW_IN; iw.fresh[iI] = 0; iw.vel[3 * iI] = 0; iw.vel[3 * iI + 1] = 0; iw.vel[3 * iI + 2] = 0;
+      K.stepLeaves(iw, still); inMost = Math.max(inMost, Math.hypot(iw.pos[3 * iI] - iP[0], iw.pos[3 * iI + 1] - iP[1], iw.pos[3 * iI + 2] - iP[2])); }
+    ok(inMost <= 0.6 / 60 + 0.0005, 'a leaf already inside a cap\'s body is put out the nearest way at 0.6 a second, no faster: ' + inMost.toFixed(4) + ' in a step at the most (0.01, and 0.0005 for its own fall)');
     // A calm on a ring never thumped (the machine starting again after a gap, before any thump) moves nothing: no toadstool rises or wobbles.
     const nc = mk(); steps(nc, 60, how()); K.heedGap(nc, true); let ncMoved = 0; steps(nc, 120, how(), (s) => { for (let m = 0; m < NM; m++) if (s.wob[m] !== 0 || s.d[m] !== 0) ncMoved++; });
     ok(ncMoved === 0, 'a calm on a ring never thumped moves nothing: no toadstool rises or wobbles (' + ncMoved + ')');
