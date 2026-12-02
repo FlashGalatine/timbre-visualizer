@@ -2254,7 +2254,9 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   one, to the power 0.8: `SPORE_N`; a cap ducked part way, 1 less 0.8 of how far it is down; none
   ducked past 0.7), from a pool of 2400: fine dust living 2.2 to 4.2 s, and a quarter a faint haze
   that swells, living 3.2 to 5.2 s. A puff billows up and out from under its cap with some depth
-  (a cloud, not a ring); each spore comes in over 0.3 s (`SPORE_IN`) and fades out over the last
+  (a cloud, not a ring); from a cap high in the view it billows down and out instead, its spores'
+  upward speed turning downward as the cap's room under the top of the view falls from 1.15 to
+  0.35 (`SPORE_BORN`), so it is never a flat band under the top; each spore comes in over 0.3 s (`SPORE_IN`) and fades out over the last
   two thirds of its life, takes the air's speed at 1.8 a second (`SPORE_DRAG`), goes round with
   the air as one body (0.2 of its turn times how far out it is, so a puff is never sheared into a
   bar: `SPORE_SWIRL`), is drawn in toward the ring's middle (0.15 of the turn, and hard past the
@@ -2262,8 +2264,9 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   rises at 0.06 a second where it has more than 0.35 of room under the top of the view and sinks a
   little where it has less (`SPORE_RISE`, `SPORE_ROOM`). It fades out toward the top of the view
   (gone within 0.2 of it, whole past 0.7) and toward the clearing's wall (whole within 0.84 of its
-  radius, gone past 0.95: `SPORE_WALL`) rather than gathering there, and none is born within 0.35
-  of the top of the view (`SPORE_BORN`). 90 motes drift in the shaft of light (`MOTES`), each
+  radius, gone past 0.95: `SPORE_WALL`) rather than gathering there, and none is born where either
+  fade reaches it (within 0.7 of the top of the view, past 0.84 of the clearing's radius): one that
+  would be is put further under or further in, each its own way, so none fades in twice over. 90 motes drift in the shaft of light (`MOTES`), each
   coming and going from nothing as it rises, twinkling (0.15, 0.3 more for their twinkle and 2
   more for the treble, at 1.5 and 4 more for the treble turns a second, each mote a whole number of
   tenths from 0.7 to 1.3 as fast: `MOTE`); their twinkle's phase wraps at 20 pi, where every

@@ -9761,29 +9761,31 @@ await import('./overlay/autumn.js');
   {
     // The spores are a soft cloud: a puff billows up and out from each cap, drifts with the air and thins away. At 1, 2, 3 and 4 s after a
     // thump, at Vortex strength 30 and 100 and with the ring standing tall, little of what is seen of them (their opacity as drawn) lies within
-    // 0.1 of the clearing's wall or within 0.25 of the top of the view; half a second and a second on, each cap's puff stands up (its height's
-    // spread at least half its width's), not a flat bar; and no spore is born within 0.3 of the top of the view.
+    // 0.1 of the clearing's wall or within 0.25 of the top of the view; half a second, a second and two seconds on, the caps' puffs stand up
+    // (the middle one's height's spread at least half its width's, the flattest's at least 0.38 of it: a cap high in the view puffs down and out
+    // rather than in a flat band under the top of the view); and no spore is born in a fade: within 0.7 of the top of the view or past 0.84
+    // of the clearing's radius.
     const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], wallOf = (x, z) => Math.hypot(x / 3.7, (z + 0.75) / 1.55);
-    const shares = [], flat = [], bornLow = [];
+    const shares = [], flat = [], bornLow = [], bornOut = [];
     for (const vortex of [0.3, 1]) {
       const sp = mk(); K.snapLooks(sp, how({ vortex })); steps(sp, 240, how({ vortex, level: 0.9, flame: 0.9, bands: TALK }));
       const was = Uint8Array.from(sp.sporeOn); K.thump(sp, 1);
-      let least = Infinity; const group = new Map();
-      for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || was[i]) continue; const x = sp.sporePos[3 * i], y = sp.sporePos[3 * i + 1], z = sp.sporePos[3 * i + 2]; least = Math.min(least, ceilHere(x, z) - y);
+      let least = Infinity, most = 0; const group = new Map();
+      for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || was[i]) continue; const x = sp.sporePos[3 * i], y = sp.sporePos[3 * i + 1], z = sp.sporePos[3 * i + 2]; least = Math.min(least, ceilHere(x, z) - y); most = Math.max(most, wallOf(x, z));
         let best = 0, bd = Infinity; for (let m = 0; m < NM; m++) { const dd = Math.hypot(x - sp.capP[3 * m], z - sp.capP[3 * m + 2]); if (dd < bd) { bd = dd; best = m; } } group.set(i, M[best].voice >= 0 ? 'v' + M[best].voice : 'm' + best); }
-      bornLow.push(least);
+      bornLow.push(least); bornOut.push(most);
       for (let n = 1; n <= 240; n++) {
         K.stepWood(sp, how({ vortex }));
-        if (n === 30 || n === 60) { const by = new Map(); for (const [i, g] of group) { if (!sp.sporeOn[i]) continue; const a = K.sporeAlpha(sp, i); if (!(a > 0.003)) continue; if (!by.has(g)) by.set(g, []); by.get(g).push([sp.sporePos[3 * i], sp.sporePos[3 * i + 1], sp.sporePos[3 * i + 2], a]); }
+        if (n === 30 || n === 60 || n === 120) { const by = new Map(); for (const [i, g] of group) { if (!sp.sporeOn[i]) continue; const a = K.sporeAlpha(sp, i); if (!(a > 0.003)) continue; if (!by.has(g)) by.set(g, []); by.get(g).push([sp.sporePos[3 * i], sp.sporePos[3 * i + 1], sp.sporePos[3 * i + 2], a]); }
           const ratios = []; for (const list of by.values()) { if (list.length < 30) continue; const W = list.reduce((s, p) => s + p[3], 0), mx = list.reduce((s, p) => s + p[0] * p[3], 0) / W, my = list.reduce((s, p) => s + p[1] * p[3], 0) / W, mz = list.reduce((s, p) => s + p[2] * p[3], 0) / W;
             const vy = list.reduce((s, p) => s + (p[1] - my) ** 2 * p[3], 0) / W, vh = list.reduce((s, p) => s + ((p[0] - mx) ** 2 + (p[2] - mz) ** 2) * p[3], 0) / W; ratios.push(Math.sqrt(vy / Math.max(vh, 1e-9))); }
-          ratios.sort((p, q) => p - q); flat.push(ratios.length ? ratios[Math.floor(ratios.length / 2)] : 0); }
+          ratios.sort((p, q) => p - q); flat.push(ratios.length ? [ratios[Math.floor(ratios.length / 2)], ratios[0]] : [0, 0]); }
         if (n % 60 === 0) { let all = 0, wall = 0, top = 0; for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i]) continue; const a = K.sporeAlpha(sp, i); if (!(a > 0)) continue; const x = sp.sporePos[3 * i], y = sp.sporePos[3 * i + 1], z = sp.sporePos[3 * i + 2]; all += a; if (wallOf(x, z) > 0.87) wall += a; if (ceilHere(x, z) - y < 0.25) top += a; }
           shares.push([all ? wall / all : 0, all ? top / all : 0]); }
       }
     }
-    ok(shares.every(([w, t]) => w < 0.05 && t < 0.05) && flat.every((r) => r >= 0.5) && bornLow.every((b) => b >= 0.3),
-      'the spores are a soft cloud: at 1, 2, 3 and 4 s after a puff (Vortex strength 30, then 100) the share of what is seen of them near the clearing\'s wall is ' + shares.map(([w]) => w.toFixed(2)).join(' ') + ' and near the top of the view ' + shares.map(([, t]) => t.toFixed(2)).join(' ') + ' (each under 0.05); half a second and a second on a puff\'s height spreads ' + flat.map((r) => r.toFixed(2)).join(' ') + ' of its width (at least 0.5); the nearest any is born to the top of the view is ' + bornLow.map((b) => b.toFixed(2)).join(' ') + ' (at least 0.3)');
+    ok(shares.every(([w, t]) => w < 0.05 && t < 0.05) && flat.every(([mid, least]) => mid >= 0.5 && least >= 0.38) && bornLow.every((b) => b >= 0.69) && bornOut.every((b) => b <= 0.84 + 1e-9),
+      'the spores are a soft cloud: at 1, 2, 3 and 4 s after a puff (Vortex strength 30, then 100) the share of what is seen of them near the clearing\'s wall is ' + shares.map(([w]) => w.toFixed(2)).join(' ') + ' and near the top of the view ' + shares.map(([, t]) => t.toFixed(2)).join(' ') + ' (each under 0.05); half a second, a second and two seconds on the middle puff\'s height spreads ' + flat.map(([mid]) => mid.toFixed(2)).join(' ') + ' of its width (at least 0.5), the flattest\'s ' + flat.map(([, least]) => least.toFixed(2)).join(' ') + ' (at least 0.38); none is born in a fade: the nearest any is born to the top of the view is ' + bornLow.map((b) => b.toFixed(2)).join(' ') + ' (at least 0.69), the furthest out ' + bornOut.map((b) => b.toFixed(3)).join(' ') + ' of the clearing\'s radius (0.84 at most)');
   }
 
   // WHAT THE REVIEW'S BREAKS SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
@@ -9889,7 +9891,7 @@ await import('./overlay/autumn.js');
       && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.15,0.7,3,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
       && JSON.stringify([K.POOL, K.LIE, K.AIR_MOST, K.LEAF, K.FALL, K.DRAG, K.ROCK, K.SPAWN, K.GROW_IN, K.SPAWN_DROP, K.CEIL_MARGIN, K.VORT, K.TURN, K.VORT_IN, K.KEEP, K.LAND_S, K.SINK_S, K.WHIRL, K.WHIRL_ORBIT, K.WHIRL_H, K.WHIRL_V, K.WHIRL_LIFT, K.WHIRL_AIR, K.RING_K, K.RING_C, K.RING_EASE, K.LIFT_AT, K.HOME_N, K.CAP_HOLD, K.SLIDE_A, K.SHAKE, K.LEAF_SPEED_MOST, K.CAP_REST, K.SETTLE])
         === '[520,[135,175],70,[0.17,0.09],[0.34,0.18,0.9],1.8,[0.34,2.3,1.6],[0.2,2.6,1.3,0.6],0.5,0.05,0.1,[0.1,0.42,0.5,2],[0.25,2.5],0.04,[2.6,0.97,2.5],0.3,1.6,[1.5,1.3,6],[0.7,2.6],[0.25,0.95],[0.6,1.3],0.3,1.1,15,6,0.45,[0.05,0.4,0.1],2,[2.5,3.5],1.6,[1.5,1.2],2.5,0.03,12]'
-      && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_BORN, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.2,0.7,0.35,0.3],[0.84,0.95],0.07,[0.35,0.3],90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
+      && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_BORN, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.2,0.7,0.35,0.3],[0.84,0.95,0.08],0.07,[0.7,0.7,0.35,0.8],90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
       && JSON.stringify([K.LIGHT, K.BEAMS, K.SPOT_AT, K.SPOT_TO, K.SPOT, K.TEX, K.CORE, K.EDGE, K.LEAST_PX, K.PLAIN, K.EDGE_DARK, K.BEAM_LOOK, K.CLIP_UNDER, K.SHADOW_MAP, K.SHADOW_NEAR_FAR, K.SHADOW_BIAS, K.FLOOR_LIFT])
         === '[[0.9,2.2],[[0,0,1.1,0.132,0],[1.3,0.35,0.6,0.105,1.7],[-1.2,-0.3,0.75,0.105,3.1],[0.6,-0.8,0.45,0.116,4.4],[-2.2,0.2,0.5,0.088,5.3]],[-3.2,5.4,-6.4],[0.4,0,-0.5],[16761466,230,0.5,0.7],[7.9,3.5],0.84,[0.8,0.99],5,0.9,0.42,[1,0.66,0.3],0.004,2048,[4,16],[-0.0012,0.02],[1,0.55,0.86]]'
       && JSON.stringify([K.NORM, K.EAR0, K.SHAPE, K.TONE, K.GATE, K.VOICE_RATE, K.ROW_RATE, K.SEA_RATE, K.LIFT_RATE, K.IDLE_SEA, K.FLOOR_RATE, K.TREBLE, K.BASS, K.SPARKLE_RATE, K.BAS_RATE, K.IDLE_LIGHT, K.LOOK_RATE, K.IDLE, K.BAND_RUNS])

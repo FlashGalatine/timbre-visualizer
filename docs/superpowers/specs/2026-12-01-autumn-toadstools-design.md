@@ -51,8 +51,8 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
   for Vortex strength; more leaves fall the louder the voice; the treble flips them and sets the
   motes twinkling.
 - **A thump** (the shatter machine, as every thump scene hears it): every standing cap squashes
-  as it puffs a cloud of spores, which billows up and out, drifts round with the air and thins
-  away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
+  as it puffs a cloud of spores, which billows up and out (down and out from a cap high in the
+  view, with little room over it), drifts round with the air and thins away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
   top of its cap shows; the gust lifts the lying leaves into a whirl round the ring, shaped under
   the top of the view, which slows and lets them go. A peak while the ring is down ducks it again
   from wherever it is. After the calm wait (Regrow seconds; the machine's own rule, at least 0.3 s),
@@ -151,7 +151,7 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
    sinking into the litter, and the wood counts one gone any other way (`vanished`); the render
    suite watches the canvas's edges every frame of busy days on the 1920, 4:3 and small pages. The
    spores do not gather at the top of the view or on the clearing's wall: they fade out toward both,
-   are drawn in toward the ring's middle, and none is born near the top.
+   are drawn in toward the ring's middle, and none is born where either fade reaches it.
 10. **A voiced toadstool at a glance.** It rises 0.4 of its growth (at most 1.6: two thirds taller)
     and tips its cap back 0.38 of its growth with its stem leaning back 0.08 more (the spike: 0.15 and 0.13), so
     its glowing gills face the camera; each voice throws a light low in front of its foot that

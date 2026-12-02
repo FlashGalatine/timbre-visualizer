@@ -40,8 +40,8 @@ source and the dock; nothing to re-paste into Streamer.bot.
   at their feet; a lower or higher voice raises the left ones more or less, and Gain raises the
   whole ring without changing that shape. Leaves fall through the light, more of them the louder
   you are, and the air turns round the ring; the treble flips them and sets motes twinkling in the
-  light. A thump of the mic puffs a cloud of spores from every cap, which billows up, drifts round
-  with the air and thins away, and the ring ducks into the litter, only the tops of the caps
+  light. A thump of the mic puffs a cloud of spores from every cap, which billows up (down and out
+  from a cap high in the view), drifts round with the air and thins away, and the ring ducks into the litter, only the tops of the caps
   showing, while a gust whirls the fallen leaves round it; after
   a calm wait (Regrow seconds) the toadstools push back up one by one round the ring, shedding the
   leaves that came down on them. Nothing ever reaches the edge of the source, and the spores and
