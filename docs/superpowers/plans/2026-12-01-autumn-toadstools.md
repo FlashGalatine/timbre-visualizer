@@ -112,11 +112,13 @@ leaves are two instanced meshes; the spores and motes soft points; the beams qua
   every stem and one for each voice's caps (the floor's height worked out in the shader, where the
   stems are cut under it), the ceiling worked out once a step for a spore and only for the 1920
   page's view (the 2:1 pages see higher over the whole clearing, checked), a settled lying leaf not
-  turned again, a table for the spores' colours: 0.80 ms then. In the final run, beside the others
-  in the same run (script talking, then through a thump on the mean and at the 99th percentile, in
-  ms): Autumn 1.20, 1.55 and 2.10; Summer 0.16, 0.20 and 0.30; Spring 0.95, 0.84 and 1.30;
-  Halloween 1.65, 1.69 and 2.40. The machine's load moves these from run to run; Autumn costs about
-  what Spring and Halloween do, and much more than Summer.
+  turned again, a table for the spores' colours: 0.80 ms then. In the last two full runs, beside
+  the others in the same run (script talking, then through a thump on the mean and at the 99th
+  percentile, in ms): Autumn 1.20, 1.55 and 2.10, then 1.28, 1.83 and 2.70; Summer 0.16, 0.20 and
+  0.30, then 0.33, 0.26 and 0.60; Spring 0.95, 0.84 and 1.30, then 1.05, 0.97 and 1.50; Halloween
+  1.65, 1.69 and 2.40, then 1.76, 1.80 and 2.40. The machine's load moves these from run to run;
+  Autumn costs about what Spring and Halloween do, much more than Summer, and its worst frames
+  through a thump come nearest the 3 ms bound.
 - A value used before it was declared, found by the first render.
 - From breaking it: a leaf that landed in flight kept the turn it had in the air, so when a gust
   lifted it from the litter or from a cap it snapped back to that turn (2.8 radians in one frame,
