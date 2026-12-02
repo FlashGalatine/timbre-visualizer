@@ -2256,7 +2256,10 @@ Worth knowing:
   out the floor's height themselves to draw nothing of a ducked toadstool below the litter. Caps
   have gills (radial on the agarics, bells, bonnets and buttons, pores on the ceps), a speckled,
   uneven, a little wavy rim, a fly agaric's warts; the agarics a ring and the cup they grew from;
-  stems not quite round, uneven up their length and bent.
+  stems not quite round, uneven up their length and bent, each reaching into its cap only as far
+  as the cap's thickness over it allows (`STEM_SHAPE`), so that none shows through its cap's top
+  and no gap opens under it as the cap tips back (verify holds that at every growth, squash and
+  wobble).
 - The spores and the motes are soft points, normally blended, each its own colour with a darker
   edge (`EDGE_DARK`), so they show on a light page as on a dark one. The beams are gold light
   added (nothing written to alpha), broken into rays: they show on a dark page and only brighten

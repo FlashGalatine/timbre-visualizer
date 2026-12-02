@@ -112,7 +112,11 @@ leaves are two instanced meshes; the spores and motes soft points; the beams qua
   every stem and one for each voice's caps (the floor's height worked out in the shader, where the
   stems are cut under it), the ceiling worked out once a step for a spore and only for the 1920
   page's view (the 2:1 pages see higher over the whole clearing, checked), a settled lying leaf not
-  turned again, a table for the spores' colours: 0.80 ms.
+  turned again, a table for the spores' colours: 0.80 ms then. In the final run, beside the others
+  in the same run (script talking, then through a thump on the mean and at the 99th percentile, in
+  ms): Autumn 1.20, 1.55 and 2.10; Summer 0.16, 0.20 and 0.30; Spring 0.95, 0.84 and 1.30;
+  Halloween 1.65, 1.69 and 2.40. The machine's load moves these from run to run; Autumn costs about
+  what Spring and Halloween do, and much more than Summer.
 - A value used before it was declared, found by the first render.
 - From breaking it: a leaf that landed in flight kept the turn it had in the air, so when a gust
   lifted it from the litter or from a cap it snapped back to that turn (2.8 radians in one frame,
@@ -121,6 +125,14 @@ leaves are two instanced meshes; the spores and motes soft points; the beams qua
   failed first on the old code at 26.45 s, just after the day's last thump.
 - From breaking it: the motes' clamp under the ceiling never bound (they come no closer than 0.08 to
   the top of the view); it is gone, and a check holds them at least 0.05 under it.
+- From the final stills: each stem's lathe reached 1.2 of its height, into its cap, and on the
+  thinner caps (bonnets and bell caps, and the fly agarics as a voice stretched them) its top came
+  out through the cap's top as a peg. Each kind's stem now reaches only as far as its caps'
+  thickness over it allows (a cep 1.18 of its height, a fly agaric 1.1, a bell cap 1.08, a bonnet
+  1.06, a button 1.2 as before), worked out by posing every member at every growth, squash and
+  wobble. A check written first (it failed on the old shapes: a bonnet's stem 0.77 of its cap's
+  height out through the top) holds every stem's top rim under its cap's top and over where the
+  two meet.
 - In the checks themselves: the rise checks ran too short once the rise waited for the whirl, the
   squash's step counts, a spore's first step taken as a jump, the cap checks run with the air
   turning, and the cap's hold's bound were each wrong first and fixed before any number was
@@ -146,7 +158,8 @@ alone, the module loaded from the broken copy.
   finds it 0.98 of its room up). The two that no longer applied were re-texted to the module as it
   is (the motes' height, a sinking leaf's drop). Two breaks were added for the fix (a lying leaf's
   and a riding leaf's turn not carried into the whirl). Run again: all six caught.
-- Final run of all 125 with the section's 77 checks: 125 caught, none slipped.
+- Final run of all 126 (one more after the stems' reach was fixed: a bonnet's stem reaching 1.2
+  of its height again) with the section's 78 checks: 126 caught, none slipped.
 
 ## Breaking it on purpose: the scene
 
