@@ -573,6 +573,9 @@
   // One step of the leaves: new ones fall in; each in the air, lying, whirling, on a cap or sinking; too many lying sink.
   function stepLeaves(st, how) {
     const t = st.clock, KZ = RING[3] / RING[2];
+    // (is any toadstool part way up or down? only then is a lying leaf tested against the stems, besides one marked as it lay)
+    let partWay = false;
+    for (let k = 0; k < NM; k++) if (st.d[k] > 0 && st.d[k] < 1) partWay = true;
     // The whirl: held a while after a thump, then it slows; both fitted inside the calm wait Regrow seconds asks for now (so they follow the
     // setting as it moves: the whirl itself never jumps, it only holds and slows at what is asked)
     const quick = clamp(Math.max(st.regrow, RISE_WAIT[1]) / WHIRL_FIT, 0, 1);
@@ -670,8 +673,9 @@
         // a stem coming up through it (rising from its duck), or the stem it came to lie inside the keep of: it is eased out along the litter,
         // as gently as one in the air (only a stem part way up is tested, and the one it was marked for as it came to lie: one standing never
         // comes up through a lying leaf, one ducked is under the litter)
-        for (let k = 0; k < NM; k++) {
-          if ((st.d[k] >= 1 || st.d[k] <= 0) && st.footOf[i] !== k + 1) continue;
+        const fo = st.footOf[i];
+        if (partWay || fo) for (let k = 0; k < NM; k++) {
+          if ((st.d[k] >= 1 || st.d[k] <= 0) && fo !== k + 1) continue;
           const ex = st.pos[o] - st.stemP[3 * k], ez = st.pos[o + 2] - st.stemP[3 * k + 2];
           if (Math.abs(ex) > 0.7 || Math.abs(ez) > 0.7) continue;
           const e = Math.sqrt(ex * ex + ez * ez), keep = STEM_KEEP[0] * MEMBERS[k].rs;
