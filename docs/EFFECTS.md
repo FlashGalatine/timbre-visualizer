@@ -2281,7 +2281,7 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   ring: `SPORE_PULL`), wanders a little its own way (up to 0.07 a second: `SPORE_WANDER`), and
   rises at 0.06 a second where it has more than 0.35 of room under the top of the view and sinks a
   little where it has less (`SPORE_RISE`, `SPORE_ROOM`). It fades out toward the top of the view
-  (gone within 0.2 of it, whole past 0.7) and toward the clearing's wall (whole within 0.84 of its
+  (gone within 0.05 of it, whole past 0.35, so the tallest caps' puffs, which start in it, are seen) and toward the clearing's wall (whole within 0.84 of its
   radius, gone past 0.95: `SPORE_WALL`) rather than gathering there. Its opacity as drawn moves
   toward what its age, room and place make it at 2.4 a second at most (`SPORE_SHOW`), so it never
   jumps, however those fades and its coming in combine. 90 motes drift in the shaft of light (`MOTES`), each

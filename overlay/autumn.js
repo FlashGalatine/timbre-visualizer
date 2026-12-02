@@ -766,7 +766,7 @@
   const SPORE_POOL = 2400, SPORE_N = 170;   // spores in the pool; a cap of radius 0.36 puffs this many (and 10 more), a smaller one fewer (to the power 0.8)
   const SPORE_DRAG = 1.8, SPORE_RISE = 0.06, SPORE_SWIRL = 0.2, SPORE_IN = 0.3;   // a spore takes the air's speed at this, a second; rises at this where it has room; goes round at this share of the air's turn; comes in over this long
   const SPORE_PULL = [0.15, 2.6];           // drawn in toward the ring's middle at this share of the air's turn, and hard past this (the ring, in its own widths)
-  const SPORE_ROOM = [0.2, 0.7, 0.35, 0.3]; // near the top of the view: gone within the first, whole past the second; it rises where it has more room than the third and sinks a little where it has less (over the fourth)
+  const SPORE_ROOM = [0.05, 0.35, 0.35, 0.3]; // near the top of the view: gone within the first, whole past the second; it rises where it has more room than the third and sinks a little where it has less (over the fourth)
   const SPORE_WALL = [0.84, 0.95];          // toward the clearing's wall: whole inside the first share of its radius, gone past the second
   const SPORE_WANDER = 0.07;                // each wanders its own way at up to this, a second
   const SPORE_HIGH = [0.35, 0.8];          // a cap with no more room under the top of the view than the first puffs out and down along its rim (its spores' upward speed turned down); one with the first and the second or more, up and out; between the two, between
