@@ -73,7 +73,8 @@
   const RING = [0, -0.75, 2.6, 1.25];        // the fairy ring: its middle (x, z), half its width and half its depth
   // How far a place is from the clearing's middle, 1 at its edge.
   function patchRho(x, z) {
-    return Math.hypot((x - PATCH[0]) / PATCH[2], (z - PATCH[1]) / PATCH[3]);
+    const a = (x - PATCH[0]) / PATCH[2], b = (z - PATCH[1]) / PATCH[3];
+    return Math.sqrt(a * a + b * b);   // (not Math.hypot: this is reached for every leaf in the air and every spore, each step)
   }
   // The floor's height at (x, z): a low dome, gently uneven.
   function floorY(x, z) {
@@ -558,7 +559,7 @@
   const SW = new Float64Array(3), SQ = new Float64Array(4);
   // Turn leaf i by its spin (times mul) and its rocking for one step.
   function spinLeaf(st, i, mul, rockTurn) {
-    const o = 3 * i, wx = st.spin[o] * mul + rockTurn * st.rockAx[2 * i + 1], wy = st.spin[o + 1] * mul, wz = st.spin[o + 2] * mul - rockTurn * st.rockAx[2 * i], w = Math.hypot(wx, wy, wz);
+    const o = 3 * i, wx = st.spin[o] * mul + rockTurn * st.rockAx[2 * i + 1], wy = st.spin[o + 1] * mul, wz = st.spin[o + 2] * mul - rockTurn * st.rockAx[2 * i], w = Math.sqrt(wx * wx + wy * wy + wz * wz);
     if (w > 1e-7) { qAxis(SQ, 0, wx / w, wy / w, wz / w, w * STEP); qMul(st.q, 4 * i, SQ, 0, st.q, 4 * i); }
   }
   const PL = new Float64Array(3), PP = new Float64Array(3);
@@ -588,7 +589,7 @@
       st.age[i] += STEP;
       if (st.fresh[i] && st.clock - st.born[i] >= GROW_IN - 1e-9) st.fresh[i] = 0;
       if (m === AIR) {
-        const x = st.pos[o], z = st.pos[o + 2], dx = x - RING[0], dz = (z - RING[1]) / KZ, r = Math.hypot(dx, dz) || 1e-6, seed = st.seedOf[i];
+        const x = st.pos[o], z = st.pos[o + 2], dx = x - RING[0], dz = (z - RING[1]) / KZ, r = Math.sqrt(dx * dx + dz * dz) || 1e-6, seed = st.seedOf[i];
         const vt = omega * Math.min(r, VORT[3]), vr = VORT_IN * omega * r + (r > KEEP[0] ? (r - KEEP[0]) * KEEP[2] : 0), rock = ROCK[0] * Math.cos(ROCK[1] * t + seed * 40);
         let tx = (-dz / r) * vt - (dx / r) * vr + st.rockAx[2 * i] * rock, tz = KZ * ((dx / r) * vt - (dz / r) * vr) + st.rockAx[2 * i + 1] * rock * KZ;
         const ty = -st.fall[i] * (1 + FALL[2] * st.sea) * (0.7 + 0.3 * Math.abs(Math.sin(ROCK[1] * t + seed * 40))) + WHIRL_LIFT * st.whirl;
@@ -687,7 +688,7 @@
         if (r >= 1) {
           // off the rim: into the air at the speed it had, its turn as it lay
           let vx = (LC[0] - st.pos[o]) / STEP, vy = (LC[1] - st.pos[o + 1]) / STEP, vz = (LC[2] - st.pos[o + 2]) / STEP;
-          const sp = Math.hypot(vx, vy, vz); if (sp > LEAF_SPEED_MOST) { vx *= LEAF_SPEED_MOST / sp; vy *= LEAF_SPEED_MOST / sp; vz *= LEAF_SPEED_MOST / sp; }
+          const sp = Math.sqrt(vx * vx + vy * vy + vz * vz); if (sp > LEAF_SPEED_MOST) { vx *= LEAF_SPEED_MOST / sp; vy *= LEAF_SPEED_MOST / sp; vz *= LEAF_SPEED_MOST / sp; }
           capTurn(st, st, SQ, i, k, 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j];
           st.mode[i] = AIR; st.age[i] = GROW_IN; st.toad[i] = -1; st.vel[o] = vx; st.vel[o + 1] = vy; st.vel[o + 2] = vz;
           for (let j = 0; j < 3; j++) st.spin[o + j] = (rand(st) - 0.5) * 6;
@@ -790,7 +791,7 @@
       on++;
       if (st.sporeAge[i] < 0) continue;
       // round with the air as one body (no shear), drawn in toward the ring's middle, wandering its own way; rising where there is room
-      const dx = st.sporePos[o] - RING[0], dz = (st.sporePos[o + 2] - RING[1]) / KZ, r = Math.hypot(dx, dz) || 1e-6, age = st.sporeAge[i], s = st.sporeSeed[i];
+      const dx = st.sporePos[o] - RING[0], dz = (st.sporePos[o + 2] - RING[1]) / KZ, r = Math.sqrt(dx * dx + dz * dz) || 1e-6, age = st.sporeAge[i], s = st.sporeSeed[i];
       const vt = SPORE_SWIRL * omega * r, vr = SPORE_PULL[0] * Math.abs(omega) * r + (r > SPORE_PULL[1] ? (r - SPORE_PULL[1]) * KEEP[2] : 0), room = st.sporeRoom[i];
       const tx = (-dz / r) * vt - (dx / r) * vr + SPORE_WANDER * Math.sin(1.3 * age + s), tz = KZ * ((dx / r) * vt - (dz / r) * vr) + SPORE_WANDER * Math.cos(1.1 * age + 2 * s);
       const ty = SPORE_RISE * clamp((room - SPORE_ROOM[2]) / SPORE_ROOM[3], -1, 1) + 0.5 * SPORE_WANDER * Math.sin(0.9 * age + 3 * s);
