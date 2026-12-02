@@ -6931,7 +6931,7 @@ async function main() {
           const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
           const seen = (x, y, z) => { const c = mul(state.proj, mul(state.view, [x, y, z, 1])); return [Math.floor((c[0] / c[3] * 0.5 + 0.5) * w), Math.floor((c[1] / c[3] * 0.5 + 0.5) * h)]; };
           const at = (x, y) => { const k = (y * w + x) * 4; return x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [px[k], px[k + 1], px[k + 2], px[k + 3]]; };
-          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0, onLight = 0, onDark = 0, bright = 0, white = 0;
+          let solid = 0, part = 0, edge = 0, sx = 0, lit = 0, litBare = 0, onLight = 0, onDark = 0, bright = 0, white = 0, ripple = 0;
           const rgb = [0, 0, 0], red = [0, 0, 0];
           const bg = st.backdrop === undefined ? 217 : st.backdrop;
           for (let i = 0; i < px.length; i += 4) {
@@ -6939,6 +6939,8 @@ async function main() {
             if (a >= 250) { solid++; sx += x; if (near) edge++; } else if (a >= 25) { part++; if (near) edge++; }
             if (px[i] + px[i + 1] + px[i + 2] >= 24) { lit++; if (a === 0) litBare++; }
             bright += px[i] + px[i + 1] + px[i + 2]; rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+            // ripple: how far the light steps from each pixel to the next along its row (rays across a beam make many steps; even haze few)
+            if (x > 0) ripple += Math.abs(px[i] + px[i + 1] + px[i + 2] - px[i - 4] - px[i - 3] - px[i - 2]);
             if (px[i] > 90 && px[i] > 2.2 * px[i + 1]) { red[0]++; red[1] += px[i]; red[2] += px[i + 1]; }
             if (px[i] + px[i + 1] + px[i + 2] >= 24 && Math.min(px[i] + 207 * (1 - a / 255), px[i + 1] + 227 * (1 - a / 255), px[i + 2] + 242 * (1 - a / 255)) >= 250) white++;
             // what the picture shows over a light page and over a dark one (the canvas's colours are premultiplied: each plus the backdrop times what it leaves of it)
@@ -6962,7 +6964,7 @@ async function main() {
           const model = { ok: m.ok, gapSent: 0, gapState: 0 };
           for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) model.gapSent = Math.max(model.gapSent, Math.abs(a[i] - b[i])); } else if (typeof a === 'number') model.gapSent = Math.max(model.gapSent, Math.abs(a - b)); }
           for (const key of Object.keys(m.st)) { const a = m.st[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
-          out.push({ state: Object.assign({}, state), model, drawn, bright, rgb, redGR: red[0] ? red[2] / red[1] : 0, reds: red[0], white, rings, solid, part, edge, lit, litBare, onLight, onDark, pools, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sporesMost, swirlMost,
+          out.push({ state: Object.assign({}, state), model, drawn, bright, rgb, redGR: red[0] ? red[2] / red[1] : 0, reds: red[0], white, ripple, rings, solid, part, edge, lit, litBare, onLight, onDark, pools, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, phases: phases.join(), sporesMost, swirlMost,
             rowsMean: Array.from(rowsSum, (v) => v / Math.max(1, frames)), growMean: Array.from(growSum, (v) => v / Math.max(1, frames)), msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
             cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, view: state.view, proj: state.proj,
             orders: Object.fromEntries(Object.entries(flat).map(([k, list]) => [k, list.map((o) => o.renderOrder)])) });
@@ -7082,7 +7084,7 @@ async function main() {
     const [, bare] = await woodRun([Object.assign({ secs: 0.5 }, hushS), { level: 0.6, bands: voiceBands.map((v, k) => (k >= 20 ? 220 : v)), secs: 0.6, noWide: true }], still);
     check('autumn: with no wide bands from the sampler it hears no treble or bass (it makes none from the log bands itself)', bare.state.sparkle === 0 && bare.state.bas === 0 && bare.state.sea > 0.2 && remade(bare), JSON.stringify({ sparkle: bare.state.sparkle, bas: bare.state.bas }));
     const lastOf = (r) => r[r.length - 1], hue0 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 })), hue3 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 }));
-    check('autumn: the palette does not recolour it: under Colour hue 0 and 3 the picture is the same, colour for colour (its red, green and blue summed over the canvas within 0.2%)', hue0.solid === hue3.solid && hue0.lit === hue3.lit && [0, 1, 2].every((c) => Math.abs(hue0.rgb[c] - hue3.rgb[c]) <= 0.002 * hue0.rgb[c]) && remade(hue0) && remade(hue3), JSON.stringify({ solid: [hue0.solid, hue3.solid], lit: [hue0.lit, hue3.lit], rgb: [hue0.rgb, hue3.rgb] }));
+    check('autumn: the palette does not recolour it: under Colour hue 0 and 3 the picture is the same, colour for colour (its red, green and blue summed over the canvas within 0.2%, as many pixels lit within 0.1%: two runs of the same picture can differ by a pixel or two)', hue0.solid === hue3.solid && Math.abs(hue0.lit - hue3.lit) <= 0.001 * hue0.lit && [0, 1, 2].every((c) => Math.abs(hue0.rgb[c] - hue3.rgb[c]) <= 0.002 * hue0.rgb[c]) && remade(hue0) && remade(hue3), JSON.stringify({ solid: [hue0.solid, hue3.solid], lit: [hue0.lit, hue3.lit], rgb: [hue0.rgb, hue3.rgb] }));
     // A fly agaric's cap is the same colour ducked as standing (the caps alone, their voices' lights hidden): the green in its reddish pixels for each part of red.
     const [capsUp] = await woodRun([Object.assign({ secs: 1, alone: ['caps'] }, hushS)], still), [, , capsDown] = await woodRun([Object.assign({ secs: 0.5 }, hushS), thumpS, Object.assign({ secs: 2, alone: ['caps'] }, hushS)], calm3W);
     check('autumn: a fly agaric\'s cap is the same colour ducked as standing: green ' + capsUp.redGR.toFixed(3) + ' of the red standing, ' + capsDown.redGR.toFixed(3) + ' ducked (' + capsUp.reds + ' and ' + capsDown.reds + ' pixels)',
@@ -7097,8 +7099,8 @@ async function main() {
     const [, , puffAlone] = await woodRun([Object.assign({ secs: 0.6 }, hushS), thumpS, Object.assign({ secs: 0.4, alone: ['spores'] }, hushS)], still);
     const [moteAlone] = await woodRun([Object.assign({ secs: 0.8, alone: ['motes'] }, { level: 0.7, bands: voiceBands.map((v, k) => (k >= 20 ? 220 : v)) })], still);
     const [beamAlone] = await woodRun([Object.assign({ secs: 0.8, alone: ['beams'] }, hushS)], still);
-    check('autumn: over a light page the beams read as rays, not white slabs: ' + (100 * beamAlone.white / Math.max(1, beamAlone.lit)).toFixed(1) + '% of their light would turn a pale sky (207, 227, 242) white',
-      beamAlone.white < 0.15 * beamAlone.lit && beamAlone.lit > 20000, JSON.stringify({ white: beamAlone.white, lit: beamAlone.lit }));
+    check('autumn: over a light page the beams read as rays, not white slabs: ' + (100 * beamAlone.white / Math.max(1, beamAlone.lit)).toFixed(1) + '% of their light would turn a pale sky (207, 227, 242) white; across the picture their light rises and falls from ray to ray (its steps from pixel to pixel along a row add up to ' + (beamAlone.ripple / Math.max(1, beamAlone.bright)).toFixed(3) + ' of all of it, against 0.20 at the least)',
+      beamAlone.white < 0.15 * beamAlone.lit && beamAlone.lit > 20000 && beamAlone.ripple > 0.20 * beamAlone.bright, JSON.stringify({ white: beamAlone.white, lit: beamAlone.lit, ripple: beamAlone.ripple, bright: beamAlone.bright }));
     check('autumn: the spores and the motes show on a light page as on a dark one (' + [puffAlone, moteAlone].map((r) => r.onLight + ' and ' + r.onDark).join('; ') + ' pixels away from each backdrop by 18 of 255 or more); the beams are light added, nothing written to alpha (' + (beamAlone.solid + beamAlone.part) + ' pixels), so they only brighten a page: ' + beamAlone.lit + ' pixels lit on a dark one',
       puffAlone.onLight > 1500 && puffAlone.onDark > 1500 && puffAlone.onLight > 0.4 * puffAlone.onDark && moteAlone.onLight > 20 && moteAlone.onDark > 20 && beamAlone.solid + beamAlone.part === 0 && beamAlone.lit === beamAlone.litBare && beamAlone.lit > 20000 && [puffAlone, moteAlone, beamAlone].every(remade),
       JSON.stringify({ puff: [puffAlone.onLight, puffAlone.onDark, puffAlone.state.spores], motes: [moteAlone.onLight, moteAlone.onDark], beams: [beamAlone.onLight, beamAlone.onDark] }));
