@@ -962,7 +962,7 @@
   // Colours of each kind (linear): its cap's top, rim, underside; its stem's top and foot; its gills' glow; its spores.
   const KINDS = {
     cep: { top: [0.30, 0.14, 0.055], rim: [0.52, 0.32, 0.15], under: [0.72, 0.62, 0.16], stem: [0.78, 0.70, 0.52], base: [0.55, 0.42, 0.26], glow: [0.9, 1.0, 0.36], spore: [0.5, 0.4, 0.16] },
-    agaric: { top: [0.66, 0.03, 0.012], rim: [0.9, 0.22, 0.04], under: [0.9, 0.85, 0.7], stem: [0.9, 0.87, 0.78], base: [0.8, 0.76, 0.64], glow: [1.0, 0.72, 0.38], spore: [0.86, 0.72, 0.46] },
+    agaric: { top: [0.8, 0.13, 0.03], rim: [0.9, 0.24, 0.045], under: [0.9, 0.85, 0.7], stem: [0.9, 0.87, 0.78], base: [0.8, 0.76, 0.64], glow: [1.0, 0.72, 0.38], spore: [0.86, 0.72, 0.46] },
     bell: { top: [0.34, 0.17, 0.07], rim: [0.66, 0.45, 0.24], under: [0.82, 0.66, 0.42], stem: [0.66, 0.52, 0.34], base: [0.34, 0.22, 0.12], glow: [1.0, 0.66, 0.3], spore: [0.7, 0.48, 0.24] },
     bonnet: { top: [0.2, 0.17, 0.16], rim: [0.6, 0.56, 0.52], under: [0.8, 0.77, 0.74], stem: [0.74, 0.71, 0.68], base: [0.4, 0.35, 0.3], glow: [0.55, 1.0, 0.62], spore: [0.66, 0.7, 0.44] },
     button: { top: [0.7, 0.48, 0.26], rim: [0.9, 0.78, 0.58], under: [0.8, 0.72, 0.62], stem: [0.88, 0.82, 0.72], base: [0.62, 0.52, 0.4], glow: [1.0, 0.8, 0.5], spore: [0.8, 0.62, 0.36] },
@@ -973,7 +973,7 @@
   const SPOT = [0xffc27a, 230, 0.5, 0.7];   // its colour, its strength, its cone's half angle and how soft its edge is
   const SHADOW_MAP = 2048, SHADOW_NEAR_FAR = [4, 16], SHADOW_BIAS = [-0.0012, 0.02];
   const LIGHT = [0.9, 2.2];                 // the light a voice's gills throw: so strong for a glow of 1, reaching so far
-  const BEAMS = [[0, 0, 1.1, 0.24, 0], [1.3, 0.35, 0.6, 0.19, 1.7], [-1.2, -0.3, 0.75, 0.19, 3.1], [0.6, -0.8, 0.45, 0.21, 4.4], [-2.2, 0.2, 0.5, 0.16, 5.3]];   // the beams down the shaft: where (across, along), how wide, how bright, their phase
+  const BEAMS = [[0, 0, 1.1, 0.132, 0], [1.3, 0.35, 0.6, 0.105, 1.7], [-1.2, -0.3, 0.75, 0.105, 3.1], [0.6, -0.8, 0.45, 0.116, 4.4], [-2.2, 0.2, 0.5, 0.088, 5.3]];   // the beams down the shaft: where (across, along), how wide, how bright, their phase
   const TEX = [7.9, 3.5];                   // the litter's picture covers this much of the floor (x, z), on the clearing's middle
   const CORE = 0.84, EDGE = [0.8, 0.99];    // the clearing: the opaque middle, and the rim's fade from and to, as shares of its radius
   // Where the shaft of light comes from at time t, swaying with the canopy (more for the level), into out.
@@ -1136,11 +1136,12 @@
     }
     x.globalCompositeOperation = 'source-over';
   }
-  // A beam of the shaft, on a 2D context w by h: brightest at its middle and its top, soft across, broken into rays along its length, fading out at both ends.
+  // A beam of the shaft, on a 2D context w by h: brightest at its middle and its top, soft across, broken into rays along its length (little haze
+  // between them, so over a pale page it reads as rays, not a slab), fading out at both ends.
   function paintBeam(x, w, h) {
     const img = x.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, rays = 0.62 + 0.2 * Math.sin(41 * u + 1.3) + 0.12 * Math.sin(97 * u + 0.4) + 0.06 * Math.sin(163 * u + 2.2);
+      const u = (i + 0.5) / w - 0.5, v = (j + 0.5) / h, rays = 0.12 + 0.88 * Math.pow(0.5 + 0.5 * Math.sin(41 * u + 1.3), 3.5) * (0.75 + 0.25 * Math.sin(97 * u + 0.4)) + 0.05 * Math.sin(163 * u + 2.2);
       const a = Math.exp(-(u / 0.26) * (u / 0.26)) * rays * sstep(0, 0.3, v) * (1 - sstep(0.62, 1, v)) * (1.15 - 0.4 * v);
       const o = 4 * (j * w + i); img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(255 * clamp(a, 0, 1));
     }
@@ -1165,6 +1166,14 @@
       float r = length(vec2((p.x - (${glf(PATCH[0])})) / ${glf(PATCH[2])}, (p.y - (${glf(PATCH[1])})) / ${glf(PATCH[3])})), q = max(0.0, 1.0 - r * r);
       return 0.02 + 0.12 * pow(q, 1.4) + 0.028 * sin(2.1 * p.x + 0.3) * sin(1.7 * p.y + 1.2) * q;
     }`;
+  // The clearing's edge, which the shaft of light does not reach, has a little light of its own (its litter's colour times FLOOR_LIFT[0],
+  // coming in from FLOOR_LIFT[1] of its radius to FLOOR_LIFT[2]), so it never reads darker than its middle as it fades out.
+  const FLOOR_LIFT = [1.0, 0.55, 0.86];
+  const FLOOR_LIFT_VERT = ['#include <common>', '#include <common>\nvarying vec2 vFloor;', '#include <begin_vertex>', '#include <begin_vertex>\nvFloor = position.xz;'];
+  const FLOOR_LIFT_FRAG = ['#include <common>', `#include <common>
+    varying vec2 vFloor;
+    vec2 floorQ() { return vec2((vFloor.x - (${PATCH[0].toFixed(3)})) / ${PATCH[2].toFixed(3)}, (vFloor.y - (${PATCH[1].toFixed(3)})) / ${PATCH[3].toFixed(3)}); }`,
+    '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ' + FLOOR_LIFT[0].toFixed(3) + ' * smoothstep(' + FLOOR_LIFT[1].toFixed(3) + ', ' + FLOOR_LIFT[2].toFixed(3) + ', length(floorQ()));'];
   const CLIP_VERT = ['#include <common>', '#include <common>\nvarying vec3 vWorldP;', '#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;'];
   const CLIP_FRAG = ['#include <common>', '#include <common>\nvarying vec3 vWorldP;' + FLOOR_GLSL, '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWorldP.y < floorAt(vWorldP.xz) - ' + glf(CLIP_UNDER) + ') discard;'];
   const CAP_VERT = ['#include <common>', '#include <common>\nattribute float aUnder;\nattribute vec2 aGrid;\nvarying float vUnder;\nvarying vec2 vGrid;', '#include <begin_vertex>', '#include <begin_vertex>\nvUnder = aUnder; vGrid = aGrid;'];
@@ -1300,14 +1309,17 @@
       // The floor: an opaque middle and a rim that fades softly away.
       const litter = painted(k, 2048, Math.round(2048 * TEX[1] / TEX[0]), (x, w, h) => paintLitter(x, w, h, rng(SEED + 1)), true);
       litter.anisotropy = 8;
-      const core = new THREE.Mesh(k.keep(floorGeometry(THREE, 0, CORE, 30, 160)), k.keep(new THREE.MeshStandardMaterial({ map: litter, roughness: 0.93, metalness: 0 })));
+      const coreMat = k.keep(new THREE.MeshStandardMaterial({ map: litter, roughness: 0.93, metalness: 0 }));
+      coreMat.onBeforeCompile = (sh) => { sh.vertexShader = patch(sh.vertexShader, FLOOR_LIFT_VERT); sh.fragmentShader = patch(sh.fragmentShader, FLOOR_LIFT_FRAG); };
+      coreMat.customProgramCacheKey = () => 'timbre-autumn-core';
+      const core = new THREE.Mesh(k.keep(floorGeometry(THREE, 0, CORE, 30, 160)), coreMat);
       core.receiveShadow = true;
       const rimMat = k.keep(new THREE.MeshStandardMaterial({ map: litter, roughness: 0.93, metalness: 0, transparent: true, depthWrite: false }));
       rimMat.onBeforeCompile = (sh) => {
-        sh.vertexShader = patch(sh.vertexShader, ['#include <common>', '#include <common>\nvarying vec2 vFloor;', '#include <begin_vertex>', '#include <begin_vertex>\nvFloor = position.xz;']);
-        sh.fragmentShader = patch(sh.fragmentShader, ['#include <common>', '#include <common>\nvarying vec2 vFloor;', '#include <map_fragment>', `#include <map_fragment>
-          vec2 fq = vec2((vFloor.x - (${PATCH[0].toFixed(3)})) / ${PATCH[2].toFixed(3)}, (vFloor.y - (${PATCH[1].toFixed(3)})) / ${PATCH[3].toFixed(3)});
-          float fa = atan(fq.y, fq.x), wob = 0.035 * sin(5.0 * fa + 1.3) + 0.025 * sin(11.0 * fa + 0.4) + 0.015 * sin(23.0 * fa + 2.1);
+        sh.vertexShader = patch(sh.vertexShader, FLOOR_LIFT_VERT);
+        sh.fragmentShader = patch(patch(sh.fragmentShader, FLOOR_LIFT_FRAG), ['#include <map_fragment>', `#include <map_fragment>
+          vec2 fq = floorQ();
+          float fa = atan(fq.y, fq.x), wob = 0.022 * sin(5.0 * fa + 1.3) + 0.015 * sin(11.0 * fa + 0.4) + 0.008 * sin(23.0 * fa + 2.1);
           diffuseColor.a *= 1.0 - smoothstep(${EDGE[0].toFixed(3)} + wob, ${EDGE[1].toFixed(3)} + wob * 0.6, length(fq));`]);
       };
       rimMat.customProgramCacheKey = () => 'timbre-autumn-rim';
@@ -1368,7 +1380,7 @@
       for (let b = 0; b < BEAMS.length; b++) {
         const u = { uMap: { value: beamTex }, uLight: { value: C(BEAM_LOOK) }, uOpacity: { value: BEAMS[b][3] } };
         const m = k.keep(k.addLight(new THREE.ShaderMaterial({ vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, uniforms: u, side: THREE.DoubleSide })));
-        const mesh = new THREE.Mesh(beamGeo, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 6 + b * 0.01;
+        const mesh = new THREE.Mesh(beamGeo, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 2 + b * 0.01;
         scene.add(mesh); beams.push({ mesh, u });
       }
       show();
@@ -1495,7 +1507,7 @@
     patchRho, floorY, project, ceilAt, orbitAt, densityOf, vortexOf, glowOf, driftOf, runOf, loudness, idle, settle, rng, follow,
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
-    LIGHT_AT, CAP_SHAPE, STEM_SHAPE, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
+    LIGHT_AT, CAP_SHAPE, STEM_SHAPE, FLOOR_LIFT, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
     LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_BORN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
