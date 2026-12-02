@@ -573,8 +573,8 @@ were not touched. Each behaviour fix had its check written first and seen to fai
 - **The moving-cap count.** A leaf in the air inside a cap ducking, rising or growing round it, in the
   stem check's three runs: 5 steps now (29 at 4cc5240; 139 with only c5's change, before the leaves
   were met along their path over the moving caps). The deepest is 0.052, once: a leaf riding the
-  agaric of the left clump that the fat cep's cap had squashed into as both ducked, put out for one
-  step before it came down on the cep. The bound on depth is 0.06 now (0.05 before).
+  left fly agaric, whose cap the fat cep's in front of it had squashed into as both ducked, put out
+  for one step before it came down on the cep (a leaf riding one cap is not kept out of another). The bound on depth is 0.06 now (0.05 before).
 - **c4, where a top landing puts a leaf.** The stem check's three runs measure how far a leaf coming
   down on a cap moves on that step beyond its own speed: 0.022 now (0.015 at 4cc5240; a leaf landing
   on a moving cap lands where the cap's surface is), 0.03 allowed. The review's N4 (pulled in to 0.6

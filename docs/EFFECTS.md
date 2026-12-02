@@ -2225,7 +2225,8 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   a second (2.43 s after the thump at Regrow seconds 4, 2.47 s at 5 and 10 in verify's cases, held
   there within two frames), never through the whirl. It rises round the ring from the left, 0.15 s
   on and 0.3 s apart (the buttons 0.15 s apart after them, from the right), each over 0.9 s
-  (`RISE`); at its top each cap is set wobbling by a kick to a spring (10 radians a second, damping 0.18: `WOBBLE`).
+  (`RISE`); at its top each cap is set wobbling by a kick to a spring (10 radians a second, damping
+  0.18: `WOBBLE`).
   A second calm while the ring rises (the machine starting again after a stall) leaves the
   toadstools already rising, or waiting their turn, as they were. A peak while the ring is down
   (`JOSTLE`, 0.6) ducks it again from wherever it is, and a thump cancels a rise still to come.
@@ -2274,9 +2275,9 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   a leaf once a step), losing its speed into the cap; one put out of a cap of a clump is tried
   against the others once more. Verify holds it through the real machine with thumps, in three runs:
   no step of a leaf in the air inside a standing cap; for caps ducking, rising or growing round
-  leaves 40 steps at most (5 now), never deeper than 0.06 of a unit (0.052, once: a leaf riding a
-  clump's agaric that the fat cep's cap had squashed into, put out for a step before it came down on
-  the cep); no leaf in the air near a cap within 0.02 of one spot for more than a quarter second
+  leaves 40 steps at most (5 now), never deeper than 0.06 of a unit (0.052, once: a leaf riding the
+  left fly agaric, whose cap the fat cep's in front of it had squashed into as both ducked, put out
+  for a step before it came down on the cep); no leaf in the air near a cap within 0.02 of one spot for more than a quarter second
   (0.200 s); a leaf coming down on a cap moves on that step at most 0.03 beyond its own speed
   (0.022); and no lying leaf inside a standing stem's foot. Leaves the air blows in under a cap's rim
   from the side may lie there. On the floor a leaf lies flat over 0.3 s
