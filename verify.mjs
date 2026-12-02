@@ -9553,7 +9553,10 @@ await import('./overlay/autumn.js');
       const tx = (-dz / r) * vt - (dx / r) * vr + 0.07 * Math.sin(1.3 * age + s), tz = KZ * ((dx / r) * vt - (dz / r) * vr) + 0.07 * Math.cos(1.1 * age + 2 * s), ty = 0.06 * Math.max(-1, Math.min(1, (room - 0.35) / 0.3)) + 0.035 * Math.sin(0.9 * age + 3 * s);
       if (!near(s2.sporeVel[o], v0[0] * sd + (1 - sd) * tx, 1e-12) || !near(s2.sporeVel[o + 1], v0[1] * sd + (1 - sd) * ty, 1e-12) || !near(s2.sporeVel[o + 2], v0[2] * sd + (1 - sd) * tz, 1e-12)) spokes = false;
     }
-    ok(si >= 0 && spokes, 'a spore takes the air\'s speed at 1.8 a second, going round with the air as one body, drawn in toward the ring\'s middle, wandering its own way, rising where it has room under the top of the view (its room measured afresh each step) and sinking a little where it has not');
+    // (each its own way: the wander phases of a puff's spores differ, and span a whole turn)
+    const wd = mk(); K.thump(wd, 1); const seeds = []; for (let i = 0; i < K.SPORE_POOL; i++) if (wd.sporeOn[i]) seeds.push(wd.sporeSeed[i]);
+    const ownWay = new Set(seeds.map((x) => x.toFixed(6))).size >= 0.95 * seeds.length && Math.min(...seeds) < 0.2 && Math.max(...seeds) > 6.1;
+    ok(si >= 0 && spokes && ownWay, 'a spore takes the air\'s speed at 1.8 a second, going round with the air as one body, drawn in toward the ring\'s middle, wandering its own way (' + new Set(seeds.map((x) => x.toFixed(6))).size + ' wander phases among ' + seeds.length + ' spores, from ' + Math.min(...seeds).toFixed(2) + ' to ' + Math.max(...seeds).toFixed(2) + '), rising where it has room under the top of the view (its room measured afresh each step) and sinking a little where it has not');
     const sa = mk(); K.thump(sa, 1); const sj = Array.from(sa.sporeOn).findIndex((on) => on); sa.sporeAge[sj] = 1; sa.sporePos[3 * sj] = 0; sa.sporePos[3 * sj + 2] = -0.75;
     const alphaAt = (room, x, z) => { sa.sporeRoom[sj] = room; if (x !== undefined) { sa.sporePos[3 * sj] = x; sa.sporePos[3 * sj + 2] = z; } return K.sporeTarget(sa, sj); };
     const aFull = alphaAt(1), aHalf = alphaAt(0.45), aGone = alphaAt(0.15), aWall = alphaAt(1, 0.9 * 3.7, -0.75), aOut = alphaAt(1, 0.96 * 3.7, -0.75);
@@ -9606,8 +9609,15 @@ await import('./overlay/autumn.js');
       const a = st.sporePeak[i] * ease(age / 0.3) * (1 - ease((age - 0.35 * l) / (0.65 * l))) * ease((st.sporeRoom[i] - 0.2) / 0.5) * (1 - ease((rho - 0.84) / 0.11)); if (!near(o.sporeA[i], a, 2e-6)) spores = false; ownSpores++; }
     for (let i = 0; i < K.POOL && ownLeaves < 40; i++) { const md = st.mode[i]; if (md !== MO.AIR && md !== MO.GROUND && md !== MO.SWIRL) continue; let s = st.leafS[i]; if (st.fresh[i]) s *= ease((tt - st.born[i]) / 0.5);
       const m16 = K.leafMatrix(o, i); if (!near(Math.hypot(m16[0], m16[1], m16[2]), Math.max(st.leafS[i], 0.3) * s / st.leafS[i], 1e-5)) leaves = false; ownLeaves++; }
-    ok(pose < 1e-12 && leaves && inAir > 50 && spores && st.spores > 500 && near(o.orbit, K.orbitAt(st.clock + 0.007, 2), 1e-12) && near(o.orbit, ownOrbit, 1e-12) && ownSpores === 40 && ownLeaves === 40,
-      'what is drawn is the wood as far on as it is ahead of its steps: every toadstool posed at that time, every leaf in the air or the whirl where its speed takes it and at least the least size the screen asks (a new one growing from nothing), every spore where it is going and as opaque as its age says, the camera\'s drift; nothing gone is drawn' + ' [' + [pose < 1e-12, leaves, inAir, spores, st.spores, ownSpores, ownLeaves, near(o.orbit, ownOrbit, 1e-12)].join(' ') + ']');
+    // (and, with a least size under every leaf's length, a leaf growing in, part way, and a sinking leaf, each its own size worked out here)
+    const fi = Array.from(st.mode).findIndex((md, i) => md === MO.AIR && !st.fresh[i]), si2 = Array.from(st.mode).findIndex((md, i) => (md === MO.SWIRL || md === MO.AIR) && i !== fi);
+    st.fresh[fi] = 1; st.born[fi] = st.clock - 0.2; st.mode[si2] = MO.SINK; st.age[si2] = 0.5; st.landAge[si2] = 0.3;
+    const o3 = K.createSheet(); K.dress(o3, st, 0.03);
+    const grownIn = st.leafS[fi] * ease((st.clock + 0.007 - st.born[fi]) / 0.5), sinking = st.leafS[si2] * (1 - (0.5 + 0.007) / 1.6);
+    const sizeOf = (i) => { const m16 = K.leafMatrix(o3, i); return Math.hypot(m16[0], m16[1], m16[2]); };
+    const ownBoth = fi >= 0 && si2 >= 0 && near(sizeOf(fi), grownIn, 1e-6) && near(sizeOf(si2), sinking, 1e-6) && grownIn < 0.9 * st.leafS[fi] && grownIn > 0.03;
+    ok(pose < 1e-12 && leaves && inAir > 50 && spores && st.spores > 500 && near(o.orbit, K.orbitAt(st.clock + 0.007, 2), 1e-12) && near(o.orbit, ownOrbit, 1e-12) && ownSpores === 40 && ownLeaves === 40 && ownBoth,
+      'what is drawn is the wood as far on as it is ahead of its steps: every toadstool posed at that time, every leaf in the air or the whirl where its speed takes it and at least the least size the screen asks (a new one growing from nothing), every spore where it is going and as opaque as its age says, the camera\'s drift; nothing gone is drawn' + ' [' + [pose < 1e-12, leaves, inAir, spores, st.spores, ownSpores, ownLeaves, near(o.orbit, ownOrbit, 1e-12), ownBoth].join(' ') + ']; a leaf growing in and a sinking one drawn at their own sizes, worked out here (' + sizeOf(fi).toFixed(4) + ' and ' + sizeOf(si2).toFixed(4) + ')');
   }
 
   // NOTHING JUMPS, AT ANY FRAME RATE
@@ -9769,12 +9779,15 @@ await import('./overlay/autumn.js');
       'through the real shatter machine: it is whole again once the ring has started to rise, a thump then ducks it again from where it is (' + againFrom.toFixed(2) + ' ducked at the least) and it rises once more; a gap while it returns starts it again and the ring still rises and stands (' + [p1.log.join(' '), p2.log.join(' '), p3.log.join(' ')].join(' / ') + ')');
   }
   {
-    // Camera drift moved from 0 to 100 in one go is followed slowly (0.3 a second), so the camera never lurches: it swings no faster than 0.08
-    // radians a second while it catches up, against 0.0175 at its own pace at Camera drift 100.
-    const cd = mk(); K.snapLooks(cd, how({ drift: 0 })); steps(cd, 600, how({ drift: 0 }));
-    let fastest = 0, was = K.orbitAt(cd.clock, cd.lookDrift); K.stepWood(cd, how({ drift: 2 })); const first = cd.lookDrift;
-    steps(cd, 60 * 30, how({ drift: 2 }), (s) => { const o = K.orbitAt(s.clock, s.lookDrift); fastest = Math.max(fastest, Math.abs(o - was) * 60); was = o; });
-    ok(near(first, 2 * (1 - Math.exp(-0.3 / 60)), 1e-12) && fastest < 0.08 && cd.lookDrift > 1.99, 'Camera drift moved from 0 to 100 in one go is followed at 0.3 a second: the camera swings at most ' + fastest.toFixed(3) + ' radians a second as it catches up');
+    // Camera drift moved from 0 to 100 in one go (or back) is followed slowly (0.3 a second), so the camera never lurches: it swings no faster
+    // than 0.06 radians a second while it catches up (0.3 of the drift's whole swing of 0.1 each way, times 2), from whatever moment it is moved.
+    let fastest = 0, first = 0, settled = true;
+    for (const [from, to] of [[0, 2], [2, 0]]) for (let start = 0; start < 105; start += 15) {
+      const cd = mk(); K.snapLooks(cd, how({ drift: from })); cd.clock = start; K.stepWood(cd, how({ drift: to })); if (from === 0 && start === 0) first = cd.lookDrift;
+      let was = K.orbitAt(cd.clock, cd.lookDrift);
+      steps(cd, 60 * 16, how({ drift: to }), (s) => { const o = K.orbitAt(s.clock, s.lookDrift); fastest = Math.max(fastest, Math.abs(o - was) * 60); was = o; });
+      if (Math.abs(cd.lookDrift - to) > 0.02) settled = false; }
+    ok(near(first, 2 * (1 - Math.exp(-0.3 / 60)), 1e-12) && fastest < 0.06 && settled, 'Camera drift moved from 0 to 100 in one go, or back, is followed at 0.3 a second: from 14 starting moments the camera swings at most ' + fastest.toFixed(4) + ' radians a second, a step at a time, as it catches up (0.06 at most)');
   }
 
   {
@@ -11333,7 +11346,7 @@ console.log('\n[30] audio capture: one microphone request at a time');
       `the slices are read by 11 scene modules, the six seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring, Summer and Autumn hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
-    const gone = mirrored.filter(([file, line]) => !text(file).includes(line));
+    const gone = mirrored.filter(([file, line]) => !text(file).replace(/\r\n/g, '\n').includes(line));   // (line ends set aside: a pin may hold two lines together)
     const gains = barEffects.map((e) => Number((/const LOG_GAIN = ([\d.]+);/.exec(text(e.file)) || [])[1]));
     ok(mirrored.length >= 20 && gone.length === 0 && [1, 2, 3, 5, 6, 7, 8].every((g) => readers.some((r) => r.group === g)) && barEffects.length === 9 && gains.every((g) => g > 0.3 && g <= 1),
       `tools/input-readers.mjs: every line of an effect it writes out again is still in the effect's file (${mirrored.length} lines), and each of the nine bar effects has its LOG_GAIN (${gains.join(' ')}) ${gone.map((m) => m.join(': ')).join(' | ')}`);
