@@ -2253,7 +2253,7 @@ follows the Summer sea and the Spring cherry tree closely. It offers:
   ducked cap to the litter lies there, once clear of the stem's foot (until then it slides on over
   the litter). A slide never leaves a rim past the clearing's keep line: one that would (the back
   agaric's rim reaches over it) slides straight toward the middle instead, aimed so as it sets off
-  and turned on the rim if the cap has carried it out since. A leaf steering home to a ducked cap
+  with 0.06 of the clearing's radius to spare for the cap's own movement. A leaf steering home to a ducked cap
   stops once that cap starts to rise. A thump's gust lifts the lying leaves 0.05 s on, later
   toward the ring's edge (`LIFT_AT`), into a whirl round the ring that holds 1.5 s and slows at 1.3
   a second (`WHIRL`: under 0.06 about 4 s after the thump), both shortened in proportion when the
