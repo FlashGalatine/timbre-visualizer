@@ -404,7 +404,7 @@
   const LEAF_MODES = { OFF: 0, AIR: 1, GROUND: 2, SWIRL: 3, CAP: 4, SINK: 5 };
   const { OFF, AIR, GROUND, SWIRL, CAP, SINK } = LEAF_MODES;
   const POOL = 520;                         // leaves in all
-  const LIE = [135, 175], AIR_MOST = 70;    // lying at the start and lying at most, and in the air at most, at Leaf density 50 (times its share)
+  const LIE = [135, 175], AIR_MOST = 70;    // lying at the start and lying at most, at Leaf density 50 (times its share); new leaves fall in only while fewer than this are in the air (a gust's whirl lets more go)
   const LEAF = [0.17, 0.09];                // a leaf's length, and up to this much more
   const FALL = [0.34, 0.18, 0.9];           // how fast a leaf falls, up to this much faster, and this much more for the level
   const DRAG = 1.8, ROCK = [0.34, 2.3, 1.6];   // how fast a leaf takes the air's speed, a second; its rocking as it falls: how far, how fast, how much it turns
@@ -421,9 +421,8 @@
   const LIFT_AT = [0.05, 0.4, 0.1];         // a lying leaf is lifted this long after a thump, this much later at the ring's edge, and up to this much later again
   const HOME_N = 2;                         // leaves that come down on each ducked cap as the whirl lets go
   const CAP_HOLD = [2.5, 3.5], SLIDE_A = 1.6, SHAKE = [1.5, 1.2], LEAF_SPEED_MOST = 2.5;   // a leaf on a cap stays this long and up to this much more, then slides off (in its radii a second, a second); a cap whose voice swells faster than this a second sheds its leaves at once, from this speed; a leaf leaves a cap no faster than this
-  const CAP_REST = 0.03, SETTLE = 12;
-  const STEM_KEEP = [1.45, 0.6];            // a leaf in the air keeps this many of a stem's radii from its middle (the stem's widest, at its foot), put back out at this speed at most
-       // a leaf on a cap lies this far over it, in the cap's heights, settling onto it at this rate a second
+  const CAP_REST = 0.03, SETTLE = 12;       // a leaf on a cap lies this far over it, in the cap's heights, settling onto it at this rate a second
+  const STEM_KEEP = [1.45, 0.6];            // a leaf keeps this many of a stem's radii from its middle (the stem's widest, at its foot): one in the air coming in stops at that edge; one inside (a stem rising past it, or up through it as it lies) is put back out at this speed at most
   // A new leaf, or -1.
   function freeLeaf(st) {
     for (let n = 0; n < POOL; n++) { const i = (st.leafNext + n) % POOL; if (st.mode[i] === OFF) { st.leafNext = (i + 1) % POOL; return i; } }
@@ -845,7 +844,7 @@
     }
     st.spores = on;
   }
-  const MOTES = 90, MOTE = [0.15, 0.3, 2.0, 1.5, 4];   // motes in the shaft; how bright: always, and for their twinkle, and more for the treble; how fast they twinkle (a second, in turns of their own), and more for the treble
+  const MOTES = 90, MOTE = [0.15, 0.3, 2.0, 1.5, 4];   // motes in the shaft; how bright: always, and for their twinkle, and more for the treble; how fast they twinkle (radians a second of their phase), and more for the treble
   // Each mote's place and its own numbers (four), made once from its seed.
   const MOTE_BASE = (() => { const r = rng(SEED + 9), b = new Float64Array(7 * MOTES); for (let i = 0; i < MOTES; i++) { b[7 * i] = -3.0 + 6.0 * r(); b[7 * i + 1] = 0.35 + 0.65 * r(); b[7 * i + 2] = -2.2 + 2.6 * r(); for (let j = 0; j < 4; j++) b[7 * i + 3 + j] = r(); } return b; })();
   // The motes at time t, their twinkle at `phase` (carried on at MOTE[3] and MOTE[4] of the treble a second), the treble's twinkle and the shaft

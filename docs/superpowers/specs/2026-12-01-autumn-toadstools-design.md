@@ -38,7 +38,7 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
 ## What the sound does
 
 - **The toadstools are the voice.** Each voice hears one run of three log bands, the left one 84
-  to 137 Hz and the right one 3.2 to 4.4 kHz, as Summer's bands of depth and Spring's boughs do,
+  to 137 Hz and the right one 2.7 to 4.4 kHz, as Summer's bands of depth and Spring's boughs do,
   through Summer's ear: each band against its own running average and spread, what all eight
   share taken out, so the shape of the moment makes some toadstools stand taller than others; and
   the voice's own colour beside it, so a voice with little below its pitch keeps the left
@@ -51,18 +51,20 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
   for Vortex strength; more leaves fall the louder the voice; the treble flips them and sets the
   motes twinkling.
 - **A thump** (the shatter machine, as every thump scene hears it): every standing cap squashes
-  as it puffs a cloud of spores, which billows up and out, drifts round with the air and thins
-  away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
+  as it puffs a cloud of spores from under it and round its rim, which billows out and up (out and
+  down from a cap high in the view, with little room over it), drifts round with the air and thins
+  away (when the pool of spores is short, as on a second peak soon after, every standing cap puffs
+  the same share of what it asks); each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
   top of its cap shows; the gust lifts the lying leaves into a whirl round the ring, shaped under
   the top of the view, which slows and lets them go. A peak while the ring is down ducks it again
-  from wherever it is. After the calm wait (Regrow seconds; the machine's own rule, at least 0.3 s),
-  once the whirl has slowed and most of its leaves are down (or at most 3 s, or Regrow seconds if
-  fewer, after the calm wait; never sooner than 1.5 s after the thump), the toadstools push back up
-  round the ring from the left, each over 0.9 s, their caps wobbling as they reach the top and
-  shedding the leaves that came down on them. The whirl holds and slows as Regrow seconds asks too
-  (as before at 3 s or more, a third as long at 1 s or less), so the setting works across its
-  range: the ring starts to rise 1.5 s after a thump at 0 (its leaves may still be settling), 2 s
-  at 1, about 5.3 s at 3 and 10 s at 10.
+  from wherever it is. The whirl's hold and fall are fitted inside the calm wait (Regrow seconds,
+  the machine's own rule, at least 0.3 s), shortened in proportion when it is shorter than 4.2 s,
+  and follow the setting as it is moved. As the calm wait ends (once the whirl is under 0.06, so no
+  leaf still whirls; at most 3 s after the calm wait; never sooner than 1.5 s after the thump) the
+  toadstools push back up round the ring from the left, each over 0.9 s, their caps wobbling as
+  they reach the top and shedding the leaves that came down on them. So the ring starts to rise
+  Regrow seconds after the thump at every setting, later for every step of the slider: 1.5 s at
+  1.5 or less, 3.05 s at 3, 10.03 s at 10.
 - **The camera drifts slowly** round the frame's middle.
 
 With the mic off and Idle animation on the voices rise in turn round the ring, leaves fall and the
@@ -87,7 +89,7 @@ gold `1.0, 0.66, 0.3` (linear).
 | `vortexStrength` | 0 to 100, 30 | How hard the air turns round the ring (0.25 of the usual turn at 0, 1 at 30, 2.75 at 100) and how fast the thump's whirl goes round. Kept, with any saved value. |
 | `capGlow` | 0 to 100, 50 | How brightly the gills glow and light the litter: none at 0, twice at 100. New. |
 | `puffSensitivity` | 0 to 100, 50 | How hard a peak must be to puff the spores and duck the ring, by DNA's rule; never at 0. New. |
-| `regrowSeconds` | 0 to 10, 3 | The calm wait before the ring rises (at least 0.3 s, the machine's least), and how long the whirl holds before it lets the leaves go: the ring starts to rise 1.5 s after a thump at 0, about 5.3 s at 3, 10 s at 10. New. |
+| `regrowSeconds` | 0 to 10, 3 | The calm wait before the ring rises (at least 0.3 s, the machine's least; the rise never sooner than 1.5 s after the thump), the whirl fitted inside it: the ring starts to rise as it ends, 1.5 s after a thump at 0 to 1.5, 3.05 s at 3, 10.03 s at 10. New. |
 | `cameraDrift` | 0 to 100, 50 | How far the camera drifts: none at 0, twice as far at 100. New. |
 
 Leaf density, Vortex strength and Cap glow moved in one go (a click or a push) are followed at 6 a
@@ -150,8 +152,9 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
    leaves taken away; new leaves come in from nothing just under that top. A leaf goes only by
    sinking into the litter, and the wood counts one gone any other way (`vanished`); the render
    suite watches the canvas's edges every frame of busy days on the 1920, 4:3 and small pages. The
-   spores do not gather at the top of the view or on the clearing's wall: they fade out toward both,
-   are drawn in toward the ring's middle, and none is born where either fade reaches it.
+   spores do not gather at the top of the view or on the clearing's wall: they fade out toward both
+   (their opacity never jumps, however the fades and their coming in combine) and are drawn in
+   toward the ring's middle; every puff still starts at its own cap.
 10. **A voiced toadstool at a glance.** It rises 0.4 of its growth (at most 1.6: two thirds taller)
     and tips its cap back 0.38 of its growth with its stem leaning back 0.08 more (the spike: 0.15 and 0.13), so
     its glowing gills face the camera; each voice throws a light low in front of its foot that
@@ -164,17 +167,21 @@ from the arithmetic beside the scene, frame for frame, and holds the two to the 
 - A cap's leaves slide off toward the clearing's middle, so they leave it over the clearing.
 - Leaves come in from nothing just under the top of the view, on every page, rather than falling
   in across the canvas's top edge (which lies in the middle of the box on the overlay pages).
-- The thump's whirl does not wait for ever: the ring rises at most 3 s (or Regrow seconds, if fewer)
-  after the calm wait, and never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still
-  shows the duck); the whirl holds and slows as Regrow seconds asks, so the setting works across its
-  range.
+- The ring rises as the calm wait ends: the whirl is fitted inside it (shortened in proportion
+  below 4.2 s and followed as the setting moves), so Regrow seconds sets the rise at every value;
+  never sooner than 1.5 s after the thump (so a Regrow seconds of 0 still shows the duck), and at
+  most 3 s after the calm wait whatever the whirl does.
+- A cap high in the view, with little room over it, sends its spores out and down along its rim,
+  so its puff starts at the cap but is not a flat band under the top of the view.
 - The seasonal 2D guard of the recorded-speech checks holds `lunar-new-year-lanterns` where it held
   `autumn-leaves` (for the bass and the middle; `new-year-fireworks`, which reads what Autumn
   Leaves read, has next to nothing drawn at the guarded moment). Only Valentine's hearts guard the
   treble there now: no other seasonal effect both uses it and changes its frame enough, so the
   treble reader's lines are held in all six files instead.
-- A standing stem keeps leaves in the air out of it; leaves the air blows in under a cap's rim from
-  the side may lie there.
+- A standing stem keeps leaves out of it: those in the air (along its lean), and lying ones it rises
+  through, eased out along the litter; a leaf sliding down a ducked cap lies clear of the stem's
+  foot. Leaves the air blows in under a cap's rim from the side may lie there. A slide never leaves
+  a rim past the clearing's keep line (the back agaric's reaches over it).
 
 ## What differs from the spike as the owner saw it
 
