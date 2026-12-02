@@ -9156,10 +9156,15 @@ await import('./overlay/autumn.js');
       'a sound held steady for a minute (its spread down to ' + sd.toExponential(1) + ') and then one band a hundredth louder moves a row ' + worst.toFixed(3) + ' (less than 0.3); speech still swings each row by ' + swing.toFixed(2) + ' on the mean');
     const g = mk(); K.stepWood(g, how({ level: 0.5, bands: [0.5, 0, 0, 0, 0, 0, 0, 0] })); const g1 = g.gate; K.stepWood(g, how({ level: 0.1 })); const g2 = g.gate;
     ok(near(g1, 1 - Math.exp(-8 / 60), 1e-12) && near(g2, g1 * Math.exp(-12 / 60), 1e-12), 'the rows show while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12');
-    const gk = mk(), twin = mk(), gv = speaking('low', 900); steps(gk, 600, (i) => gv[i]); steps(twin, 600, (i) => gv[i]);
-    const learnt = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]); K.heedGap(gk, false); const kept = JSON.stringify([Array.from(gk.avg), Array.from(gk.spread), gk.size]) === learnt;
-    steps(gk, 300, (i) => gv[600 + i]); steps(twin, 300, (i) => gv[600 + i]);
-    ok(kept && snapshot(gk) === snapshot(twin), 'when the page has stopped drawing for a while the ear keeps what it has learnt: three seconds on, the wood is the wood that heard no gap');
+    // A gap (the page stopped drawing for four seconds) while the voice talks, through the shatter machine as the scene drives it: the ear
+    // keeps what it has learnt (not the new wood's), the machine stays whole, and three seconds on the wood is the wood that heard no gap.
+    const gv = speaking('low', 900), gapRun = (gap) => { const mach = HXa.createShatter({ random: HXa.rng(7) }), w = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })); let now = 100000, last = null, ear = null, events = 0;
+      for (let f = 0; f < 900; f++) { now += 1000 / 60 + (gap && f === 600 ? 4000 : 0); if (last !== null && now - last > 1000) { ear = JSON.stringify([Array.from(w.avg), Array.from(w.spread), w.size]); K.heedGap(w, false); } last = now;
+        const ev = mach.step({ now, dt: 1 / 60, live: true, peak: 0, threshold: HXa.threshold(50), reconnectS: 3, W: 1000, H: 1000, scale: 1, cut: () => stubs }); if (ev) events++; K.advance(w, 1 / 60, gv[f]); if (f === 600 && gap) ear = ear + '|' + JSON.stringify([Array.from(w.avg), Array.from(w.spread), w.size]); }
+      return { w, ear, events, state: mach.state }; };
+    const withGap = gapRun(true), noGap = gapRun(false), [gBefore, gAfter] = withGap.ear.split('|'), b0 = JSON.parse(gBefore), a0 = JSON.parse(gAfter);
+    ok(b0[0].some((x) => Math.abs(x - 0.3) > 0.05) && b0[0].every((x, i) => Math.abs(a0[0][i] - x) < 0.01) && withGap.events === 0 && withGap.state === 'whole' && snapshot(withGap.w) === snapshot(noGap.w),
+      'when the page has stopped drawing for four seconds while the voice talks (through the shatter machine as the scene drives it) the ear keeps what it has learnt, the machine stays whole, and three seconds on the wood is the wood that heard no gap');
     const id = mk(); let follows = true; steps(id, 600, how({ mic: false, idle: true }), (s) => { if (s.clock > 3) for (let b = 0; b < 8; b++) if (Math.abs(s.rows[b] - K.idle(b, s.clock)) > 0.25) follows = false; });
     ok(follows && Math.max(...Array.from(id.rows)) > 0.2, 'with the mic off and Idle animation on the rows follow the voices rising in turn round the ring');
     // A voice's colour is taken against at least 0.1; a row rises at 9 a second and falls at 3.5.
@@ -9583,8 +9588,15 @@ await import('./overlay/autumn.js');
       if (!near(scale, want, 1e-5)) leaves = false;
       if (md === MO.AIR || md === MO.SWIRL) { inAir++; for (let k = 0; k < 3; k++) if (!near(m16[12 + k], st.pos[3 * i + k] + st.vel[3 * i + k] * 0.007, 1e-5)) leaves = false; } }
     let spores = true; for (let i = 0; i < K.SPORE_POOL; i++) { if (!st.sporeOn[i]) { if (o.sporeA[i] !== 0) spores = false; continue; } if (!near(o.sporeA[i], K.sporeAlpha(st, i), 1e-6) || !near(o.spore[3 * i + 1], st.sporePos[3 * i + 1] + (st.sporeAge[i] >= 0 ? st.sporeVel[3 * i + 1] * 0.007 : 0), 1e-5) || !(o.sporeS[i] >= 0.015 - 1e-7)) spores = false; if (!near(o.sporeS[i], Math.max(st.sporeSize[i] + st.sporeGrow[i] * 0.007, 0.09), 1e-6)) spores = false; }
-    ok(pose < 1e-12 && leaves && inAir > 50 && spores && st.spores > 500 && near(o.orbit, K.orbitAt(st.clock + 0.007, 2), 1e-12),
-      'what is drawn is the wood as far on as it is ahead of its steps: every toadstool posed at that time, every leaf in the air or the whirl where its speed takes it and at least the least size the screen asks (a new one growing from nothing), every spore where it is going and as opaque as its age says, the camera\'s drift; nothing gone is drawn');
+    // (and worked out here, not from the module's own functions: the drift, a few spores' opacity, a few leaves' size)
+    const tt = st.clock + 0.007, ownOrbit = 2 * (0.075 * Math.sin(0.06 * tt) + 0.025 * Math.sin(0.17 * tt + 1));
+    let ownSpores = 0, ownLeaves = 0;
+    for (let i = 0; i < K.SPORE_POOL && ownSpores < 40; i++) { if (!st.sporeOn[i] || st.sporeAge[i] < 0) continue; const age = st.sporeAge[i], l = st.sporeLife[i], rho = Math.hypot(st.sporePos[3 * i] / 3.7, (st.sporePos[3 * i + 2] + 0.75) / 1.55);
+      const a = st.sporePeak[i] * ease(age / 0.3) * (1 - ease((age - 0.35 * l) / (0.65 * l))) * ease((st.sporeRoom[i] - 0.2) / 0.5) * (1 - ease((rho - 0.84) / 0.11)); if (!near(o.sporeA[i], a, 2e-6)) spores = false; ownSpores++; }
+    for (let i = 0; i < K.POOL && ownLeaves < 40; i++) { const md = st.mode[i]; if (md !== MO.AIR && md !== MO.GROUND && md !== MO.SWIRL) continue; let s = st.leafS[i]; if (st.fresh[i]) s *= ease((tt - st.born[i]) / 0.5);
+      const m16 = K.leafMatrix(o, i); if (!near(Math.hypot(m16[0], m16[1], m16[2]), Math.max(st.leafS[i], 0.3) * s / st.leafS[i], 1e-5)) leaves = false; ownLeaves++; }
+    ok(pose < 1e-12 && leaves && inAir > 50 && spores && st.spores > 500 && near(o.orbit, K.orbitAt(st.clock + 0.007, 2), 1e-12) && near(o.orbit, ownOrbit, 1e-12) && ownSpores === 40 && ownLeaves === 40,
+      'what is drawn is the wood as far on as it is ahead of its steps: every toadstool posed at that time, every leaf in the air or the whirl where its speed takes it and at least the least size the screen asks (a new one growing from nothing), every spore where it is going and as opaque as its age says, the camera\'s drift; nothing gone is drawn' + ' [' + [pose < 1e-12, leaves, inAir, spores, st.spores, ownSpores, ownLeaves, near(o.orbit, ownOrbit, 1e-12)].join(' ') + ']');
   }
 
   // NOTHING JUMPS, AT ANY FRAME RATE
@@ -9772,6 +9784,93 @@ await import('./overlay/autumn.js');
     }
     ok(shares.every(([w, t]) => w < 0.05 && t < 0.05) && flat.every((r) => r >= 0.5) && bornLow.every((b) => b >= 0.3),
       'the spores are a soft cloud: at 1, 2, 3 and 4 s after a puff (Vortex strength 30, then 100) the share of what is seen of them near the clearing\'s wall is ' + shares.map(([w]) => w.toFixed(2)).join(' ') + ' and near the top of the view ' + shares.map(([, t]) => t.toFixed(2)).join(' ') + ' (each under 0.05); half a second and a second on a puff\'s height spreads ' + flat.map((r) => r.toFixed(2)).join(' ') + ' of its width (at least 0.5); the nearest any is born to the top of the view is ' + bornLow.map((b) => b.toFixed(2)).join(' ') + ' (at least 0.3)');
+  }
+
+  // WHAT THE REVIEW'S BREAKS SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
+  {
+    const k60 = (r) => 1 - Math.exp(-r / 60), still = how({ vortex: 0 }), KZ = 1.25 / 2.6;
+    const capLeafOn = (w, m) => { const i = K.dropLeaf(w, w.capP[3 * m], w.capP[3 * m + 1] + 0.25, w.capP[3 * m + 2]); for (let n = 0; n < 120 && w.mode[i] !== MO.CAP; n++) K.stepWood(w, still); return i; };
+    // M4, M34: each cap is kicked wobbling as it reaches the top of its rise (not as it starts), and again at the top of every rise after.
+    const kk = mk(); let atTop = true, firstRise = 0, secondRise = 0;
+    const watchKicks = (count) => { const was = Uint8Array.from(kk.kicked); K.stepWood(kk, how()); for (let m = 0; m < NM; m++) if (kk.kicked[m] && !was[m]) { count(); if (kk.d[m] !== 0) atTop = false; } };
+    K.thump(kk, 1); steps(kk, 600, how()); K.calm(kk); for (let n = 0; n < 900; n++) watchKicks(() => firstRise++);
+    K.thump(kk, 1); steps(kk, 600, how()); K.calm(kk); for (let n = 0; n < 900; n++) watchKicks(() => secondRise++);
+    ok(atTop && firstRise === NM && secondRise === NM, 'each cap is kicked wobbling as it reaches the top of its rise, not as it starts, and again at the top of the next rise (' + firstRise + ' and ' + secondRise + ' kicks)');
+    // M5, M19: a thump cancels a pending rise (the ring stays down until the next calm); a weaker peak never lowers the whirl a thump asked.
+    const pr = mk(); K.thump(pr, 1); steps(pr, 600, how()); K.calm(pr); K.thump(pr, 0.6); const cancelled = !pr.calmWanted; steps(pr, 300, how()); const jw = mk(); K.thump(jw, 1); K.thump(jw, 0.6); const want1 = jw.whirlWant;
+    ok(cancelled && pr.d.every((x) => x === 1) && want1 === 1, 'a thump cancels a pending rise (the ring stays down until the next calm wait is over); a weaker peak keeps the whirl the thump asked (' + want1 + ')');
+    // M6, M11, M12: a thump lifts every leaf, those on caps too (whirled at once), counts all it lifted, and the ducked caps' homes start again.
+    const lt = mk(); const onCapI = capLeafOn(lt, 1); const lyingBefore = Array.from(lt.mode).filter((md) => md === MO.GROUND).length, inAirBefore = Array.from(lt.mode).filter((md) => md === MO.AIR || md === MO.CAP).length;
+    lt.homes.fill(2); K.thump(lt, 1);
+    ok(lt.mode[onCapI] === MO.SWIRL && lt.lifted === lyingBefore + inAirBefore && lt.homes.every((h) => h === 0), 'a thump whirls the leaves on caps at once, counts every leaf it lifts (' + lt.lifted + ', ' + lyingBefore + ' of them lying) and starts the ducked caps\' homes again');
+    // M9: no whirled leaf is let go while the whirl holds, even one lifted while the whirl is still building (weaker than its own share).
+    const hl = mk(); K.thump(hl, 1); for (let i = 0; i < K.POOL; i++) if (hl.mode[i] === MO.GROUND) hl.liftAt[i] = hl.clock + 1 / 60; let early = 0; const wasH = new Uint8Array(K.POOL);
+    steps(hl, 240, how(), (s) => { for (let i = 0; i < K.POOL; i++) { if (wasH[i] === MO.SWIRL && s.mode[i] === MO.AIR && s.clock <= s.whirlUntil + 1e-9) early++; wasH[i] = s.mode[i]; } });
+    ok(early === 0, 'no whirled leaf is let go while the whirl holds (' + early + ')');
+    // M13: only a leaf from the gust is flying; one simply falling is not.
+    const fl = mk(); K.dropLeaf(fl, 0, 1.2, -0.7); K.countLeaves(fl);
+    ok(fl.flying === 0 && fl.air === 1, 'a leaf simply falling is not counted among those the gust set flying');
+    // M14: too many lying: the one that landed first is the one that sinks.
+    const sk = mk(); sk.lookDensity = 0.3; let firstLanded = -1; for (let i = 0; i < K.POOL; i++) if (sk.mode[i] === MO.GROUND && (firstLanded < 0 || sk.landed[i] < sk.landed[firstLanded])) firstLanded = i;
+    K.stepLeaves(sk, how()); const sinking = Array.from(sk.mode).map((md, i) => (md === MO.SINK ? i : -1)).filter((i) => i >= 0);
+    ok(sinking.length === 1 && sinking[0] === firstLanded, 'too many lying: the leaf that landed first is the one that sinks');
+    // M16, M18: the whirl turns the air the same way (worked out here) and goes round faster the stronger it is.
+    const at = mk(); at.whirl = 0.5; at.lookVortex = 0.3; at.sea = 0.4; at.bas = 0.2;
+    const aw = mk(); K.thump(aw, 1); for (let n = 0; n < 40; n++) K.stepWood(aw, how()); aw.whirlUntil = Infinity; aw.whirlWant = 1; aw.whirl = 1; const sw = Array.from(aw.mode).findIndex((md) => md === MO.SWIRL), a0 = aw.orbit[4 * sw]; K.stepLeaves(aw, how());
+    ok(near(K.airTurn(at), (0.25 + 2.5 * 0.3) * (0.1 + 0.42 * 0.4 + 0.5 * 0.2) + 1.1 * 0.5 * (0.6 + 1.3 * 0.3), 1e-12) && sw >= 0 && near(aw.orbit[4 * sw] - a0, aw.orbit[4 * sw + 3] * 1.25 / 60, 1e-12),
+      'the air turns round the ring the same way for the level, the bass and the whirl (worked out here); a whirled leaf goes round faster the stronger the whirl');
+    // M17, M33: a lying leaf is lifted later the further it lies from the ring's middle, and whirls from where it lay round the ring.
+    const lo = mk(); const ly = Array.from(lo.mode).map((md, i) => (md === MO.GROUND ? i : -1)).filter((i) => i >= 0); K.thump(lo, 1);
+    let order = true; for (const i of ly) { const dd = Math.hypot(lo.pos[3 * i], (lo.pos[3 * i + 2] + 0.75) / KZ), base = 0.05 + 0.4 * Math.min(1, dd / 3), late = lo.liftAt[i] - lo.clock; if (!(late >= base - 1e-9 && late <= base + 0.1 + 1e-9)) order = false; }
+    const sl = ly[7]; for (let n = 0; n < 60 && lo.mode[sl] !== MO.SWIRL; n++) K.stepWood(lo, how()); const ang = Math.atan2((lo.pos[3 * sl + 2] + 0.75) / KZ, lo.pos[3 * sl]);
+    const swA = mk(); const si2 = K.dropLeaf(swA, 1.1, 1.0, -0.2); K.toSwirl(swA, si2, 1);
+    ok(order && near(swA.orbit[4 * si2], Math.atan2((-0.2 + 0.75) / KZ, 1.1), 1e-12) && lo.mode[sl] === MO.SWIRL, 'a lying leaf is lifted 0.05 s after a thump and up to 0.4 s later the further it lies from the ring\'s middle (and up to 0.1 s more), and whirls from where it was round the ring');
+    // M20: Gain does not change what the ear hears (the bands come to it without Gain): the same sound at Gain 0.5, 1 and 2 makes the same rows.
+    const gainRows = (gain) => { const g = mk(), sp = speaking('low', 600, { gain }); steps(g, 600, (i) => sp[i]); return JSON.stringify([Array.from(g.rows), Array.from(g.avg)]); };
+    ok(gainRows(1) === gainRows(2) && gainRows(1) === gainRows(0.5), 'Gain does not change what the ear hears: the same voice at Gain 50%, 100% and 200% makes the same rows to the last digit');
+    // M21, M22: every cap ducked less than 0.7 puffs, the more ducked the less (1 less 0.8 of how far it is down), and no other.
+    const pd = mk(), ds = M.map((T, m) => [0, 0.2, 0.5, 0.65, 0.69, 0.72, 0.9, 1][m % 8]);
+    for (let m = 0; m < NM; m++) { pd.dFrom[m] = ds[m]; pd.dTo[m] = ds[m]; pd.dAt[m] = -1; pd.dDur[m] = 1; }
+    K.thump(pd, 1); const wantN = M.reduce((s, T, m) => s + (ds[m] < 0.7 ? Math.round(170 * (1 - 0.8 * ds[m]) * Math.pow(T.cr / 0.36, 0.8) + 10) : 0), 0);
+    ok(pd.spores === wantN, 'every cap ducked less than 0.7 puffs its spores, the more ducked the fewer (1 less 0.8 of how far it is down): ' + pd.spores + ' of ' + wantN + ' worked out');
+    // M25: the ear learns over a level of 0.08, under the gate the rows show at (0.15).
+    const el = mk(); K.stepWood(el, how({ level: 0.1, bands: [0.9, 0.5, 0.1, 0.3, 0.3, 0.7, 0.2, 0.6] }));
+    ok(el.avg[0] !== 0.3 && el.gate === 0, 'the ear learns from a level of 0.1 (over 0.08) though the rows do not show there (under 0.15)');
+    // M26: a leaf riding a cap is drawn on the cap as the cap is drawn (as far on as the wood is ahead), not as it stood at the step.
+    const rc = mk(); K.snapLooks(rc, still); steps(rc, 30, still); const rcI = capLeafOn(rc, 1); steps(rc, 20, still); rc.wv[1] = 1.5; rc.left = 0.016;
+    const orc = K.createSheet(); K.dress(orc, rc); const Prc = K.createSheet(); K.poseOne(rc, 1, rc.clock + 0.016, K.dNow(rc, 1, rc.clock + 0.016), rc.sq[1], rc.wob[1] + rc.wv[1] * 0.016, Prc);
+    const wantP = new Float64Array(3); K.fromCap(wantP, Prc, 1, rc.local[3 * rcI], rc.local[3 * rcI + 1], rc.local[3 * rcI + 2]); const mrc = K.leafMatrix(orc, rcI);
+    const stepP = new Float64Array(3); K.fromCap(stepP, rc, 1, rc.local[3 * rcI], rc.local[3 * rcI + 1], rc.local[3 * rcI + 2]);
+    ok(rc.mode[rcI] === MO.CAP && [0, 1, 2].every((q) => near(mrc[12 + q], wantP[q], 2e-6)) && Math.hypot(stepP[0] - wantP[0], stepP[1] - wantP[1], stepP[2] - wantP[2]) > 1e-5, 'a leaf riding a cap is drawn on the cap as the cap is drawn, as far on as the wood is ahead of its steps');
+    // M27, M28: one step of a leaf in the air, worked out here: the air turns it round the ring and draws it in a little (0.04 of its turn),
+    // it rocks, falls at its own speed and is lifted by the whirl.
+    const la = mk(); la.whirl = 0.6; la.whirlWant = 0.6; la.whirlUntil = Infinity; la.sea = 0.5; la.bas = 0.3; const li = K.dropLeaf(la, 1.4, 1.2, -0.3);
+    const om = K.airTurn(la); K.stepLeaves(la, how()); const sd18 = k60(1.8), t0 = la.clock, seed = la.seedOf[li], rk = 0.34 * Math.cos(2.3 * t0 + seed * 40);
+    const ldx = 1.4, ldz = (-0.3 + 0.75) / KZ, lr = Math.hypot(ldx, ldz), vt = om * Math.min(lr, 2), vr = 0.04 * om * lr;
+    const wantV = [((-ldz / lr) * vt - (ldx / lr) * vr + la.rockAx[2 * li] * rk) * sd18, (-la.fall[li] * (1 + 0.9 * 0.5) * (0.7 + 0.3 * Math.abs(Math.sin(2.3 * t0 + seed * 40))) + 0.3 * la.whirl) * sd18, KZ * ((ldx / lr) * vt - (ldz / lr) * vr) * sd18 + la.rockAx[2 * li + 1] * rk * KZ * sd18];
+    ok([0, 1, 2].every((q) => near(la.vel[3 * li + q], wantV[q], 1e-12)), 'one step of a leaf in the air, worked out here: turned round the ring, drawn in a little, rocking, falling at its own speed and lifted by the whirl');
+    // M29, M30: a row is held to -1 and 1.3, a voice's growth to 1.6.
+    const hb = mk(); steps(hb, 900, how({ level: 0.95, flame: 0.95, bands: [1, 0, 0, 0, 0, 0, 0, 0] }));
+    ok(Math.max(...hb.rows) <= 1.3 + 1e-12 && Math.min(...hb.rows) >= -1 - 1e-12 && near(Math.max(...hb.rows), 1.3, 0.02) && Math.max(...hb.grow) <= 1.6 + 1e-12 && near(Math.max(...hb.grow), 1.6, 1e-3),
+      'a row is held to -1 and 1.3 and a voice\'s growth to 1.6, and they reach them (' + Math.max(...hb.rows).toFixed(3) + ', ' + Math.max(...hb.grow).toFixed(3) + ')');
+    // M32: a leaf on a ducked cap starts to slide off as soon as its toadstool starts to rise.
+    const ds2 = mk(); K.thump(ds2, 1); let late = 0, watched = 0;
+    steps(ds2, 330, how()); K.calm(ds2);
+    steps(ds2, 900, how(), (s) => { for (let i = 0; i < K.POOL; i++) if (s.mode[i] === MO.CAP && s.landAge[i] > 0) { const k = s.toad[i]; if (s.rise[k] && s.d[k] < 0.98 && s.d[k] > 0) { watched++; if (s.slide[i] === 0) late++; } } });
+    ok(watched > 0 && late === 0, 'a leaf on a ducked cap starts to slide off as soon as its toadstool starts to rise (' + watched + ' looks, ' + late + ' not yet sliding)');
+    // M37, M42: a puff is a quarter haze; a dust spore lives 2.2 to 4.2 s, a haze one 3.2 to 5.2 s.
+    const pz = mk(); K.thump(pz, 1); let dust = 0, haze = 0, lives = true;
+    for (let i = 0; i < K.SPORE_POOL; i++) { if (!pz.sporeOn[i]) continue; const isHaze = pz.sporePeak[i] < 0.2, l = pz.sporeLife[i]; if (isHaze) { haze++; if (l < 3.2 || l > 5.2) lives = false; } else { dust++; if (l < 2.2 || l > 4.2) lives = false; } }
+    ok(lives && Math.abs(haze / (dust + haze) - 0.25) < 0.02, 'a puff is a quarter haze (' + (haze / (dust + haze)).toFixed(3) + '); a dust spore lives 2.2 to 4.2 s, a haze one 3.2 to 5.2 s');
+    // M7, M8, M31: the clearing's wall and the top of the view: a place past the wall is put back on it (0.97 of the clearing's radius) and
+    // loses only its speed outward; one over the top of the view is put under it and loses only its speed up.
+    const P = new Float64Array(3), V = new Float64Array(3), kc = (x, z) => Math.hypot(x / 3.7, (z + 0.75) / 1.55);
+    P.set([3.7 * 1.05, 0.5, -0.75]); V.set([0.4, 0, 0]); K.keepIn(P, V, 0); const outB = [kc(P[0], P[2]), V[0]];
+    P.set([3.7 * 1.05, 0.5, -0.75]); V.set([-0.4, 0, 0.1]); K.keepIn(P, V, 0); const inB = [V[0], V[2]];
+    const cy = K.ceilAt(0.5, -0.9) - 0.1; P.set([0.5, cy + 0.3, -0.9]); V.set([0, 0.5, 0]); const room = K.keepIn(P, V, 0); const upB = [P[1], V[1], room];
+    P.set([0.5, cy + 0.3, -0.9]); V.set([0, -0.5, 0]); K.keepIn(P, V, 0); const downB = V[1];
+    ok(near(outB[0], 0.97, 1e-12) && outB[1] === 0 && inB[0] === -0.4 && inB[1] === 0.1 && near(upB[0], cy, 1e-12) && upB[1] === 0 && upB[2] === 0 && downB === -0.5,
+      'a place past the clearing\'s wall is put back on it (0.97 of its radius) and loses only its speed outward; one over the top of the view is put under it and loses only its speed up');
   }
 
   // THE CAMERA, THE LIGHT AND THE NUMBERS
