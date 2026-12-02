@@ -9407,11 +9407,11 @@ await import('./overlay/autumn.js');
     ok(counts(st)[MO.GROUND] <= 70 && counts(st)[MO.GROUND] >= 66 && sunk > 60 && st.vanished === 0, 'too many lying (Leaf density at 20 with 135 down): those that landed first sink into the litter until 70 lie (' + counts(st)[MO.GROUND] + '); every leaf that goes, goes by sinking');
   }
   {
-    // The thump's gust: the lying leaves are lifted (0.05 s on, later the further from the ring's middle) into a whirl round the ring, which holds 1.5 s and
-    // slows at 1.3 a second; as it slows they are let go, and fall. The whirl is shaped to the view: nothing in it ever goes above the top of the view.
-    const st = mk(); steps(st, 60, how({ level: 0.6, flame: 0.5 })); const lyingBefore = counts(st)[MO.GROUND]; const t0 = st.clock; K.thump(st, 1);
+    // The thump's gust: the lying leaves are lifted (0.05 s on, later the further from the ring's middle) into a whirl round the ring, which (at
+    // Regrow seconds 10, at its full length) holds 1.5 s and slows at 1.3 a second; as it slows they are let go, and fall. The whirl is shaped to the view: nothing in it ever goes above the top of the view.
+    const st = mk(); steps(st, 60, how({ level: 0.6, flame: 0.5, regrow: 10 })); const lyingBefore = counts(st)[MO.GROUND]; const t0 = st.clock; K.thump(st, 1);
     let mostSwirl = 0, over = 0, wHold = true, liftedBy = -1, outside = 0;
-    steps(st, 900, how(), (s, n) => {
+    steps(st, 900, how({ regrow: 10 }), (s, n) => {
       if (n === 180) K.calm(s);
       const c = counts(s); mostSwirl = Math.max(mostSwirl, c[MO.SWIRL]); if (liftedBy < 0 && c[MO.SWIRL] >= 0.85 * lyingBefore) liftedBy = n;
       if (s.clock - t0 < 1.5 && s.clock - t0 > 0.3 && s.whirlWant !== 1) wHold = false;
@@ -9472,9 +9472,9 @@ await import('./overlay/autumn.js');
       'half ducked, a toadstool tips back, leans and sways by its growth times how far it stands, and its voice glows by that, squared');
     // The rise's wait, worked out from its own numbers; the wobble's spring; the ear kept when the machine starts again.
     const rw = mk(); rw.clock = 0; K.thump(rw, 1); rw.clock = 0.35; K.calm(rw); rw.lifted = 100;
-    const ready = (clock, whirl, flying) => { rw.clock = clock; rw.whirl = whirl; rw.flying = flying; return K.riseReady(rw); };
-    ok(rw.calmAt === 0.35 && !ready(1.4, 0, 0) && ready(1.6, 0, 0) && !ready(2, 0.16, 0) && ready(2, 0.14, 30) && !ready(2, 0.14, 31) && !ready(3.3, 0.5, 90) && ready(3.36, 0.5, 90),
-      'the ring is ready to rise once the whirl is under 0.15 and no more than 0.3 of the leaves it lifted are still flying, or 3 s after the calm wait, and never sooner than 1.5 s after the thump');
+    const ready = (clock, whirl) => { rw.clock = clock; rw.whirl = whirl; return K.riseReady(rw); };
+    ok(rw.calmAt === 0.35 && !ready(1.4, 0) && ready(1.6, 0) && !ready(2, 0.061) && ready(2, 0.059) && !ready(3.3, 0.5) && ready(3.36, 0.5),
+      'the ring is ready to rise once the whirl is under 0.06 (every whirled leaf let go), or 3 s after the calm wait, and never sooner than 1.5 s after the thump');
     const wb = mk(); wb.wv[2] = 2; let spring = true;
     for (let n = 0; n < 3; n++) { let wob = wb.wob[2], wv = wb.wv[2]; for (let q = 0; q < 2; q++) { wv += (-100 * wob - 2 * 0.18 * 10 * wv) / 120; wob += wv / 120; } K.toadStep(wb, how()); if (!near(wob, wb.wob[2], 1e-12) || !near(wv, wb.wv[2], 1e-12)) spring = false; }
     ok(spring && wb.wob[2] > 0, 'a cap\'s wobble is a spring of 10 radians a second, damped 0.18, taken in two half steps');
@@ -9527,7 +9527,7 @@ await import('./overlay/autumn.js');
     ok(near(w1s, k60(6), 1e-12) && upKick[0] >= 1 - 1e-9 && upKick[1] <= 2.2 + 1e-9 && firstPull < 0.02 && swirlN > 1000 && pressed < 0.01 * swirlN && lateRel === 0 && Math.max(...homes) <= 2 && homes.reduce((a, b) => a + b, 0) > 10,
       'the whirl builds at 6 a second; a lifted leaf is thrown up ' + upKick.map((x) => x.toFixed(2)).join(' to ') + ' a second and pulled to its place gently at first (' + firstPull.toFixed(4) + ' a second after a step); ' + (100 * pressed / Math.max(1, swirlN)).toFixed(2) + '% press against the top of their room; every one is let go before the whirl is under 0.06; two at most come down on each ducked cap');
     // A whirled leaf held still at the top of its round: 0.98 of its room up from the floor, never pressed against the top of the view.
-    const hw = mk(), hj = Array.from(hw.mode).findIndex((md) => md === MO.GROUND); K.toSwirl(hw, hj, 1); hw.orbit[4 * hj + 2] = 1.2; hw.orbit[4 * hj + 3] = 0; hw.whirlWant = 1; hw.whirl = 1; hw.whirlUntil = Infinity;
+    const hw = mk(), hj = Array.from(hw.mode).findIndex((md) => md === MO.GROUND); K.toSwirl(hw, hj, 1); hw.orbit[4 * hj + 2] = 1.2; hw.orbit[4 * hj + 3] = 0; hw.whirlWant = 1; hw.whirl = 1; hw.thumpAt = Infinity;   // (held: as if a thump were always just struck)
     for (let n = 0; n < 400; n++) K.stepLeaves(hw, how());
     const ha = hw.orbit[4 * hj], hR = hw.orbit[4 * hj + 1], htx = Math.cos(ha) * hR, htz = -0.75 + 1.25 / 2.6 * hR * Math.sin(ha), hfy = K.floorY(htx, htz), hroom = Math.max(0.15, K.ceilAt(htx, htz) - 0.1 - hfy);
     ok(hw.mode[hj] === MO.SWIRL && near(hw.pos[3 * hj], htx, 1e-6) && near(hw.pos[3 * hj + 2], htz, 1e-6) && near(hw.pos[3 * hj + 1], hfy + 0.98 * hroom, 1e-6), 'a whirled leaf at the top of its round is held 0.98 of its room up from the floor, never pressed against the top of the view');
@@ -9685,15 +9685,16 @@ await import('./overlay/autumn.js');
 
   // THE FIX ROUND: THE MOTES' WRAP, A SECOND CALM MID-RISE, REGROW SECONDS THROUGH THE REAL MACHINE, CAMERA DRIFT EASED
   // The real shatter machine, driving a wood as the scene does: a frame at a time, its event first, then the steps due. Each frame may ask a
-  // peak, a gap before it (milliseconds), its own sound, and a look at the wood after it.
+  // peak, a gap before it (milliseconds), its own sound, its own Regrow seconds, and a look at the wood after it.
   const play = (regrow, frames, onFrame) => {
     const mach = HXa.createShatter({ random: HXa.rng(7) }), w = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), log = []; let now = 100000;
     for (let f = 0; f < frames; f++) {
       const fr = (onFrame && onFrame(f, w, mach)) || {}; now += 1000 / 60 + (fr.gapMs || 0);
-      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: fr.peak || 0, threshold: HXa.threshold(50), reconnectS: regrow, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+      const rg = fr.regrow === undefined ? regrow : fr.regrow;
+      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: fr.peak || 0, threshold: HXa.threshold(50), reconnectS: rg, W: 1000, H: 1000, scale: 1, cut: () => stubs });
       if (ev === 'shatter') K.thump(w, 1); else if (ev === 'jostle') K.thump(w, K.JOSTLE); else if (ev === 'return') K.calm(w); else if (ev === 'reset') K.heedGap(w, true);
       if (ev) log.push(ev + '@' + w.clock.toFixed(2));
-      K.advance(w, 1 / 60, how(Object.assign({ regrow }, fr.how || {})));
+      K.advance(w, 1 / 60, how(Object.assign({ regrow: rg }, fr.how || {})));
       if (fr.after) fr.after(w, mach, ev);
     }
     return { w, log };
@@ -9719,26 +9720,51 @@ await import('./overlay/autumn.js');
     ok(r1.dTo[0] === 0 && (mid > 0 || waiting > 0) && same && r2.d.every((x) => x === 0), 'a second calm while the ring rises (' + mid + ' toadstools part way up, ' + waiting + ' waiting their turn) leaves the rise as it was: none is held still or put back');
   }
   {
-    // Regrow seconds, through the real shatter machine in silence: from the thump to the start of the rise. At 0 the ring rises at the floor
-    // (1.5 s after the thump), at 3 about as before (the whirl's hold and fall as they were), at 10 as the calm wait ends; never sooner for a
-    // longer setting; every time it ends standing, nothing whirling.
-    const riseOf = (regrow) => { let thumpAt = null, riseAt = null, whirlAt = null;
-      const { w } = play(regrow, 60 * 26, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt !== null && riseAt === null && wd.dTo[0] === 0) { riseAt = wd.clock; whirlAt = wd.whirl; } } }));
-      return { t: riseAt - thumpAt, whirl: whirlAt, ok: settledW(w) }; };
-    const rs = [0, 0.5, 1, 3, 10].map(riseOf), t = rs.map((r) => r.t);
-    ok(t[0] > 1.5 - 1e-9 && t[0] < 1.6 && t[1] > 1.5 - 1e-9 && t[1] < 1.6 && t[2] > 1.5 - 1e-9 && t[2] < 2.1 && t[3] > 4.5 && t[3] < 6.1 && t[4] > 10 - 1e-9 && t[4] < 10.2 && t.every((x, i) => i === 0 || x >= t[i - 1]) && rs.every((r) => r.ok && r.whirl < 0.15),
-      'Regrow seconds works across its range, through the real shatter machine: the ring starts to rise ' + t.map((x) => x.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 0.5, 1, 3 and 10, the whirl by then under 0.15 (' + rs.map((r) => r.whirl.toFixed(2)).join(' ') + ': at Regrow seconds 1 or less it holds a third as long and falls three times as fast), and ends standing, nothing whirling');
+    // Regrow seconds, through the real shatter machine in silence after one thump, at Leaf density 0, 50 and 100, from 0 to 10 in steps of
+    // 0.5: the ring starts to rise as the calm wait ends, within 0.1 s after Regrow seconds (or 1.5 s, if that is more: the floor), later for
+    // every step from 1.5 up; the whirl, fitted inside that time, is under 0.06 by then (every leaf let go); at Leaf density 50 it ends standing.
+    const riseOf = (regrow, density) => { let thumpAt = null, riseAt = null, whirlAt = null; const due = Math.max(regrow, 1.5);
+      const { w } = play(regrow, density === 1 ? 60 * Math.ceil(due + 8) : 60 * Math.ceil(due + 2.5), (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, how: { density }, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt !== null && riseAt === null && wd.dTo[0] === 0) { riseAt = wd.clock; whirlAt = wd.whirl; } } }));
+      return { t: riseAt === null ? Infinity : riseAt - thumpAt, due, whirl: whirlAt, ok: density !== 1 || settledW(w) }; };
+    const table = [0, 1, 2].map((density) => Array.from({ length: 21 }, (_, k) => riseOf(k / 2, density)));
+    const inBand = table.every((row) => row.every((r) => r.t >= r.due - 1e-9 && r.t <= r.due + 0.1 && r.whirl < 0.06 && r.ok));
+    const later = table.every((row) => row.every((r, k) => k <= 3 || r.t > row[k - 1].t + 1e-9));
+    ok(inBand && later, 'Regrow seconds sets the calm wait across its whole range, through the real shatter machine: the ring starts to rise within 0.1 s after Regrow seconds (or 1.5 s, the floor), later for every step from 1.5 up, the whirl by then under 0.06 (at Leaf density 0, 50, 100, Regrow 0 to 10 by 0.5: ' + table.map((row) => row.map((r) => r.t.toFixed(2)).join(' ')).join(' / ') + '; the whirl at the rise at most ' + Math.max(...table.flat().map((r) => r.whirl)).toFixed(3) + ')');
   }
   {
-    // The machine's own paths: it is whole again while the ring is still ducked (the rise waits for the whirl), and a thump then ducks it
-    // again from where it is; a gap while it returns starts it again, and the ring still rises once and stands.
-    let wholeWhileDown = false, again = false;
-    const p1 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'whole' && wd.d.every((x) => x === 1)) { wholeWhileDown = true; } } }));
-    const p2 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) || (mach.state === 'whole' && w.thumps === 1 && w.d[0] === 1 && f > 120) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter' && wd.thumps === 2) again = true; } }));
+    // How long the whirl lasts: it is fitted inside the calm wait, its hold and fall shortened in proportion below Regrow seconds 4.2 (or 1.5,
+    // the floor), so it is under 0.06 by 0.85 to 1 of that time after the thump; from 4.2 up it lasts as it always has (under 0.06 about 4 s
+    // after the thump); every time it builds to 0.9 or more.
+    const whirlOf = (regrow) => { let thumpAt = null, top = 0, under = null;
+      play(regrow, 60 * 9, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt === null) return; top = Math.max(top, wd.whirl); if (under === null && top > 0.5 && wd.whirl < 0.06) under = wd.clock - thumpAt; } }));
+      return { top, under }; };
+    const wl = [0, 1.5, 3, 6, 10].map(whirlOf), fit = [1.5, 1.5, 3];
+    ok(wl.every((r) => r.top >= 0.9) && wl.slice(0, 3).every((r, k) => r.under >= 0.85 * fit[k] && r.under <= fit[k]) && wl.slice(3).every((r) => r.under > 3.8 && r.under < 4.2),
+      'the whirl is fitted inside the calm wait: under 0.06 ' + wl.map((r) => r.under.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 1.5, 3, 6 and 10 (by 0.85 to 1 of the wait below 4.2, about 4 s from there up), each time built to 0.9 or more (' + wl.map((r) => r.top.toFixed(2)).join(' ') + ')');
+  }
+  {
+    // Regrow seconds lowered while the ring is down (3 to 0 half a second after a thump, 10 to 0 and 3 to 1 a second after it): the whirl
+    // follows the setting, so the ring never rises through a whirl (under 0.06 at the rise, no leaf whirling), and the whirl never
+    // jumps (no step more than 0.11: it builds at 6 a second and slows at twice its fall, 6.24 a second at its quickest).
+    const lowered = [[3, 0, 0.5], [10, 0, 1], [3, 1, 1]].map(([from, to, at]) => { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, lifted = 0, step = 0, was = 0;
+      const { w } = play(from, 60 * 16, (f, wd) => ({ peak: f >= 60 && f < 63 ? 1 : 0, regrow: thumpAt !== null && wd.clock - thumpAt >= at ? to : from, after: (wd2, m, ev) => {
+        if (ev === 'shatter') { thumpAt = wd2.clock; lifted = wd2.lifted; }
+        step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
+        if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
+      return { riseAt, whirlAt, swirlAt, lifted, step, ok: settledW(w) }; });
+    ok(lowered.every((r) => r.riseAt !== null && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
+      'Regrow seconds lowered while the ring is down (3 to 0, 10 to 0, 3 to 1): the whirl follows it, so the ring rises ' + lowered.map((r) => r.riseAt.toFixed(2)).join(', ') + ' s after the thump with the whirl at ' + lowered.map((r) => r.whirlAt.toFixed(3)).join(', ') + ' and ' + lowered.map((r) => r.swirlAt + ' of ' + r.lifted).join(', ') + ' leaves still whirling; the whirl moves at most ' + Math.max(...lowered.map((r) => r.step)).toFixed(3) + ' in a step');
+  }
+  {
+    // The machine's own paths: the ring rises as the calm wait ends, so the machine is whole again only once it has started to rise; a thump
+    // then ducks it again from where it is and it rises once more; a gap while it returns starts it again, and the ring still rises and stands.
+    let wholeRising = false, wholeSeen = false, again = false, againFrom = -1;
+    const p1 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'whole') { wholeSeen = true; wholeRising = wd.dTo[0] === 0 && wd.d.some((x) => x < 1); } } }));
+    const p2 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) || (mach.state === 'whole' && w.thumps === 1 && f > 120) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter' && wd.thumps === 2) { again = true; againFrom = Math.min(...wd.dFrom); } } }));
     let resetSeen = false, returningAt = -1;
     const p3 = play(3, 60 * 30, (f, w, mach) => { if (returningAt < 0 && mach.state === 'returning') returningAt = f; return { peak: f >= 60 && f < 63 ? 1 : 0, gapMs: returningAt >= 0 && f === returningAt + 20 ? 3000 : 0, after: (wd, m, ev) => { if (ev === 'reset') resetSeen = true; } }; });
-    ok(wholeWhileDown && settledW(p1.w) && again && p2.w.thumps === 2 && settledW(p2.w) && resetSeen && settledW(p3.w),
-      'through the real shatter machine: it is whole again while the ring is still ducked, a thump then ducks it again and it rises once more; a gap while it returns starts it again and the ring still rises and stands (' + [p1.log.join(' '), p2.log.join(' '), p3.log.join(' ')].join(' / ') + ')');
+    ok(wholeSeen && wholeRising && settledW(p1.w) && again && againFrom < 1 && p2.w.thumps === 2 && settledW(p2.w) && resetSeen && settledW(p3.w),
+      'through the real shatter machine: it is whole again once the ring has started to rise, a thump then ducks it again from where it is (' + againFrom.toFixed(2) + ' ducked at the least) and it rises once more; a gap while it returns starts it again and the ring still rises and stands (' + [p1.log.join(' '), p2.log.join(' '), p3.log.join(' ')].join(' / ') + ')');
   }
   {
     // Camera drift moved from 0 to 100 in one go is followed slowly (0.3 a second), so the camera never lurches: it swings no faster than 0.08
@@ -9895,7 +9921,7 @@ await import('./overlay/autumn.js');
     ok(rc.mode[rcI] === MO.CAP && [0, 1, 2].every((q) => near(mrc[12 + q], wantP[q], 2e-6)) && Math.hypot(stepP[0] - wantP[0], stepP[1] - wantP[1], stepP[2] - wantP[2]) > 1e-5, 'a leaf riding a cap is drawn on the cap as the cap is drawn, as far on as the wood is ahead of its steps');
     // M27, M28: one step of a leaf in the air, worked out here: the air turns it round the ring and draws it in a little (0.04 of its turn),
     // it rocks, falls at its own speed and is lifted by the whirl.
-    const la = mk(); la.whirl = 0.6; la.whirlWant = 0.6; la.whirlUntil = Infinity; la.sea = 0.5; la.bas = 0.3; const li = K.dropLeaf(la, 1.4, 1.2, -0.3);
+    const la = mk(); la.whirl = 0.6; la.whirlWant = 0.6; la.thumpAt = Infinity; la.sea = 0.5; la.bas = 0.3; const li = K.dropLeaf(la, 1.4, 1.2, -0.3);
     const om = K.airTurn(la); K.stepLeaves(la, how()); const sd18 = k60(1.8), t0 = la.clock, seed = la.seedOf[li], rk = 0.34 * Math.cos(2.3 * t0 + seed * 40);
     const ldx = 1.4, ldz = (-0.3 + 0.75) / KZ, lr = Math.hypot(ldx, ldz), vt = om * Math.min(lr, 2), vr = 0.04 * om * lr;
     const wantV = [((-ldz / lr) * vt - (ldx / lr) * vr + la.rockAx[2 * li] * rk) * sd18, (-la.fall[li] * (1 + 0.9 * 0.5) * (0.7 + 0.3 * Math.abs(Math.sin(2.3 * t0 + seed * 40))) + 0.3 * la.whirl) * sd18, KZ * ((ldx / lr) * vt - (ldz / lr) * vr) * sd18 + la.rockAx[2 * li + 1] * rk * KZ * sd18];
@@ -9937,9 +9963,9 @@ await import('./overlay/autumn.js');
       && [0, 1, 2, 3, 4].every((b) => { const B = [[0, 0.132], [1.7, 0.105], [3.1, 0.105], [4.4, 0.116], [5.3, 0.088]][b]; return near(K.beamOf(b, 7.3), B[1] * (0.65 + 0.35 * Math.sin(0.31 * 7.3 + B[0]) * Math.sin(0.19 * 7.3 + 2 * B[0])), 1e-12); }),
       'the shaft of light comes from the back left, swaying with the canopy (more for the level), and its five beams breathe as it sways');
     ok(JSON.stringify([K.SWAY, K.ORBIT_MOST, K.CEIL_V, K.PATCH, K.RING, K.ARC, K.CLUMP]) === '[[0.075,0.06,0.025,0.17,1],0.2,0.84,[0,-0.75,3.7,1.55],[0,-0.75,2.6,1.25],1.92,[[[0,0]],[[-0.11,0.03],[0.11,-0.03]],[[-0.13,-0.03],[0.12,-0.05],[0.01,0.08]]]]'
-      && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.15,0.7,3,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
-      && JSON.stringify([K.POOL, K.LIE, K.AIR_MOST, K.LEAF, K.FALL, K.DRAG, K.ROCK, K.SPAWN, K.GROW_IN, K.SPAWN_DROP, K.CEIL_MARGIN, K.VORT, K.TURN, K.VORT_IN, K.KEEP, K.LAND_S, K.SINK_S, K.WHIRL, K.WHIRL_ORBIT, K.WHIRL_H, K.WHIRL_V, K.WHIRL_LIFT, K.WHIRL_AIR, K.RING_K, K.RING_C, K.RING_EASE, K.LIFT_AT, K.HOME_N, K.CAP_HOLD, K.SLIDE_A, K.SHAKE, K.LEAF_SPEED_MOST, K.CAP_REST, K.SETTLE])
-        === '[520,[135,175],70,[0.17,0.09],[0.34,0.18,0.9],1.8,[0.34,2.3,1.6],[0.2,2.6,1.3,0.6],0.5,0.05,0.1,[0.1,0.42,0.5,2],[0.25,2.5],0.04,[2.6,0.97,2.5],0.3,1.6,[1.5,1.3,6],[0.7,2.6],[0.25,0.95],[0.6,1.3],0.3,1.1,15,6,0.45,[0.05,0.4,0.1],2,[2.5,3.5],1.6,[1.5,1.2],2.5,0.03,12]'
+      && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.06,3,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
+      && JSON.stringify([K.POOL, K.LIE, K.AIR_MOST, K.LEAF, K.FALL, K.DRAG, K.ROCK, K.SPAWN, K.GROW_IN, K.SPAWN_DROP, K.CEIL_MARGIN, K.VORT, K.TURN, K.VORT_IN, K.KEEP, K.LAND_S, K.SINK_S, K.WHIRL, K.WHIRL_FIT, K.WHIRL_ORBIT, K.WHIRL_H, K.WHIRL_V, K.WHIRL_LIFT, K.WHIRL_AIR, K.RING_K, K.RING_C, K.RING_EASE, K.LIFT_AT, K.HOME_N, K.CAP_HOLD, K.SLIDE_A, K.SHAKE, K.LEAF_SPEED_MOST, K.CAP_REST, K.SETTLE])
+        === '[520,[135,175],70,[0.17,0.09],[0.34,0.18,0.9],1.8,[0.34,2.3,1.6],[0.2,2.6,1.3,0.6],0.5,0.05,0.1,[0.1,0.42,0.5,2],[0.25,2.5],0.04,[2.6,0.97,2.5],0.3,1.6,[1.5,1.3,6],4.2,[0.7,2.6],[0.25,0.95],[0.6,1.3],0.3,1.1,15,6,0.45,[0.05,0.4,0.1],2,[2.5,3.5],1.6,[1.5,1.2],2.5,0.03,12]'
       && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_HIGH, K.SPORE_SHOW, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.2,0.7,0.35,0.3],[0.84,0.95],0.07,[0.35,0.8],2.4,90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
       && JSON.stringify([K.LIGHT, K.BEAMS, K.SPOT_AT, K.SPOT_TO, K.SPOT, K.TEX, K.CORE, K.EDGE, K.LEAST_PX, K.PLAIN, K.EDGE_DARK, K.BEAM_LOOK, K.CLIP_UNDER, K.SHADOW_MAP, K.SHADOW_NEAR_FAR, K.SHADOW_BIAS, K.FLOOR_LIFT])
         === '[[0.9,2.2],[[0,0,1.1,0.132,0],[1.3,0.35,0.6,0.105,1.7],[-1.2,-0.3,0.75,0.105,3.1],[0.6,-0.8,0.45,0.116,4.4],[-2.2,0.2,0.5,0.088,5.3]],[-3.2,5.4,-6.4],[0.4,0,-0.5],[16761466,230,0.5,0.7],[7.9,3.5],0.84,[0.8,0.99],5,0.9,0.42,[1,0.66,0.3],0.004,2048,[4,16],[-0.0012,0.02],[1,0.55,0.86]]'
