@@ -484,6 +484,9 @@
   }
   // Leaf i into the thump's whirl, from where it is.
   function toSwirl(st, i, strength) {
+    // (it carries on the turn it was drawn with: as it lay, or as it rode its cap)
+    if (st.mode[i] === GROUND) lyingTurn(st, st.q, 4 * i, i, 0);
+    else if (st.mode[i] === CAP) { capTurn(st, st, SQ, i, st.toad[i], 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j]; }
     const o = 3 * i, KZ = RING[3] / RING[2], dx = st.pos[o] - RING[0], dz = (st.pos[o + 2] - RING[1]) / KZ, d = Math.hypot(dx, dz), q = 4 * i;
     st.mode[i] = SWIRL; st.age[i] = 0; st.fromGust[i] = 1; st.home[i] = -1; st.toad[i] = -1; st.liftAt[i] = Infinity;
     st.orbit[q] = Math.atan2(dz, dx); st.orbit[q + 1] = clamp(d * (0.75 + 0.5 * rand(st)), WHIRL_ORBIT[0], WHIRL_ORBIT[1]);
@@ -663,6 +666,7 @@
         }
         st.pos[o] = LC[0]; st.pos[o + 1] = LC[1]; st.pos[o + 2] = LC[2];
       } else if (m === SINK) {
+        if (st.landAge[i] < LAND_S) st.landAge[i] = Math.min(LAND_S, st.landAge[i] + STEP);
         if (st.age[i] >= SINK_S - 1e-9) st.mode[i] = OFF;
       }
     }
@@ -677,6 +681,15 @@
   function capTurn(st, P, out, i, k, left) {
     qSlerp(CT, st.qFrom, 4 * i, st.qTo, 4 * i, ease((st.landAge[i] + left) / LAND_S));
     return qMul(out, 0, P.capQ, 4 * k, CT, 0);
+  }
+  const LQ = new Float64Array(4);
+  // Leaf i's turn as it lies (eased flat over LAND_S from how it landed, `left` seconds on), into out at o.
+  function lyingTurn(st, out, o, i, left) {
+    const u = (st.landAge[i] + left) / LAND_S, q = 4 * i;
+    if (u >= 1) { out[o] = st.qTo[q]; out[o + 1] = st.qTo[q + 1]; out[o + 2] = st.qTo[q + 2]; out[o + 3] = st.qTo[q + 3]; return out; }
+    qSlerp(LQ, st.qFrom, q, st.qTo, q, ease(u));
+    out[o] = LQ[0]; out[o + 1] = LQ[1]; out[o + 2] = LQ[2]; out[o + 3] = LQ[3];
+    return out;
   }
   // Between two turns (at ao and bo), u of the way, the shorter way round, into out.
   function qSlerp(out, a, ao, b, bo, u) {
@@ -754,7 +767,7 @@
     for (let i = 0; i < MOTES; i++) {
       const b = 7 * i, o = 3 * i, rise = (0.045 * t + MOTE_BASE[b + 3]) % 1;
       const x = MOTE_BASE[b] + 0.3 * Math.sin(0.13 * t + 6.28 * MOTE_BASE[b + 4]), z = MOTE_BASE[b + 2] + 0.3 * Math.sin(0.11 * t + 6.28 * MOTE_BASE[b + 6]);
-      const y = Math.min(MOTE_BASE[b + 1] + 0.5 * (rise - 0.5) + 0.12 * Math.sin(0.21 * t + 6.28 * MOTE_BASE[b + 5]), ceilAt(x, z) - CEIL_MARGIN);
+      const y = MOTE_BASE[b + 1] + 0.5 * (rise - 0.5) + 0.12 * Math.sin(0.21 * t + 6.28 * MOTE_BASE[b + 5]);
       out.mote[o] = x; out.mote[o + 1] = y; out.mote[o + 2] = z;
       const px = x - sx, py = y - sy, pz = z - sz, along = (px * ax + py * ay + pz * az) / al, off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - along * along));
       const tw = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MOTE_BASE[b + 5] * 7 + phase * (0.7 + 0.6 * MOTE_BASE[b + 6])), 4);
@@ -834,8 +847,7 @@
       const s = Math.max(st.leafS[i], least) * leafSize(st, i, left) / st.leafS[i];
       let x = st.pos[p], y = st.pos[p + 1], z = st.pos[p + 2];
       if (md === AIR || md === SWIRL) { x += st.vel[p] * left; y += st.vel[p + 1] * left; z += st.vel[p + 2] * left; compose(out.leaf, o, x, y, z, st.q, 4 * i, s, s, s); }
-      else if (md === GROUND) { if (st.landAge[i] + left >= LAND_S) compose(out.leaf, o, x, y, z, st.qTo, 4 * i, s, s, s); else { qSlerp(DQ, st.qFrom, 4 * i, st.qTo, 4 * i, ease((st.landAge[i] + left) / LAND_S)); compose(out.leaf, o, x, y, z, DQ, 0, s, s, s); } }
-      else if (md === SINK) compose(out.leaf, o, x, y - 0.01 * (st.age[i] + left), z, st.qTo, 4 * i, s, s, s);
+      else if (md === GROUND || md === SINK) { lyingTurn(st, DQ, 0, i, left); compose(out.leaf, o, x, md === SINK ? y - 0.01 * (st.age[i] + left) : y, z, DQ, 0, s, s, s); }
       else { const k = st.toad[i]; fromCap(DV, out, k, st.local[p], st.local[p + 1], st.local[p + 2]); capTurn(st, out, DQ, i, k, left); compose(out.leaf, o, DV[0], DV[1], DV[2], DQ, 0, s, s, s); }
     }
     // The spores: where each is, as far on as its speed takes it, how large (at least a third of `least`) and how opaque.
@@ -1439,7 +1451,7 @@
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
-    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
+    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();
