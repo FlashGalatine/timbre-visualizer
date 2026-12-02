@@ -133,6 +133,14 @@ leaves are two instanced meshes; the spores and motes soft points; the beams qua
   wobble. A check written first (it failed on the old shapes: a bonnet's stem 0.77 of its cap's
   height out through the top) holds every stem's top rim under its cap's top and over where the
   two meet.
+- From the final stills, too: the fly agarics read as plain orange caps, where the spike's were
+  spotted white. Each wart was placed at the cap's bare profile less the height where the stem
+  meets it, so it sat about a tenth of the cap's height under the lathe's surface; and its faces
+  were wound inward, so a cap drawn from its front only culled the outside of every wart. Each
+  wart now stands on the cap as its lathe makes it and faces outward. A check written first (it
+  failed on the old warts: feet up to 0.155 of the cap's height off its top, some tops 0.092 under
+  it, all 1998 faces turned inward) builds every fly agaric's cap through a stand-in for three.js
+  and holds each wart's foot on the cap's top, its top clear of it and every face outward.
 - In the checks themselves: the rise checks ran too short once the rise waited for the whirl, the
   squash's step counts, a spore's first step taken as a jump, the cap checks run with the air
   turning, and the cap's hold's bound were each wrong first and fixed before any number was
@@ -158,8 +166,9 @@ alone, the module loaded from the broken copy.
   finds it 0.98 of its room up). The two that no longer applied were re-texted to the module as it
   is (the motes' height, a sinking leaf's drop). Two breaks were added for the fix (a lying leaf's
   and a riding leaf's turn not carried into the whirl). Run again: all six caught.
-- Final run of all 126 (one more after the stems' reach was fixed: a bonnet's stem reaching 1.2
-  of its height again) with the section's 78 checks: 126 caught, none slipped.
+- Final run of all 128 (three more after the last fixes: a bonnet's stem reaching 1.2 of its
+  height again; the warts wound inward again; the warts placed a meeting's height under the cap
+  again) with the section's 79 checks: 128 caught, none slipped.
 
 ## Breaking it on purpose: the scene
 
@@ -194,5 +203,5 @@ block ran on the final commit.
   that works out every child's again whatever the child says; the check of what is drawn holds
   every stem's world matrix to the arithmetic's under that break too. It changes nothing that is
   drawn, and is counted as slipped.
-- Final run of all 44 with the block's 30 checks in that form (the clean module passing all 30): 43
-  caught, that one slipped.
+- Final run of all 44 with the block's 30 checks in that form, on the module after the stems' and
+  the warts' fixes (the clean module passing all 30): 43 caught, that one slipped.

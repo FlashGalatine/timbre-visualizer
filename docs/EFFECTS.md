@@ -2255,7 +2255,9 @@ Worth knowing:
   shares one material and each voice's caps one (whose glow is the voice's), and the shaders work
   out the floor's height themselves to draw nothing of a ducked toadstool below the litter. Caps
   have gills (radial on the agarics, bells, bonnets and buttons, pores on the ceps), a speckled,
-  uneven, a little wavy rim, a fly agaric's warts; the agarics a ring and the cup they grew from;
+  uneven, a little wavy rim, a fly agaric's white warts (standing on the cap as its lathe makes it,
+  and facing outward: verify builds every cap and holds them so); the agarics a ring and the cup
+  they grew from;
   stems not quite round, uneven up their length and bent, each reaching into its cap only as far
   as the cap's thickness over it allows (`STEM_SHAPE`), so that none shows through its cap's top
   and no gap opens under it as the cap tips back (verify holds that at every growth, squash and
