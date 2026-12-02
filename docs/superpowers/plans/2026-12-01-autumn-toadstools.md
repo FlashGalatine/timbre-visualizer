@@ -207,3 +207,109 @@ block ran on the final commit.
   drawn, and is counted as slipped.
 - Final run of all 44 with the block's 30 checks in that form, on the module after the stems' and
   the warts' fixes (the clean module passing all 30): 43 caught, that one slipped.
+
+## The fix round after an independent review
+
+Each code fix below had its check written first and seen to fail for the stated reason, unless it
+says otherwise.
+
+- **The motes' twinkle jumped where its phase wrapped** (at 1000, every 3 to 11 minutes: 1.45 of
+  brightness in one frame). Each mote now twinkles a whole number of tenths (0.7 to 1.3) as fast as
+  the rest and the phase wraps at 20 pi, where every mote's is whole. Node check: across that wrap,
+  and where it used to wrap, no mote changes more than its own speed allows in a step (0.127 at the
+  most at the new wrap and 0.118 at 1000, the line drawn at 0.253).
+- **The spores lay in flat bars and blocks** a second after a puff, piled under the top of the view
+  and banked on the clearing's wall at Vortex strength 100 (0.21 to 0.60 of what was seen of them
+  within 0.1 of the wall, up to 0.08 near the top, a puff's height 0.37 to 0.41 of its width, some
+  born touching the top). A puff now billows up and out from under its cap with some depth; the
+  cloud goes round with the air as one body (no shear), is drawn in toward the ring's middle, each
+  spore wanders a little its own way; it rises gently where there is room and sinks a little where
+  there is not, and fades out toward the top of the view and the wall rather than stopping there;
+  none is born within 0.35 of the top. Node check at 1, 2, 3 and 4 s after a puff at Vortex strength
+  30 and 100: under 0.05 of what is seen near the wall or the top (0.00 now), a puff at least half
+  as tall as it is wide (0.59 to 0.71), none born within 0.3 of the top (0.35).
+- **Puffs from the caps highest in the view** (seen in the stills after that change): half a second
+  on they still lay in flat bands under the top of the view, the cloud check holding only the middle
+  puff (the flattest's height spread 0.28 to 0.36 of its width): those born too near the top were
+  all put in a band 0.3 deep just under 0.35, and rose into the fade. The check holds every puff at
+  0.5, 1 and 2 s now (the line drawn at 0.38). A downward turn for a high cap's puff was tried
+  first; turning them down, the jump check caught a spore fading in twice over as it came in out of
+  the wall's fade as it appeared (0.065 in a step, against 0.06). What was kept: no spore is born
+  where either fade reaches it (0.7 under the top of the view, spread up to 0.7 further; 0.84 of the
+  clearing's radius at most), held by the cloud check, which fails without either rule. With that
+  the turn did nothing the checks need (a break taking it out slipped; the flattest puff 0.45 to
+  0.60 of its width without it, 0.45 to 0.55 with it), so it was taken out. A break keeping a
+  spore's room at 1 then slipped (no spore is born in that fade now): the spore step check holds the
+  room measured afresh where each step leaves it.
+- **Regrow seconds did little at its low end**: the ring rose 3.33, 3.55, 4.03, 5.35 and 10.03 s
+  after a thump at 0, 0.5, 1, 3 and 10, the whirl taking about 3.4 s to slow whatever the setting.
+  The whirl's hold and fall, and the longest wait after the calm, now follow Regrow seconds (a third
+  as long at 1 s or less): 1.50, 1.50, 2.03, 5.27 and 10.03 s, the whirl under 0.15 by then every
+  time. The Node check drives the real shatter machine as the scene does; the spec, EFFECTS.md and
+  the changelog say so.
+- **Breaks that passed every Node check** (31 of the review's 44): each now fails a check of its own
+  (listed in the commit), and a check drives the real shatter machine through its own paths (whole
+  again while the ring is still ducked, a thump then, a gap while it returns). Run again against the
+  new checks (the review's harness, three patterns re-texted to code that changed: the motes' wrap
+  and the spores' step): 43 of 44 caught. The one left (the rise re-arming the kick) cannot matter:
+  a thump clears it before any rise can be scheduled, and a rise now schedules only toadstools a
+  thump set ducking.
+- **Weak checks**: the palette check compares the picture's colour, not only its counts; the gap
+  check drives the real machine (the old one checked a call that does nothing); the dress check
+  works out the drift, the spores' opacity and the leaves' sizes itself. (Not check-first: these are
+  checks.)
+- **The 2D guard**: with Autumn Leaves gone only Valentine's hearts guard the treble in the render
+  suite (the lanterns work it out and never use it). None of the others will do: rendered under the
+  recorded speech with the treble read as 0, the Dia de Muertos candles, the shamrocks' spin and the
+  eggs' sparkles move their frame's cells by under a tenth of the guard's tolerance, and the
+  fireworks have next to nothing drawn at the guarded moment. The treble reader now writes out its
+  two lines in each of the six seasonal effects, and verify holds them. (Not check-first: a pin.)
+- **A second calm while the ring rose** (the machine starting again after a stall) put rising
+  toadstools back in line and held them still (up to 0.65 s). Toadstools already rising, or waiting
+  their turn, are left as they were. Node check: a second calm mid-rise leaves the rise to the last
+  digit as it was.
+- **Leaves under caps and in stems**: looked at step by step, none came through a cap's top (with
+  the sweep or without it); they blew in under a rim from the side with the vortex, about 1 m/s at
+  the ring, and some went straight through a stem on the way. A standing stem now puts a leaf in the
+  air back outside it, gently (0.6 a second at most, so a stem rising past a leaf never moves it at
+  once). Node check: in a minute and a half of talking at Leaf density 100 none comes through a
+  cap's top and none lies inside a stem (17 did before); how many blow in under a rim is said, not
+  held. A leaf's step is also swept for caps, held by a check of a fast leaf crossing a thin top in
+  one step.
+- **A ducked fly agaric turned a deeper red** than a standing one (green 0.25 of the red against
+  0.37, the caps alone): a ducked cap shows only its middle, which was a deep red. Its red is less
+  deep at the middle now (0.37 and 0.42). Render check.
+- **Over a light page** the clearing's edge, which the shaft of light does not reach, read darker
+  than its middle before it faded (29 in the middle, 18 to 20 between 0.7 and 0.8 of its radius); it
+  now has a little light of its own toward the edge (26 at the least) and a less ragged rim. Over a
+  pale sky 42% of the beams' light turned white (slabs); their rays are sharper with little haze
+  between and they are fainter (0.55 of what they were): 15%, still lit over a dark page. Render
+  checks. The beams' was not check-first: its first form, over a grey, passed on the old module too,
+  and the form kept (over a pale sky) was measured on the old module after the change was made
+  (42%). A beam of even haze slipped past it, so the rays are also measured across the picture now
+  (below).
+- **The beams were drawn after the spores** and added over those in front of them: they are drawn
+  first now. Render check.
+- **Camera drift moved from 0 to 100 in one go** swung the camera at 1.15 radians a second: it is
+  followed at 0.3 a second (0.063 at most). Node and render checks.
+- **144 frames a second**: growth, squash, glow, a leaf's spin and its slide on a cap, the treble's
+  part of the twinkle and a spore's opacity are drawn as the last step left them, and judder a
+  little there; EFFECTS.md now says so rather than claiming everything is drawn ahead. (Not changed,
+  not check-first.)
+- **Documents**: the review's list of what EFFECTS.md, the spec, the changelog and the module's
+  comments said wrongly, each corrected.
+- **Breaking it again**: the plan's own 128 arithmetic breaks (eight re-texted to code that changed)
+  and ten new ones for this round's code (the last for births kept out of the wall's fade), against
+  the section's 104 checks on the final module: 138 caught. Two of the new ones slipped first (the
+  sweep, the whirl's scaling) and have checks of their own, as has an old one that slipped once no
+  spore was born in the top's fade (a spore's room kept at 1). The review's 44 again, on the final
+  module: 43 caught, the rise re-arming the kick slipped, as above. The 44 scene breaks (one
+  re-texted) and four new ones, against the render block (run before the spores' births were moved
+  out of the fades, which the render block does not look at closely): 46 caught and two slipped. One
+  is the beams as even haze, as faint as the rays: a check now measures the rays across the picture
+  (the light's steps from pixel to pixel along a row, 0.302 of it with rays and 0.127 with haze, the
+  line drawn at 0.2). The other is the stems' matrix flag, as before. That run also showed the
+  palette check failing now and then on a lit pixel or two between two runs of the same picture
+  (under eight breaks that recolour nothing; every one but the flag failed another check too): it
+  allows 0.1% now. Run again, the clean module passing all 33 checks: the haze caught, the flag
+  slipped, and the three breaks with the fewest other failures still caught.
