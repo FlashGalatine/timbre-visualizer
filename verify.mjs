@@ -10154,6 +10154,13 @@ await import('./overlay/autumn.js');
       const fI = K.dropLeaf(fw, ffx + fdx / fdl * 1.7 * frs, ffy + 0.02, ffz + fdz / fdl * 1.7 * frs); fw.age[fI] = K.GROW_IN; fw.fresh[fI] = 0; fw.vel[3 * fI] = -fdx / fdl * 2; fw.vel[3 * fI + 1] = -2; fw.vel[3 * fI + 2] = -fdz / fdl * 2;
       for (let n = 0; n < 10 && fw.mode[fI] === MO.AIR; n++) K.stepLeaves(fw, still);
       ftOut.push({ m, ground: fw.mode[fI] === MO.GROUND, out: Math.hypot(fw.pos[3 * fI] - ffx, fw.pos[3 * fI + 2] - ffz) / frs }); }
+    // One that comes to lie inside a standing stem's keep by another way (as one sliding off a neighbouring cap could) is eased out along
+    // the litter as it lies, at 0.6 a second, to 1.45 of the stem's radius and no further.
+    const lw = mk(); steps(lw, 30, still); const lm = 6, lrs = M[lm].rs, lI = K.dropLeaf(lw, lw.stemP[3 * lm] + 1.0 * lrs, lw.stemP[3 * lm + 1] + 0.01, lw.stemP[3 * lm + 2]);
+    lw.age[lI] = K.GROW_IN; lw.fresh[lI] = 0; K.lieLeaf(lw, lI, false);
+    const lOut = () => Math.hypot(lw.pos[3 * lI] - lw.stemP[3 * lm], lw.pos[3 * lI + 2] - lw.stemP[3 * lm + 2]) / lrs;
+    let lMost = 0, lWas = lOut(); for (let n = 0; n < 30; n++) { K.stepLeaves(lw, still); const e = lOut(); lMost = Math.max(lMost, Math.abs(e - lWas) * lrs); lWas = e; }
+    ftOut.push({ m: lm + ' (laid inside its keep, eased out at most ' + lMost.toFixed(4) + ' a step)', ground: lw.mode[lI] === MO.GROUND && lMost <= 0.01 + 1e-9 && Math.abs(lWas - 1.45) < 1e-6, out: lWas });
     ok(ftOut.every((r) => r.ground && r.out >= 1.45 - 1e-6), 'a leaf skimming the litter fast into a standing stem\'s foot, its last step in the air dipping below the foot\'s height, comes to lie outside the stem\'s keep: ' + ftOut.map((r) => 'm' + r.m + ' ' + r.out.toFixed(3)).join(', ') + ' of the stem\'s radius out (1.45 at least; the drawn foot\'s edge 1.3)');
     // A leaf already inside a cap's body (as when the cap grows, ducks or rises round it) is put out the nearest way at 0.6 a second: one step
     // moves it 0.01 at most, and its own fall (0.0005), whichever cap it is in (a cep's and an agaric's, 0.85 to 0.93 of the radius out,
