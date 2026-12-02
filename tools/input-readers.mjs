@@ -68,7 +68,11 @@ export const readers = [
   // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
   { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
   { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL.filter((n) => n !== 'new-year-fireworks'), limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
-  { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32) },
+  // (The render suite's guard has only Valentine's hearts for the treble: the lanterns work it out and never use it, and read as 0 it moves the
+  // Dia de Muertos candles, the shamrocks' spin and the eggs' sparkles by under a tenth of the guard's tolerance in that frame; the fireworks
+  // have next to nothing drawn then. So its line and the line summing the slices are written out here for each of the six, and held.)
+  { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
+    mirrors: SEASONAL.flatMap((n) => [[`overlay/factories/${n}.js`, 'treble = bandAverage(0.55, 1.0);'], [`overlay/factories/${n}.js`, 'return (s / (n * 255)) * cfgGain;']]) },
 
   // Group 6: the scene kit's level.
   { group: 6, name: "the scene kit's level", effects: ['every kit scene (24 effects)'], limit: 0.05,
