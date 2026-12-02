@@ -9103,7 +9103,7 @@ await import('./overlay/autumn.js');
 
   // THE WOOD'S DAY AND ITS EAR (Summer's ear, pinned again here)
   const silent8 = [0, 0, 0, 0, 0, 0, 0, 0];
-  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, treble: 0, bass: 0, gain: 1, density: 1, vortex: 0.3, glow: 1, drift: 1 }, over);
+  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, treble: 0, bass: 0, gain: 1, density: 1, vortex: 0.3, glow: 1, drift: 1, regrow: 3 }, over);
   const mk = () => K.createWood(K.SEED);
   const steps = (st, n, h, each) => { for (let i = 0; i < n; i++) { K.stepWood(st, typeof h === 'function' ? h(i) : h); if (each) each(st, i); } };
   const snapshot = (st) => Object.keys(st).sort().map((k) => { const v = st[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''); }).join('|');
@@ -9184,12 +9184,12 @@ await import('./overlay/autumn.js');
     // The settings are eased: a click that moves one from end to end is followed at 6 a second, not taken at once.
     const lk = mk(); K.snapLooks(lk, how({ density: 0.2, vortex: 0.3, glow: 0.4, drift: 0.6 }));
     const snapped = lk.lookDensity === 0.2 && lk.lookVortex === 0.3 && lk.lookGlow === 0.4 && lk.lookDrift === 0.6;
-    K.stepWood(lk, how({ density: 2, vortex: 1, glow: 0, drift: 2 })); const k6 = 1 - Math.exp(-6 / 60);
-    const eased = near(lk.lookDensity, 0.2 + 1.8 * k6, 1e-12) && near(lk.lookVortex, 0.3 + 0.7 * k6, 1e-12) && near(lk.lookGlow, 0.4 - 0.4 * k6, 1e-12) && near(lk.lookDrift, 0.6 + 1.4 * k6, 1e-12);
-    steps(lk, 240, how({ density: 2, vortex: 1, glow: 0, drift: 2 }));
+    K.stepWood(lk, how({ density: 2, vortex: 1, glow: 0, drift: 2 })); const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    const eased = near(lk.lookDensity, 0.2 + 1.8 * k6, 1e-12) && near(lk.lookVortex, 0.3 + 0.7 * k6, 1e-12) && near(lk.lookGlow, 0.4 - 0.4 * k6, 1e-12) && near(lk.lookDrift, 0.6 + 1.4 * kd, 1e-12);
+    steps(lk, 60 * 40, how({ density: 2, vortex: 1, glow: 0, drift: 2 }));
     const little = mk(); little.lookGlow = 0.995; K.looks(little, how({ glow: 1 }));
     ok(snapped && eased && lk.lookDensity === 2 && lk.lookVortex === 1 && lk.lookGlow === 0 && lk.lookDrift === 2 && near(little.lookGlow, 0.995 + 0.005 * k6, 1e-12),
-      'when the scene starts its look is the settings as they are; Leaf density, Vortex strength, Cap glow and Camera drift moved in one go are each followed at 6 a second and come to rest on them exactly (only within a ten-thousandth is a look put on its setting)');
+      'when the scene starts its look is the settings as they are; Leaf density, Vortex strength and Cap glow moved in one go are each followed at 6 a second, Camera drift at 0.3, and each comes to rest on its setting exactly (only within a ten-thousandth is a look put on its setting)');
   }
 
   // THE RING OF TOADSTOOLS
@@ -9545,7 +9545,7 @@ await import('./overlay/autumn.js');
       K.motes(mo, t, ph, sk, sx, sy, sz); const ax = 0.4 - sx, ay = 0 - sy, az = -0.5 - sz, al = Math.hypot(ax, ay, az);
       for (let i = 0; i < K.MOTES; i++) { const b = 7 * i, rise = (0.045 * t + MB[b + 3]) % 1, x = MB[b] + 0.3 * Math.sin(0.13 * t + 6.28 * MB[b + 4]), z = MB[b + 2] + 0.3 * Math.sin(0.11 * t + 6.28 * MB[b + 6]);
         const y = MB[b + 1] + 0.5 * (rise - 0.5) + 0.12 * Math.sin(0.21 * t + 6.28 * MB[b + 5]), px = x - sx, py = y - sy, pz = z - sz, along = (px * ax + py * ay + pz * az) / al, off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - along * along));
-        const twk = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MB[b + 5] * 7 + ph * (0.7 + 0.6 * MB[b + 6])), 4), a = (1 - ease((off - 0.9) / 1.5)) * ease((rise - 0.02) / 0.12) * (1 - ease((rise - 0.84) / 0.14)) * (0.15 + 0.3 * twk + 2 * sk * twk);
+        const twk = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MB[b + 5] * 7 + ph * (7 + Math.round(6 * MB[b + 6])) / 10), 4), a = (1 - ease((off - 0.9) / 1.5)) * ease((rise - 0.02) / 0.12) * (1 - ease((rise - 0.84) / 0.14)) * (0.15 + 0.3 * twk + 2 * sk * twk);
         if (!near(mo.mote[3 * i], x, 1e-5) || !near(mo.mote[3 * i + 1], y, 1e-5) || !near(mo.mote[3 * i + 2], z, 1e-5) || !near(mo.moteA[i], a, 2e-6)) motesOk = false; if (a > 0.05) lit++; } }
     for (let t = 0; t < 400; t += 0.1) { K.motes(mo, t, 0, 0, -3.2, 5.4, -6.4); for (let i = 0; i < K.MOTES; i++) low = Math.min(low, ceilHere(mo.mote[3 * i], mo.mote[3 * i + 2]) - mo.mote[3 * i + 1]); }
     ok(motesOk && lit > 20 && low > 0.05, 'each mote is where its own numbers put it and as bright as they say: only in the shaft of light, as it rises and falls, twinkling by the fourth power of a wave of its own; every one at least ' + low.toFixed(2) + ' under the top of the view');
@@ -9629,7 +9629,7 @@ await import('./overlay/autumn.js');
           see('mote alpha', Math.abs(now.moteA[i] - prev.moteA[i]) - (0.3 + 2 * 1) * 0.886 * (1.5 + 4) * 1.3 / 60 - 2 * k(10) - 0.01, t); }   // (0.886: the steepest the fourth power of a sine's half-turn climbs; and the treble's twinkle coming in at 10 a second)
         see('spot', Math.hypot(now.spot[0] - prev.spot[0], now.spot[2] - prev.spot[2]) - 2.5 * (0.22 * 0.23 + 0.06 * 0.9 + 0.18 * 0.17 + 0.05 * 1.1) / 60 - 0.002, t);
         see('beam', Math.max(...now.beam.map((v, b) => Math.abs(v - prev.beam[b]))) - 0.3 * 0.35 * (0.31 + 0.19) / 60 - SL, t);
-        see('orbit', Math.abs(now.orbit - prev.orbit) - (2 * 0.1 * k(6) + 2 * (0.075 * 0.06 + 0.025 * 0.17) / 60) - SL, t);
+        see('orbit', Math.abs(now.orbit - prev.orbit) - (2 * 0.1 * k(0.3) + 2 * (0.075 * 0.06 + 0.025 * 0.17) / 60) - SL, t);
       }
       for (let m = 0; m < NM; m++) { wasD[m] = st.d[m]; wasSq[m] = st.sq[m]; wasW[m] = st.wob[m]; } for (let v = 0; v < 8; v++) wasG[v] = st.grow[v];
       prev = now; ps = st; frames++;
@@ -9646,6 +9646,72 @@ await import('./overlay/autumn.js');
     const off144 = []; s144.forEach((row, i) => row.forEach((v, j) => { if (!(Math.abs(v - s60[i][j]) <= tol[j])) off144.push((i / 2 + 0.5) + 's#' + j + ' ' + (+v).toFixed(3) + '/' + (+s60[i][j]).toFixed(3)); }));
     ok(s30.length === s60.length && off30.length === 0 && s60.length > 80 && off144.length === 0,
       'the same day at 30 and at 60 frames a second is the same to a billionth, every event and all (' + off30.length + ' off); at 144 frames a second, where frames and steps do not keep time, it is within a step and a half of each thing\'s change (the caps, the glow, the whirl, the leaves in the air and lying, the spores, the camera) ' + off144.slice(0, 4).join(', '));
+  }
+
+  // THE FIX ROUND: THE MOTES' WRAP, A SECOND CALM MID-RISE, REGROW SECONDS THROUGH THE REAL MACHINE, CAMERA DRIFT EASED
+  // The real shatter machine, driving a wood as the scene does: a frame at a time, its event first, then the steps due. Each frame may ask a
+  // peak, a gap before it (milliseconds), its own sound, and a look at the wood after it.
+  const play = (regrow, frames, onFrame) => {
+    const mach = HXa.createShatter({ random: HXa.rng(7) }), w = mk(), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), log = []; let now = 100000;
+    for (let f = 0; f < frames; f++) {
+      const fr = (onFrame && onFrame(f, w, mach)) || {}; now += 1000 / 60 + (fr.gapMs || 0);
+      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: fr.peak || 0, threshold: HXa.threshold(50), reconnectS: regrow, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+      if (ev === 'shatter') K.thump(w, 1); else if (ev === 'jostle') K.thump(w, K.JOSTLE); else if (ev === 'return') K.calm(w); else if (ev === 'reset') K.heedGap(w, true);
+      if (ev) log.push(ev + '@' + w.clock.toFixed(2));
+      K.advance(w, 1 / 60, how(Object.assign({ regrow }, fr.how || {})));
+      if (fr.after) fr.after(w, mach, ev);
+    }
+    return { w, log };
+  };
+  const settledW = (w) => w.d.every((x) => x === 0) && w.swirl === 0 && w.whirl === 0 && !w.calmWanted && w.vanished === 0;
+  {
+    // The motes' twinkle carries on across the wrap of its phase: each mote twinkles a whole number of tenths as fast as the rest, and the
+    // phase wraps at 20 pi, so no mote's brightness jumps there (nor where it used to wrap, at 1000).
+    const wrapAt = (start) => { const mw = mk(), ow = K.createSheet(); mw.sparkle = 0.6; mw.twinkle = start; K.dress(ow, mw); let was = Float32Array.from(ow.moteA), most = 0, wrapped = false;
+      for (let n = 0; n < 12; n++) { const before = mw.twinkle; K.levels(mw, how()); if (mw.twinkle < before) wrapped = true; K.dress(ow, mw); for (let i = 0; i < K.MOTES; i++) most = Math.max(most, Math.abs(ow.moteA[i] - was[i])); was = Float32Array.from(ow.moteA); }
+      return { most, wrapped }; };
+    const bound = (0.3 + 2 * 1) * 0.886 * (1.5 + 4) * 1.3 / 60 + 0.01, w20 = wrapAt(20 * Math.PI - 0.03), w1000 = wrapAt(1000 - 0.03);
+    ok(w20.wrapped && w20.most < bound && w1000.most < bound, 'the motes\' twinkle carries on across the wrap of its phase (at 20 pi): the most a mote\'s brightness changes in a step there is ' + w20.most.toFixed(4) + ', and ' + w1000.most.toFixed(4) + ' where it used to wrap (at 1000), against ' + bound.toFixed(4) + ' at the most');
+  }
+  {
+    // A second calm while the ring rises (the machine starting again after the page stalled) leaves the rise as it was: no toadstool already
+    // rising, or waiting its turn to, is held still or put back.
+    const r1 = mk(), r2 = mk();
+    for (const w of [r1, r2]) { K.thump(w, 1); steps(w, 240, how()); K.calm(w); for (let n = 0; n < 900 && w.dTo[0] !== 0; n++) K.stepWood(w, how()); steps(w, 20, how()); }
+    const mid = Array.from(r1.d).filter((x) => x > 0.02 && x < 0.98).length, waiting = Array.from(r1.d).filter((x) => x === 1).length;
+    K.heedGap(r2, true); let same = true;
+    for (let n = 0; n < 300; n++) { K.stepWood(r1, how()); K.stepWood(r2, how()); for (let m = 0; m < NM; m++) if (r1.d[m] !== r2.d[m] || r1.wob[m] !== r2.wob[m]) same = false; }
+    ok(r1.dTo[0] === 0 && (mid > 0 || waiting > 0) && same && r2.d.every((x) => x === 0), 'a second calm while the ring rises (' + mid + ' toadstools part way up, ' + waiting + ' waiting their turn) leaves the rise as it was: none is held still or put back');
+  }
+  {
+    // Regrow seconds, through the real shatter machine in silence: from the thump to the start of the rise. At 0 the ring rises at the floor
+    // (1.5 s after the thump), at 3 about as before (the whirl's hold and fall as they were), at 10 as the calm wait ends; never sooner for a
+    // longer setting; every time it ends standing, nothing whirling.
+    const riseOf = (regrow) => { let thumpAt = null, riseAt = null;
+      const { w } = play(regrow, 60 * 26, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter') thumpAt = wd.clock; if (thumpAt !== null && riseAt === null && wd.dTo[0] === 0) riseAt = wd.clock; } }));
+      return { t: riseAt - thumpAt, ok: settledW(w) }; };
+    const rs = [0, 0.5, 1, 3, 10].map(riseOf), t = rs.map((r) => r.t);
+    ok(t[0] > 1.5 - 1e-9 && t[0] < 1.6 && t[1] > 1.5 - 1e-9 && t[1] < 1.6 && t[2] > 1.5 - 1e-9 && t[2] < 2.1 && t[3] > 4.5 && t[3] < 6.1 && t[4] > 10 - 1e-9 && t[4] < 10.2 && t.every((x, i) => i === 0 || x >= t[i - 1]) && rs.every((r) => r.ok),
+      'Regrow seconds works across its range, through the real shatter machine: the ring starts to rise ' + t.map((x) => x.toFixed(2)).join(', ') + ' s after a thump at Regrow seconds 0, 0.5, 1, 3 and 10, and ends standing, nothing whirling' + ' [' + t.map((x) => x.toFixed(4)).join(' ') + ' ' + rs.map((r) => r.ok).join(' ') + ']');
+  }
+  {
+    // The machine's own paths: it is whole again while the ring is still ducked (the rise waits for the whirl), and a thump then ducks it
+    // again from where it is; a gap while it returns starts it again, and the ring still rises once and stands.
+    let wholeWhileDown = false, again = false;
+    const p1 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'whole' && wd.d.every((x) => x === 1)) { wholeWhileDown = true; } } }));
+    const p2 = play(3, 60 * 30, (f, w, mach) => ({ peak: (f >= 60 && f < 63) || (mach.state === 'whole' && w.thumps === 1 && w.d[0] === 1 && f > 120) ? 1 : 0, after: (wd, m, ev) => { if (ev === 'shatter' && wd.thumps === 2) again = true; } }));
+    let resetSeen = false, returningAt = -1;
+    const p3 = play(3, 60 * 30, (f, w, mach) => { if (returningAt < 0 && mach.state === 'returning') returningAt = f; return { peak: f >= 60 && f < 63 ? 1 : 0, gapMs: returningAt >= 0 && f === returningAt + 20 ? 3000 : 0, after: (wd, m, ev) => { if (ev === 'reset') resetSeen = true; } }; });
+    ok(wholeWhileDown && settledW(p1.w) && again && p2.w.thumps === 2 && settledW(p2.w) && resetSeen && settledW(p3.w),
+      'through the real shatter machine: it is whole again while the ring is still ducked, a thump then ducks it again and it rises once more; a gap while it returns starts it again and the ring still rises and stands (' + [p1.log.join(' '), p2.log.join(' '), p3.log.join(' ')].join(' / ') + ')');
+  }
+  {
+    // Camera drift moved from 0 to 100 in one go is followed slowly (0.3 a second), so the camera never lurches: it swings no faster than 0.08
+    // radians a second while it catches up, against 0.0175 at its own pace at Camera drift 100.
+    const cd = mk(); K.snapLooks(cd, how({ drift: 0 })); steps(cd, 600, how({ drift: 0 }));
+    let fastest = 0, was = K.orbitAt(cd.clock, cd.lookDrift); K.stepWood(cd, how({ drift: 2 })); const first = cd.lookDrift;
+    steps(cd, 60 * 30, how({ drift: 2 }), (s) => { const o = K.orbitAt(s.clock, s.lookDrift); fastest = Math.max(fastest, Math.abs(o - was) * 60); was = o; });
+    ok(near(first, 2 * (1 - Math.exp(-0.3 / 60)), 1e-12) && fastest < 0.08 && cd.lookDrift > 1.99, 'Camera drift moved from 0 to 100 in one go is followed at 0.3 a second: the camera swings at most ' + fastest.toFixed(3) + ' radians a second as it catches up');
   }
 
   // THE CAMERA, THE LIGHT AND THE NUMBERS

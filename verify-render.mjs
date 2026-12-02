@@ -6878,7 +6878,7 @@ async function main() {
         setActiveViz('visualizer'); setActiveViz(id);
         const K = TimbreAutumn, HX = TimbreHelix;
         const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
-        const settings = () => ({ density: K.densityOf(knob('leafDensity', 50)), vortex: K.vortexOf(knob('vortexStrength', 30)), glow: K.glowOf(knob('capGlow', 50)), drift: K.driftOf(knob('cameraDrift', 50)) });
+        const settings = () => ({ density: K.densityOf(knob('leafDensity', 50)), vortex: K.vortexOf(knob('vortexStrength', 30)), glow: K.glowOf(knob('capGlow', 50)), drift: K.driftOf(knob('cameraDrift', 50)), regrow: knob('regrowSeconds', 3) });
         const m = { ok: true, st: K.createWood(K.SEED, settings().density), thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, sent: K.createSheet(), bands: new Float64Array(8) };
         K.snapLooks(m.st, settings());
         const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
@@ -7071,8 +7071,8 @@ async function main() {
       && drift.every((r) => Math.abs(Math.atan2(r.kitCam[0], r.kitCam[2] + 0.6) - r.state.orbit) < 1e-9),
       JSON.stringify({ orbit: drift.map((r) => r.state.orbit), kit: drift.map((r) => Math.atan2(r.kitCam[0], r.kitCam[2] + 0.6)) }));
     const [, moved] = await woodRun([Object.assign({ secs: 1 }, hushS), Object.assign({ secs: 1 / 60, knobs: { leafDensity: 100, vortexStrength: 100, capGlow: 100, cameraDrift: 100 } }, hushS)], still);
-    const k6 = 1 - Math.exp(-6 / 60);
-    check('autumn: Leaf density, Vortex strength, Cap glow and Camera drift moved in one go are followed at 6 a second, not taken at once', [1 + k6, 0.3 + 0.7 * k6, 1 + k6, 2 * k6].every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify(moved.state.looks));
+    const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    check('autumn: Leaf density, Vortex strength and Cap glow moved in one go are followed at 6 a second, Camera drift at 0.3 (so the camera never lurches), not taken at once', [1 + k6, 0.3 + 0.7 * k6, 1 + k6, 2 * kd].every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify(moved.state.looks));
     const [, bare] = await woodRun([Object.assign({ secs: 0.5 }, hushS), { level: 0.6, bands: voiceBands.map((v, k) => (k >= 20 ? 220 : v)), secs: 0.6, noWide: true }], still);
     check('autumn: with no wide bands from the sampler it hears no treble or bass (it makes none from the log bands itself)', bare.state.sparkle === 0 && bare.state.bas === 0 && bare.state.sea > 0.2 && remade(bare), JSON.stringify({ sparkle: bare.state.sparkle, bas: bare.state.bas }));
     const lastOf = (r) => r[r.length - 1], hue0 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 0 })), hue3 = lastOf(await woodRun(talkingS(0.6), { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1, hue: 3 }));

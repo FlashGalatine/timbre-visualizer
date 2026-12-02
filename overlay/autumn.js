@@ -144,6 +144,8 @@
   const SPARKLE_RATE = [10, 3], BAS_RATE = [6, 1.5];   // how fast the treble's twinkle and the bass's push follow, up and down
   const IDLE_LIGHT = [0.25, 0.2, 0.7];      // with the mic off and Idle animation on the motes twinkle 0.25 and 0.2 more on a wave 0.7 a second
   const LOOK_RATE = 6;                      // how fast the look follows a setting moved, a second
+  const DRIFT_RATE = 0.3;                   // how fast the camera's drift follows Camera drift moved, a second (slowly, so the camera never lurches)
+  const TWINKLE_WRAP = 20 * Math.PI;        // the motes' twinkle phase wraps here: each mote twinkles a whole number of tenths as fast, so every one is whole here
 
   // A value followed toward a target at up or down a second, one step.
   function follow(cur, target, up, down) {
@@ -158,7 +160,7 @@
       seed, rand: 0, clock: 0, left: 0,
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES),
       sea: 0, lift: 0, trebleFloor: 0, bassFloor: 0, sparkle: 0, bas: 0, twinkle: 0,
-      lookDensity: 1, lookVortex: 0.3, lookGlow: 1, lookDrift: 1,
+      lookDensity: 1, lookVortex: 0.3, lookGlow: 1, lookDrift: 1, regrow: 3, whirlFall: 1.3,
       grow: new Float64Array(VOICES), frontGrow: 0, d: new Float64Array(NM), dFrom: new Float64Array(NM), dTo: new Float64Array(NM), dAt: new Float64Array(NM), dDur: new Float64Array(NM), rise: new Uint8Array(NM), kicked: new Uint8Array(NM),
       sq: new Float64Array(NM), sqUntil: 0, wob: new Float64Array(NM), wv: new Float64Array(NM),
       stemP: new Float64Array(3 * NM), stemQ: new Float64Array(4 * NM), stemH: new Float64Array(NM), capP: new Float64Array(3 * NM), capQ: new Float64Array(4 * NM), capS: new Float64Array(3 * NM),
@@ -179,7 +181,7 @@
     st.rand = (st.seed * 2654435761) >>> 0; st.clock = 0; st.left = 0;
     resetEar(st); st.gate = 0; st.voice = 0; st.tone.fill(0); st.rows.fill(0);
     st.sea = 0; st.lift = 0; st.trebleFloor = 0; st.bassFloor = 0; st.sparkle = 0; st.bas = 0; st.twinkle = 0;
-    st.lookDensity = 1; st.lookVortex = 0.3; st.lookGlow = 1; st.lookDrift = 1;
+    st.lookDensity = 1; st.lookVortex = 0.3; st.lookGlow = 1; st.lookDrift = 1; st.regrow = 3; st.whirlFall = WHIRL[1];
     st.grow.fill(0); st.frontGrow = 0; st.d.fill(0); st.dFrom.fill(0); st.dTo.fill(0); st.dAt.fill(0); st.dDur.fill(1); st.rise.fill(0); st.kicked.fill(0);
     st.sq.fill(0); st.sqUntil = 0; st.wob.fill(0); st.wv.fill(0);
     st.calmWanted = false; st.calmAt = 0; st.thumpAt = -Infinity; st.thumps = 0; st.whirl = 0; st.flying = 0; st.lifted = 0; st.growRate.fill(0); st.homes.fill(0);
@@ -227,7 +229,8 @@
   function looks(st, how) {
     const k = 1 - Math.exp(-LOOK_RATE * STEP);
     st.lookDensity = toward(st.lookDensity, how.density, k); st.lookVortex = toward(st.lookVortex, how.vortex, k);
-    st.lookGlow = toward(st.lookGlow, how.glow, k); st.lookDrift = toward(st.lookDrift, how.drift, k);
+    st.lookGlow = toward(st.lookGlow, how.glow, k); st.lookDrift = toward(st.lookDrift, how.drift, 1 - Math.exp(-DRIFT_RATE * STEP));
+    st.regrow = typeof how.regrow === 'number' && Number.isFinite(how.regrow) ? clamp(how.regrow, 0, 10) : 3;
   }
   // The look put on the settings as they are (when the scene starts).
   function snapLooks(st, how) {
@@ -243,7 +246,7 @@
     const tre = how.mic ? clamp((how.treble - st.trebleFloor) * TREBLE * how.gain, 0, 1) : idleOn ? IDLE_LIGHT[0] + IDLE_LIGHT[1] * Math.sin(IDLE_LIGHT[2] * st.clock) : 0;
     const bas = how.mic ? clamp((how.bass - st.bassFloor) * BASS * how.gain, 0, 1) : 0;
     st.sparkle = settle(follow(st.sparkle, tre, SPARKLE_RATE[0], SPARKLE_RATE[1]));
-    st.twinkle = (st.twinkle + STEP * (MOTE[3] + MOTE[4] * st.sparkle)) % 1000;
+    st.twinkle = (st.twinkle + STEP * (MOTE[3] + MOTE[4] * st.sparkle)) % TWINKLE_WRAP;
     st.bas = settle(follow(st.bas, bas, BAS_RATE[0], BAS_RATE[1]));
   }
   // ── Turns (quaternions: x, y, z, w) and matrices ────────────────────────────
@@ -366,7 +369,7 @@
   // Is the ring ready to rise: the whirl slowed and most of its leaves down (or the wait at its longest), and never soon after the thump.
   function riseReady(st) {
     if (st.clock - st.thumpAt < RISE_WAIT[3]) return false;
-    return st.clock - st.calmAt >= RISE_WAIT[2] || (st.whirl < RISE_WAIT[0] && st.flying <= (1 - RISE_WAIT[1]) * st.lifted);
+    return st.clock - st.calmAt >= Math.min(RISE_WAIT[2], st.regrow) || (st.whirl < RISE_WAIT[0] && st.flying <= (1 - RISE_WAIT[1]) * st.lifted);
   }
   // One step of the toadstools: their growth, the rise when it is due, each one's duck, squash and wobble, and its pose.
   function toadStep(st, how) {
@@ -376,6 +379,7 @@
     if (st.calmWanted && riseReady(st)) {
       st.calmWanted = false;
       for (let m = 0; m < NM; m++) {
+        if (st.dTo[m] === 0) continue;   // (already rising, or waiting its turn to: left as it was)
         const o = MEMBERS[m].order;
         st.dFrom[m] = dNow(st, m, t); st.dTo[m] = 0; st.dDur[m] = RISE[3]; st.rise[m] = 1; st.kicked[m] = 0;
         st.dAt[m] = t + RISE[0] + (o < VOICES ? RISE[1] * o : RISE[1] * VOICES + RISE[2] * (o - VOICES));
@@ -560,8 +564,8 @@
   function stepLeaves(st, how) {
     const t = st.clock, KZ = RING[3] / RING[2];
     // The whirl: held a while after a thump, then it slows.
-    if (st.clock >= st.whirlUntil) st.whirlWant = settle(st.whirlWant * Math.exp(-WHIRL[1] * STEP));
-    st.whirl = settle(follow(st.whirl, st.whirlWant, WHIRL[2], 2 * WHIRL[1]));
+    if (st.clock >= st.whirlUntil) st.whirlWant = settle(st.whirlWant * Math.exp(-st.whirlFall * STEP));
+    st.whirl = settle(follow(st.whirl, st.whirlWant, WHIRL[2], 2 * st.whirlFall));
     const omega = airTurn(st), spinMul = 0.4 * (1 + 3 * st.sparkle), drag = 1 - Math.exp(-DRAG * STEP);
     // New leaves, just under the top of the view.
     st.spawnDue += st.lookDensity * (SPAWN[0] + SPAWN[1] * Math.pow(st.sea, SPAWN[2]) + SPAWN[3] * st.lift) * STEP;
@@ -770,7 +774,7 @@
       const y = MOTE_BASE[b + 1] + 0.5 * (rise - 0.5) + 0.12 * Math.sin(0.21 * t + 6.28 * MOTE_BASE[b + 5]);
       out.mote[o] = x; out.mote[o + 1] = y; out.mote[o + 2] = z;
       const px = x - sx, py = y - sy, pz = z - sz, along = (px * ax + py * ay + pz * az) / al, off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - along * along));
-      const tw = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MOTE_BASE[b + 5] * 7 + phase * (0.7 + 0.6 * MOTE_BASE[b + 6])), 4);
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(6.28 * MOTE_BASE[b + 5] * 7 + phase * (7 + Math.round(6 * MOTE_BASE[b + 6])) / 10), 4);
       out.moteA[i] = (1 - sstep(0.9, 2.4, off)) * sstep(0.02, 0.14, rise) * (1 - sstep(0.84, 0.98, rise)) * (MOTE[0] + MOTE[1] * tw + MOTE[2] * sparkle * tw);
       out.moteS[i] = 0.028 + 0.02 * MOTE_BASE[b + 4];
     }
@@ -794,7 +798,9 @@
     }
     st.homes.fill(0);
     let lifted = 0; for (let i = 0; i < POOL; i++) if (st.mode[i] === SWIRL || (st.mode[i] === GROUND && st.liftAt[i] < Infinity)) lifted++;
-    st.lifted = lifted; st.whirlWant = Math.max(st.whirlWant, strength); st.whirlUntil = st.clock + WHIRL[0];
+    st.lifted = lifted; st.whirlWant = Math.max(st.whirlWant, strength);
+    // (the whirl holds and falls as Regrow seconds asks: as it was at 3 s or more, a third as long at 1 s or less)
+    const quick = clamp(st.regrow / 3, 1 / 3, 1); st.whirlUntil = st.clock + WHIRL[0] * quick; st.whirlFall = WHIRL[1] / quick;
     countLeaves(st);
     for (let m = 0; m < NM; m++) {
       st.dFrom[m] = dNow(st, m, st.clock); st.dTo[m] = 1; st.dAt[m] = st.clock + DUCK[0] + DUCK[2] * MEMBERS[m].ringPos; st.dDur[m] = DUCK[1]; st.rise[m] = 0; st.kicked[m] = 0;
@@ -1207,7 +1213,7 @@
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(VOICES);
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: 3, W: 1000, H: 1000, scale: 1, cut: cutStubs };
-    const how = { mic: false, idle: false, level: 0, flame: 0, bands, treble: 0, bass: 0, gain: 1, density: 1, vortex: 0.3, glow: 1, drift: 1 };
+    const how = { mic: false, idle: false, level: 0, flame: 0, bands, treble: 0, bass: 0, gain: 1, density: 1, vortex: 0.3, glow: 1, drift: 1, regrow: 3 };
     let THREE = null, HX = null, machine = null, camera = null, spot = null, lastNow = null, leaves = null, plainLeaves = null, fullLeaves = null, spores = null, motesP = null, pointPx = null, lightView = null, sunDir = null;
     let sporeWas = 0, plainNow = false, floor = null;
     const stems = [], caps = [], capMats = [], lights = [], beams = [], half = POOL / 2;
@@ -1216,7 +1222,7 @@
     const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, screen: 0, visible: 0, least: 0, plain: false };
 
     function readSettings() {
-      how.density = densityOf(knob('leafDensity', 50)); how.vortex = vortexOf(knob('vortexStrength', 30)); how.glow = glowOf(knob('capGlow', 50)); how.drift = driftOf(knob('cameraDrift', 50));
+      how.density = densityOf(knob('leafDensity', 50)); how.vortex = vortexOf(knob('vortexStrength', 30)); how.glow = glowOf(knob('capGlow', 50)); how.drift = driftOf(knob('cameraDrift', 50)); how.regrow = knob('regrowSeconds', 3);
     }
     // A canvas texture painted by `paint(context, width, height)`.
     function painted(k, w, h, paint, colour) {
@@ -1449,7 +1455,7 @@
 
   globalThis.TimbreAutumn = {
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CEIL_V, VOICES, BAND_RUNS, IDLE,
-    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BAS_RATE, IDLE_LIGHT, LOOK_RATE,
+    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BAS_RATE, IDLE_LIGHT, LOOK_RATE, DRIFT_RATE, TWINKLE_WRAP,
     PATCH, RING, VOICE_PLAN, ARC, FRONT_PLAN, CLUMP, KIND_TOP, STEM_SHAPE, MEMBERS, GROW, GROW_RATE, FRONT, STRETCH, SWELL, TIP, LEAN_BACK, SIDE, BREATH, SQUASH, SQ_RATE, SQUASH_HOLD, DUCK, SHOW, RISE, RISE_WAIT, WOBBLE, GLOW, JOSTLE,
     patchRho, floorY, project, ceilAt, orbitAt, densityOf, vortexOf, glowOf, driftOf, runOf, loudness, idle, settle, rng, follow,
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
