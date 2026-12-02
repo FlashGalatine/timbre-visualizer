@@ -9243,6 +9243,28 @@ await import('./overlay/autumn.js');
     ok(worst < 1e-9 && st.grow[0] > 0.5, 'a toadstool stands on the floor, leans by its own lean less 0.08 of its growth (back) and sways 0.04 side to side, its stem stretched 0.4 of its growth; its cap sits on the stem\'s top, tips back 0.38 of its growth so its gills face the camera, and swells 0.18 of it, breathing 0.014 (the furthest off: ' + worst.toExponential(1) + ')');
   }
   {
+    // Each stem reaches into its cap far enough that no gap opens as the cap tips back, and never through its top: at every growth, squash, wobble
+    // and sway, the rim of its lathe's top (as round and as uneven as the lathe can make it: 1.16 of its radius) stays over where it meets its cap and
+    // under the cap's top.
+    const S = K.STEM_SHAPE, Pq = K.createSheet(), loc = new Float64Array(3), sw = mk(); let over = -Infinity, under = Infinity, worstAt = '';
+    for (let m = 0; m < NM; m++) {
+      const T = M[m], prof = S[T.kind], top = prof[prof.length - 1][1], rim = prof[prof.length - 2][0] * T.rs * 1.16;
+      for (const g of [0, 0.4, 0.8, 1.2, 1.6]) for (const sq of [0, 0.5, 1]) for (const wob of [-0.25, 0, 0.25]) for (let t = 0; t < 20; t += 1.3) {
+        if (T.voice >= 0) sw.grow[T.voice] = g; else sw.frontGrow = 0.35 * g;
+        K.poseOne(sw, m, t, 0, sq, wob, Pq);
+        const R = qm(Array.from(Pq.stemQ.slice(4 * m, 4 * m + 4)));
+        for (let a = 0; a < TAU - 1e-9; a += TAU / 24) {
+          const p = mv(R, [rim * Math.cos(a) + T.bend[0], top * Pq.stemH[m], rim * Math.sin(a) + T.bend[1]]);
+          K.onCapAt(loc, Pq, m, Pq.stemP[3 * m] + p[0], Pq.stemP[3 * m + 1] + p[1], Pq.stemP[3 * m + 2] + p[2]);
+          const o = loc[1] - K.capTop(T.kind, Math.min(1, Math.hypot(loc[0], loc[2])));
+          if (o > over) { over = o; worstAt = T.kind + ' (member ' + m + ')'; }
+          under = Math.min(under, loc[1]);
+        }
+      }
+    }
+    ok(over < 0 && under > 0.01, 'no stem shows through its cap\'s top, nor leaves a gap under it: at every growth, squash, wobble and sway the rim of each stem\'s top stays ' + (-over).toFixed(3) + ' of its cap\'s height or more under the cap\'s top (the closest a ' + worstAt + ') and ' + under.toFixed(3) + ' or more over where they meet');
+  }
+  {
     // The duck: a thump squashes every cap at once (it puffs its spores) and then each sinks over 0.8 s, 0.12 s after the thump and up to 0.25 s later round the ring,
     // until only the top of its cap shows in the litter (0.42 of its height); nothing faster than its own easing allows.
     const st = mk(); steps(st, 120, how({ level: 0.6, flame: 0.5 })); const t0 = st.clock; K.thump(st, 1);

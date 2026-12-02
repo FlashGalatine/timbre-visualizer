@@ -6987,7 +6987,8 @@ async function main() {
     const shapesW = await wide.evaluate(() => { const P = window.__timbre.scene.state.parts, M = TimbreAutumn.MEMBERS, TOP = { cep: 0.85, agaric: 0.9, bell: 0.63, bonnet: 0.48, button: 0.84 }; let capTop = 0, stemTop = 0, bent = 0;
       for (let m = 0; m < M.length; m++) { const T = M[m], cp = P.caps[m].geometry.attributes.position, sp = P.stems[m].geometry.attributes.position; let best = Infinity, near = Infinity;
         for (let i = 0; i < cp.count; i++) if (Math.hypot(cp.getX(i), cp.getZ(i)) < 1e-6) best = Math.min(best, Math.abs(cp.getY(i) - TOP[T.kind]));
-        for (let i = 0; i < sp.count; i++) if (Math.abs(sp.getY(i) - 1.2) < 1e-6) near = Math.min(near, Math.hypot(sp.getX(i) - T.bend[0], sp.getZ(i) - T.bend[1]));
+        let topY = -Infinity; for (let i = 0; i < sp.count; i++) topY = Math.max(topY, sp.getY(i));   // (the top of its lathe, where it reaches into its cap)
+        for (let i = 0; i < sp.count; i++) if (Math.abs(sp.getY(i) - topY) < 1e-6) near = Math.min(near, Math.hypot(sp.getX(i) - T.bend[0], sp.getZ(i) - T.bend[1]));
         capTop = Math.max(capTop, best); stemTop = Math.max(stemTop, near); if (Math.hypot(T.bend[0], T.bend[1]) > 0.01) bent++; }
       return { capTop, stemTop, bent }; });
     check('autumn: each cap\'s top stands as far over where its stem meets it as the duck reckons (0.85 of its height for a cep, 0.9 for a fly agaric, 0.63 for a bell cap, 0.48 for a bonnet, 0.84 for a button: within ' + shapesW.capTop.toExponential(1) + '), and each stem\'s top is bent to where its cap sits (within ' + shapesW.stemTop.toExponential(1) + '; ' + shapesW.bent + ' of them bent more than 0.01)',

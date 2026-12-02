@@ -909,11 +909,13 @@
     return P[0] + P[1] * Math.pow(q, P[3]) + P[4] * Math.exp(-r * r * 40) - CAP_SHAPE[kind].under[0];
   }
   // A stem's shape, as a lathe: radius (in stem radii) and height (in stem heights; below 0 it is in the litter).
+  // (each reaches into its cap as far as the cap's thickness over it allows: far enough that no gap opens as the cap tips back, never
+  // through its top, at any growth, squash or wobble; verify holds that)
   const STEM_SHAPE = {
-    cep: [[0, -0.6], [1.15, -0.6], [1.3, -0.02], [1.42, 0.1], [1.42, 0.28], [1.28, 0.55], [1.1, 0.82], [1.0, 1.0], [0.96, 1.2], [0, 1.2]],
-    agaric: [[0, -0.6], [1.15, -0.6], [1.25, -0.05], [1.3, 0.04], [1.16, 0.16], [1.04, 0.36], [0.96, 0.62], [0.9, 0.86], [0.88, 1.0], [0.85, 1.2], [0, 1.2]],
-    bell: [[0, -0.6], [1.25, -0.6], [1.3, 0.0], [1.12, 0.06], [1.0, 0.22], [0.95, 0.55], [0.9, 0.85], [0.88, 1.0], [0.85, 1.2], [0, 1.2]],
-    bonnet: [[0, -0.6], [1.3, -0.6], [1.35, 0.0], [1.08, 0.05], [1.0, 0.25], [0.95, 0.6], [0.92, 1.0], [0.9, 1.2], [0, 1.2]],
+    cep: [[0, -0.6], [1.15, -0.6], [1.3, -0.02], [1.42, 0.1], [1.42, 0.28], [1.28, 0.55], [1.1, 0.82], [1.0, 1.0], [0.96, 1.18], [0, 1.18]],
+    agaric: [[0, -0.6], [1.15, -0.6], [1.25, -0.05], [1.3, 0.04], [1.16, 0.16], [1.04, 0.36], [0.96, 0.62], [0.9, 0.86], [0.88, 1.0], [0.85, 1.1], [0, 1.1]],
+    bell: [[0, -0.6], [1.25, -0.6], [1.3, 0.0], [1.12, 0.06], [1.0, 0.22], [0.95, 0.55], [0.9, 0.85], [0.88, 1.0], [0.85, 1.08], [0, 1.08]],
+    bonnet: [[0, -0.6], [1.3, -0.6], [1.35, 0.0], [1.08, 0.05], [1.0, 0.25], [0.95, 0.6], [0.92, 1.0], [0.9, 1.06], [0, 1.06]],
     button: [[0, -0.6], [1.3, -0.6], [1.35, 0.0], [1.15, 0.12], [1.0, 0.5], [0.95, 1.0], [0.92, 1.2], [0, 1.2]],
   };
   // Colours of each kind (linear): its cap's top, rim, underside; its stem's top and foot; its gills' glow; its spores.
@@ -1446,7 +1448,7 @@
   globalThis.TimbreAutumn = {
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CEIL_V, VOICES, BAND_RUNS, IDLE,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, FLOOR_RATE, TREBLE, BASS, SPARKLE_RATE, BAS_RATE, IDLE_LIGHT, LOOK_RATE,
-    PATCH, RING, VOICE_PLAN, ARC, FRONT_PLAN, CLUMP, KIND_TOP, MEMBERS, GROW, GROW_RATE, FRONT, STRETCH, SWELL, TIP, LEAN_BACK, SIDE, BREATH, SQUASH, SQ_RATE, SQUASH_HOLD, DUCK, SHOW, RISE, RISE_WAIT, WOBBLE, GLOW, JOSTLE,
+    PATCH, RING, VOICE_PLAN, ARC, FRONT_PLAN, CLUMP, KIND_TOP, STEM_SHAPE, MEMBERS, GROW, GROW_RATE, FRONT, STRETCH, SWELL, TIP, LEAN_BACK, SIDE, BREATH, SQUASH, SQ_RATE, SQUASH_HOLD, DUCK, SHOW, RISE, RISE_WAIT, WOBBLE, GLOW, JOSTLE,
     patchRho, floorY, project, ceilAt, orbitAt, densityOf, vortexOf, glowOf, driftOf, runOf, loudness, idle, settle, rng, follow,
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
