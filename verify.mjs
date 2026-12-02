@@ -9560,8 +9560,9 @@ await import('./overlay/autumn.js');
     const sa = mk(); K.thump(sa, 1); const sj = Array.from(sa.sporeOn).findIndex((on) => on); sa.sporeAge[sj] = 1; sa.sporePos[3 * sj] = 0; sa.sporePos[3 * sj + 2] = -0.75;
     const alphaAt = (room, x, z) => { sa.sporeRoom[sj] = room; if (x !== undefined) { sa.sporePos[3 * sj] = x; sa.sporePos[3 * sj + 2] = z; } return K.sporeTarget(sa, sj); };
     const aFull = alphaAt(1), aHalf = alphaAt(0.45), aGone = alphaAt(0.15), aWall = alphaAt(1, 0.9 * 3.7, -0.75), aOut = alphaAt(1, 0.96 * 3.7, -0.75);
-    ok(aFull > 0 && near(aHalf, aFull * ease(0.5), 1e-12) && aGone === 0 && near(aWall, aFull * (1 - ease((0.9 - 0.84) / 0.11)), 1e-12) && aOut === 0,
-      'a spore fades toward the top of the view (gone within 0.2 of it, whole past 0.7) and toward the clearing\'s wall (whole within 0.84 of its radius, gone past 0.95), rather than gathering there');
+    sa.sporeAge[sj] = 0.15; const aComing = alphaAt(1, 0, -0.75); sa.sporeAge[sj] = 1;   // (half way through coming in, over 0.3 s)
+    ok(aFull > 0 && near(aHalf, aFull * ease(0.5), 1e-12) && aGone === 0 && near(aComing, sa.sporePeak[sj] * 0.5, 1e-12) && near(aWall, aFull * (1 - ease((0.9 - 0.84) / 0.11)), 1e-12) && aOut === 0,
+      'a spore comes in over 0.3 s (half its peak at 0.15 s), and fades toward the top of the view (gone within 0.2 of it, whole past 0.7) and toward the clearing\'s wall (whole within 0.84 of its radius, gone past 0.95), rather than gathering there');
     // As drawn, a spore's opacity moves toward that at 2.4 a second at most: from nothing 0.04 a step, from too much 0.04 a step down, and
     // then it is what it would be.
     const sb = mk(); K.thump(sb, 1); const sk = Array.from(sb.sporeOn).findIndex((on, i) => on && sb.sporePeak[i] > 0.3); sb.sporeAge[sk] = 0.5; sb.sporeShow[sk] = 0;
@@ -9802,14 +9803,15 @@ await import('./overlay/autumn.js');
     // leaf leaves a cap's rim past the clearing's keep line (0.97 of its radius).
     const stemsSeen = (d, tally) => {
       for (let i = 0; i < K.POOL; i++) { const md = d.mode[i]; if (md !== MO.AIR && md !== MO.GROUND && md !== MO.CAP) continue; const x = d.pos[3 * i], y = d.pos[3 * i + 1], z = d.pos[3 * i + 2];
-        if (md === MO.CAP) { tally.wasCap[i] = 1; continue; }
+        if (md === MO.CAP) { tally.wasCap[i] = 1 + d.toad[i]; continue; }
         if (md === MO.AIR && tally.wasCap[i]) { tally.exits++; if (K.patchRho(x, z) > 0.97 + 1e-9) tally.exitOut++; }
+        if (md === MO.GROUND && tally.wasCap[i]) { const k = tally.wasCap[i] - 1; if (Math.hypot(x - d.stemP[3 * k], z - d.stemP[3 * k + 2]) < 1.3 * M[k].rs) tally.fromCapIn++; }
         tally.wasCap[i] = 0;
         for (let m = 0; m < NM; m++) { const rs = M[m].rs, fx = d.stemP[3 * m], fy = d.stemP[3 * m + 1], fz = d.stemP[3 * m + 2];
           if (md === MO.GROUND) { if (d.d[m] <= 0.02 && Math.hypot(x - fx, z - fz) < 1.3 * rs) { tally.lying++; tally.lyingLeaves.add(i); } continue; }
           if (d.d[m] > 0.05) continue; const cx = d.capP[3 * m], cy = d.capP[3 * m + 1], cz = d.capP[3 * m + 2]; if (y < fy || y > cy - 0.5 * d.capS[3 * m + 1]) continue;
           const u = (y - fy) / (cy - fy); if (Math.hypot(x - (fx + (cx - fx) * u), z - (fz + (cz - fz) * u)) < rs) { tally.air++; tally.airLeaves.add(i); } } } };
-    const tallyOf = () => ({ air: 0, lying: 0, exits: 0, exitOut: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
+    const tallyOf = () => ({ air: 0, lying: 0, exits: 0, exitOut: 0, fromCapIn: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
     const t1 = tallyOf(), t2 = tallyOf();
     const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], loc = new Float64Array(3), prevP = new Float64Array(3 * K.POOL); let landed = 0, under = 0, through = 0, inStem = 0, onCaps = 0; const wasL = new Uint8Array(K.POOL);
     const { w: lw } = play(3, 60 * 90, (f) => ({ peak: f % 900 === 600 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2 } : { level: 0.03, density: 2 },
@@ -9821,8 +9823,8 @@ await import('./overlay/autumn.js');
         if (d.mode[i] === MO.CAP && wasL[i] !== MO.CAP) onCaps++;
         wasL[i] = d.mode[i]; for (let q = 0; q < 3; q++) prevP[3 * i + q] = d.pos[3 * i + q]; } stemsSeen(d, t1); } }));
     const { w: lw2 } = play(0, 60 * 120, (f) => ({ peak: f % 540 === 300 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2, vortex: 1 } : { level: 0.03, density: 2, vortex: 1 }, after: (d) => stemsSeen(d, t2) }));
-    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0,
-      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line');
+    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0 && t1.fromCapIn + t2.fromCapIn === 0,
+      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line, ' + (t1.fromCapIn + t2.fromCapIn) + ' slid off a cap to lie in its stem\'s foot');
   }
 
   {
@@ -9858,7 +9860,7 @@ await import('./overlay/autumn.js');
     // over it (1.15 or more under the top of the view) rises: what is seen of it, weighted by how much, at least 0.06 above where it was born half
     // a second on and 0.1 a second on. No spore is seen under the litter.
     const TALK8 = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], LOUD8 = [1, 1, 1, 1, 1, 1, 1, 1], L = new Float64Array(3);
-    const birth = { low: Infinity, high: -Infinity, out: 0, off: 0, n: 0, kept: 0 }, rises = [], growAt = []; let under = Infinity, roomy = 0;
+    const birth = { low: Infinity, high: -Infinity, out: 0, off: 0, n: 0, kept: 0, inner: 0 }, rises = [], growAt = []; let under = Infinity, roomy = 0;
     for (const [name, sound, n0] of [['silent', how(), 300], ['talking', how({ level: 0.9, flame: 0.9, bands: TALK8 }), 240], ['loudest', how({ level: 1, flame: 1, bands: LOUD8, treble: 1, bass: 1 }), 600]]) {
       for (const vortex of [0.3, 1]) {
         const sp = mk(); K.snapLooks(sp, how({ vortex })); steps(sp, n0, Object.assign({}, sound, { vortex })); growAt.push(name + ' ' + Math.min(...sp.grow).toFixed(2) + '-' + Math.max(...sp.grow).toFixed(2));
@@ -9869,7 +9871,7 @@ await import('./overlay/autumn.js');
           born[3 * i] = x; born[3 * i + 1] = y; born[3 * i + 2] = z; K.onCapAt(L, sp, m, x, y, z); const rl = Math.hypot(L[0], L[2]);
           // (unless it was born over the top of the view, where the keep holds every place in the air and nothing is seen)
           if (sp.sporeRoom[i] < 1e-12) { birth.kept++; continue; }
-          birth.n++; birth.low = Math.min(birth.low, L[1]); birth.high = Math.max(birth.high, L[1]); birth.out = Math.max(birth.out, rl); if (L[1] < -0.45 - 1e-6 || L[1] > 0.65 + 1e-6 || rl > 1 + 1e-6) birth.off++; }
+          birth.n++; if (rl < 0.5) birth.inner++; birth.low = Math.min(birth.low, L[1]); birth.high = Math.max(birth.high, L[1]); birth.out = Math.max(birth.out, rl); if (L[1] < -0.45 - 1e-6 || L[1] > 0.65 + 1e-6 || rl > 1 + 1e-6) birth.off++; }
         for (let n = 1; n <= 240; n++) {
           K.stepWood(sp, how({ vortex }));
           for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || !(K.sporeAlpha(sp, i) > 0.003)) continue; under = Math.min(under, sp.sporePos[3 * i + 1] - K.floorY(sp.sporePos[3 * i], sp.sporePos[3 * i + 2])); }
@@ -9881,8 +9883,8 @@ await import('./overlay/autumn.js');
         }
       }
     }
-    ok(birth.off === 0 && birth.n > 10000 && birth.kept < 0.01 * birth.n && rises.length === 4 && rises[0] >= 0.06 && rises[2] >= 0.06 && rises[1] >= 0.1 && rises[3] >= 0.1 && roomy >= 8 && under >= 0,
-      'every puff starts at its own cap: of ' + birth.n + ' spores born silent, talking and at the loudest (grown ' + growAt.join(', ') + '), ' + birth.off + ' were born outside their cap\'s own band, besides ' + birth.kept + ' born over the top of the view and held at it, unseen (under 1 in 100; from ' + birth.low.toFixed(2) + ' to ' + birth.high.toFixed(2) + ' of its height about its middle, ' + birth.out.toFixed(2) + ' of its radius out at most, the keep line\'s moves among them; -0.45 to 0.65 and 1 allowed); a puff from a cap with room over it rises, the least ' + rises.map((r) => r.toFixed(3)).join(' ') + ' half a second and a second on (at least 0.06 and 0.1); none is seen under the litter (' + under.toFixed(3) + ' over it at the least)');
+    ok(birth.off === 0 && birth.n > 10000 && birth.kept < 0.01 * birth.n && birth.inner >= 0.3 * birth.n && rises.length === 4 && rises[0] >= 0.06 && rises[2] >= 0.06 && rises[1] >= 0.1 && rises[3] >= 0.1 && roomy >= 8 && under >= 0,
+      'every puff starts at its own cap: of ' + birth.n + ' spores born silent, talking and at the loudest (grown ' + growAt.join(', ') + '), ' + birth.off + ' were born outside their cap\'s own band, besides ' + birth.kept + ' born over the top of the view and held at it, unseen (under 1 in 100; from ' + birth.low.toFixed(2) + ' to ' + birth.high.toFixed(2) + ' of its height about its middle, ' + birth.out.toFixed(2) + ' of its radius out at most, the keep line\'s moves among them; -0.45 to 0.65 and 1 allowed; ' + (birth.inner / birth.n).toFixed(2) + ' of them within half the radius of the middle, at least 0.3: a cloud, not a ring); a puff from a cap with room over it rises, the least ' + rises.map((r) => r.toFixed(3)).join(' ') + ' half a second and a second on (at least 0.06 and 0.1); none is seen under the litter (' + under.toFixed(3) + ' over it at the least)');
     // A peak 0.6 s after a thump, the pool nearly full, still puffs from every cap still standing (ducked less than 0.7), each its share: as
     // many as it asks, or the same share of it as every other.
     const jp = mk(); K.snapLooks(jp, how()); steps(jp, 240, how({ level: 0.9, flame: 0.9, bands: TALK8 })); K.thump(jp, 1); steps(jp, 36, how());
@@ -9989,6 +9991,31 @@ await import('./overlay/autumn.js');
     for (let n = 0; n < 120 && cf.mode[cfI] === MO.AIR; n++) K.stepLeaves(cf, still);
     const cfR = Math.hypot(cf.local[3 * cfI], cf.local[3 * cfI + 2]);
     ok(cf.mode[cfI] === MO.CAP && cf.toad[cfI] === cpm && cfR < 0.3, 'a leaf falling onto a cep\'s middle comes down near it (' + cfR.toFixed(2) + ' of the radius out): a stem keeps leaves out only up to its cap');
+    // A leaf sliding off a cap moves across it in the direction it set off in, faster by 1.6 of the cap's radii a second each second (worked out
+    // here from its own speed, ten steps on).
+    const sxl = mk(); steps(sxl, 30, still); const slm = M.findIndex((T) => T.kind === 'cep'); const slI = K.dropLeaf(sxl, sxl.capP[3 * slm] + 0.05, sxl.capP[3 * slm + 1] + 0.5, sxl.capP[3 * slm + 2]);
+    for (let n = 0; n < 200 && sxl.mode[slI] !== MO.CAP; n++) K.stepLeaves(sxl, still);
+    sxl.hold[slI] = 0; K.stepLeaves(sxl, still);
+    const slA = sxl.slideA[slI], slX = sxl.local[3 * slI], slZ = sxl.local[3 * slI + 2]; let slSp = sxl.slide[slI], slSum = 0;
+    for (let n = 0; n < 10; n++) { K.stepLeaves(sxl, still); slSp += 1.6 / 60; slSum += slSp / 60; }
+    ok(sxl.mode[slI] === MO.CAP && slSum > 0.02 && near(sxl.local[3 * slI] - slX, Math.cos(slA) * slSum, 1e-9) && near(sxl.local[3 * slI + 2] - slZ, Math.sin(slA) * slSum, 1e-9),
+      'a leaf sliding off a cap moves across it in the direction it set off in, faster by 1.6 of its radii a second each second (' + slSum.toFixed(4) + ' of the radius in ten steps)');
+    // A leaf set to slide straight away from the clearing's middle sets off within 60 degrees of the way to it (so it leaves the cap over the
+    // clearing), the way worked out here from the cap's own turn.
+    const sdw = mk(); steps(sdw, 30, still); const sdI = K.dropLeaf(sdw, sdw.capP[3 * slm] + 0.05, sdw.capP[3 * slm + 1] + 0.5, sdw.capP[3 * slm + 2]);
+    for (let n = 0; n < 200 && sdw.mode[sdI] !== MO.CAP; n++) K.stepLeaves(sdw, still);
+    const toMid = K.onCapAt(new Float64Array(3), sdw, slm, K.PATCH[0], sdw.capP[3 * slm + 1], K.PATCH[1]), midA = Math.atan2(toMid[2], toMid[0]);
+    sdw.slideA[sdI] = midA + Math.PI; sdw.hold[sdI] = 0; K.stepLeaves(sdw, still);
+    const offMid = Math.abs(Math.atan2(Math.sin(sdw.slideA[sdI] - midA), Math.cos(sdw.slideA[sdI] - midA)));
+    ok(sdw.mode[sdI] === MO.CAP && offMid <= Math.PI / 3 + 1e-9, 'a leaf set to slide straight away from the clearing\'s middle sets off within 60 degrees of the way to it (' + (offMid * 180 / Math.PI).toFixed(1) + ' degrees)');
+    // A leaf left inside a standing stem (as when the stem rises past it) is put out gently, no more than 0.6 a second (and its own drift), and
+    // is out within a second.
+    const gs = mk(); steps(gs, 30, still); const gsy = gs.stemP[3 * slm + 1] + 0.5 * (gs.capP[3 * slm + 1] - gs.stemP[3 * slm + 1]);
+    const gsI = K.dropLeaf(gs, gs.stemP[3 * slm] + 0.5 * (gs.capP[3 * slm] - gs.stemP[3 * slm]) + 0.01, gsy, gs.stemP[3 * slm + 2] + 0.5 * (gs.capP[3 * slm + 2] - gs.stemP[3 * slm + 2]));
+    gs.vel[3 * gsI] = 0; gs.vel[3 * gsI + 1] = 0; gs.vel[3 * gsI + 2] = 0; const gx = gs.pos[3 * gsI], gz = gs.pos[3 * gsI + 2]; K.stepLeaves(gs, still);
+    const gFirst = Math.hypot(gs.pos[3 * gsI] - gx, gs.pos[3 * gsI + 2] - gz); for (let n = 0; n < 59; n++) K.stepLeaves(gs, still);
+    const gu = (gs.pos[3 * gsI + 1] - gs.stemP[3 * slm + 1]) / (gs.capP[3 * slm + 1] - gs.stemP[3 * slm + 1]), gOut = Math.hypot(gs.pos[3 * gsI] - (gs.stemP[3 * slm] + (gs.capP[3 * slm] - gs.stemP[3 * slm]) * gu), gs.pos[3 * gsI + 2] - (gs.stemP[3 * slm + 2] + (gs.capP[3 * slm + 2] - gs.stemP[3 * slm + 2]) * gu)) / M[slm].rs;
+    ok(gFirst <= 0.6 / 60 + 0.002 && gOut >= 1.4, 'a leaf left inside a standing stem is put out gently (' + gFirst.toFixed(4) + ' in its first step, 0.6 a second at most) and is out within a second (' + gOut.toFixed(2) + ' of the stem\'s radius from its middle)');
     // A calm on a ring never thumped (the machine starting again after a gap, before any thump) moves nothing: no toadstool rises or wobbles.
     const nc = mk(); steps(nc, 60, how()); K.heedGap(nc, true); let ncMoved = 0; steps(nc, 120, how(), (s) => { for (let m = 0; m < NM; m++) if (s.wob[m] !== 0 || s.d[m] !== 0) ncMoved++; });
     ok(ncMoved === 0, 'a calm on a ring never thumped moves nothing: no toadstool rises or wobbles (' + ncMoved + ')');

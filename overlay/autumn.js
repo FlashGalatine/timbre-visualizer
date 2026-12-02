@@ -684,7 +684,7 @@
           qTurn(CV, CQ, 0, PATCH[0] - st.capP[3 * k], 0, PATCH[1] - st.capP[3 * k + 2]);
           const inA = Math.atan2(CV[2], CV[0]), off = Math.atan2(Math.sin(st.slideA[i] - inA), Math.cos(st.slideA[i] - inA));
           st.slideA[i] = inA + clamp(off, -Math.PI / 3, Math.PI / 3); st.slideIn[i] = 1;
-          // (one that would leave the rim past the clearing's keep line slides straight toward the middle instead)
+          // (one that would leave the rim past the clearing's keep line, or within 0.06 of it, slides straight toward the middle instead)
           const px = st.local[o], pz = st.local[o + 2], dx = Math.cos(st.slideA[i]), dz = Math.sin(st.slideA[i]), pd = px * dx + pz * dz, tx = -pd + Math.sqrt(Math.max(0, pd * pd - (px * px + pz * pz - 1)));
           fromCap(LC, st, k, px + tx * dx, capTop(T.kind, 1) + CAP_REST, pz + tx * dz);
           if (patchRho(LC[0], LC[2]) > KEEP[1] - 0.06) st.slideA[i] = inA;
@@ -709,13 +709,6 @@
           st.pos[o] = LC[0]; st.pos[o + 2] = LC[2]; capTurn(st, st, SQ, i, k, 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j];
           lieLeaf(st, i, false);
           continue;
-        }
-        if (r >= 1 && patchRho(LC[0], LC[2]) > KEEP[1]) {
-          // (it would leave the rim past the clearing's keep line, the cap having moved since it set off: it stays on the rim and turns toward the middle)
-          CQ[0] = -st.capQ[4 * k]; CQ[1] = -st.capQ[4 * k + 1]; CQ[2] = -st.capQ[4 * k + 2]; CQ[3] = st.capQ[4 * k + 3];
-          qTurn(CV, CQ, 0, PATCH[0] - st.capP[3 * k], 0, PATCH[1] - st.capP[3 * k + 2]);
-          st.slideA[i] = Math.atan2(CV[2], CV[0]); st.local[o] *= 0.999 / r; st.local[o + 2] *= 0.999 / r; r = 0.999;
-          fromCap(LC, st, k, st.local[o], st.local[o + 1], st.local[o + 2]);
         }
         if (r >= 1) {
           // off the rim: into the air at the speed it had, its turn as it lay
