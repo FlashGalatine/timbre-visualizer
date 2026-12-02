@@ -296,6 +296,13 @@ says otherwise.
   part of the twinkle and a spore's opacity are drawn as the last step left them, and judder a
   little there; EFFECTS.md now says so rather than claiming everything is drawn ahead. (Not changed,
   not check-first.)
+- **Cost**: the round's leaves and spores made a step dearer (0.33 ms in Node through a thump on the
+  mean before it, 0.41 after), and the full render suite's cost check failed once (2.02 ms of script
+  on the mean through a thump, against 2; a rerun of the block 3.00 at the 99th percentile, against
+  3). Math.hypot is several times slower than a plain square root, and the clearing's radius, a
+  leaf's spin and speed and the air's turn for every leaf and spore reached it each step: 0.29 ms in
+  Node; in two runs of the block 1.41 and 1.43 ms on the mean through a thump, 2.00 and 2.10 at the
+  99th percentile (the failing check was the check first).
 - **Documents**: the review's list of what EFFECTS.md, the spec, the changelog and the module's
   comments said wrongly, each corrected.
 - **Breaking it again**: the plan's own 128 arithmetic breaks (eight re-texted to code that changed)
