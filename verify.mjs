@@ -9821,17 +9821,27 @@ await import('./overlay/autumn.js');
     // standing stem's foot (within 1.3 stem radii, the drawn foot's edge: a rising stem eases lying leaves out, and a leaf sliding off a
     // ducked cap lies clear of the stem). Again at Vortex strength 100 and Regrow seconds 0, a thump every 9 s for two minutes, where also no
     // leaf leaves a cap's rim past the clearing's keep line (0.97 of its radius).
+    // (a cap's underside as its lathe is drawn: from where the stem meets it out to 0.96 of the radius, in the cap's own heights)
+    const underAt = (m, r) => { const S = K.CAP_SHAPE[M[m].kind].under, inner = Math.min(0.5, (M[m].rs / M[m].cr) * (M[m].kind === 'cep' ? 1 : 0.9)); if (r <= inner) return 0;
+      const u = Math.min(1, (r - inner) / (0.96 - inner)); return (S[2] - S[0]) * Math.pow(u, 0.8) + (S[1] - (S[0] + S[2]) / 2) * Math.sin(Math.PI * u) * 0.6; };
+    const CL = new Float64Array(3);
     const stemsSeen = (d, tally) => {
       for (let i = 0; i < K.POOL; i++) { const md = d.mode[i]; if (md !== MO.AIR && md !== MO.GROUND && md !== MO.CAP) continue; const x = d.pos[3 * i], y = d.pos[3 * i + 1], z = d.pos[3 * i + 2];
         if (md === MO.CAP) { tally.wasCap[i] = 1 + d.toad[i]; continue; }
         if (md === MO.AIR && tally.wasCap[i]) { tally.exits++; if (K.patchRho(x, z) > 0.97 + 1e-9) tally.exitOut++; }
+        if (md === MO.AIR) for (let m = 0; m < NM; m++) { const R = d.capS[3 * m], H = d.capS[3 * m + 1], cx = d.capP[3 * m], cy = d.capP[3 * m + 1], cz = d.capP[3 * m + 2];
+          if (Math.abs(x - cx) > R || Math.abs(z - cz) > R || Math.abs(y - cy) > R) continue;
+          K.onCapAt(CL, d, m, x, y, z); const rl = Math.hypot(CL[0], CL[2]); if (rl >= 0.96) continue;
+          const top = K.capTop(M[m].kind, rl), under = underAt(m, rl); if (CL[1] >= top || CL[1] <= under) continue;
+          const deep = Math.min((top - CL[1]) * H, (CL[1] - under) * H, (0.96 - rl) * R);
+          if (d.d[m] <= 0.02) { tally.capStand++; tally.capStandDeep = Math.max(tally.capStandDeep, deep); } else { tally.capMove++; tally.capMoveDeep = Math.max(tally.capMoveDeep, deep); } }
         if (md === MO.GROUND && tally.wasCap[i]) { const k = tally.wasCap[i] - 1; if (Math.hypot(x - d.stemP[3 * k], z - d.stemP[3 * k + 2]) < 1.3 * M[k].rs) tally.fromCapIn++; }
         tally.wasCap[i] = 0;
         for (let m = 0; m < NM; m++) { const rs = M[m].rs, fx = d.stemP[3 * m], fy = d.stemP[3 * m + 1], fz = d.stemP[3 * m + 2];
           if (md === MO.GROUND) { if (d.d[m] <= 0.02 && Math.hypot(x - fx, z - fz) < 1.3 * rs) { tally.lying++; tally.lyingLeaves.add(i); } continue; }
           if (d.d[m] > 0.05) continue; const cx = d.capP[3 * m], cy = d.capP[3 * m + 1], cz = d.capP[3 * m + 2]; if (y < fy || y > cy - 0.5 * d.capS[3 * m + 1]) continue;
           const u = (y - fy) / (cy - fy); if (Math.hypot(x - (fx + (cx - fx) * u), z - (fz + (cz - fz) * u)) < rs) { tally.air++; tally.airLeaves.add(i); } } } };
-    const tallyOf = () => ({ air: 0, lying: 0, exits: 0, exitOut: 0, fromCapIn: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
+    const tallyOf = () => ({ air: 0, lying: 0, exits: 0, exitOut: 0, fromCapIn: 0, capStand: 0, capStandDeep: 0, capMove: 0, capMoveDeep: 0, airLeaves: new Set(), lyingLeaves: new Set(), wasCap: new Uint8Array(K.POOL) });
     const t1 = tallyOf(), t2 = tallyOf();
     const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], loc = new Float64Array(3), prevP = new Float64Array(3 * K.POOL); let landed = 0, under = 0, through = 0, inStem = 0, onCaps = 0; const wasL = new Uint8Array(K.POOL);
     const { w: lw } = play(3, 60 * 90, (f) => ({ peak: f % 900 === 600 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2 } : { level: 0.03, density: 2 },
@@ -9843,8 +9853,8 @@ await import('./overlay/autumn.js');
         if (d.mode[i] === MO.CAP && wasL[i] !== MO.CAP) onCaps++;
         wasL[i] = d.mode[i]; for (let q = 0; q < 3; q++) prevP[3 * i + q] = d.pos[3 * i + q]; } stemsSeen(d, t1); } }));
     const { w: lw2 } = play(0, 60 * 120, (f) => ({ peak: f % 540 === 300 ? 1 : 0, how: (f / 60) % 1.2 < 0.8 ? { level: 0.85, flame: 0.8, bands: TALK, density: 2, vortex: 1 } : { level: 0.03, density: 2, vortex: 1 }, after: (d) => stemsSeen(d, t2) }));
-    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0 && t1.fromCapIn + t2.fromCapIn === 0,
-      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line, ' + (t1.fromCapIn + t2.fromCapIn) + ' slid off a cap to lie in its stem\'s foot');
+    ok(landed > 1000 && through === 0 && inStem === 0 && onCaps > 50 && lw.vanished === 0 && lw2.vanished === 0 && t1.air + t2.air === 0 && t1.lying + t2.lying === 0 && t2.exits > 200 && t2.exitOut === 0 && t1.fromCapIn + t2.fromCapIn === 0 && t1.capStand + t2.capStand === 0 && t1.capMove + t2.capMove <= 40 && Math.max(t1.capMoveDeep, t2.capMoveDeep) <= 0.05,
+      'no leaf comes through a standing cap or a stem: of ' + landed + ' leaves that came to lie on the litter in a minute and a half of talking at Leaf density 100 (a thump every 15 s), ' + through + ' came through a cap\'s top and ' + inStem + ' lie inside a stem; ' + under + ' blew in under a cap\'s rim from the side; ' + onCaps + ' came down on caps; every step, in that run and another at Vortex strength 100 and Regrow seconds 0: ' + (t1.air + t2.air) + ' steps of a leaf in the air inside a standing stem at any height under its cap (' + (t1.airLeaves.size + t2.airLeaves.size) + ' leaves), ' + (t1.lying + t2.lying) + ' steps of a lying leaf inside a standing stem\'s foot (' + (t1.lyingLeaves.size + t2.lyingLeaves.size) + ' leaves); ' + t2.exitOut + ' of ' + t2.exits + ' leaves left a cap\'s rim past the clearing\'s keep line, ' + (t1.fromCapIn + t2.fromCapIn) + ' slid off a cap to lie in its stem\'s foot; a leaf in the air inside a cap\'s body: ' + (t1.capStand + t2.capStand) + ' steps for a standing cap (0 allowed; deepest ' + Math.max(t1.capStandDeep, t2.capStandDeep).toFixed(3) + '), ' + (t1.capMove + t2.capMove) + ' for a cap ducking, rising or growing round it (40 at most; deepest ' + Math.max(t1.capMoveDeep, t2.capMoveDeep).toFixed(3) + ', 0.05 at most)');
   }
 
   {

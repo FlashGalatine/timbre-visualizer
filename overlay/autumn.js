@@ -622,23 +622,37 @@
         }
         spinLeaf(st, i, spinMul, ROCK[2] * Math.sin(ROCK[1] * t + seed * 40));
         // it comes down on a cap (through its top, never from under its rim), or on the floor; the step is swept, so a leaf that crossed a
-        // cap's top during it (a thin cap, a fast leaf) comes down where it crossed
-        const nx = st.pos[o], ny = st.pos[o + 1], nz = st.pos[o + 2];
-        let landed = false;
+        // cap's top during it (a thin cap, a fast leaf) comes down where it crossed; and it is kept out of every cap's body
+        const nx = st.pos[o], ny = st.pos[o + 1], nz = st.pos[o + 2], falling = st.vel[o + 1] < 0;
+        let landed = false, pushed = false;
         for (let k = 0; k < NM && !landed; k++) {
-          const R = st.capS[3 * k], cx = st.capP[3 * k], cz = st.capP[3 * k + 2];
-          if (Math.min((nx - cx) * (nx - cx) + (nz - cz) * (nz - cz), (x - cx) * (x - cx) + (z - cz) * (z - cz)) > 1.2 * R * R || !(st.vel[o + 1] < 0 || h === k)) continue;
+          const R = st.capS[3 * k], cx = st.capP[3 * k], cy = st.capP[3 * k + 1], cz = st.capP[3 * k + 2];
+          if (Math.min((nx - cx) * (nx - cx) + (nz - cz) * (nz - cz), (x - cx) * (x - cx) + (z - cz) * (z - cz)) > 1.2 * R * R) continue;
+          if (Math.min(ny, py) > cy + R || Math.max(ny, py) < cy - R) continue;   // (well over it or under it)
           onCapAt(PL, st, k, nx, ny, nz);
-          const rl = Math.hypot(PL[0], PL[2]), surf = capTop(MEMBERS[k].kind, rl) + CAP_REST;
-          if (rl < 0.8 && PL[1] <= surf && PL[1] > surf - 0.15) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; continue; }
-          if (PL[1] > surf) continue;
-          onCapAt(PP, st, k, x, py, z);
-          const above = PP[1] - (capTop(MEMBERS[k].kind, Math.hypot(PP[0], PP[2])) + CAP_REST);
-          if (above <= 0) continue;
-          const f = above / (above + surf - PL[1]), lx = PP[0] + (PL[0] - PP[0]) * f, lz = PP[2] + (PL[2] - PP[2]) * f;
-          if (Math.hypot(lx, lz) >= 0.8) continue;
-          st.pos[o] = x + (nx - x) * f; st.pos[o + 1] = py + (ny - py) * f; st.pos[o + 2] = z + (nz - z) * f;
-          capLeaf(st, i, k, lx, lz); landed = true;
+          const T = MEMBERS[k], rl = Math.hypot(PL[0], PL[2]), top = capTop(T.kind, Math.min(rl, 1)), surf = top + CAP_REST;
+          if (falling || h === k) {
+            if (rl < 0.8 && PL[1] <= surf && PL[1] > surf - 0.15) { capLeaf(st, i, k, PL[0], PL[2]); landed = true; continue; }
+            if (PL[1] > surf) continue;
+            onCapAt(PP, st, k, x, py, z);
+            const above = PP[1] - (capTop(T.kind, Math.hypot(PP[0], PP[2])) + CAP_REST);
+            if (above > 0) {
+              const f = above / (above + surf - PL[1]), lx = PP[0] + (PL[0] - PP[0]) * f, lz = PP[2] + (PL[2] - PP[2]) * f;
+              if (Math.hypot(lx, lz) < 0.8) { st.pos[o] = x + (nx - x) * f; st.pos[o + 1] = py + (ny - py) * f; st.pos[o + 2] = z + (nz - z) * f; capLeaf(st, i, k, lx, lz); landed = true; continue; }
+            }
+          }
+          // inside the cap's body (under its top, over its underside, within its rim): out the nearest way
+          P0V[0] = x; P0V[1] = py; P0V[2] = z;
+          const out = outOfCap(st, i, k, PL, falling || h === k, P0V);
+          if (out === 2) landed = true; else if (out === 1) pushed = true;
+        }
+        // (put out of one cap of a clump, it may be in its neighbour: the caps are tried once more)
+        if (pushed && !landed) for (let k = 0; k < NM && !landed; k++) {
+          const R = st.capS[3 * k], cx = st.capP[3 * k], cy = st.capP[3 * k + 1], cz = st.capP[3 * k + 2], qx = st.pos[o], qy = st.pos[o + 1], qz = st.pos[o + 2];
+          if ((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz) > 1.2 * R * R || Math.abs(qy - cy) > R) continue;
+          onCapAt(PL, st, k, qx, qy, qz);
+          P0V[0] = x; P0V[1] = py; P0V[2] = z;
+          if (outOfCap(st, i, k, PL, falling || h === k, P0V) === 2) landed = true;
         }
         if (!landed && ny <= floorY(nx, nz) + 0.012) lieLeaf(st, i, false);
       } else if (m === GROUND) {
@@ -721,6 +735,12 @@
           capTurn(st, st, SQ, i, k, 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j];
           st.mode[i] = AIR; st.age[i] = GROW_IN; st.toad[i] = -1; st.vel[o] = vx; st.vel[o + 1] = vy; st.vel[o + 2] = vz;
           for (let j = 0; j < 3; j++) st.spin[o + j] = (rand(st) - 0.5) * 6;
+          st.pos[o] = LC[0]; st.pos[o + 1] = LC[1]; st.pos[o + 2] = LC[2];
+          // (off the rim into a neighbouring cap's body, it is put out of it there and then)
+          for (let q = 0; q < NM; q++) { if (q === k) continue; const R = st.capS[3 * q], cx = st.capP[3 * q], cy = st.capP[3 * q + 1], cz = st.capP[3 * q + 2];
+            if ((LC[0] - cx) * (LC[0] - cx) + (LC[2] - cz) * (LC[2] - cz) > 1.2 * R * R || Math.abs(LC[1] - cy) > R) continue;
+            onCapAt(PL, st, q, st.pos[o], st.pos[o + 1], st.pos[o + 2]); if (outOfCap(st, i, q, PL, vy < 0, null) === 2) break; }
+          continue;
         }
         st.pos[o] = LC[0]; st.pos[o + 1] = LC[1]; st.pos[o + 2] = LC[2];
       } else if (m === SINK) {
@@ -776,7 +796,7 @@
   const SPORE_HIGH = [0.35, 0.8];          // a cap with no more room under the top of the view than the first puffs out and down along its rim (its spores' upward speed turned down); one with the first and the second or more, up and out; between the two, between
   const SPORE_SHOW = 2.4;               // a spore's opacity as drawn moves toward what its age, room and place make it at this at most, a second (so it never jumps, however they combine)
   const KIND_INDEX = { cep: 0, agaric: 1, bell: 2, bonnet: 3, button: 4 }, KIND_NAMES = ['cep', 'agaric', 'bell', 'bonnet', 'button'];
-  const SP = new Float64Array(3), AXV = new Float64Array(3);
+  const SP = new Float64Array(3), AXV = new Float64Array(3), EV = new Float64Array(3), CQP = new Float64Array(3), P0V = new Float64Array(3);
   // How many spores member m puffs, as strong as `strength`.
   function sporeCount(m, strength) {
     return Math.round(SPORE_N * strength * Math.pow(MEMBERS[m].cr / 0.36, 0.8) + 10);
@@ -999,6 +1019,45 @@
     button: { top: [0.22, 0.78, 2, 0.55, 0], under: [0.16, 0.1, 0.05, 0.1], gills: 40 },
   };
   // A cap's top at radius share r (0 at its middle, 1 at its rim), over where its stem meets it, in its heights.
+  // Is a place, at L in member T's cap's own radii and heights, inside the cap's body (under its top, over its underside, within its rim)?
+  function inCap(T, L) {
+    const rl = Math.hypot(L[0], L[2]);
+    return rl < 1 && L[1] < capTop(T.kind, rl) && L[1] > capUnder(T, rl);
+  }
+  // Leaf i in the air, at PL in member k's cap's own radii and heights (from P0, where it was at the step's start, or null): if its middle is
+  // inside the cap's body, it is put out. Its nearest way out the top, it comes down on the cap (within 0.95 of its radius), as a cap rising
+  // or growing up under a leaf catches it: 2. One that came in during the step is stopped where it came in, on its own path; one already inside (a cap ducking, rising or
+  // growing round it) is moved out the nearest way at 0.6 a second, as a stem puts one out; either way its speed into the cap is taken away: 1.
+  // Outside: 0.
+  function outOfCap(st, i, k, PL, mayLand, P0) {
+    const T = MEMBERS[k], o = 3 * i;
+    if (!inCap(T, PL)) return 0;
+    const rl = Math.hypot(PL[0], PL[2]), top = capTop(T.kind, rl), under = capUnder(T, rl);
+    const R = st.capS[3 * k], H = st.capS[3 * k + 1], dTop = (top - PL[1]) * H, dRim = (1 - rl) * R, dUnder = (PL[1] - under) * H;
+    if (dTop <= dRim && dTop <= dUnder) { const s = Math.min(1, 0.95 / Math.max(rl, 1e-9)); capLeaf(st, i, k, PL[0] * s, PL[2] * s); return 2; }
+    let lxo = 0, lyo = 0, lzo = 0;
+    if (dRim <= dTop && dRim <= dUnder) { lxo = rl > 1e-9 ? PL[0] / rl : 1; lzo = rl > 1e-9 ? PL[2] / rl : 0; } else if (dTop <= dUnder) lyo = 1; else lyo = -1;
+    qTurn(EV, st.capQ, 4 * k, lxo, lyo, lzo);
+    if (P0 && !inCap(T, onCapAt(CQP, st, k, P0[0], P0[1], P0[2]))) {
+      // (it came in during the step: back along its own path to where it came in)
+      let lo = 0, hi = 1;
+      for (let n = 0; n < 10; n++) { const f = (lo + hi) / 2; if (inCap(T, onCapAt(CQP, st, k, P0[0] + (st.pos[o] - P0[0]) * f, P0[1] + (st.pos[o + 1] - P0[1]) * f, P0[2] + (st.pos[o + 2] - P0[2]) * f))) hi = f; else lo = f; }
+      st.pos[o] = P0[0] + (st.pos[o] - P0[0]) * lo; st.pos[o + 1] = P0[1] + (st.pos[o + 1] - P0[1]) * lo; st.pos[o + 2] = P0[2] + (st.pos[o + 2] - P0[2]) * lo;
+    } else {
+      const move = Math.min(Math.min(dTop, dRim, dUnder) + 0.002, STEM_KEEP[1] * STEP);
+      st.pos[o] += EV[0] * move; st.pos[o + 1] += EV[1] * move; st.pos[o + 2] += EV[2] * move;
+    }
+    const into = st.vel[o] * EV[0] + st.vel[o + 1] * EV[1] + st.vel[o + 2] * EV[2];
+    if (into < 0) { st.vel[o] -= into * EV[0]; st.vel[o + 1] -= into * EV[1]; st.vel[o + 2] -= into * EV[2]; }
+    return 1;
+  }
+  // How high a cap's underside is at r of its radius, in its own heights, as its lathe draws it (from where the stem meets it out to 0.96).
+  function capUnder(T, r) {
+    const S = CAP_SHAPE[T.kind].under, inner = Math.min(0.5, (T.rs / T.cr) * (T.kind === 'cep' ? 1 : 0.9));
+    if (r <= inner) return 0;
+    const u = Math.min(1, (r - inner) / (0.96 - inner));
+    return (S[2] - S[0]) * Math.pow(u, 0.8) + (S[1] - (S[0] + S[2]) / 2) * Math.sin(Math.PI * u) * 0.6;
+  }
   function capTop(kind, r) {
     const P = CAP_SHAPE[kind].top, q = Math.max(0, 1 - Math.pow(clamp(r, 0, 1), P[2]));
     return P[0] + P[1] * Math.pow(q, P[3]) + P[4] * Math.exp(-r * r * 40) - CAP_SHAPE[kind].under[0];
@@ -1561,7 +1620,7 @@
     patchRho, floorY, project, ceilAt, orbitAt, densityOf, vortexOf, glowOf, driftOf, runOf, loudness, idle, settle, rng, follow,
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
-    LIGHT_AT, CAP_SHAPE, STEM_SHAPE, FLOOR_LIFT, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
+    LIGHT_AT, CAP_SHAPE, STEM_SHAPE, FLOOR_LIFT, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, capUnder, outOfCap, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
     LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, WHIRL_FIT, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_HIGH, SPORE_SHOW, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporeCount, sporePuff, sporeAlpha, sporeTarget, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
