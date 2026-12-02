@@ -335,7 +335,7 @@
   const SQUASH = [0.3, 0.14, 0.12], SQ_RATE = [16, 3.5], SQUASH_HOLD = 0.15;   // a thump squashes a cap this much lower and this much wider and its stem this much shorter, coming and going at these rates, held this long
   const DUCK = [0.12, 0.8, 0.25], SHOW = 0.42;   // the duck: it sinks from this long after the thump, over this long, up to this much later round the ring; ducked, this share of its cap's height shows
   const RISE = [0.15, 0.3, 0.15, 0.9];      // the rise: from this long after it is ready, the voices this far apart, the buttons this far apart after them, each over this long
-  const RISE_WAIT = [0.06, 3, 1.5];         // it is ready once the whirl has slowed below this (the least a whirled leaf is let go at, so none is still whirling; fitted to have done so as the calm wait ends), or at most this long after the calm wait; never sooner than this after the thump
+  const RISE_WAIT = [0.06, 1.5];            // it is ready once the whirl has slowed below this (the least a whirled leaf is let go at) and no leaf still whirls; never sooner than this after the thump
   const WOBBLE = [10, 0.18, 2.4, 0.5, 0.7, 0.4];   // the wobble as a cap comes up: its pace (radians a second), damping and kick; its share in the cap's tip, the stem's lean back and its lean aside
   const GLOW = [0.06, 1];                   // a voice's gills glow this, and its growth, times how far it stands (squared) and Cap glow's share
   const LIGHT_AT = [0.12, 1.5];              // the light a voice's gills throw is this share of the way up from the floor to its largest cap, this many of its radii toward the camera
@@ -367,10 +367,10 @@
     P.stemP[3 * m] = T.x; P.stemP[3 * m + 1] = fy; P.stemP[3 * m + 2] = T.z; P.stemH[m] = H;
     P.capP[3 * m] = T.x + PV[0]; P.capP[3 * m + 1] = fy + PV[1]; P.capP[3 * m + 2] = T.z + PV[2];
   }
-  // Is the ring ready to rise: the whirl slowed (or the wait at its longest), and never soon after the thump.
+  // Is the ring ready to rise: the whirl slowed and no leaf still whirling, and never soon after the thump.
   function riseReady(st) {
-    if (st.clock - st.thumpAt < RISE_WAIT[2]) return false;
-    return st.whirl < RISE_WAIT[0] || st.clock - st.calmAt >= RISE_WAIT[1];
+    if (st.clock - st.thumpAt < RISE_WAIT[1]) return false;
+    return st.whirl < RISE_WAIT[0] && st.swirl === 0;
   }
   // One step of the toadstools: their growth, the rise when it is due, each one's duck, squash and wobble, and its pose.
   function toadStep(st, how) {
@@ -415,7 +415,7 @@
   const KEEP = [2.6, 0.97, 2.5];            // past this far from the ring's middle (in the scene's units across, depth drawn in by the ring's own proportions: 2.6 is the ring itself) the air draws a leaf back in, so fast a second for each unit past; and nothing in the air is ever past this share of the clearing's radius
   const LAND_S = 0.3, SINK_S = 1.6;         // a leaf lies flat over this long; one too many lying sinks into the litter over this long
   const WHIRL = [1.5, 1.3, 6];              // a thump's whirl holds this long, then slows at this rate a second (under RISE_WAIT[0] about 4 s after the thump); it builds at this rate
-  const WHIRL_FIT = 4.2;                 // for a calm wait (Regrow seconds, or RISE_WAIT[2] if more) shorter than this, the whirl's hold and fall are shortened in proportion, so it has slowed by the time the wait ends
+  const WHIRL_FIT = 4.2;                 // for a calm wait (Regrow seconds, or RISE_WAIT[1] if more) shorter than this, the whirl's hold and fall are shortened in proportion, so it has slowed by the time the wait ends
   const WHIRL_ORBIT = [0.7, 2.6], WHIRL_H = [0.25, 0.95], WHIRL_V = [0.6, 1.3], WHIRL_LIFT = 0.3, WHIRL_AIR = 1.1;   // a whirled leaf's round (as far out as this, in the same units: 0.27 to 1 of the ring's half-width), its height (a share of the room under the ceiling), its speed (this and this more for Vortex strength); the whirl lifts and turns the air too
   const RING_K = 15, RING_C = 6, RING_EASE = 0.45;   // how hard the whirl pulls a leaf to its place, how damped, eased in over this long
   const LIFT_AT = [0.05, 0.4, 0.1];         // a lying leaf is lifted this long after a thump, this much later at the ring's edge, and up to this much later again
@@ -568,8 +568,11 @@
     const t = st.clock, KZ = RING[3] / RING[2];
     // The whirl: held a while after a thump, then it slows; both fitted inside the calm wait Regrow seconds asks for now (so they follow the
     // setting as it moves: the whirl itself never jumps, it only holds and slows at what is asked)
-    const quick = clamp(Math.max(st.regrow, RISE_WAIT[2]) / WHIRL_FIT, 0, 1);
+    const quick = clamp(Math.max(st.regrow, RISE_WAIT[1]) / WHIRL_FIT, 0, 1);
     st.whirlUntil = st.thumpAt + WHIRL[0] * quick; st.whirlFall = WHIRL[1] / quick;
+    // (the rise due, the calm wait over and the floor past, and the whirl still up, as when Regrow seconds was raised after the calm or a page
+    // stall brought the calm early: its hold ends and it slows at its quickest, as at Regrow seconds 1.5 or less, and the rise follows)
+    if (st.calmWanted && st.clock - st.thumpAt >= RISE_WAIT[1]) { st.whirlUntil = Math.min(st.whirlUntil, st.clock); st.whirlFall = WHIRL[1] * WHIRL_FIT / RISE_WAIT[1]; }
     if (st.clock >= st.whirlUntil) st.whirlWant = settle(st.whirlWant * Math.exp(-st.whirlFall * STEP));
     st.whirl = settle(follow(st.whirl, st.whirlWant, WHIRL[2], 2 * st.whirlFall));
     const omega = airTurn(st), spinMul = 0.4 * (1 + 3 * st.sparkle), drag = 1 - Math.exp(-DRAG * STEP);

@@ -9472,9 +9472,9 @@ await import('./overlay/autumn.js');
       'half ducked, a toadstool tips back, leans and sways by its growth times how far it stands, and its voice glows by that, squared');
     // The rise's wait, worked out from its own numbers; the wobble's spring; the ear kept when the machine starts again.
     const rw = mk(); rw.clock = 0; K.thump(rw, 1); rw.clock = 0.35; K.calm(rw); rw.lifted = 100;
-    const ready = (clock, whirl) => { rw.clock = clock; rw.whirl = whirl; return K.riseReady(rw); };
-    ok(rw.calmAt === 0.35 && !ready(1.4, 0) && ready(1.6, 0) && !ready(2, 0.061) && ready(2, 0.059) && !ready(3.3, 0.5) && ready(3.36, 0.5),
-      'the ring is ready to rise once the whirl is under 0.06 (every whirled leaf let go), or 3 s after the calm wait, and never sooner than 1.5 s after the thump');
+    const ready = (clock, whirl, swirl = 0) => { rw.clock = clock; rw.whirl = whirl; rw.swirl = swirl; return K.riseReady(rw); };
+    ok(rw.calmAt === 0.35 && !ready(1.4, 0) && ready(1.6, 0) && !ready(2, 0.061) && ready(2, 0.059) && !ready(2, 0.05, 1) && !ready(30, 0.5),
+      'the ring is ready to rise once the whirl is under 0.06 and no leaf still whirls, however long after the calm wait, and never sooner than 1.5 s after the thump');
     const wb = mk(); wb.wv[2] = 2; let spring = true;
     for (let n = 0; n < 3; n++) { let wob = wb.wob[2], wv = wb.wv[2]; for (let q = 0; q < 2; q++) { wv += (-100 * wob - 2 * 0.18 * 10 * wv) / 120; wob += wv / 120; } K.toadStep(wb, how()); if (!near(wob, wb.wob[2], 1e-12) || !near(wv, wb.wv[2], 1e-12)) spring = false; }
     ok(spring && wb.wob[2] > 0, 'a cap\'s wobble is a spring of 10 radians a second, damped 0.18, taken in two half steps');
@@ -9765,8 +9765,28 @@ await import('./overlay/autumn.js');
         step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
         if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
       return { riseAt, whirlAt, swirlAt, lifted, step, ok: settledW(w) }; });
-    ok(lowered.every((r) => r.riseAt !== null && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
-      'Regrow seconds lowered while the ring is down (3 to 0, 10 to 0, 3 to 1): the whirl follows it, so the ring rises ' + lowered.map((r) => r.riseAt.toFixed(2)).join(', ') + ' s after the thump with the whirl at ' + lowered.map((r) => r.whirlAt.toFixed(3)).join(', ') + ' and ' + lowered.map((r) => r.swirlAt + ' of ' + r.lifted).join(', ') + ' leaves still whirling; the whirl moves at most ' + Math.max(...lowered.map((r) => r.step)).toFixed(3) + ' in a step');
+    const loweredAt = [1.5, 2.0, 2.0];
+    ok(lowered.every((r, k) => r.riseAt !== null && Math.abs(r.riseAt - loweredAt[k]) <= 2 / 60 + 1e-9 && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
+      'Regrow seconds lowered while the ring is down (3 to 0, 10 to 0, 3 to 1): the whirl follows it, so the ring rises ' + lowered.map((r) => r.riseAt.toFixed(2)).join(', ') + ' s after the thump (1.50, 2.00 and 2.00 within two frames) with the whirl at ' + lowered.map((r) => r.whirlAt.toFixed(3)).join(', ') + ' and ' + lowered.map((r) => r.swirlAt + ' of ' + r.lifted).join(', ') + ' leaves still whirling; the whirl moves at most ' + Math.max(...lowered.map((r) => r.step)).toFixed(3) + ' in a step');
+  }
+  {
+    // The ring never starts to rise while the whirl is 0.06 or more or any leaf still whirls: when Regrow seconds is raised just after the
+    // calm (0 to 4, and 0 to 10, half a second after the thump), and after a page stall early in the duck (1.2 s and 5 s, 0.5 s after the
+    // thump, at Regrow seconds 4, 5 and 10: the machine starts again and the calm comes at once). The whirl is brought down at its quickest,
+    // no step larger than its own largest (0.11), and the rise follows.
+    const guarded = [];
+    for (const [from, to] of [[0, 4], [0, 10]]) { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, step = 0, was = 0;
+      const { w } = play(from, 60 * 20, (f, wd) => ({ peak: f >= 60 && f < 63 ? 1 : 0, regrow: thumpAt !== null && wd.clock - thumpAt >= 0.5 ? to : from, after: (wd2, m, ev) => {
+        if (ev === 'shatter') thumpAt = wd2.clock; step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
+        if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
+      guarded.push({ name: 'raised ' + from + ' to ' + to, riseAt, whirlAt, swirlAt, step, ok: settledW(w) }); }
+    for (const regrow of [4, 5, 10]) for (const gap of [1200, 5000]) { let thumpAt = null, riseAt = null, whirlAt = null, swirlAt = null, step = 0, was = 0, reset = false;
+      const { w } = play(regrow, 60 * 24, (f) => ({ peak: f >= 60 && f < 63 ? 1 : 0, gapMs: f === 90 ? gap : 0, after: (wd2, m, ev) => {
+        if (ev === 'shatter') thumpAt = wd2.clock; if (ev === 'reset') reset = true; step = Math.max(step, Math.abs(wd2.whirl - was)); was = wd2.whirl;
+        if (thumpAt !== null && riseAt === null && wd2.dTo[0] === 0) { riseAt = wd2.clock - thumpAt; whirlAt = wd2.whirl; swirlAt = wd2.swirl; } } }));
+      guarded.push({ name: 'a ' + gap / 1000 + ' s stall at Regrow ' + regrow + (reset ? '' : ' (no reset)'), riseAt, whirlAt, swirlAt, step, ok: settledW(w) && reset }); }
+    ok(guarded.every((r) => r.riseAt !== null && r.whirlAt < 0.06 && r.swirlAt === 0 && r.step <= 0.11 && r.ok),
+      'the ring never starts to rise while the whirl is up or a leaf still whirls: ' + guarded.map((r) => r.name + ', rise at ' + (r.riseAt === null ? 'none' : r.riseAt.toFixed(2) + ' s') + ' with the whirl at ' + (r.whirlAt === null ? '-' : r.whirlAt.toFixed(3)) + ' and ' + r.swirlAt + ' whirling').join('; ') + '; the whirl moves at most ' + Math.max(...guarded.map((r) => r.step)).toFixed(3) + ' in a step (0.11 at most)');
   }
   {
     // The machine's own paths: the ring rises as the calm wait ends, so the machine is whole again only once it has started to rise; a thump
@@ -10063,7 +10083,7 @@ await import('./overlay/autumn.js');
       && [0, 1, 2, 3, 4].every((b) => { const B = [[0, 0.132], [1.7, 0.105], [3.1, 0.105], [4.4, 0.116], [5.3, 0.088]][b]; return near(K.beamOf(b, 7.3), B[1] * (0.65 + 0.35 * Math.sin(0.31 * 7.3 + B[0]) * Math.sin(0.19 * 7.3 + 2 * B[0])), 1e-12); }),
       'the shaft of light comes from the back left, swaying with the canopy (more for the level), and its five beams breathe as it sways');
     ok(JSON.stringify([K.SWAY, K.ORBIT_MOST, K.CEIL_V, K.PATCH, K.RING, K.ARC, K.CLUMP]) === '[[0.075,0.06,0.025,0.17,1],0.2,0.84,[0,-0.75,3.7,1.55],[0,-0.75,2.6,1.25],1.92,[[[0,0]],[[-0.11,0.03],[0.11,-0.03]],[[-0.13,-0.03],[0.12,-0.05],[0.01,0.08]]]]'
-      && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.06,3,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
+      && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.06,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
       && JSON.stringify([K.POOL, K.LIE, K.AIR_MOST, K.LEAF, K.FALL, K.DRAG, K.ROCK, K.SPAWN, K.GROW_IN, K.SPAWN_DROP, K.CEIL_MARGIN, K.VORT, K.TURN, K.VORT_IN, K.KEEP, K.LAND_S, K.SINK_S, K.WHIRL, K.WHIRL_FIT, K.WHIRL_ORBIT, K.WHIRL_H, K.WHIRL_V, K.WHIRL_LIFT, K.WHIRL_AIR, K.RING_K, K.RING_C, K.RING_EASE, K.LIFT_AT, K.HOME_N, K.CAP_HOLD, K.SLIDE_A, K.SHAKE, K.LEAF_SPEED_MOST, K.CAP_REST, K.SETTLE])
         === '[520,[135,175],70,[0.17,0.09],[0.34,0.18,0.9],1.8,[0.34,2.3,1.6],[0.2,2.6,1.3,0.6],0.5,0.05,0.1,[0.1,0.42,0.5,2],[0.25,2.5],0.04,[2.6,0.97,2.5],0.3,1.6,[1.5,1.3,6],4.2,[0.7,2.6],[0.25,0.95],[0.6,1.3],0.3,1.1,15,6,0.45,[0.05,0.4,0.1],2,[2.5,3.5],1.6,[1.5,1.2],2.5,0.03,12]'
       && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_HIGH, K.SPORE_SHOW, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.05,0.35,0.35,0.3],[0.84,0.95],0.07,[0.35,0.8],2.4,90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
