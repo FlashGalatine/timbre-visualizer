@@ -597,21 +597,24 @@
         const vt = omega * Math.min(r, VORT[3]), vr = VORT_IN * omega * r + (r > KEEP[0] ? (r - KEEP[0]) * KEEP[2] : 0), rock = ROCK[0] * Math.cos(ROCK[1] * t + seed * 40);
         let tx = (-dz / r) * vt - (dx / r) * vr + st.rockAx[2 * i] * rock, tz = KZ * ((dx / r) * vt - (dz / r) * vr) + st.rockAx[2 * i + 1] * rock * KZ;
         const ty = -st.fall[i] * (1 + FALL[2] * st.sea) * (0.7 + 0.3 * Math.abs(Math.sin(ROCK[1] * t + seed * 40))) + WHIRL_LIFT * st.whirl;
+        // (it steers home to a ducked cap only while that cap is ducked: once it starts to rise, it falls as any other)
+        if (st.home[i] >= 0 && st.dTo[st.home[i]] !== 1) st.home[i] = -1;
         const h = st.home[i];
         if (h >= 0) { const hx = st.capP[3 * h] - x, hz = st.capP[3 * h + 2] - z, hd = Math.hypot(hx, hz), sp = Math.min(1.4, 2.6 * hd); tx = hd > 1e-6 ? hx / hd * sp : 0; tz = hd > 1e-6 ? hz / hd * sp : 0; }
         st.vel[o] += (tx - st.vel[o]) * drag; st.vel[o + 1] += (ty - st.vel[o + 1]) * drag; st.vel[o + 2] += (tz - st.vel[o + 2]) * drag;
         const py = st.pos[o + 1];   // (where it was: x, py, z)
         st.pos[o] += st.vel[o] * STEP; st.pos[o + 1] += st.vel[o + 1] * STEP; st.pos[o + 2] += st.vel[o + 2] * STEP;
         keepIn(st.pos, st.vel, o);
-        // a standing stem is in its way: inside one (between its foot and its cap), it is put back outside (gently, so a stem rising past it never
-        // moves it at once), its speed into the stem taken away
+        // a standing stem is in its way: inside one (between its foot and its cap), it is put back outside, its speed into the stem taken away:
+        // one that came in this step stops at the edge (no further back than it came), one already inside (a stem rising past it) gently
         for (let k = 0; k < NM; k++) {
           const T = MEMBERS[k], fy = st.stemP[3 * k + 1], cy = st.capP[3 * k + 1], ly = st.pos[o + 1];
           if (ly < fy || ly > cy || Math.abs(st.pos[o] - T.x) > 0.7 || Math.abs(st.pos[o + 2] - T.z) > 0.7) continue;
           const u = (ly - fy) / (cy - fy), ax = st.stemP[3 * k] + (st.capP[3 * k] - st.stemP[3 * k]) * u, az = st.stemP[3 * k + 2] + (st.capP[3 * k + 2] - st.stemP[3 * k + 2]) * u;
           const ex = st.pos[o] - ax, ez = st.pos[o + 2] - az, e = Math.hypot(ex, ez), keep = STEM_KEEP[0] * T.rs;
           if (e >= keep) continue;
-          const ux = e > 1e-9 ? ex / e : 1, uz = e > 1e-9 ? ez / e : 0, into = st.vel[o] * ux + st.vel[o + 2] * uz, out = Math.min(keep - e, STEM_KEEP[1] * STEP);
+          const was = Math.sqrt((x - ax) * (x - ax) + (z - az) * (z - az)), ux = e > 1e-9 ? ex / e : 1, uz = e > 1e-9 ? ez / e : 0, into = st.vel[o] * ux + st.vel[o + 2] * uz;
+          const out = was >= keep ? keep - e : Math.min(keep - e, STEM_KEEP[1] * STEP);
           st.pos[o] += ux * out; st.pos[o + 2] += uz * out;
           if (into < 0) { st.vel[o] -= into * ux; st.vel[o + 2] -= into * uz; }
         }
@@ -639,6 +642,16 @@
       } else if (m === GROUND) {
         if (st.landAge[i] < LAND_S) st.landAge[i] = Math.min(LAND_S, st.landAge[i] + STEP);
         if (st.clock >= st.liftAt[i]) { toSwirl(st, i, 1); continue; }
+        // a stem coming up through it (rising from its duck): it is eased out along the litter, as gently as one in the air
+        for (let k = 0; k < NM; k++) {
+          if (st.d[k] >= 1) continue;
+          const ex = st.pos[o] - st.stemP[3 * k], ez = st.pos[o + 2] - st.stemP[3 * k + 2];
+          if (Math.abs(ex) > 0.7 || Math.abs(ez) > 0.7) continue;
+          const e = Math.sqrt(ex * ex + ez * ez), keep = STEM_KEEP[0] * MEMBERS[k].rs;
+          if (e >= keep) continue;
+          const ux = e > 1e-9 ? ex / e : 1, uz = e > 1e-9 ? ez / e : 0, out = Math.min(keep - e, STEM_KEEP[1] * STEP), above = st.pos[o + 1] - floorY(st.pos[o], st.pos[o + 2]);
+          st.pos[o] += ux * out; st.pos[o + 2] += uz * out; st.pos[o + 1] = floorY(st.pos[o], st.pos[o + 2]) + above;
+        }
         if (st.liftAt[i] === Infinity && (oldest < 0 || st.landed[i] < st.landed[oldest])) oldest = i;
       } else if (m === SWIRL) {
         const q = 4 * i, seed = st.seedOf[i];
@@ -672,6 +685,10 @@
           qTurn(CV, CQ, 0, PATCH[0] - st.capP[3 * k], 0, PATCH[1] - st.capP[3 * k + 2]);
           const inA = Math.atan2(CV[2], CV[0]), off = Math.atan2(Math.sin(st.slideA[i] - inA), Math.cos(st.slideA[i] - inA));
           st.slideA[i] = inA + clamp(off, -Math.PI / 3, Math.PI / 3); st.slideIn[i] = 1;
+          // (one that would leave the rim past the clearing's keep line slides straight toward the middle instead)
+          const px = st.local[o], pz = st.local[o + 2], dx = Math.cos(st.slideA[i]), dz = Math.sin(st.slideA[i]), pd = px * dx + pz * dz, tx = -pd + Math.sqrt(Math.max(0, pd * pd - (px * px + pz * pz - 1)));
+          fromCap(LC, st, k, px + tx * dx, capTop(T.kind, 1) + CAP_REST, pz + tx * dz);
+          if (patchRho(LC[0], LC[2]) > KEEP[1] - 0.06) st.slideA[i] = inA;
         }
         let r = Math.hypot(st.local[o], st.local[o + 2]);
         // (it settles onto the cap's top, at SETTLE a second)
@@ -683,11 +700,23 @@
           r = Math.hypot(st.local[o], st.local[o + 2]); st.local[o + 1] += capTop(T.kind, Math.min(r, 1)) - capTop(T.kind, r0);
         }
         fromCap(LC, st, k, st.local[o], st.local[o + 1], st.local[o + 2]);
-        if (LC[1] <= floorY(LC[0], LC[2]) + 0.012) {
-          // a ducked cap: where it slides down to the litter, it lies
+        const fl = floorY(LC[0], LC[2]);
+        if (LC[1] <= fl + 0.012) {
+          // a ducked cap: where it slides down to the litter, it lies, once clear of the stem's foot (until then it slides on over the litter)
+          const fx = LC[0] - st.stemP[3 * k], fz = LC[2] - st.stemP[3 * k + 2], keep = STEM_KEEP[0] * T.rs;
+          if (fx * fx + fz * fz < keep * keep) LC[1] = fl + 0.012;
+        }
+        if (LC[1] <= fl + 0.012 - 1e-12) {
           st.pos[o] = LC[0]; st.pos[o + 2] = LC[2]; capTurn(st, st, SQ, i, k, 0); for (let j = 0; j < 4; j++) st.q[4 * i + j] = SQ[j];
           lieLeaf(st, i, false);
           continue;
+        }
+        if (r >= 1 && patchRho(LC[0], LC[2]) > KEEP[1]) {
+          // (it would leave the rim past the clearing's keep line, the cap having moved since it set off: it stays on the rim and turns toward the middle)
+          CQ[0] = -st.capQ[4 * k]; CQ[1] = -st.capQ[4 * k + 1]; CQ[2] = -st.capQ[4 * k + 2]; CQ[3] = st.capQ[4 * k + 3];
+          qTurn(CV, CQ, 0, PATCH[0] - st.capP[3 * k], 0, PATCH[1] - st.capP[3 * k + 2]);
+          st.slideA[i] = Math.atan2(CV[2], CV[0]); st.local[o] *= 0.999 / r; st.local[o + 2] *= 0.999 / r; r = 0.999;
+          fromCap(LC, st, k, st.local[o], st.local[o + 1], st.local[o + 2]);
         }
         if (r >= 1) {
           // off the rim: into the air at the speed it had, its turn as it lay
