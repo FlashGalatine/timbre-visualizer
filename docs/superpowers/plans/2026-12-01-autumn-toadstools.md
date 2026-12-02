@@ -598,8 +598,8 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   203, 265, 324, 384, 447, 501, 508 and 510 in minutes 1 to 8, the whole pool of 520 counting the
   whirl from the sixth; every 2.8 s 510, random 2 to 3 s 513, random 1 to 3 s 520. EFFECTS.md says so
   (it said about 390, the third round's one-minute run). It also said 510 to 520 for every spacing
-  from 1 to 3 s, which was wrong: with peaks 2.6 s apart or closer the air empties into the whirl
-  (the fifth fix round below).
+  from 1 to 3 s, which was wrong: when gaps long enough to let the whirl go seldom come, the air
+  empties into the whirl (the fifth and sixth fix rounds below).
 - **A top landing lands on the top.** The held-leaf check also holds that a leaf coming down on a
   cap's top lands at the height it met the top (-0.0034 of the cap's heights at the least, -0.03
   allowed), drawn in to 0.95 of the radius from there and settling onto the top as leaves on caps do;
@@ -617,8 +617,9 @@ were not touched. Each behaviour fix had its check written first and seen to fai
   a neighbouring cap not handled (the leaf is met there the next step, a frame later); and, taken out
   alone, the cut of the step's rest to its part along the surface (the leaf is then put on the
   surface ahead), the underside's slope, the normal's scaling or the speed out (no hold over a
-  quarter second in verify's runs; in the fifth round's steady loud wind no longer than the module's
-  own, 0.33 s at the most). The fourteenth, which I listed with those at first as harmless, is not:
+  quarter second in verify's runs; in a steady loud wind each still holds a leaf at a cap for a
+  moment, in some runs longer than the module and in some shorter: the runs are in the sixth fix
+  round). The fourteenth, which I listed with those at first as harmless, is not:
   dropping the rest of the step along the surface (the fifth review's B4), so that a leaf meeting a
   cap's underside or side stays where it met it, holds a leaf up under the second cep near its stem
   in a steady loud wind at Vortex 100 for minutes (the review measured up to 507 s), mostly hidden
@@ -656,11 +657,12 @@ along its path over the cap stand, as ruled.
   ten-minute runs of loud talk at Vortex 100 without thumps, Leaf density 50: the review's nine runs
   had a longest hold of 0.28 to 0.83 s in the seven that had one over a quarter second (16 such holds
   in all, every one at the two ceps, traced at their rims, the longest at the fat cep); my four, with
-  verify's own loud sound on wood seeds 0 to 3 on, had none in two and 0.333 s and 0.300 s at the
-  left fly agaric in the others; one run at Vortex 60 had 0.300 s at the second cep, one at Vortex 30
-  none of a quarter second. 4cc5240 held up to 5.8 s. Both documents now say so, with the worst and
-  where, and the fourth round's note above says why the review's old harness showed 0. The rule is
-  not changed.
+  verify's own loud sound on wood seeds 0 to 3 on, had under a quarter second in two and 0.317 s and
+  0.283 s at the left fly agaric in the others; one run at Vortex 60 had 0.283 s at the second cep,
+  one at Vortex 30 under a quarter second (by verify's count; as first written these were one step
+  longer: the sixth fix round's c4). 4cc5240 held up to 5.8 s. Both documents then gave the worst of
+  these runs as if it were a bound, which more runs broke (the sixth fix round's c2); the fourth
+  round's note above says why the review's old harness showed 0. The rule is not changed.
 - **c1, a check for the slide along the surface.** The review's break B4 leaves a leaf where it met
   a cap's underside or side, without the rest of its step along the surface (my own break 184 does
   the same). All 122 checks passed it, while in a steady loud wind at Vortex 100 it holds a leaf up
@@ -669,22 +671,27 @@ along its path over the cap stand, as ruled.
   have thumps, so its hold bound never met it. New check, seen to fail on the break: on the two
   ceps, three ways round, a leaf driven steadily (2.3 a second, set afresh every step, still air
   otherwise) up into the underside at 0.4 of the radius and in against the rim's side halfway up its
-  body has gone at least 0.2 along the surface half a second on, and was never inside the cap: 0.445
-  at the least now (123 passed); with B4, 0.005 (122 passed, 1 failed); 4cc5240 fails it too. Its
+  body is, half a second on, at least 0.2 in a straight line from where it started, and was never
+  inside the cap: 0.445 the least of the six cases now (123 passed); with B4, 0.005 (122 passed, 1
+  failed); 4cc5240 fails it too. (As first written this said 0.2 along the surface; from the
+  underside the leaf slides only about 0.2 to the rim and the rest is flight past it: the sixth fix
+  round's c0.) Its
   work takes 14.6 ms a run (timed after a warm-up), about 0.015 s of the suite. The fourth round's
   account of the breaks above is corrected: it called this break one a viewer could not see, for a
   reason that held only in verify's runs.
 - **c2, the air count with peaks close together, restated.** EFFECTS.md said the most in the air
-  reaches about 510 to 520 with peaks 1 to 3 s apart. It does only with peaks 2.7 s apart or more,
-  or random gaps some of which are that long: a whirled leaf is let go only once the whirl is below
-  its own level (0.06 to 0.36); after a jostle at Regrow 3 the whirl is under 0.06 2.70 s on
-  (measured, six jostles alike); and each jostle whirls the leaves in the air again, so with peaks
-  closer than that the whole pool ends up whirling and the air empties. Measured with the review's
+  reaches about 510 to 520 with peaks 1 to 3 s apart. That holds only when gaps long enough come
+  often: a whirled leaf is let go only once the whirl is below its own level (0.06 to 0.36); after a
+  jostle at Regrow 3 the whirl is under 0.06 2.70 s on (measured, six jostles alike); and each
+  jostle whirls the leaves in the air again, so when the gaps are short the leaves with low levels
+  gather in the whirl and the air empties. Measured with the review's
   air harness on 42876d5's module (Leaf density 50, Vortex 30, Regrow 3, talking, 480 s), the most in
   the air from minute 1 to minute 8: every 2.7 s up to 512; every 2.6 s 151 falling to 14; every
   2.5 s 142 to 0; every 2 s 90 to 0; every 1.5 s 8 to 0; random gaps of 1.5 to 2.5 s 152 to 15; in
   each, air and whirl together hold the whole 520 from about the fourth to the sixth minute. The
-  paragraph in EFFECTS.md now gives these ranges; the spec and CHANGELOG.md do not repeat it.
+  paragraph in EFFECTS.md now gives these ranges; the spec and CHANGELOG.md do not repeat it. (As
+  first written, here and in EFFECTS.md, this drew a sharp line at 2.7 s, which random gaps all
+  under 2.7 s break: the sixth fix round's c3.)
 - **c3, the fourth round's numbers from before.** Re-measured with the committed checks: the
   held-leaf check on 4cc5240's module gives 25 of 60 (held 60 steps at the most), not 15 of 60 (the
   review got 15 only by trying every cap at 0.97 of its radius, not the committed rule); the
@@ -694,15 +701,98 @@ along its path over the cap stand, as ruled.
   written). All three are corrected above; each still fails its bound, so no conclusion changes.
 - **Breaking it again.** My fourteen breaks that slipped in the fourth round, run again against the
   123 checks: the slide's (184, as B4) is caught now, the other thirteen still slip, so 186 of 199
-  are caught. In the steady loud wind (verify's hold measure, on the two wood seeds where the module
-  itself holds 0.333 and 0.300 s), the four other side-branch breaks hold no longer than the module:
-  0.333 and 0.300 s with the part into the cap left on the step's rest, 0.333 and 0.267 s without
-  the underside's slope, 0.317 s and none of a quarter second without the normal's scaling, none
-  and 0.250 s without the speed out. The slide's break by the same measure: 1.233 and 1.067 s, with
-  607 and 9 holds over a quarter second (its pinned leaf creeps past 0.02 now and then, so this
-  measure splits one long hold into many).
+  are caught. In the steady loud wind, by verify's hold measure and count, on the two wood seeds
+  where the module itself holds 0.317 and 0.283 s (+2 and +3): 0.317 and 0.283 s with the part into
+  the cap left on the step's rest, 0.317 and 0.250 s without the underside's slope, 0.300 s and under
+  a quarter second without the normal's scaling, under a quarter second on both without the speed
+  out (as first written these were one step longer; and on the other two seeds two of the breaks
+  hold longer than the module: the sixth fix round's c1). The slide's break by the same measure:
+  1.217 and 1.050 s, with 574 and 9 holds over a quarter second (its pinned leaf creeps past 0.02
+  now and then, so this measure splits one long hold into many).
 - **Checks.** verify 1681 of 1681 (the Autumn section 123, one more). The render suite was
   not run again: neither `verify-render.mjs` nor the module changed this round, so its 1269 checks
   on 42876d5 stand. `git diff 42876d5..HEAD --stat` does not list `overlay/autumn.js`.
 - **Working rules.** Once this round a command in the shell carried a backslash against the rule: a
   `'\n'` inside a `node -e` that only printed one line of `verify.mjs`; it did that and nothing more.
+
+## The sixth fix round
+
+A recheck of 654e53b confirmed five minor findings, c0 to c4, none disputed, all in the wording of the
+fifth round, most of them one fault: a maximum from a handful of runs written as if it were a bound.
+Every such figure is now written as what it is, the runs it came from and the longest measured in
+them; where a mechanism explains the behaviour, the mechanism is given and the figures are examples.
+`overlay/autumn.js` and the logic of every check are unchanged (the module is still 42876d5's, byte
+for byte); in `verify.mjs` only the comment and the message of one check changed.
+
+- **c0, what the new check measures.** Its comment and message, the fifth round's account above and
+  EFFECTS.md said the leaf goes at least 0.2 along the surface. The check measures the straight line
+  from where the leaf started to where it is half a second on (or when it leaves the air). Driven
+  into the underside, the leaf slides along it to the rim and leaves the cap after 19 to 22 steps,
+  0.187 to 0.208 from its start (the second cep's underside, from 0.4 of the radius to the rim, is
+  0.197 long), and the rest of the 0.445 is flight past the rim; driven against the side it goes
+  0.39 to 0.40 along the rim before it leaves (the review measured these). The wording now says the
+  leaf gets clear: at least 0.2 in a straight line from its start (0.445 the least of the six cases,
+  0.005 with the break B4). The logic and the bound of 0.2 are unchanged.
+- **c1, the side-branch breaks in a steady wind, with the runs named.** The fourth round's account
+  said these four breaks hold, in the fifth round's steady loud wind, no longer than the module,
+  0.33 s at the most; that held only on the two wood seeds they were run on. Run again on all four (loud
+  talk with verify's sound, Vortex 100, no thumps, ten minutes on each of wood seeds +0 to +3, by
+  verify's count), the longest hold in each run:
+  - the module: under a quarter second, under a quarter second, 0.317 s and 0.283 s;
+  - the part into the cap left on the step's rest: 0.250, 0.283, 0.317 and 0.283 s;
+  - without the underside's slope: under a quarter second twice, then 0.317 and 0.250 s;
+  - without the normal's scaling: under a quarter second, 0.517 s (at the second cep), 0.300 s, and
+    under a quarter second;
+  - without the speed out: under a quarter second in all four.
+
+  So on some runs a break holds longer than the module did on the same wind (0.517 s the longest
+  here), and over the review's eleven loud sounds the longest was 0.833 s for the module and for
+  three of the breaks, and 0.717 s without the speed out. The fourth round's account now points
+  here.
+- **c2, holds at a cap's rim, from more runs.** The fifth round gave the longest holds from four
+  runs at Vortex 100 and one each at 60 and 30, and EFFECTS.md and the spec wrote them as bounds
+  (0.83 s at the most; 0.3 s at the most at 60; none of a quarter second at 30). The review's runs,
+  with its own loud sound (bands from 0.6 to 1 drawn every frame, seeded per run), the looks set at
+  once and verify's count, totalled from its output files:
+  - Vortex 100, 75 runs: the longest 1.017 s at the second cep's rim (seed 37), the middle run's
+    longest 0.333 s, 114 holds over a quarter second in 750 minutes;
+  - Vortex 60, 60 runs: the longest 0.933 s at the second cep's rim (seed 7), the middle run's
+    longest 0.217 s, 41 such holds in 600 minutes (with the looks easing in, as verify plays, 61
+    runs gave 0.717 s at the longest);
+  - Vortex 30, 80 runs: the longest 0.35 s at the left fly agaric's rim (seed 27), the middle run's
+    longest 0.15 s, 2 such holds in 800 minutes;
+  - with verify's own loud sound, 16 runs at each strength (wood seeds +0 to +15): the longest
+    0.383, 0.417 and 0.2 s.
+
+  I ran the three worst again with the review's harness and got the same 1.017, 0.933 and 0.35 s;
+  and with verify's sound on wood seeds +0 to +7, by my corrected count: at 100 the longest 0.317 s
+  (three of the eight runs had a hold over a quarter second), at 60 0.417 s at the fat cep (three of
+  eight), at 30 under a quarter second in all eight. EFFECTS.md now says a strong wind can hold a
+  leaf against a cap's rim for a moment, up to about a second in the runs measured, rarer and usually
+  shorter at lower Vortex strength, and gives these runs; the spec says the same in brief.
+- **c3, the air count by its mechanism.** EFFECTS.md drew a sharp line: with peaks closer than
+  2.7 s the air empties. Random gaps all under 2.7 s break it (the review: random gaps of 1 to 2.7 s
+  fill the air to 463 to 516 in nine runs, and 1 to 2.65 s neither fill nor empty it by the eighth
+  minute), and it sat badly beside 520 at random gaps of 1 to 3 s, most of whose gaps are under
+  2.7 s. The paragraph now gives the mechanism and then the measured cases as examples. A whirled
+  leaf is let go once the whirl is under its own level, drawn from 0.06 to 0.36 as it is whirled;
+  after a jostle at Regrow 3 the whirl is 0.197 at 2 s, 0.084 at 2.5 s, 0.070 at 2.6 s, 0.064 at
+  2.65 s and 0.059, under every level, at 2.70 s (measured); a leaf not let go keeps its level,
+  while the leaves let go are whirled again at the next peak with new levels. So the low-level
+  leaves gather in the whirl unless gaps long enough come often, and how often they come decides
+  the count. My own runs of three of the review's new cases (seed 1): random gaps of 1 to 2.7 s 506
+  at the most and 400 in the eighth minute; 1 to 2.65 s 347 and 163; every 2.65 s 211 and 108.
+- **c4, verify's count.** My hold harness of the fifth round counted a hold to the step on which
+  the leaf left the spot, one step (1/60 s) more than verify counts (to the last step still within
+  0.02). Its figures in the fifth round's account are now given by verify's count, from a corrected
+  harness that reproduces the review's figures exactly: the module's 0.333 and 0.300 s are 0.317 and
+  0.283 s, the 0.300 s at Vortex 60 is 0.283 s, and the slide's break holds 1.217 and 1.050 s with
+  574 and 9 holds over a quarter second (not 1.233 and 1.067 s with 607 and 9).
+- **Checks.** verify 1681 of 1681 (only the strings of one check changed). The render
+  suite was not run again: neither `verify-render.mjs` nor the module changed. `git diff --quiet
+  42876d5 HEAD -- overlay` succeeds. The fifth round's second commit message repeats the 0.83 s and
+  the 2.7 s line; history is not amended, and this round's commit message says the figures were
+  restated.
+- **Working rules.** Every script was written to a file. Twice this round a search pattern in the
+  shell carried backslashes against the rule (a repeat count in `grep`, to print the new check's
+  line from verify's output); each printed that line and did nothing more.

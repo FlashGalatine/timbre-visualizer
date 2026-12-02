@@ -10154,10 +10154,12 @@ await import('./overlay/autumn.js');
       if (hw.mode[hI] === MO.CAP) hdUnder = Math.min(hdUnder, hw.local[3 * hI + 1] - K.capTop(hT.kind, hr0));
       hdCases.push(hw.mode[hI] === MO.CAP && hw.toad[hI] === m && hr <= 0.95 + 1e-9); if (!hdCases[hdCases.length - 1]) hdBad.push('m' + m + ' (' + hw.mode[hI] + ', ' + hHeld + ')'); }
     ok(hdCases.every(Boolean) && hdHeld === 0 && hdUnder >= -0.03, 'a leaf falling straight down onto a cap\'s top just inside its rim (the rim its nearest way out of the cap\'s body) is never held there in the air: on all ' + NM + ' caps, just inside the rim, three ways round, it comes down on the cap where it came in, within 0.95 of its radius (' + hdCases.filter(Boolean).length + ' of ' + hdCases.length + '; held ' + hdHeld + ' steps at the most; it lands where it met the top, not in it: ' + hdUnder.toFixed(4) + ' of the cap\'s heights over the top where it fell at the least (-0.03 at least)' + (hdBad.length ? '; not: ' + hdBad.slice(0, 6).join(' ') : '') + ')');
-    // A leaf driven steadily against a cap's underside or side makes its way along the surface, and is never held where it met it: on the two
-    // ceps, three ways round, one driven up and out into the underside near the stem (0.4 of the radius out) and one driven in and round into
-    // the side of the rim (halfway up its body), each at 2.3 a second set afresh every step (as a steady wind holds it there), still air
-    // otherwise; half a second on each has gone at least 0.2 along the cap and was never inside its body.
+    // A leaf driven steadily against a cap's underside or side gets clear of it, and is never held where it met it: on the two ceps, three
+    // ways round, one driven up and out into the underside near the stem (0.4 of the radius out) and one driven in and round into the side
+    // of the rim (halfway up its body), each at 2.3 a second set afresh every step (as a steady wind holds it there), still air otherwise;
+    // half a second on (or when it leaves the air) each is at least 0.2 in a straight line from where it started, and was never inside the
+    // cap's body. (Driven into the underside it slides along it to the rim, about 0.2 on these ceps, and flies on past it; driven against
+    // the side it goes along the rim.)
     const sfMoved = []; let sfInside = 0;
     for (const m of [0, 2]) for (const ang of [0, 2.1, 4.2]) for (const kind of ['under', 'side']) {
       const sw = mk(); steps(sw, 30, still); const sT = M[m], sL = new Float64Array(3);
@@ -10171,7 +10173,7 @@ await import('./overlay/autumn.js');
         K.onCapAt(sL, sw, m, sw.pos[3 * sI], sw.pos[3 * sI + 1], sw.pos[3 * sI + 2]); const sr = Math.hypot(sL[0], sL[2]);
         if (sr < 1 && sL[1] < K.capTop(sT.kind, sr) && sL[1] > K.capUnder(sT, sr)) sfInside++; }
       sfMoved.push(Math.hypot(sw.pos[3 * sI] - sP[0], sw.pos[3 * sI + 1] - sP[1], sw.pos[3 * sI + 2] - sP[2])); }
-    ok(sfMoved.every((d) => d >= 0.2) && sfInside === 0, 'a leaf driven steadily against a cap\'s underside or side makes its way along the surface: on the two ceps, three ways round, up into the underside near the stem and in against the rim\'s side, at 2.3 a second, half a second on it has gone ' + Math.min(...sfMoved).toFixed(3) + ' at the least (0.2 at least), and was inside the cap ' + sfInside + ' steps');
+    ok(sfMoved.every((d) => d >= 0.2) && sfInside === 0, 'a leaf driven steadily against a cap\'s underside or side gets clear of it: on the two ceps, three ways round, up into the underside near the stem and in against the rim\'s side, at 2.3 a second, half a second on (or when it left the air) it is ' + Math.min(...sfMoved).toFixed(3) + ' at the least in a straight line from where it started (0.2 at least), and was inside the cap ' + sfInside + ' steps');
     // A leaf skimming the litter fast into a standing stem's foot (its last step in the air dipping below the foot's height, as a fast low
     // leaf's can) comes to lie outside the stem's keep, 1.45 of its radius from its middle (the drawn foot's edge is 1.3), not inside it.
     const ftOut = [];
