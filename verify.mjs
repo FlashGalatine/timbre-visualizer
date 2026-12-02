@@ -9553,10 +9553,17 @@ await import('./overlay/autumn.js');
     }
     ok(si >= 0 && spokes, 'a spore takes the air\'s speed at 1.8 a second, going round with the air as one body, drawn in toward the ring\'s middle, wandering its own way, rising where it has room under the top of the view (its room measured afresh each step) and sinking a little where it has not');
     const sa = mk(); K.thump(sa, 1); const sj = Array.from(sa.sporeOn).findIndex((on) => on); sa.sporeAge[sj] = 1; sa.sporePos[3 * sj] = 0; sa.sporePos[3 * sj + 2] = -0.75;
-    const alphaAt = (room, x, z) => { sa.sporeRoom[sj] = room; if (x !== undefined) { sa.sporePos[3 * sj] = x; sa.sporePos[3 * sj + 2] = z; } return K.sporeAlpha(sa, sj); };
+    const alphaAt = (room, x, z) => { sa.sporeRoom[sj] = room; if (x !== undefined) { sa.sporePos[3 * sj] = x; sa.sporePos[3 * sj + 2] = z; } return K.sporeTarget(sa, sj); };
     const aFull = alphaAt(1), aHalf = alphaAt(0.45), aGone = alphaAt(0.15), aWall = alphaAt(1, 0.9 * 3.7, -0.75), aOut = alphaAt(1, 0.96 * 3.7, -0.75);
     ok(aFull > 0 && near(aHalf, aFull * ease(0.5), 1e-12) && aGone === 0 && near(aWall, aFull * (1 - ease((0.9 - 0.84) / 0.11)), 1e-12) && aOut === 0,
       'a spore fades toward the top of the view (gone within 0.2 of it, whole past 0.7) and toward the clearing\'s wall (whole within 0.84 of its radius, gone past 0.95), rather than gathering there');
+    // As drawn, a spore's opacity moves toward that at 2.4 a second at most: from nothing 0.04 a step, from too much 0.04 a step down, and
+    // then it is what it would be.
+    const sb = mk(); K.thump(sb, 1); const sk = Array.from(sb.sporeOn).findIndex((on, i) => on && sb.sporePeak[i] > 0.3); sb.sporeAge[sk] = 0.5; sb.sporeShow[sk] = 0;
+    const shown = []; for (let n = 0; n < 3; n++) { K.stepSpores(sb, 0); shown.push(K.sporeAlpha(sb, sk)); }
+    sb.sporeShow[sk] = 1; K.stepSpores(sb, 0); const fromMuch = K.sporeAlpha(sb, sk); for (let n = 0; n < 40; n++) K.stepSpores(sb, 0);
+    ok(K.sporeTarget(sb, sk) > 0.2 && shown.every((a, n) => near(a, 0.04 * (n + 1), 1e-12)) && near(fromMuch, 0.96, 1e-12) && K.sporeAlpha(sb, sk) === K.sporeTarget(sb, sk),
+      'a spore\'s opacity as drawn moves toward what its age, room and place make it at 2.4 a second at most (from nothing ' + shown.map((a) => a.toFixed(3)).join(' ') + ', from too much ' + fromMuch.toFixed(3) + '), so it never jumps however they combine, and is then what they make it');
     const pf = mk(); K.thump(pf, 1); const firstN = pf.spores, was = Float64Array.from(pf.sporePos), on0 = Uint8Array.from(pf.sporeOn); for (let m = 0; m < NM; m++) K.sporePuff(pf, m, 1);
     ok(firstN < 2400 && firstN + firstN > 2400 && pf.spores === 2400 && Array.from(on0).every((on, i) => !on || (pf.sporePos[3 * i] === was[3 * i] && pf.sporePos[3 * i + 1] === was[3 * i + 1])), 'a pool that is full takes no spore still flying: a puff is cut short');
     // Motes: exactly where and as bright as their own numbers say: in the shaft of light only (fading from 0.9 to 2.4 off its middle), as they rise
@@ -9764,18 +9771,15 @@ await import('./overlay/autumn.js');
     // The spores are a soft cloud: a puff billows up and out from each cap, drifts with the air and thins away. At 1, 2, 3 and 4 s after a
     // thump, at Vortex strength 30 and 100 and with the ring standing tall, little of what is seen of them (their opacity as drawn) lies within
     // 0.1 of the clearing's wall or within 0.25 of the top of the view; half a second, a second and two seconds on, the caps' puffs stand up
-    // (the middle one's height's spread at least half its width's, the flattest's at least 0.38 of it: a cap high in the view puffs further
-    // under the top of the view, not in a flat band there); and no spore is born in a fade: within 0.7 of the top of the view or past 0.84 of
-    // the clearing's radius.
+    // (each puff the spores of one cap: the middle one's height's spread at least half its width's, the flattest's at least 0.38 of it, not a
+    // flat band under the top of the view).
     const TALK = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], wallOf = (x, z) => Math.hypot(x / 3.7, (z + 0.75) / 1.55);
-    const shares = [], flat = [], bornLow = [], bornOut = [];
+    const shares = [], flat = [];
     for (const vortex of [0.3, 1]) {
       const sp = mk(); K.snapLooks(sp, how({ vortex })); steps(sp, 240, how({ vortex, level: 0.9, flame: 0.9, bands: TALK }));
       const was = Uint8Array.from(sp.sporeOn); K.thump(sp, 1);
-      let least = Infinity, most = 0; const group = new Map();
-      for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || was[i]) continue; const x = sp.sporePos[3 * i], y = sp.sporePos[3 * i + 1], z = sp.sporePos[3 * i + 2]; least = Math.min(least, ceilHere(x, z) - y); most = Math.max(most, wallOf(x, z));
-        let best = 0, bd = Infinity; for (let m = 0; m < NM; m++) { const dd = Math.hypot(x - sp.capP[3 * m], z - sp.capP[3 * m + 2]); if (dd < bd) { bd = dd; best = m; } } group.set(i, M[best].voice >= 0 ? 'v' + M[best].voice : 'm' + best); }
-      bornLow.push(least); bornOut.push(most);
+      const group = new Map();
+      for (let i = 0; i < K.SPORE_POOL; i++) if (sp.sporeOn[i] && !was[i]) group.set(i, sp.sporeFrom[i]);
       for (let n = 1; n <= 240; n++) {
         K.stepWood(sp, how({ vortex }));
         if (n === 30 || n === 60 || n === 120) { const by = new Map(); for (const [i, g] of group) { if (!sp.sporeOn[i]) continue; const a = K.sporeAlpha(sp, i); if (!(a > 0.003)) continue; if (!by.has(g)) by.set(g, []); by.get(g).push([sp.sporePos[3 * i], sp.sporePos[3 * i + 1], sp.sporePos[3 * i + 2], a]); }
@@ -9786,8 +9790,51 @@ await import('./overlay/autumn.js');
           shares.push([all ? wall / all : 0, all ? top / all : 0]); }
       }
     }
-    ok(shares.every(([w, t]) => w < 0.05 && t < 0.05) && flat.every(([mid, least]) => mid >= 0.5 && least >= 0.38) && bornLow.every((b) => b >= 0.69) && bornOut.every((b) => b <= 0.84 + 1e-9),
-      'the spores are a soft cloud: at 1, 2, 3 and 4 s after a puff (Vortex strength 30, then 100) the share of what is seen of them near the clearing\'s wall is ' + shares.map(([w]) => w.toFixed(2)).join(' ') + ' and near the top of the view ' + shares.map(([, t]) => t.toFixed(2)).join(' ') + ' (each under 0.05); half a second, a second and two seconds on the middle puff\'s height spreads ' + flat.map(([mid]) => mid.toFixed(2)).join(' ') + ' of its width (at least 0.5), the flattest\'s ' + flat.map(([, least]) => least.toFixed(2)).join(' ') + ' (at least 0.38); none is born in a fade: the nearest any is born to the top of the view is ' + bornLow.map((b) => b.toFixed(2)).join(' ') + ' (at least 0.69), the furthest out ' + bornOut.map((b) => b.toFixed(3)).join(' ') + ' of the clearing\'s radius (0.84 at most)');
+    ok(shares.every(([w, t]) => w < 0.05 && t < 0.05) && flat.every(([mid, least]) => mid >= 0.5 && least >= 0.38),
+      'the spores are a soft cloud: at 1, 2, 3 and 4 s after a puff (Vortex strength 30, then 100) the share of what is seen of them near the clearing\'s wall is ' + shares.map(([w]) => w.toFixed(2)).join(' ') + ' and near the top of the view ' + shares.map(([, t]) => t.toFixed(2)).join(' ') + ' (each under 0.05); half a second, a second and two seconds on the middle puff\'s height spreads ' + flat.map(([mid]) => mid.toFixed(2)).join(' ') + ' of its width (at least 0.5), the flattest\'s ' + flat.map(([, least]) => least.toFixed(2)).join(' ') + ' (at least 0.38)');
+  }
+
+  {
+    // Every puff starts at its own cap: each spore is born within its cap's own band (from 0.45 of the cap's height under its middle to 0.65 over
+    // it, and no further out than its rim), for every member, whether the ring is silent, talking or at its loudest. A puff from a cap with room
+    // over it (1.15 or more under the top of the view) rises: what is seen of it, weighted by how much, at least 0.06 above where it was born half
+    // a second on and 0.1 a second on. No spore is seen under the litter.
+    const TALK8 = [0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], LOUD8 = [1, 1, 1, 1, 1, 1, 1, 1], L = new Float64Array(3);
+    const birth = { low: Infinity, high: -Infinity, out: 0, off: 0, n: 0, kept: 0 }, rises = [], growAt = []; let under = Infinity, roomy = 0;
+    for (const [name, sound, n0] of [['silent', how(), 300], ['talking', how({ level: 0.9, flame: 0.9, bands: TALK8 }), 240], ['loudest', how({ level: 1, flame: 1, bands: LOUD8, treble: 1, bass: 1 }), 600]]) {
+      for (const vortex of [0.3, 1]) {
+        const sp = mk(); K.snapLooks(sp, how({ vortex })); steps(sp, n0, Object.assign({}, sound, { vortex })); growAt.push(name + ' ' + Math.min(...sp.grow).toFixed(2) + '-' + Math.max(...sp.grow).toFixed(2));
+        const was = Uint8Array.from(sp.sporeOn); K.thump(sp, 1);
+        const born = new Float64Array(3 * K.SPORE_POOL), roomOf = [];
+        for (let m = 0; m < NM; m++) roomOf.push(ceilHere(sp.capP[3 * m], sp.capP[3 * m + 2]) - sp.capP[3 * m + 1]);
+        for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || was[i]) continue; const m = sp.sporeFrom[i], x = sp.sporePos[3 * i], y = sp.sporePos[3 * i + 1], z = sp.sporePos[3 * i + 2];
+          born[3 * i] = x; born[3 * i + 1] = y; born[3 * i + 2] = z; K.onCapAt(L, sp, m, x, y, z); const rl = Math.hypot(L[0], L[2]);
+          // (unless it was born over the top of the view, where the keep holds every place in the air and nothing is seen)
+          if (sp.sporeRoom[i] < 1e-12) { birth.kept++; continue; }
+          birth.n++; birth.low = Math.min(birth.low, L[1]); birth.high = Math.max(birth.high, L[1]); birth.out = Math.max(birth.out, rl); if (L[1] < -0.45 - 1e-6 || L[1] > 0.65 + 1e-6 || rl > 1 + 1e-6) birth.off++; }
+        for (let n = 1; n <= 240; n++) {
+          K.stepWood(sp, how({ vortex }));
+          for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || !(K.sporeAlpha(sp, i) > 0.003)) continue; under = Math.min(under, sp.sporePos[3 * i + 1] - K.floorY(sp.sporePos[3 * i], sp.sporePos[3 * i + 2])); }
+          if (name === 'talking' && (n === 30 || n === 60)) {
+            const sum = new Float64Array(NM), wt = new Float64Array(NM);
+            for (let i = 0; i < K.SPORE_POOL; i++) { if (!sp.sporeOn[i] || was[i]) continue; const a = K.sporeAlpha(sp, i); if (!(a > 0.003)) continue; const m = sp.sporeFrom[i]; sum[m] += a * (sp.sporePos[3 * i + 1] - born[3 * i + 1]); wt[m] += a; }
+            let least = Infinity; for (let m = 0; m < NM; m++) if (roomOf[m] >= 1.15 && wt[m] > 0.5) { least = Math.min(least, sum[m] / wt[m]); if (n === 30) roomy++; }
+            rises.push(least); }
+        }
+      }
+    }
+    ok(birth.off === 0 && birth.n > 10000 && birth.kept < 0.01 * birth.n && rises.length === 4 && rises[0] >= 0.06 && rises[2] >= 0.06 && rises[1] >= 0.1 && rises[3] >= 0.1 && roomy >= 8 && under >= 0,
+      'every puff starts at its own cap: of ' + birth.n + ' spores born silent, talking and at the loudest (grown ' + growAt.join(', ') + '), ' + birth.off + ' were born outside their cap\'s own band, besides ' + birth.kept + ' born over the top of the view and held at it, unseen (under 1 in 100; from ' + birth.low.toFixed(2) + ' to ' + birth.high.toFixed(2) + ' of its height about its middle, ' + birth.out.toFixed(2) + ' of its radius out at most, the keep line\'s moves among them; -0.45 to 0.65 and 1 allowed); a puff from a cap with room over it rises, the least ' + rises.map((r) => r.toFixed(3)).join(' ') + ' half a second and a second on (at least 0.06 and 0.1); none is seen under the litter (' + under.toFixed(3) + ' over it at the least)');
+    // A peak 0.6 s after a thump, the pool nearly full, still puffs from every cap still standing (ducked less than 0.7), each its share: as
+    // many as it asks, or the same share of it as every other.
+    const jp = mk(); K.snapLooks(jp, how()); steps(jp, 240, how({ level: 0.9, flame: 0.9, bands: TALK8 })); K.thump(jp, 1); steps(jp, 36, how());
+    const jWas = Uint8Array.from(jp.sporeOn), free = jWas.reduce((s, on) => s + (on ? 0 : 1), 0), asked = new Float64Array(NM), standing = [];
+    for (let m = 0; m < NM; m++) { const d = K.dNow(jp, m, jp.clock); if (d < 0.7) { standing.push(m); asked[m] = Math.round(170 * K.JOSTLE * (1 - 0.8 * Math.max(0, d)) * Math.pow(M[m].cr / 0.36, 0.8) + 10); } }
+    K.thump(jp, K.JOSTLE);
+    const got = new Float64Array(NM); for (let i = 0; i < K.SPORE_POOL; i++) if (jp.sporeOn[i] && !jWas[i]) got[jp.sporeFrom[i]]++;
+    const shares = standing.map((m) => got[m] / asked[m]), most = Math.max(...shares), leastShare = Math.min(...shares);
+    ok(standing.length >= 10 && standing.every((m) => got[m] >= 1) && leastShare >= 0.8 * most - 1e-9 && most <= 1 + 1e-9,
+      'a peak 0.6 s after a thump, with ' + free + ' of the pool\'s 2400 free, still puffs from every one of the ' + standing.length + ' caps still standing, each its share: from ' + leastShare.toFixed(2) + ' to ' + most.toFixed(2) + ' of what it asks (' + standing.map((m) => got[m] + '/' + asked[m]).join(' ') + ')');
   }
 
   // WHAT THE REVIEW'S BREAKS SLIPPED PAST, EACH WITH A CHECK OF ITS OWN
@@ -9893,7 +9940,7 @@ await import('./overlay/autumn.js');
       && JSON.stringify([K.GROW, K.GROW_RATE, K.FRONT[0], K.STRETCH, K.SWELL, K.TIP, K.LEAN_BACK, K.SIDE, K.BREATH, K.SQUASH, K.SQ_RATE, K.SQUASH_HOLD, K.DUCK, K.SHOW, K.RISE, K.RISE_WAIT, K.WOBBLE, K.GLOW, K.LIGHT_AT, K.JOSTLE]) === '[[0.62,0.55,0.15,1.6],[6,2.5],0.35,0.4,0.18,0.38,0.08,[0.04,0.7,0.35],[0.014,0.9],[0.3,0.14,0.12],[16,3.5],0.15,[0.12,0.8,0.25],0.42,[0.15,0.3,0.15,0.9],[0.15,0.7,3,1.5],[10,0.18,2.4,0.5,0.7,0.4],[0.06,1],[0.12,1.5],0.6]' && near(K.FRONT[1], 1 / 3, 1e-15)
       && JSON.stringify([K.POOL, K.LIE, K.AIR_MOST, K.LEAF, K.FALL, K.DRAG, K.ROCK, K.SPAWN, K.GROW_IN, K.SPAWN_DROP, K.CEIL_MARGIN, K.VORT, K.TURN, K.VORT_IN, K.KEEP, K.LAND_S, K.SINK_S, K.WHIRL, K.WHIRL_ORBIT, K.WHIRL_H, K.WHIRL_V, K.WHIRL_LIFT, K.WHIRL_AIR, K.RING_K, K.RING_C, K.RING_EASE, K.LIFT_AT, K.HOME_N, K.CAP_HOLD, K.SLIDE_A, K.SHAKE, K.LEAF_SPEED_MOST, K.CAP_REST, K.SETTLE])
         === '[520,[135,175],70,[0.17,0.09],[0.34,0.18,0.9],1.8,[0.34,2.3,1.6],[0.2,2.6,1.3,0.6],0.5,0.05,0.1,[0.1,0.42,0.5,2],[0.25,2.5],0.04,[2.6,0.97,2.5],0.3,1.6,[1.5,1.3,6],[0.7,2.6],[0.25,0.95],[0.6,1.3],0.3,1.1,15,6,0.45,[0.05,0.4,0.1],2,[2.5,3.5],1.6,[1.5,1.2],2.5,0.03,12]'
-      && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_BORN, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.2,0.7,0.35,0.3],[0.84,0.95,0.08],0.07,[0.7,0.7],90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
+      && JSON.stringify([K.SPORE_POOL, K.SPORE_N, K.SPORE_DRAG, K.SPORE_RISE, K.SPORE_SWIRL, K.SPORE_IN, K.SPORE_PULL, K.SPORE_ROOM, K.SPORE_WALL, K.SPORE_WANDER, K.SPORE_HIGH, K.SPORE_SHOW, K.MOTES, K.MOTE, K.DRIFT_RATE, K.STEM_KEEP]) === '[2400,170,1.8,0.06,0.2,0.3,[0.15,2.6],[0.2,0.7,0.35,0.3],[0.84,0.95],0.07,[0.35,0.8],2.4,90,[0.15,0.3,2,1.5,4],0.3,[1.45,0.6]]' && near(K.TWINKLE_WRAP, 20 * Math.PI, 1e-12)
       && JSON.stringify([K.LIGHT, K.BEAMS, K.SPOT_AT, K.SPOT_TO, K.SPOT, K.TEX, K.CORE, K.EDGE, K.LEAST_PX, K.PLAIN, K.EDGE_DARK, K.BEAM_LOOK, K.CLIP_UNDER, K.SHADOW_MAP, K.SHADOW_NEAR_FAR, K.SHADOW_BIAS, K.FLOOR_LIFT])
         === '[[0.9,2.2],[[0,0,1.1,0.132,0],[1.3,0.35,0.6,0.105,1.7],[-1.2,-0.3,0.75,0.105,3.1],[0.6,-0.8,0.45,0.116,4.4],[-2.2,0.2,0.5,0.088,5.3]],[-3.2,5.4,-6.4],[0.4,0,-0.5],[16761466,230,0.5,0.7],[7.9,3.5],0.84,[0.8,0.99],5,0.9,0.42,[1,0.66,0.3],0.004,2048,[4,16],[-0.0012,0.02],[1,0.55,0.86]]'
       && JSON.stringify([K.NORM, K.EAR0, K.SHAPE, K.TONE, K.GATE, K.VOICE_RATE, K.ROW_RATE, K.SEA_RATE, K.LIFT_RATE, K.IDLE_SEA, K.FLOOR_RATE, K.TREBLE, K.BASS, K.SPARKLE_RATE, K.BAS_RATE, K.IDLE_LIGHT, K.LOOK_RATE, K.IDLE, K.BAND_RUNS])

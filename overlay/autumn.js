@@ -172,7 +172,7 @@
       born: new Float64Array(POOL), hold: new Float64Array(POOL), slide: new Float64Array(POOL), slideA: new Float64Array(POOL), slideIn: new Uint8Array(POOL), fresh: new Uint8Array(POOL), fromGust: new Uint8Array(POOL),
       leafNext: 0, spawned: 0, spawnDue: 0, vanished: 0, wasMode: new Uint8Array(POOL), whirlWant: 0, whirlUntil: -Infinity, air: 0, ground: 0, swirl: 0, cap: 0, sinking: 0,
       sporeOn: new Uint8Array(SPORE_POOL), sporePos: new Float64Array(3 * SPORE_POOL), sporeVel: new Float64Array(3 * SPORE_POOL), sporeAge: new Float64Array(SPORE_POOL), sporeLife: new Float64Array(SPORE_POOL),
-      sporeSize: new Float64Array(SPORE_POOL), sporeGrow: new Float64Array(SPORE_POOL), sporePeak: new Float64Array(SPORE_POOL), sporeKind: new Uint8Array(SPORE_POOL), sporeRoom: new Float64Array(SPORE_POOL), sporeSeed: new Float64Array(SPORE_POOL), sporeNext: 0, spores: 0, share,
+      sporeSize: new Float64Array(SPORE_POOL), sporeGrow: new Float64Array(SPORE_POOL), sporePeak: new Float64Array(SPORE_POOL), sporeKind: new Uint8Array(SPORE_POOL), sporeRoom: new Float64Array(SPORE_POOL), sporeSeed: new Float64Array(SPORE_POOL), sporeFrom: new Uint8Array(SPORE_POOL), sporeShow: new Float64Array(SPORE_POOL), sporeNext: 0, spores: 0, share,
     };
     lay(st);
     return st;
@@ -187,7 +187,7 @@
     st.sq.fill(0); st.sqUntil = 0; st.wob.fill(0); st.wv.fill(0);
     st.calmWanted = false; st.calmAt = 0; st.thumpAt = -Infinity; st.thumps = 0; st.whirl = 0; st.flying = 0; st.lifted = 0; st.growRate.fill(0); st.homes.fill(0);
     for (let m = 0; m < NM; m++) poseOne(st, m, 0, 0, 0, 0, st);
-    for (const a of [st.sporeOn, st.sporePos, st.sporeVel, st.sporeAge, st.sporeLife, st.sporeSize, st.sporeGrow, st.sporePeak, st.sporeKind, st.sporeRoom, st.sporeSeed]) a.fill(0);
+    for (const a of [st.sporeOn, st.sporePos, st.sporeVel, st.sporeAge, st.sporeLife, st.sporeSize, st.sporeGrow, st.sporePeak, st.sporeKind, st.sporeRoom, st.sporeSeed, st.sporeFrom, st.sporeShow]) a.fill(0);
     st.sporeNext = 0; st.spores = 0;
     layLeaves(st, st.share);
   }
@@ -735,53 +735,61 @@
   // A thump puffs a cloud of spores from under every cap that stands: fine dust, and a quarter of a faint haze that swells. Each puff billows
   // up and out, then the cloud drifts round with the air as one body, drawn in toward the ring's middle, each spore wandering a little its own
   // way; it rises gently where there is room and sinks a little where there is not, and thins away, fading out toward the top of the view and
-  // toward the clearing's wall rather than gathering there (none is born where either fade reaches it, so a puff from a cap high in the view
-  // starts further under it rather than in a flat band under the top). Motes drift in the shaft of light, twinkling for the treble.
+  // toward the clearing's wall rather than gathering there. A cap high in the view, with little room over it, sends its puff out and down
+  // along its rim instead. A spore's opacity as drawn follows what its age, room and place make it at a bounded rate, so it never jumps.
+  // Motes drift in the shaft of light, twinkling for the treble.
   const SPORE_POOL = 2400, SPORE_N = 170;   // spores in the pool; a cap of radius 0.36 puffs this many (and 10 more), a smaller one fewer (to the power 0.8)
   const SPORE_DRAG = 1.8, SPORE_RISE = 0.06, SPORE_SWIRL = 0.2, SPORE_IN = 0.3;   // a spore takes the air's speed at this, a second; rises at this where it has room; goes round at this share of the air's turn; comes in over this long
   const SPORE_PULL = [0.15, 2.6];           // drawn in toward the ring's middle at this share of the air's turn, and hard past this (the ring, in its own widths)
   const SPORE_ROOM = [0.2, 0.7, 0.35, 0.3]; // near the top of the view: gone within the first, whole past the second; it rises where it has more room than the third and sinks a little where it has less (over the fourth)
-  const SPORE_WALL = [0.84, 0.95, 0.08];    // toward the clearing's wall: whole inside the first share of its radius, gone past the second; none is born past the first (those that would be spread up to the third further in)
+  const SPORE_WALL = [0.84, 0.95];          // toward the clearing's wall: whole inside the first share of its radius, gone past the second
   const SPORE_WANDER = 0.07;                // each wanders its own way at up to this, a second
-  const SPORE_BORN = [0.7, 0.7];            // none is born nearer the top of the view than the first (where its fade is whole), those that would be spread up to the second further under it
+  const SPORE_HIGH = [0.35, 0.8];          // a cap with no more room under the top of the view than the first puffs out and down along its rim (its spores' upward speed turned down); one with the first and the second or more, up and out; between the two, between
+  const SPORE_SHOW = 2.4;               // a spore's opacity as drawn moves toward what its age, room and place make it at this at most, a second (so it never jumps, however they combine)
   const KIND_INDEX = { cep: 0, agaric: 1, bell: 2, bonnet: 3, button: 4 }, KIND_NAMES = ['cep', 'agaric', 'bell', 'bonnet', 'button'];
   const SP = new Float64Array(3);
-  // Member m puffs its spores, as strong as `strength`.
-  function sporePuff(st, m, strength) {
-    const T = MEMBERS[m], n = Math.round(SPORE_N * strength * Math.pow(T.cr / 0.36, 0.8) + 10), big = Math.sqrt(T.cr / 0.36);
+  // How many spores member m puffs, as strong as `strength`.
+  function sporeCount(m, strength) {
+    return Math.round(SPORE_N * strength * Math.pow(MEMBERS[m].cr / 0.36, 0.8) + 10);
+  }
+  // Member m puffs its spores, as strong as `strength` (and `share` of them, when the pool is short).
+  function sporePuff(st, m, strength, share = 1) {
+    const T = MEMBERS[m], n = Math.max(1, Math.round(sporeCount(m, strength) * share)), big = Math.sqrt(T.cr / 0.36);
+    // a cap high in the view, with little room over it, puffs out and down along its rim; one with room, up and out
+    const capRoom = ceilAt(st.capP[3 * m], st.capP[3 * m + 2]) - CEIL_MARGIN - st.capP[3 * m + 1], high = 1 - clamp((capRoom - SPORE_HIGH[0]) / SPORE_HIGH[1], 0, 1);
     for (let j = 0; j < n; j++) {
       let i = -1;
       for (let k = 0; k < SPORE_POOL; k++) { const c = (st.sporeNext + k) % SPORE_POOL; if (!st.sporeOn[c]) { i = c; st.sporeNext = (c + 1) % SPORE_POOL; break; } }
       if (i < 0) return;
-      // from under the cap and round its rim, with some depth (a cloud, not a ring), billowing up and out each its own way
-      const haze = j % 4 === 0, a = rand(st) * Math.PI * 2, rr = 0.25 + 0.75 * rand(st), o = 3 * i;
-      fromCap(SP, st, m, rr * Math.cos(a), -0.45 + 1.1 * rand(st), rr * Math.sin(a));
-      const out = (0.08 + 0.3 * rand(st)) * (0.5 + 0.5 * big) * strength * (haze ? 0.7 : 1), up = (0.15 + 0.6 * rand(st)) * (0.6 + 0.4 * big) * strength;
+      // from under the cap and round its rim, with some depth (a cloud, not a ring), billowing out each its own way, up (or down, high in the view)
+      let a = rand(st) * Math.PI * 2;
+      const haze = j % 4 === 0, rr = 0.15 + 0.85 * rand(st), o = 3 * i, ly = -0.45 + 1.1 * rand(st);
+      fromCap(SP, st, m, rr * Math.cos(a), ly, rr * Math.sin(a));
+      // (one that would be past the clearing's keep line, a cap at the back reaching over it, is born on the other side of its cap, going the other way)
+      if (patchRho(SP[0], SP[2]) > KEEP[1]) { a += Math.PI; fromCap(SP, st, m, rr * Math.cos(a), ly, rr * Math.sin(a)); }
+      const out = (0.08 + 0.3 * rand(st)) * (0.5 + 0.5 * big) * strength * (haze ? 0.7 : 1), up = (0.05 + 1.1 * rand(st)) * (0.6 + 0.4 * big) * strength;
       st.sporeOn[i] = 1; st.sporeAge[i] = -0.1 * rand(st); st.sporeLife[i] = (haze ? 3.2 : 2.2) + 2.0 * rand(st);
       st.sporePos[o] = SP[0]; st.sporePos[o + 1] = SP[1]; st.sporePos[o + 2] = SP[2];
-      st.sporeVel[o] = Math.cos(a) * out; st.sporeVel[o + 1] = up; st.sporeVel[o + 2] = Math.sin(a) * out;
+      st.sporeVel[o] = Math.cos(a) * out; st.sporeVel[o + 1] = up * (1 - 2 * high); st.sporeVel[o + 2] = Math.sin(a) * out;
       if (haze) { st.sporeSize[i] = (0.06 + 0.07 * rand(st)) * (0.6 + 0.4 * big); st.sporeGrow[i] = 0.02 + 0.025 * rand(st); st.sporePeak[i] = 0.08 + 0.06 * rand(st); }
       else { st.sporeSize[i] = (0.014 + 0.018 * rand(st)) * (0.7 + 0.3 * big); st.sporeGrow[i] = 0.003 + 0.006 * rand(st); st.sporePeak[i] = 0.36 + 0.3 * rand(st); }
-      keepIn(st.sporePos, st.sporeVel, o);
-      // never born where the clearing's wall fades it, nor near the top of the view: one that would be is put further in, or further under
-      // it, each its own way (so none fades in twice over as it comes in or down out of a fade)
-      const rb = patchRho(st.sporePos[o], st.sporePos[o + 2]);
-      if (rb > SPORE_WALL[0]) { const kb = (SPORE_WALL[0] - SPORE_WALL[2] * rand(st)) / rb; st.sporePos[o] = PATCH[0] + (st.sporePos[o] - PATCH[0]) * kb; st.sporePos[o + 2] = PATCH[1] + (st.sporePos[o + 2] - PATCH[1]) * kb; }
-      const cy = ceilAt(st.sporePos[o], st.sporePos[o + 2]) - CEIL_MARGIN;
-      if (st.sporePos[o + 1] > cy - SPORE_BORN[0]) st.sporePos[o + 1] = cy - SPORE_BORN[0] - SPORE_BORN[1] * rand(st);
-      st.sporeRoom[i] = cy - st.sporePos[o + 1]; st.sporeSeed[i] = rand(st) * Math.PI * 2;
-      st.sporeKind[i] = KIND_INDEX[T.kind]; st.spores++;
+      st.sporeRoom[i] = keepIn(st.sporePos, st.sporeVel, o); st.sporeSeed[i] = rand(st) * Math.PI * 2; st.sporeShow[i] = 0;
+      st.sporeKind[i] = KIND_INDEX[T.kind]; st.sporeFrom[i] = m; st.spores++;
     }
   }
-  // How opaque spore i is: it comes in over SPORE_IN and fades out over the last two thirds of its life, and toward the top of the view and the clearing's wall.
+  // How opaque spore i is as drawn: what it was a step before, moved toward sporeTarget at SPORE_SHOW a second at most.
   function sporeAlpha(st, i) {
+    return !st.sporeOn[i] || st.sporeAge[i] < 0 ? 0 : st.sporeShow[i];
+  }
+  // How opaque spore i would be: it comes in over SPORE_IN and fades out over the last two thirds of its life, and toward the top of the view and the clearing's wall.
+  function sporeTarget(st, i) {
     const a = st.sporeAge[i], l = st.sporeLife[i];
     if (!st.sporeOn[i] || a < 0) return 0;
     return st.sporePeak[i] * sstep(0, SPORE_IN, a) * (1 - sstep(0.35 * l, l, a)) * sstep(SPORE_ROOM[0], SPORE_ROOM[1], st.sporeRoom[i]) * (1 - sstep(SPORE_WALL[0], SPORE_WALL[1], patchRho(st.sporePos[3 * i], st.sporePos[3 * i + 2])));
   }
   // One step of the spores.
   function stepSpores(st, omega) {
-    const sd = Math.exp(-SPORE_DRAG * STEP), KZ = RING[3] / RING[2];
+    const sd = Math.exp(-SPORE_DRAG * STEP), KZ = RING[3] / RING[2], most = SPORE_SHOW * STEP;
     let on = 0;
     for (let i = 0; i < SPORE_POOL; i++) {
       if (!st.sporeOn[i]) continue;
@@ -799,6 +807,8 @@
       st.sporePos[o] += st.sporeVel[o] * STEP; st.sporePos[o + 1] += st.sporeVel[o + 1] * STEP; st.sporePos[o + 2] += st.sporeVel[o + 2] * STEP;
       st.sporeRoom[i] = keepIn(st.sporePos, st.sporeVel, o);
       st.sporeSize[i] += st.sporeGrow[i] * STEP;
+      const want = sporeTarget(st, i), was = st.sporeShow[i];
+      st.sporeShow[i] = was + clamp(want - was, -most, most);
     }
     st.spores = on;
   }
@@ -827,8 +837,12 @@
   const JOSTLE = 0.6;
   function thump(st, strength) {
     st.thumpAt = st.clock; st.calmWanted = false; st.sqUntil = st.clock + SQUASH_HOLD; st.thumps++;
-    // the spores, from every cap that still stands
-    for (let m = 0; m < NM; m++) { const d = dNow(st, m, st.clock); if (d < 0.7) sporePuff(st, m, strength * (1 - 0.8 * Math.max(0, d))); }
+    // the spores, from every cap that still stands; when the pool is short, each puffs the same share of what it asks
+    let asked = 0, free = 0;
+    for (let m = 0; m < NM; m++) { const d = dNow(st, m, st.clock); if (d < 0.7) asked += sporeCount(m, strength * (1 - 0.8 * Math.max(0, d))); }
+    for (let i = 0; i < SPORE_POOL; i++) if (!st.sporeOn[i]) free++;
+    const share = asked > free ? free / asked : 1;
+    for (let m = 0; m < NM; m++) { const d = dNow(st, m, st.clock); if (d < 0.7) sporePuff(st, m, strength * (1 - 0.8 * Math.max(0, d)), share); }
     // the gust: the lying leaves lifted in turn, those in the air or on a cap whirled at once
     const KZ = RING[3] / RING[2];
     for (let i = 0; i < POOL; i++) {
@@ -1514,7 +1528,7 @@
     qMul, qAxis, qTurn, compose, growRing, dNow, poseOne, riseReady, toadStep, thump, calm, heedGap, createSheet, dress,
     leafMatrix, createWood, lay, resetEar, rand, hear, looks, snapLooks, levels, stepWood, advance,
     LIGHT_AT, CAP_SHAPE, STEM_SHAPE, FLOOR_LIFT, KINDS, WART, SPOT_AT, SPOT_TO, SPOT, SHADOW_MAP, SHADOW_NEAR_FAR, SHADOW_BIAS, LIGHT, BEAMS, TEX, CORE, EDGE, LEAF_COLORS, capTop, spotAt, beamOf, mapleR, capGeometry, stemGeometry, floorGeometry, paintLitter, paintDapple, paintBeam, definition,
-    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_BORN, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporePuff, sporeAlpha, stepSpores, motes,
+    LEAF_MODES, POOL, LIE, AIR_MOST, LEAF, FALL, DRAG, ROCK, SPAWN, GROW_IN, SPAWN_DROP, CEIL_MARGIN, VORT, TURN, VORT_IN, KEEP, LAND_S, SINK_S, WHIRL, WHIRL_ORBIT, WHIRL_H, WHIRL_V, WHIRL_LIFT, WHIRL_AIR, RING_K, RING_C, RING_EASE, LIFT_AT, HOME_N, CAP_HOLD, SLIDE_A, SHAKE, LEAF_SPEED_MOST, CAP_REST, SETTLE, STEM_KEEP, SPORE_POOL, SPORE_N, SPORE_DRAG, SPORE_RISE, SPORE_SWIRL, SPORE_IN, SPORE_PULL, SPORE_WALL, SPORE_WANDER, SPORE_HIGH, SPORE_SHOW, MOTES, MOTE, MOTE_BASE, freeLeaf, dropLeaf, lieLeaf, onCapAt, fromCap, capLeaf, toSwirl, leafSize, layLeaves, countLeaves, airTurn, keepIn, stepLeaves, capTurn, lyingTurn, qSlerp, sporeCount, sporePuff, sporeAlpha, sporeTarget, stepSpores, motes,
     EDGE_DARK, BEAM_LOOK, SPORE_ROOM, SPORE_COLOURS, CLIP_UNDER, FLOOR_GLSL, CEIL_CAMS, LEAST_PX, PLAIN, KIND_NAMES, leafGeometry,
   };
 })();
