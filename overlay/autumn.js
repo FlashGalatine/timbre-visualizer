@@ -732,17 +732,17 @@
 
   // ── Spores and motes ────────────────────────────────────────────────────────
   // A thump puffs a cloud of spores from under every cap that stands: fine dust, and a quarter of a faint haze that swells. Each puff billows
-  // up and out (down and out from a cap high in the view, with little room over it), then the cloud drifts round with the air as one body,
-  // drawn in toward the ring's middle, each spore wandering a little its own way; it rises gently where there is room and sinks a little where
-  // there is not, and thins away, fading out toward the top of the view and toward the clearing's wall rather than gathering there (none is
-  // born where either fade reaches it). Motes drift in the shaft of light, twinkling for the treble.
+  // up and out, then the cloud drifts round with the air as one body, drawn in toward the ring's middle, each spore wandering a little its own
+  // way; it rises gently where there is room and sinks a little where there is not, and thins away, fading out toward the top of the view and
+  // toward the clearing's wall rather than gathering there (none is born where either fade reaches it, so a puff from a cap high in the view
+  // starts further under it rather than in a flat band under the top). Motes drift in the shaft of light, twinkling for the treble.
   const SPORE_POOL = 2400, SPORE_N = 170;   // spores in the pool; a cap of radius 0.36 puffs this many (and 10 more), a smaller one fewer (to the power 0.8)
   const SPORE_DRAG = 1.8, SPORE_RISE = 0.06, SPORE_SWIRL = 0.2, SPORE_IN = 0.3;   // a spore takes the air's speed at this, a second; rises at this where it has room; goes round at this share of the air's turn; comes in over this long
   const SPORE_PULL = [0.15, 2.6];           // drawn in toward the ring's middle at this share of the air's turn, and hard past this (the ring, in its own widths)
   const SPORE_ROOM = [0.2, 0.7, 0.35, 0.3]; // near the top of the view: gone within the first, whole past the second; it rises where it has more room than the third and sinks a little where it has less (over the fourth)
   const SPORE_WALL = [0.84, 0.95, 0.08];    // toward the clearing's wall: whole inside the first share of its radius, gone past the second; none is born past the first (those that would be spread up to the third further in)
   const SPORE_WANDER = 0.07;                // each wanders its own way at up to this, a second
-  const SPORE_BORN = [0.7, 0.7, 0.35, 0.8];  // none is born nearer the top of the view than the first (where its fade is whole), those that would be spread up to the second further under it; a puff billows down from a cap with the third of room over it or less, up from one with the third and the fourth or more, between the two between
+  const SPORE_BORN = [0.7, 0.7];            // none is born nearer the top of the view than the first (where its fade is whole), those that would be spread up to the second further under it
   const KIND_INDEX = { cep: 0, agaric: 1, bell: 2, bonnet: 3, button: 4 }, KIND_NAMES = ['cep', 'agaric', 'bell', 'bonnet', 'button'];
   const SP = new Float64Array(3);
   // Member m puffs its spores, as strong as `strength`.
@@ -758,10 +758,7 @@
       const out = (0.08 + 0.3 * rand(st)) * (0.5 + 0.5 * big) * strength * (haze ? 0.7 : 1), up = (0.15 + 0.6 * rand(st)) * (0.6 + 0.4 * big) * strength;
       st.sporeOn[i] = 1; st.sporeAge[i] = -0.1 * rand(st); st.sporeLife[i] = (haze ? 3.2 : 2.2) + 2.0 * rand(st);
       st.sporePos[o] = SP[0]; st.sporePos[o + 1] = SP[1]; st.sporePos[o + 2] = SP[2];
-      st.sporeVel[o] = Math.cos(a) * out; st.sporeVel[o + 2] = Math.sin(a) * out;
-      // up from a cap with room over it, down and out from under one high in the view (each as fast as it would have gone up)
-      const capRoom = ceilAt(st.capP[3 * m], st.capP[3 * m + 2]) - CEIL_MARGIN - st.capP[3 * m + 1];
-      st.sporeVel[o + 1] = up * (2 * clamp((capRoom - SPORE_BORN[2]) / SPORE_BORN[3], 0, 1) - 1);
+      st.sporeVel[o] = Math.cos(a) * out; st.sporeVel[o + 1] = up; st.sporeVel[o + 2] = Math.sin(a) * out;
       if (haze) { st.sporeSize[i] = (0.06 + 0.07 * rand(st)) * (0.6 + 0.4 * big); st.sporeGrow[i] = 0.02 + 0.025 * rand(st); st.sporePeak[i] = 0.08 + 0.06 * rand(st); }
       else { st.sporeSize[i] = (0.014 + 0.018 * rand(st)) * (0.7 + 0.3 * big); st.sporeGrow[i] = 0.003 + 0.006 * rand(st); st.sporePeak[i] = 0.36 + 0.3 * rand(st); }
       keepIn(st.sporePos, st.sporeVel, o);

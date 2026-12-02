@@ -51,8 +51,8 @@ small buttons in five clumps close the ring's front. Leaves fall through the lig
   for Vortex strength; more leaves fall the louder the voice; the treble flips them and sets the
   motes twinkling.
 - **A thump** (the shatter machine, as every thump scene hears it): every standing cap squashes
-  as it puffs a cloud of spores, which billows up and out (down and out from a cap high in the
-  view, with little room over it), drifts round with the air and thins away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
+  as it puffs a cloud of spores, which billows up and out, drifts round with the air and thins
+  away; each toadstool sinks into the litter over 0.8 s, staggered round the ring, until only the
   top of its cap shows; the gust lifts the lying leaves into a whirl round the ring, shaped under
   the top of the view, which slows and lets them go. A peak while the ring is down ducks it again
   from wherever it is. After the calm wait (Regrow seconds; the machine's own rule, at least 0.3 s),
