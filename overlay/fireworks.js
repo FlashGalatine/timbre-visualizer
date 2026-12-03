@@ -8,7 +8,8 @@
 //
 // Each site hears its own run of log bands (Summer's ear). A band rising over its own slow average
 // charges its site, and the charged site that has fired least lately sends up a shell on a visible
-// trail (one that has fired more than its share lately gives way to any other that is ready); how many go up is a budget
+// trail (one that has fired more than its share lately gives way to a ready site that has not; when every ready site has, the one
+// that would go first goes); how many go up is a budget
 // the level fills, how high and how big each is the level and how far the band stands out. A mic thump is the finale: a barrage across the whole shore with low mines,
 // then one huge gold willow that rains onto the water; the smoke hangs and drifts off, and the voice
 // is answered again once it has cleared and Relaunch seconds more, however loud the voice is. A peak
@@ -152,7 +153,8 @@
   const CHARGE_WAIT = [5, 0.5];             // a site that has sent nothing up for this long charges as well, at this times the level a second (so a voice with little in a site's band still uses it now and then)
   const CHARGE_MOST = 3;                  // a site's charge is never more than this
   const USE = [1.2, 5];                     // a site's recent launches count against it this much each, forgotten over this many seconds: the charged site that fired least lately goes first
-  const FAIR = 3;                           // a site with more recent launches than the eight's mean needs this much more charge for each one over, or else goes only when no other site is ready
+  const FAIR = 3;                           // a site with more recent launches than the eight's mean needs this much more charge for each one over, or else is held back:
+                                            // it gives way to any ready site that is not, and when every ready site is held back the one of them that would go first goes
   const RATE = [0.15, 2.6, 1.6, 0.6];       // launches a second, times Burst chance's share: always, more for the level (to this power), more for the syllables (times the level)
   const CAP = [0.6, 3.4];                   // the most launches saved up: this, and more for the level (never less than one)
   const STR = [0.15, 0.65, 0.3, 0.15, 0.12, 1.1];   // a shell's strength: this, and this of the level, this of its row (when over 0), this of the syllables; at least and at most
@@ -752,9 +754,10 @@
   function launcher(st, how) {
     const voiced = how.mic && st.gate > LAUNCH_GATE && how.level > GATE[0];
     const kc = Math.exp(-CHARGE[3] * STEP), ku = Math.exp(-STEP / USE[1]);
-    // (fairness: a site that has fired more than its share lately gives way to any other site that is charged and ready; with none ready
-    // it goes all the same, so a band that comes and goes while the others hold steady, as music's chords or a beeping tone do, still has
-    // its shells)
+    // (fairness: a ready site that has fired more than its share lately, without FAIR more charge for each launch over, is held back: it
+    // gives way to any ready site that is not, and when every ready site is held back the one of them that would go first goes all the
+    // same, so no shell is thrown away and a band that comes and goes while the others hold steady, as music's chords or a beeping tone
+    // do, still has its shells)
     let mean = 0; for (let b = 0; b < VOICES; b++) mean += st.used[b] / VOICES;
     for (let b = 0; b < VOICES; b++) {
       if (voiced) st.charge[b] = Math.min(CHARGE_MOST, st.charge[b] + (CHARGE[1] * Math.max(0, st.z[b] - CHARGE[0]) * Math.max(0, 1 + CHARGE[2] * st.rows[b]) + (st.clock - st.last[b] > CHARGE_WAIT[0] ? CHARGE_WAIT[1] * st.sea : 0)) * STEP);
@@ -774,7 +777,7 @@
         if (st.charge[b] < 1 + FAIR * Math.max(0, st.used[b] - mean)) { if (held < 0 || score > heldScore) { held = b; heldScore = score; } continue; }
         if (best < 0 || score > bestScore) { best = b; bestScore = score; }
       }
-      if (best < 0) best = held;   // none ready but a site over its share: it goes all the same (fairness never throws a shell away)
+      if (best < 0) best = held;   // every ready site held back: the one that would go first goes all the same (fairness never throws a shell away)
       if (best < 0) return;
       const b = best, str = clamp(STR[0] + STR[1] * sea + STR[2] * Math.max(0, st.rows[b]) + STR[3] * st.lift, STR[4], STR[5]);
       launch(st, b, str, pickKind(st, b, str), 0);
