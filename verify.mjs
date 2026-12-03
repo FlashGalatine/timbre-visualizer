@@ -10969,30 +10969,89 @@ await import('./overlay/fireworks.js');
       'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the six brightest bursts hold ' + ranked.length + ' of the eight lights that light the water, the shore and the smoke, each as bright as its burst then times how far it has faded in; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
   }
   {
-    // A light is never cut: through twelve finales while talking (a thump every 25 s), at Particle count 0, 50 and 100, no burst's light as
-    // given to the shaders changes from one frame to the next by more than its own light changes and a ninth of its light (a fade over nine
-    // steps); a light that changes hands fades out first, and a burst that takes one fades in, unless it burst that very step.
-    const per = [];
-    for (const c of [0, 50, 100]) {
-      const frames = 600 + 1500 * 12, sheet = K.createSheet(); let prev = new Map(), cuts = 0, fades = 0, most = 0, over = 0, waits = 0, born = 0, bornDim = 0;
-      const r = run({ frames, thumps: Array.from({ length: 12 }, (_, i) => 600 + 1500 * i), settings: () => ({ count: K.countOf(c) }), each: (q) => {
+    // The lights, read after every step (each burst seen first the step it burst), through twelve finales while talking (a thump every 25 s)
+    // at Particle count 0, 50 and 100, and four minutes of loud talking at Burst chance 100. A burst among the six brightest the step it
+    // bursts has its light at full that very step, the great willow above all. To make room for it a place is taken, if none is free, from a
+    // burst no longer among the six (its light fading out), and only for a newborn; a burst among the six that is not new waits for a free
+    // place, LIGHTS[2] steps at the most. Apart from a place so taken, no burst's light as given to the shaders changes from one frame to the
+    // next by more than its own light changes and a ninth of its light (a fade over nine steps).
+    const per = [], WAIT_MOST = K.LIGHTS[2];
+    const scenes = [0, 50, 100].map((c) => ({ name: 'count ' + c, frames: 600 + 1500 * 12, thumps: Array.from({ length: 12 }, (_, i) => 600 + 1500 * i), voice: null, settings: () => ({ count: K.countOf(c) }) }));
+    scenes.push({ name: 'loud talk', frames: 14400, thumps: [], voice: speaking('low', 14400, { level: 1, flame: 1 }), settings: () => ({ burst: K.burstOf(100) }) });
+    const placeOf = (q, k) => { for (let n = 0; n < K.NL; n++) if (q.lK[n] === k && q.lBorn[n] === q.bBorn[k]) return n; return -1; };
+    for (const sc of scenes) {
+      const sheet = K.createSheet(), seen = new Set(), waiting = new Map(); let prev = new Map(), was = null;
+      const p = { name: sc.name, cuts: 0, fades: 0, most: 0, over: 0, unseen: 0, born: 0, bornDim: 0, willows: 0, willowsDim: 0, waitFrames: 0, waitMost: 0, steals: 0, stolenMost: 0, stolenShare: 0, stealWrong: 0 };
+      const r = run({ frames: sc.frames, thumps: sc.thumps, voice: sc.voice, settings: sc.settings, each: (q) => {
         K.dress(sheet, q); const t = q.clock + q.left, now = new Map();
-        for (let k = 0; k < 64; k++) if (q.bOn[k]) now.set(k + '@' + q.bBorn[k], { g: 0, l: K.burstLight(q, k, t - q.bBorn[k]) });
-        for (let n = 0; n < K.NL; n++) { const k = sheet.lit[n]; if (k >= 0) { const e = now.get(k + '@' + q.bBorn[k]); e.g += sheet.lp[4 * n + 3]; } }
-        for (const [key, e] of now) {
-          if (e.g > e.l + 1e-12) over++;
-          const p = prev.get(key); if (!p) continue;
-          const dg = Math.abs(e.g - p.g), dl = Math.abs(e.l - p.l);
-          if (dg > dl + Math.max(e.l, p.l) / 9 + 1e-9) cuts++;
-          if (e.l > 0 && p.l > 0 && Math.abs(e.g / e.l - p.g / p.l) > 1e-9) { fades++; most = Math.max(most, dg - dl); }
+        for (let k = 0; k < 64; k++) if (q.bOn[k]) {
+          const key = k + '@' + q.bBorn[k];
+          now.set(key, { g: 0, l: K.burstLight(q, k, t - q.bBorn[k]) });
+          if (!seen.has(key)) { seen.add(key); if (q.bBorn[k] !== q.clock) p.unseen++; }
         }
-        for (let m = 0; q.lRank && m < 6; m++) { const k = q.lRank[m]; if (k >= 0 && q.lHeld[k] < 0) { waits++; break; } }
-        for (let n = 0; n < K.NL; n++) { const k = q.lK[n]; if (k >= 0 && q.bBorn[k] === q.clock) { born++; if (q.lStep[n] !== 9) bornDim++; } }
+        for (let n = 0; n < K.NL; n++) { const k = sheet.lit[n]; if (k >= 0) now.get(k + '@' + q.bBorn[k]).g += sheet.lp[4 * n + 3]; }
+        const ranked = Array.from(q.lRank).filter((k) => k >= 0);
+        // a place that changed hands while its burst still burns, other than at the end of its fade: taken to make room
+        const taken = new Set();
+        if (was) for (let n = 0; n < K.NL; n++) {
+          const k0 = was.k[n]; if (k0 < 0) continue;
+          const key0 = k0 + '@' + was.b[n];
+          if ((q.lK[n] === k0 && q.lBorn[n] === was.b[n]) || !now.has(key0) || (was.s[n] < 2 && !ranked.includes(k0))) continue;
+          taken.add(key0); p.steals++; p.stolenMost = Math.max(p.stolenMost, prev.get(key0).g); p.stolenShare = Math.max(p.stolenShare, was.s[n] / K.LIGHTS[2]);
+          const k1 = q.lK[n]; if (ranked.includes(k0) || k1 < 0 || q.bBorn[k1] !== q.clock) p.stealWrong++;
+        }
+        for (const [key, e] of now) {
+          if (e.g > e.l + 1e-12) p.over++;
+          const o = prev.get(key); if (!o || taken.has(key)) continue;
+          const dg = Math.abs(e.g - o.g), dl = Math.abs(e.l - o.l);
+          if (dg > dl + Math.max(e.l, o.l) / 9 + 1e-9) p.cuts++;
+          if (e.l > 0 && o.l > 0 && Math.abs(e.g / e.l - o.g / o.l) > 1e-9) { p.fades++; p.most = Math.max(p.most, dg - dl); }
+        }
+        for (const k of ranked) {
+          const n = placeOf(q, k), key = k + '@' + q.bBorn[k];
+          if (q.bBorn[k] === q.clock) { p.born++; const full = n >= 0 && q.lStep[n] === K.LIGHTS[2]; if (!full) p.bornDim++; if (k === q.willowBurst) { p.willows++; if (!full) p.willowsDim++; } }
+          if (n < 0) { const w = (waiting.get(key) || 0) + 1; waiting.set(key, w); p.waitFrames++; p.waitMost = Math.max(p.waitMost, w); }
+        }
+        was = { k: Array.from(q.lK), b: Array.from(q.lBorn), s: Array.from(q.lStep) };
         prev = now; } });
-      per.push({ c, finales: r.st.finales, cuts, fades, most, over, waits, born, bornDim });
+      p.finales = r.st.finales;
+      per.push(p);
     }
-    ok(per.every((p) => p.finales === 12 && p.cuts === 0 && p.over === 0 && p.fades > 1000 && p.born > 100 && p.bornDim === 0),
-      'a light is never cut: through twelve finales at Particle count 0, 50 and 100, no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most; a burst waited for a light ' + per.map((p) => p.waits).join(', ') + ' frames); a burst that takes a light the step it bursts has it at full at once (' + per.map((p) => p.born - p.bornDim).join(', ') + ' of ' + per.map((p) => p.born).join(', ') + ')');
+    const fin = per.slice(0, 3), loudL = per[3], sum = (f) => per.reduce((a, p) => a + f(p), 0);
+    ok(fin.every((p) => p.finales === 12 && p.willows === 12 && p.fades > 1000) && loudL.finales === 0 && per.every((p) => p.unseen === 0 && p.born > 100 && p.bornDim === 0 && p.willowsDim === 0),
+      'a burst among the six brightest the step it bursts has its light at full that very step: through twelve finales at Particle count 0, 50 and 100 and four minutes of loud talk, read every step (every burst first seen the step it burst: ' + sum((p) => p.unseen) + ' not), ' + per.map((p) => p.born - p.bornDim).join(', ') + ' of ' + per.map((p) => p.born).join(', ') + ', the great willows ' + fin.map((p) => p.willows - p.willowsDim).join(', ') + ' of 12');
+    ok(per.every((p) => p.cuts === 0 && p.over === 0 && p.stealWrong === 0 && p.waitMost <= WAIT_MOST),
+      'a light is never cut but to make room for a newborn: a place is taken only from a burst no longer among the six, only for a burst the step it bursts (' + per.map((p) => p.steals).join(', ') + ' times; the brightest so taken was giving ' + Math.max(...per.map((p) => p.stolenMost)).toFixed(3) + ', ' + Math.max(...per.map((p) => p.stolenShare)).toFixed(2) + ' of its own light at the most; ' + sum((p) => p.stealWrong) + ' otherwise); else no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most); a burst among the six that is not new waits for a free light ' + per.map((p) => p.waitFrames).join(', ') + ' frames, ' + Math.max(...per.map((p) => p.waitMost)) + ' steps at the most (' + WAIT_MOST + ' allowed)');
+  }
+  {
+    // The lights step by step on a made-up night (stepLights alone). Five bursts hold a light at full; three no longer among the six fade out,
+    // giving after this step's fade 0.12 x 8/9, 0.5 x 2/9 and 0.2 x 4/9. A newborn brighter than them all takes the place whose light is the
+    // weakest (the third: not the one with least light of its own, nor the one nearest out, nor the first) at full at once, and the other two
+    // go on fading; with a place free it takes that, and takes nothing from anyone; a burst among the six that is not new waits.
+    const made = (born, free) => {
+      const q = mk(); q.clock = 10;
+      const on = (k, l) => { q.bOn[k] = 1; q.bLight[k] = l; q.bBorn[k] = 5; };
+      for (let k = 0; k < 5; k++) { on(k, 2); q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = 9; }
+      for (const [k, l, s] of free ? [[5, 0.12, 9], [6, 0.5, 3]] : [[5, 0.12, 9], [6, 0.5, 3], [7, 0.2, 5]]) { on(k, l); q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = s; }
+      on(9, 3); q.bBorn[9] = born ? q.clock : q.clock - K.STEP;
+      K.stepLights(q);
+      return { q, places: Array.from(q.lK).join(), steps: Array.from(q.lStep).join(), born: q.lBorn[7] };
+    };
+    const taking = made(true, false), freeOne = made(true, true), older = made(false, false);
+    ok(taking.places === '0,1,2,3,4,5,6,9' && taking.steps === '9,9,9,9,9,8,2,9' && taking.born === 10 && freeOne.places === '0,1,2,3,4,5,6,9' && freeOne.steps === '9,9,9,9,9,8,2,9'
+      && older.places === '0,1,2,3,4,5,6,7' && older.steps === '9,9,9,9,9,8,2,4',
+      'a newborn among the six with no light free takes the place whose fading light is the weakest, at full at once (' + taking.places + ' at ' + taking.steps + '); with a place free it takes that and takes from no one (' + freeOne.places + ' at ' + freeOne.steps + '); a burst among the six that is not new waits (' + older.places + ' at ' + older.steps + ')');
+    // A burst holding a light ranks 1.25 times as bright, so near-equals do not trade places back and forth: six bursts hold the lights at
+    // full, and a seventh without one is by turns brighter and dimmer than the sixth (each 1 and a tenth either way, swapping every step for
+    // a second): no light changes hands or fades. At 1.3 times the others it takes a light, and the one it passed fades out.
+    const q = mk(); q.clock = 10;
+    for (let k = 0; k < 7; k++) { q.bOn[k] = 1; q.bBorn[k] = 5; q.bLight[k] = 1; }
+    for (let k = 0; k < 6; k++) { q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = 9; }
+    let traded = 0;
+    for (let i = 0; i < 60; i++) { q.clock += K.STEP; q.bLight[5] = i % 2 ? 1.1 : 0.9; q.bLight[6] = i % 2 ? 0.9 : 1.1; K.stepLights(q); if (Array.from(q.lK).join() !== '0,1,2,3,4,5,-1,-1' || Array.from(q.lStep).join() !== '9,9,9,9,9,9,0,0') traded++; }
+    q.bLight[5] = 1; q.bLight[6] = 1.3; q.clock += K.STEP; K.stepLights(q);
+    ok(traded === 0 && Array.from(q.lK).join() === '0,1,2,3,4,5,6,-1' && Array.from(q.lStep).join() === '9,9,9,9,9,8,1,0',
+      'a burst holding a light ranks 1.25 times as bright: a burst a tenth brighter and a tenth dimmer by turns than the sixth holder takes no light from it in a second (' + traded + ' steps changed hands or faded); at 1.3 times it takes a free light, fading in, and the one it passed fades out (' + Array.from(q.lK).join() + ' at ' + Array.from(q.lStep).join() + ')');
     // A sheet dressed again from a night with fewer puffs draws nothing where the puffs past its top were.
     const many = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }).s, few = shellAt(K.RING).s, rsh = K.createSheet(); K.dress(rsh, many); const topMany = rsh.smTop; K.dress(rsh, few);
     let cleared = topMany > few.smHi + 5; for (let j = few.smHi; j < topMany; j++) if (rsh.smAlpha[j] !== 0 || rsh.smSize[j] !== 0) cleared = false;
