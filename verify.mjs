@@ -10329,7 +10329,7 @@ await import('./overlay/fireworks.js');
   const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
   // Two voices with the shape of the recorded speech (a pitch of 150 Hz, and of 220 Hz), as in Summer's checks: each band's mean and swing.
   const VOICES = { low: [[0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], [0.25, 0.30, 0.26, 0.28, 0.29, 0.27, 0.25, 0.22]], high: [[0.23, 0.52, 0.55, 0.56, 0.66, 0.60, 0.51, 0.46], [0.14, 0.25, 0.24, 0.26, 0.29, 0.27, 0.24, 0.22]] };
-  const speaking = (which, n, over = {}) => { const [m, sd] = VOICES[which], r = lcg(77), out = []; let own = silent8.slice(); for (let i = 0; i < n; i++) { const k = i % 18; if (k === 0) own = own.map(() => r() - 0.5); const on = k < 12;
+  const speaking = (which, n, over = {}, seed = 77) => { const [m, sd] = VOICES[which], r = lcg(seed), out = []; let own = silent8.slice(); for (let i = 0; i < n; i++) { const k = i % 18; if (k === 0) own = own.map(() => r() - 0.5); const on = k < 12;
     out.push(how(Object.assign({ level: on ? 0.85 : 0.05, flame: on ? 0.8 : 0.1, bands: m.map((v, b) => Math.max(0, Math.min(1, v + sd[b] * (on ? 0.4 + 0.9 * own[b] : -0.8)))) }, over))); } return out; };
   const kinds = (st, kd) => { const out = []; for (let i = 0; i < st.hi; i++) if (st.kind[i] === kd) out.push(i); return out; };
   {
@@ -10460,6 +10460,12 @@ await import('./overlay/fireworks.js');
     }
     for (const others of ['silent', 'steady']) for (let s = 0; s < 2; s++) for (let i = 1; i < 3; i++) if (!(swung[others + ' 0.7'][s][i].all < swung[others + ' 1'][s][i].all)) scales = false;
     const sw6 = swung['steady 0.7'][1][1];
+    // When every ready site is held back, the one that scores best goes (its charge for its recent launches), not the most charged, nor the
+    // leftmost or the rightmost: of two held back with as many launches, the one charged 2.5 against 2, on either side; and one at 2 against
+    // one at 2.4 with twice its launches.
+    const tie = (c2, u2, c5, u5) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, u2, 0, 0, u5, 0, 0]); q.charge.set([0, 0, c2, 0, 0, c5, 0, 0]); K.launcher(q, how({ level: 0.6 })); return Array.from(q.byBand).join(); };
+    const ties = [tie(2, 1.2, 2.5, 1.2), tie(2.5, 1.2, 2, 1.2), tie(2.4, 1.6, 2, 0.8)];
+    ok(ties.join(' ') === '0,0,0,0,0,1,0,0 0,0,1,0,0,0,0,0 0,0,0,0,0,1,0,0', 'when every ready site is held back, the one of them that scores best goes (its charge for its recent launches): of two held back with as many launches, the one charged 2.5 against 2, on the left or the right; of one charged 2.4 and one charged 2 with half its launches, the one charged 2 (launches by site: ' + ties.join(' and ') + ')');
     ok(K.FAIR === 3 && Array.from(hog.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(yields.byBand).join() === '0,0,1,0,0,0,0,0' && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(short.byBand).join() === '0,0,1,0,0,0,0,0' && kept && scales,
       'a site that has fired more than its share lately needs three more charge for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is, and 2.9 is not) and gives way to a site that is ready; with none ready it goes all the same, so one site\'s band coming and going every half second for a minute, the others silent or steady, sends up as many shells as before the rule, more for Burst chance 30, 60 and 100 and for the level 0.7 and 1 (in all ' + Object.keys(BEFORE).map((k) => k + ': ' + swung[k].map((row) => row.map((r) => r.all).join('/')).join(' and ')).join('; ') + '; the seventh\'s band, the rest steady at a level of 0.7 and Burst chance 60: ' + sw6.by.join(' ') + ')');
   }
@@ -10519,9 +10525,21 @@ await import('./overlay/fireworks.js');
     const st = mk(), v = speaking('low', 3600); let offLaunches = -1;
     steps(st, 1200, (i) => (i >= 600 ? how({ mic: false, bands: v[i].bands, level: v[i].level, flame: v[i].flame }) : v[i]), (q, i) => { if (i === 599) offLaunches = q.launches; if (i === 1199) offLaunches = q.launches - offLaunches; });
     const re = mk(); steps(re, 600, (i) => v[i]); const before = re.launches; let first = -1; steps(re, 600, () => how({ mic: false })); const mid = re.launches; steps(re, 300, (i) => v[i], (q, i) => { if (first < 0 && q.launches > mid) first = i; });
-    // (No sooner than 0.85 s: a site must charge to 1 first; 0.97 s was measured, and sites let go at 0.9 and 0.8 of a charge sent one up
-    // at 0.78 and 0.73 s, at half a charge at 0.43 s.)
-    ok(offLaunches === 0 && before > 5 && mid === before && first >= 51 && first < 120 && finite(re), 'with the mic off nothing goes up (ten seconds of it: ' + offLaunches + ' launches); with the mic on again the voice sends a shell up ' + (first / 60).toFixed(2) + ' s after it starts (0.85 to 2 s: a site goes once charged to 1)');
+    ok(offLaunches === 0 && before > 5 && mid === before && first >= 0 && first < 120 && finite(re), 'with the mic off nothing goes up (ten seconds of it: ' + offLaunches + ' launches); with the mic on again the voice sends a shell up within two seconds (' + (first / 60).toFixed(2) + ' s after it starts)');
+    // A site goes only once it is charged to 1. Each voice at eight seeds, ten seconds talking, ten with the mic off and ten talking again:
+    // each site's charge is read as its shell goes, just before it is spent, and none is under 1. (When the first shell goes up after the
+    // mic comes back is no test of it: for some voices a site let go at 0.9 of a charge sends it up no sooner than the rule does.)
+    const spent = []; let leastAll = Infinity, shells = 0, seenAll = true;
+    for (const which of ['low', 'high']) for (const seed of [77, 1, 2, 3, 5, 7, 11, 13]) {
+      const q = mk(), v = speaking(which, 1800, {}, seed), charge = q.charge, got = [];
+      q.charge = new Proxy(charge, { get: (t, k) => { const x = t[k]; return typeof x === 'function' ? x.bind(t) : x; },
+        set: (t, k, x) => { if (typeof k === 'string' && /^[0-7]$/.test(k) && q.last[+k] === q.clock) got.push(t[k]); t[k] = x; return true; } });
+      steps(q, 1800, (i) => (i >= 600 && i < 1200 ? how({ mic: false }) : v[i]));
+      q.charge = charge;
+      const least = Math.min(...got); leastAll = Math.min(leastAll, least); shells += got.length; if (got.length !== q.launches || got.length < 20) seenAll = false;
+      spent.push(least);
+    }
+    ok(seenAll && leastAll >= 1, 'a site sends a shell up only once it is charged to 1: ten seconds of talking, ten with the mic off and ten more, the 150 and 220 Hz voices at eight seeds each, ' + shells + ' shells, each from a site charged ' + leastAll.toFixed(3) + ' or more as it went (the least in each run: ' + spent.map((x) => x.toFixed(2)).join(' ') + ')');
     const id = mk(); steps(id, 3600, how({ mic: false, idle: true }));
     const tw = mk(); steps(tw, 3600, how()); const loudTw = mk(); steps(loudTw, 3600, how({ level: 0.3 }));
     ok(id.launches >= 14 && id.launches <= 24 && tw.twinkles >= 7 && tw.twinkles <= 14 && loudTw.twinkles === 0 && tw.smokes === 0,
@@ -10903,17 +10921,19 @@ await import('./overlay/fireworks.js');
       'steady thumps every 3, 4, 4.5 and 4.7 s for two minutes: every thump is heard (' + steady.map((s) => s.heard + ' of ' + s.sent).join(', ') + '), each that comes after a rest starts a finale (' + steady.map((s) => s.finales).join(', ') + ' finales), no crackle goes up outside a finale and its rest, and the voice is answered at the end');
     // The rest's edge, at Relaunch 0, 3 and 10: a thump 0.1 s before it adds crackles (the one due before the rest ends goes up), one 0.1 s after
     // it starts a finale; a thump in the last half second of the rest and another 0.67 s later (just after it), three crackles then a finale; one
-    // 0.2 s later is the same peak to the machine.
+    // 0.2 s later is the same peak to the machine. A thump 0.3 s before the end, one 0.5 s after it (not heard: DNA's 0.6 s) and one 0.7 s after
+    // the first: crackles, then a finale (the one between heard by no one and holding off nothing).
     const edges = [];
     for (const rl of [0, 3, 10]) {
       const n0 = 2400 + 60 * rl, q = run({ frames: n0, relaunch: rl, voice: quietV(n0) }), backAt = q.stages.filter((e) => e[0] === 'none').pop(), back = backAt ? backAt[1] : 600, end = back + 600;
       const at = (th) => { const n = th[th.length - 1] + 200, w = watch(); w.frames = n; const r = run({ frames: n, relaunch: rl, thumps: [600, ...th], voice: quietV(n), each: w.each }); return { r, w }; };
-      const before = at([end - 6]), after = at([end + 6]), pair = at([end - 30, end + 10]), close = at([end - 6, end + 6]);
+      const before = at([end - 6]), after = at([end + 6]), pair = at([end - 30, end + 10]), close = at([end - 6, end + 6]), trio = at([end - 18, end + 12, end + 24]);
       edges.push({ rl, ok: backAt !== undefined && before.r.st.finales === 1 && before.r.peaks.length === 2 && before.w.crackles === 1 && after.r.st.finales === 2 && pair.r.st.finales === 2 && pair.w.crackles === 3 && pair.r.peaks.length === 3
-        && close.r.peaks.length === 2 && close.r.st.finales === 1 && ruled(before.r) && ruled(after.r) && ruled(pair.r), got: [before.r.st.finales, before.w.crackles, after.r.st.finales, pair.r.st.finales, close.r.peaks.length].join('/') });
+        && close.r.peaks.length === 2 && close.r.st.finales === 1 && trio.r.peaks.length === 3 && trio.r.peaks[2].f === end + 24 && trio.r.peaks[2].started && trio.r.st.finales === 2 && trio.w.crackles === 3 && ruled(before.r) && ruled(after.r) && ruled(pair.r) && ruled(trio.r),
+        got: [before.r.st.finales, before.w.crackles, after.r.st.finales, pair.r.st.finales, close.r.peaks.length, trio.r.peaks.length, trio.r.st.finales].join('/') });
     }
     ok(edges.every((e) => e.ok),
-      'the rest is ' + K.FINALE_REST + ' s at Relaunch 0, 3 and 10 alike: a thump 0.1 s before its end adds crackles (the one due before the end goes up) and no finale, one 0.1 s after starts a finale; a thump in its last half second and another 0.67 s on, three crackles then a finale; one 0.2 s on is the same peak to the machine (DNA\'s 0.6 s), heard once' + (edges.some((e) => !e.ok) ? ' NOT ' + edges.map((e) => e.rl + ':' + e.got).join(' ') : ''));
+      'the rest is ' + K.FINALE_REST + ' s at Relaunch 0, 3 and 10 alike: a thump 0.1 s before its end adds crackles (the one due before the end goes up) and no finale, one 0.1 s after starts a finale; a thump in its last half second and another 0.67 s on, three crackles then a finale; one 0.2 s on is the same peak to the machine (DNA\'s 0.6 s), heard once; a thump 0.3 s before its end, another 0.5 s after that (not heard) and a third 0.7 s after the first, three crackles then a finale' + (edges.some((e) => !e.ok) ? ' NOT ' + edges.map((e) => e.rl + ':' + e.got).join(' ') : ''));
     // A peak while the smoke clears adds its three crackles, and one in the rest; a crackle not up by the rest's end is let go.
     const cw = watch(), cl = run({ frames: 2400, relaunch: 6, thumps: [600, 1200], voice: quietV(2400), each: cw.each }), own = K.FIN_KIND.filter((k) => k === K.CRACKLE).length;
     let stageCl = ''; run({ frames: 1201, relaunch: 6, thumps: [600], voice: quietV(1201), each: (q, f) => { if (f === 1199) stageCl = K.STAGE_NAMES[q.stage]; } });
@@ -10959,6 +10979,50 @@ await import('./overlay/fireworks.js');
     ok(missed.length === 0 && kindsSeen.finale >= 12 && kindsSeen.crackles >= 12 && ld.peaks.length === 1 && ld.peaks[0].f === 30 && ld.peaks[0].started,
       'a pop as the mic comes back on, with the mic off 0.1, 0.5, 2 or 10 s, Idle animation off and on, before any finale, during one, in its rest and after it: clicks at 0, 0.1 and 0.3 s are not heard and start or add nothing; a thump 0.5 s after is heard, a finale ' + kindsSeen.finale + ' times and crackles ' + kindsSeen.crackles + ' times as the night stood; at page load the same (' + ld.peaks.map((p) => p.f / 60).join(' ') + ' s heard)'
         + (missed.length ? '; wrong in ' + missed.length + ' of ' + reopen.length + ': ' + missed.slice(0, 6).map((c) => c.where + ' off ' + c.off.toFixed(1) + ' s' + (c.idle ? ' idle' : '') + ' heard at ' + c.heard + ' s from the mic back').join('; ') : ''));
+    // The same through the scene's own build() and update() (what the page runs each frame), three.js, the canvas and the document stood in for
+    // by a do-nothing stand-in and the page's globals set as audio-capture.js sets them, at 30, 60 and 144 frames a second: the mic really off
+    // for 0.1 or 2 s, Idle animation off and on, before any finale and after a finale's rest. As the mic comes back, one-frame pops of 1 on its
+    // first frame and when it has been on about 0.3 and 0.38 s (as the scene counts it, by each frame's dt) are not heard and start nothing; a
+    // thump when it has been on about 0.42 s is heard and starts a finale. (The globals are put back as they were.)
+    {
+      const anything = () => { const store = {}; return new Proxy(function () {}, {
+        get: (t, k) => { if (k === Symbol.toPrimitive) return () => 0; if (k === Symbol.iterator) return function* () {}; if (k === 'then') return undefined;
+          if (k in t && k !== 'length' && k !== 'name' && k !== 'prototype') return t[k]; if (!(k in store)) store[k] = anything(); return store[k]; },
+        set: (t, k, x) => { store[k] = x; return true; }, apply: () => anything(), construct: () => anything() }); };
+      const names = ['micActive', 'cfgIdleAnim', 'frequencies', 'micPeak', 'waveform', 'perViz', 'document'], kept = names.map((n) => Object.getOwnPropertyDescriptor(globalThis, n));
+      const cases = [], bins = new Uint8Array(32);
+      try {
+        globalThis.document = anything(); globalThis.waveform = null; globalThis.perViz = { 'new-year-fireworks': { finaleSensitivity: 50 } };
+        for (const fps of [30, 60, 144]) for (const [where, offAt] of [['before', 5], ['after', 40]]) for (const off of [0.1, 2]) for (const idle of [false, true]) {
+          const def = K.definition(), kit = { THREE: anything(), camera: anything(), scene: anything(), keep: (x) => x, addLight: (x) => x, orbit: 0 };
+          globalThis.micActive = true; globalThis.cfgIdleAnim = idle; globalThis.frequencies = null; globalThis.micPeak = 0.05;
+          def.build(kit);
+          // the frame the mic comes back on is the first it counts (that frame's dt): on frame back + n it has been on (n + 1) / fps
+          const offF = Math.round(offAt * fps), back = offF + Math.round(off * fps), upTo = (sec) => back + Math.floor(sec * fps + 1e-9) - 1;
+          const pops = [back, upTo(0.3), upTo(0.385)], thump = back + Math.ceil(0.415 * fps - 1e-9) - 1, end = thump + Math.round(0.6 * fps), first = Math.round(10 * fps);
+          const heard = () => { const d = def.debug(); return [d.thumps + d.jostles, d.day.finales]; };
+          let now = 100000, atBack = null, atThump = null, restOver = false;
+          for (let f = 0; f < end; f++) {
+            const on = f < offF || f >= back;
+            for (let i = 0; i < 32; i++) bins[i] = on && i >= 2 && i <= 25 ? 90 + ((f * 7 + i * 13) % 60) : 0;
+            globalThis.micActive = on; globalThis.frequencies = on ? bins : null;
+            globalThis.micPeak = !on ? null : (where === 'after' && f === first) || pops.includes(f) || f === thump ? 1 : 0.05;
+            if (f === back) { atBack = heard(); const n = def.debug().day; restOver = n.stage === K.NONE && n.clock >= n.restUntil; }
+            if (f === thump) atThump = heard();
+            now += 1000 / fps; def.update(kit, { level: on ? 0.3 : 0, flame: 0 }, now, 1 / fps);
+          }
+          const last = heard();
+          cases.push({ fps, where, off, idle, on: [pops[1], pops[2], thump].map((g) => (g - back + 1) / fps),
+            ok: atBack[1] === (where === 'after' ? 1 : 0) && (where === 'before' || restOver) && atThump.join() === atBack.join() && last[0] === atThump[0] + 1 && last[1] === atThump[1] + 1 });
+        }
+      } finally {
+        names.forEach((n, i) => { if (kept[i]) Object.defineProperty(globalThis, n, kept[i]); else delete globalThis[n]; });
+      }
+      const wrong = cases.filter((c) => !c.ok), span = (j) => Math.min(...cases.map((c) => c.on[j])).toFixed(3) + ' to ' + Math.max(...cases.map((c) => c.on[j])).toFixed(3);
+      ok(cases.length === 24 && wrong.length === 0 && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
+        'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second, the mic really off for 0.1 or 2 s, Idle animation off and on, before any finale and after a finale\'s rest: as the mic comes back, pops on its first frame and when it has been on ' + span(0) + ' and ' + span(1) + ' s are not heard and start nothing, and a thump when it has been on ' + span(2) + ' s is heard and starts a finale, in ' + (cases.length - wrong.length) + ' of ' + cases.length + ' runs'
+          + (wrong.length ? '; wrong at ' + wrong.slice(0, 6).map((c) => c.fps + ' fps ' + c.where + ' off ' + c.off + ' s' + (c.idle ? ' idle' : '')).join('; ') : ''));
+    }
     // Every setting moved from end to end mid-flight, twice, during a finale and while talking: nothing jumps, nothing is not a number.
     let gJump = 0, vJump = 0, was = null, seen = 0; const ease6 = 1 - Math.exp(-6 / 60), easeD = 1 - Math.exp(-0.3 / 60);
     const ms = run({ frames: 2400, settings: (f) => { const hi = (f > 650 && f < 900) || (f > 1500 && f < 1700); return hi ? { count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2, relaunch: 10 } : { count: 0.2, gravity: 0, fade: Math.pow(4, 0.3), burst: 0, drift: 0, relaunch: 0 }; },
