@@ -246,7 +246,7 @@ console.log('\n[1] table consistency');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['thanksgiving-harvest']) === '{"candleGlow":50,"leafDensity":50,"cameraDrift":50}', 'thanksgiving knobs');
   ok(T.VIZ_SCENES.indexOf('winter-aurora') === 1 && T.VIZ_SCENES.indexOf('thanksgiving-harvest') === 0, 'winter-aurora is the second kit scene');
   const FLAG_IDS = ['pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes'];
-  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
+  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['pride-ribbon']) === '{"wind":50,"heartRate":50,"stripeStyle":0,"cameraDrift":50}'
     && ['bi', 'ace', 'trans'].every((p) => JSON.stringify(T.DEFAULT_PER_VIZ[p + '-pride-ribbon']) === '{"wind":50,"heartRate":50,"cameraDrift":50}'), 'pride flag knobs');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['july-fourth-stripes']) === '{"wind":50,"starTwinkle":50,"burstChance":50,"cameraDrift":50}', 'fourth of july flag knobs');
@@ -10262,9 +10262,580 @@ await import('./overlay/autumn.js');
       "all three overlay pages load autumn.js once, after the scene kit, the shatter machine (helix.js) and summer.js and before the factories; the effect is the kit's factory around the wood's definition, one line, with no renderer of its own and nothing drawn on the 2D canvas; the wood takes no numbers from Math.random and reads no clock; it hears the log bands only through loudness(), a run of three to a voice, without Gain (the one place it indexes them, under any name; no wide bands made from them when the sampler has none), not the slices; tools/input-readers.mjs has its readers");
     const old = T.sanitizeConfig({ activeViz: 'autumn-leaves', perViz: { 'autumn-leaves': { leafDensity: 80, vortexStrength: 65 } } }), odd = T.sanitizeConfig({ perViz: { 'autumn-leaves': { regrowSeconds: 99, puffSensitivity: -4, capGlow: 400, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['autumn-leaves']) === '{"leafDensity":50,"vortexStrength":30,"capGlow":50,"puffSensitivity":50,"regrowSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['autumn-leaves']) === '{"regrowSeconds":10}'
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'autumn-leaves' && T.VIZ_USES_3D.includes('autumn-leaves') && T.ACTIVE_VIZ_NAMES.indexOf('autumn-leaves') === T.ACTIVE_VIZ_NAMES.indexOf('summer-tide') + 1 && !T.VIZ_LABELS['autumn-leaves']
+      && T.VIZ_SCENES.indexOf('autumn-leaves') === T.VIZ_SCENES.indexOf('new-year-fireworks') - 1 && T.VIZ_USES_3D.includes('autumn-leaves') && T.ACTIVE_VIZ_NAMES.indexOf('autumn-leaves') === T.ACTIVE_VIZ_NAMES.indexOf('summer-tide') + 1 && !T.VIZ_LABELS['autumn-leaves']
       && old.activeViz === 'autumn-leaves' && JSON.stringify(old.perViz['autumn-leaves']) === '{"leafDensity":80,"vortexStrength":65,"capGlow":50,"puffSensitivity":50,"regrowSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['autumn-leaves']) === '{"leafDensity":50,"vortexStrength":30,"capGlow":100,"puffSensitivity":0,"regrowSeconds":10,"cameraDrift":50}',
-      'Autumn is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Leaf density, Vortex strength (30 by default), Cap glow, Puff sensitivity, Regrow seconds (3, at most 10) and Camera drift; a saved Leaf density and Vortex strength are kept');
+      'Autumn is a kit scene, listed just before the New Year fireworks, in its old place in the list of effects and under its old name; its settings are Leaf density, Vortex strength (30 by default), Cap glow, Puff sensitivity, Regrow seconds (3, at most 10) and Camera drift; a saved Leaf density and Vortex strength are kept');
+  }
+}
+
+console.log('\n[26f] new year fireworks');
+await import('./overlay/fireworks.js');
+{
+  const K = globalThis.TimbreFireworks, KIT = globalThis.TimbreScene, HXf = globalThis.TimbreHelix;
+  const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const TAU = Math.PI * 2, RAD = Math.PI / 180;
+  const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const sstep = (a, b, v) => ease((v - a) / (b - a));
+  // The camera as the kit places it, worked out here: as far from the frame's middle as the frame asks on a canvas of this shape, looking
+  // TILT down (here 0.9 degrees up), swung `orbit` round the middle; where a place falls in its view, u across and v up.
+  const FR = { w: 26, h: 9.4, c: [0, 1.3, -11] }, TILT_D = -0.9, WIDE = 1728 / 624;
+  const camOf = (orbit, aspect) => { const d = Math.max(FR.h / 2, FR.w / 2 / aspect) / Math.tan(15 * RAD), t = TILT_D * RAD, c = FR.c;
+    const cam = [c[0] + d * Math.sin(orbit) * Math.cos(t), c[1] + d * Math.sin(t), c[2] + d * Math.cos(orbit) * Math.cos(t)], f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]], fl = Math.hypot(...f), fw = f.map((v) => v / fl);
+    const rl = Math.hypot(fw[2], fw[0]), right = [-fw[2] / rl, 0, fw[0] / rl], up = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]];
+    return { cam, fw, right, up, d }; };
+  const viewAt = (p, orbit, aspect) => { const { cam, fw, right, up } = camOf(orbit, aspect), v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
+    return [(v[0] * right[0] + v[1] * right[1] + v[2] * right[2]) / depth / (Math.tan(15 * RAD) * aspect), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / Math.tan(15 * RAD), depth]; };
+  const pr = new Float64Array(3);
+
+  // THE VIEW
+  {
+    const d = 4.7 / Math.tan(15 * RAD);
+    let same = true;
+    for (const aspect of [WIDE, 2]) for (const orbit of [-0.13, 0, 0.13]) for (const p of [[0, 1.3, -11], [9, 0, -11], [-9, 4.2, -11.6], [3, 0, -16.2], [-12, 2, -16.2], [0, 0.03, -3]]) { K.project(pr, p[0], p[1], p[2], orbit, aspect); const w = viewAt(p, orbit, aspect); if (!(near(pr[0], w[0], 1e-9) && near(pr[1], w[1], 1e-9) && near(pr[2], w[2], 1e-9))) same = false; }
+    ok(K.FOV === 30 && K.TILT === -0.9 && K.FRAME.width === 26 && K.FRAME.height === 9.4 && K.FRAME.center.join() === '0,1.3,-11' && near(K.DIST, d, 1e-12) && near(KIT.fitDistance(26, 9.4, 30, WIDE), K.DIST, 1e-9)
+      && K.CAM0.every((v, i) => near(v, camOf(0, 26 / 9.4).cam[i], 1e-9)) && same,
+      'the camera stands low on the near shore looking 0.9 degrees up at the middle of a frame 26 wide and 9.4 high (as wide for its height as the 1920 page\'s drawing area); project() is where a place falls in its view, swung by the drift, on either page');
+    let ceil = true;
+    for (const [x, z] of [[0, -11], [-9, -11], [9, -11], [4.5, -11.7], [-2, -10.3], [0, -16.2]]) {
+      let least = Infinity;
+      for (const aspect of [WIDE, 2]) for (const orbit of [-0.13, 0, 0.13]) { let lo = -5, hi = 40; for (let n = 0; n < 80; n++) { const mid = (lo + hi) / 2; if (viewAt([x, mid, z], orbit, aspect)[1] > 0.84) hi = mid; else lo = mid; } least = Math.min(least, lo); }
+      if (!near(K.ceilAt(x, z), least, 1e-6)) ceil = false;
+    }
+    ok(ceil && K.ORBIT_MOST === 0.13 && K.CEIL_V === 0.84, 'ceilAt(x, z) is the height at which a place there is seen 0.84 of the way up the view, the least of the 1920 page\'s and the 2:1 pages\', wherever Camera drift 100 swings the camera');
+    const us = (aspect) => Array.from(K.SITES, (x) => K.project(pr, x, 0, K.SITE_Z, 0, aspect)[0]);
+    const shoreV = (aspect) => K.project(pr, 0, 0, K.SHORE_Z, 0, aspect)[1], siteV = (aspect) => K.project(pr, 0, 0, K.SITE_Z, 0, aspect)[1];
+    ok(K.SITES.length === 8 && K.SITES.every((x, b) => near(x, -9 + b * 18 / 7, 1e-12)) && [WIDE, 2].every((a) => us(a).every((u, b) => b === 0 || u > us(a)[b - 1]) && us(a)[0] > -0.75 && us(a)[7] < 0.75 && siteV(a) < shoreV(a) && shoreV(a) < 0 && shoreV(a) > -0.35),
+      'eight launch sites stand evenly along a line on the water from -9 (low) to +9 (high), each further right on either page than the one before, the line across ' + (us(WIDE)[7] * 100).toFixed(0) + '% of each half of the 1920 page; the far shore\'s waterline is seen ' + (-shoreV(WIDE)).toFixed(3) + ' of the way down from the middle (1920) and ' + (-shoreV(2)).toFixed(3) + ' (2:1), the sites a little below it');
+  }
+
+  // THE SETTINGS AND THE SOUND
+  {
+    const eq = (a, b) => a.length === b.length && a.every((v, i) => near(v, b[i], 1e-12));
+    ok(eq([0, 60, 100, undefined, NaN, -5, 400, 30, 'x'].map(K.burstOf), [0, 1, 5 / 3, 1, 1, 0, 5 / 3, 0.5, 1]) && eq([0, 50, 100, undefined, 'x', 25].map(K.countOf), [0.2, 1, 1.8, 1, 1, 0.6])
+      && eq([0, 40, 100, undefined, 20, Infinity].map(K.gravityOf), [0, 1, 2.5, 1, 0.5, 1]) && eq([30, 0, 100, undefined, 80].map(K.fadeOf), [1, Math.pow(4, 0.3), Math.pow(4, -0.7), 1, Math.pow(4, -0.5)]) && eq([0, 50, 100, 'x', 250].map(K.driftOf), [0, 1, 2, 1, 2]),
+      'Burst chance is a share of the launch budget, 1 at 60 (its default), none at 0, five thirds at 100; Particle count a share of the stars, 1 at 50, 0.2 at 0, 1.8 at 100; Gravity a share of the fall, 1 at 40 (its default), none at 0, two and a half at 100; Trail fade how long trails last, 1 at 30 (its default), 1.52 at 0, a quarter of that at 100; Camera drift twice the usual at 100, none at 0; what is not a number is the default, and every setting is held to 0 to 100');
+    const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
+    ok(K.VOICES === 8 && K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && K.runOf(1.5) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0 && K.loudness(bins, 8, 1) === 0,
+      'each launch site hears its own run of three log bands, the left one log bands 2 to 4 (84 to 137 Hz) and the right one 23 to 25 (2.7 to 4.4 kHz): their mean, times Gain, at most 1');
+  }
+
+  // THE NIGHT'S STEP AND ITS EAR (Summer's ear, pinned again here)
+  const silent8 = [0, 0, 0, 0, 0, 0, 0, 0];
+  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 3 }, over);
+  const mk = (seed = K.SEED) => K.createShow(seed);
+  const steps = (st, n, h, each) => { for (let i = 0; i < n; i++) { K.stepShow(st, typeof h === 'function' ? h(i) : h); if (each) each(st, i); } };
+  const snapshot = (st, skip = []) => Object.keys(st).sort().filter((k) => !skip.includes(k)).map((k) => { const v = st[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''); }).join('|');
+  const finite = (st) => Object.keys(st).every((k) => { const x = st[k]; return ArrayBuffer.isView(x) ? Array.from(x).every((y) => Number.isFinite(y) || y === Infinity || y === -Infinity) : typeof x !== 'number' || Number.isFinite(x) || Math.abs(x) === Infinity; });
+  const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+  // Two voices with the shape of the recorded speech (a pitch of 150 Hz, and of 220 Hz), as in Summer's checks: each band's mean and swing.
+  const VOICES = { low: [[0.54, 0.72, 0.56, 0.58, 0.68, 0.62, 0.52, 0.47], [0.25, 0.30, 0.26, 0.28, 0.29, 0.27, 0.25, 0.22]], high: [[0.23, 0.52, 0.55, 0.56, 0.66, 0.60, 0.51, 0.46], [0.14, 0.25, 0.24, 0.26, 0.29, 0.27, 0.24, 0.22]] };
+  const speaking = (which, n, over = {}) => { const [m, sd] = VOICES[which], r = lcg(77), out = []; let own = silent8.slice(); for (let i = 0; i < n; i++) { const k = i % 18; if (k === 0) own = own.map(() => r() - 0.5); const on = k < 12;
+    out.push(how(Object.assign({ level: on ? 0.85 : 0.05, flame: on ? 0.8 : 0.1, bands: m.map((v, b) => Math.max(0, Math.min(1, v + sd[b] * (on ? 0.4 + 0.9 * own[b] : -0.8)))) }, over))); } return out; };
+  const kinds = (st, kd) => { const out = []; for (let i = 0; i < st.hi; i++) if (st.kind[i] === kd) out.push(i); return out; };
+  {
+    const st = mk(), again = mk(), lights = kinds(st, K.LANTERN);
+    ok(snapshot(st) === snapshot(again) && st.clock === 0 && st.left === 0 && Array.from(st.avg).every((v) => v === 0.3) && Array.from(st.spread).every((v) => v === 0.01) && st.size === 0.2 && st.gate === 0 && Array.from(st.rows).every((v) => v === 0)
+      && st.live === 8 && lights.join() === '0,1,2,3,4,5,6,7' && lights.every((i) => near(st.pos[3 * i], K.SITES[i], 1e-12) && Math.abs(st.pos[3 * i + 2] - K.SITE_Z) <= 0.35) && st.launches === 0 && K.STAGE_NAMES[st.stage] === 'none' && st.smokes === 0,
+      'a new night is the same every time: its ear has learnt nothing yet, nothing is in the air but the eight sites\' red lights, one at each site, and the finale is not on');
+    const a = mk(), b = mk(), big = mk(), tenth = mk(), early = mk();
+    let na = 0, nb = 0; for (let f = 0; f < 120; f++) na += K.advance(a, 1 / 60, how()); for (let f = 0; f < 60; f++) nb += K.advance(b, 1 / 30, how());
+    const nBig = K.advance(big, 30, how()), nTenth = K.advance(tenth, 0.1, how()), one = K.advance(early, 0.8 / 60, how()), two = K.advance(early, 0.8 / 60, how());
+    ok(na === 120 && nb === 120 && near(a.clock, 2, 1e-9) && nBig === 6 && big.left === 0 && nTenth === 6 && near(tenth.left, 0, 1e-12) && one === 1 && two === 1 && near(early.left, 1.6 / 60 - 2 / 60, 1e-12) && K.STEP === 1 / 60 && K.STEPS_MAX === 6 && finite(big),
+      'the night is stepped 60 times a second whatever the frame rate, a step being taken once half of it is due; a frame of a tenth of a second is six steps, and one of thirty seconds (a tab hidden that long) six too, the rest let go');
+    // The same sound at 30, 60 and 144 frames a second: four seconds of a voice loud enough to send shells up, the same night to the last digit.
+    const loud = how({ level: 0.8, flame: 0.6, bands: [0.5, 0.4, 0.3, 0.6, 0.2, 0.5, 0.3, 0.4] });
+    const at = (fps) => { const s = mk(); let n = 0; for (let f = 0; f < 4 * fps; f++) n += K.advance(s, 1 / fps, loud); return { s, n }; };
+    const r30 = at(30), r60 = at(60), r144 = at(144), skip = ['left'];
+    ok(r30.n === 240 && r60.n === 240 && r144.n === 240 && r60.s.launches > 3 && snapshot(r30.s, skip) === snapshot(r60.s, skip) && snapshot(r144.s, skip) === snapshot(r60.s, skip),
+      'the same sound gives the same night at 30, 60 and 144 frames a second, to the last digit, shells and all (' + r60.s.launches + ' launches in four seconds, ' + r60.s.live + ' sparks)');
+  }
+  {
+    const st = mk(), x = [0.9, 0.5, 0.1, 0.3, 0.3, 0.7, 0.2, 0.6];
+    K.stepShow(st, how({ level: 0.5, bands: x }));
+    const k = 1 - Math.exp(-0.25 / 60), avg = x.map((v) => 0.3 + (v - 0.3) * k), spread = x.map((v, b) => 0.01 + ((v - avg[b]) ** 2 - 0.01) * k);
+    const z = x.map((v, b) => (v - avg[b]) / Math.sqrt(spread[b] + 0.02)), mean = z.reduce((s, v) => s + v, 0) / 8, size = 0.2 + (Math.sqrt(z.reduce((s, v) => s + (v - mean) ** 2, 0) / 8) - 0.2) * (1 - Math.exp(-0.5 / 60));
+    ok(avg.every((v, b) => near(st.avg[b], v, 1e-12)) && spread.every((v, b) => near(st.spread[b], v, 1e-12)) && z.every((v, b) => near(st.z[b], v, 1e-12)) && near(st.size, size, 1e-12),
+      'the ear follows each site\'s band\'s average and spread at a quarter a second, and the size of the voice\'s shape at half a second; a band\'s z is how far it stands over its average, in spreads');
+    const quiet = mk(); steps(quiet, 120, how({ level: 0.07, bands: x })); const off = mk(); steps(off, 120, how({ mic: false, level: 0.9, bands: x }));
+    ok(Array.from(quiet.avg).every((v) => v === 0.3) && Array.from(quiet.spread).every((v) => v === 0.01) && quiet.size === 0.2 && Array.from(off.avg).every((v) => v === 0.3),
+      'the ear learns only from the voice: below a level of 0.08, or with the mic off, it learns nothing');
+  }
+  {
+    // A sound as loud in every band stands no site out, and every site is used alike.
+    const st = mk(); let most = 0;
+    steps(st, 3600, (i) => { const v = 0.5 + 0.45 * Math.sin(i * 0.11) * Math.sin(i * 0.013); return how({ level: 0.2 + 0.7 * Math.abs(Math.sin(i * 0.05)), flame: 0.5, bands: new Array(8).fill(v) }); }, (s) => { for (let b = 0; b < 8; b++) most = Math.max(most, Math.abs(s.rows[b])); });
+    const by = Array.from(st.byBand);
+    ok(most < 1e-9 && st.gate > 0.5 && Math.min(...by) >= 0.7 * Math.max(...by) && st.launches > 40,
+      'a sound as loud in every band stands no site out (the most a row moved in a minute: ' + most.toExponential(1) + '), and the sites take turns: ' + by.join(' ') + ' launches a site in that minute');
+    const meanRows = (which) => { const s = mk(), sum = new Float64Array(8); let n = 0; const v = speaking(which, 2400); steps(s, 2400, (i) => v[i], (q, i) => { if (i >= 1200) { for (let b = 0; b < 8; b++) sum[b] += q.rows[b]; n++; } }); return Array.from(sum, (y) => y / n); };
+    const lo = meanRows('low'), hi = meanRows('high'), gap = lo.map((v, b) => v - hi[b]);
+    ok(gap[0] > 0.25 && Math.abs(gap[0]) === Math.max(...gap.map(Math.abs)) && lo.every((v) => v > -1 && v < 1.3) && hi.every((v) => v > -1 && v < 1.3),
+      'two voices with the recorded speech\'s shape lean the sites differently: the 220 Hz voice, with little below its pitch, keeps the left site\'s row ' + gap[0].toFixed(2) + ' lower than the 150 Hz voice does (mean rows over the second twenty seconds: ' + lo.map((v) => v.toFixed(2)).join(' ') + ' against ' + hi.map((v) => v.toFixed(2)).join(' ') + ')');
+  }
+  {
+    const st = mk(), v = speaking('low', 600); steps(st, 600, (i) => v[i]);
+    const after = Array.from(st.rows), flying = st.live; steps(st, 3600, how());
+    const left = kinds(st, K.ROCKET).length + kinds(st, K.STAR).length + kinds(st, K.EMBER).length + kinds(st, K.FLASH).length;
+    ok(after.some((r) => Math.abs(r) > 0.05) && flying > 100 && Array.from(st.rows).every((r) => r === 0) && st.gate === 0 && st.sea === 0 && st.lift === 0 && left === 0 && st.smokes === 0 && st.bursts === 0 && finite(st),
+      'in a minute of silence after talking every number stays a number, the rows, the level and the syllables come to rest at 0, and the sky clears: no rocket, star, trail spark, flash, puff or burst is left of the ' + flying + ' sparks there were');
+    const g = mk(); K.stepShow(g, how({ level: 0.5, bands: [0.5, 0, 0, 0, 0, 0, 0, 0] })); const g1 = g.gate; K.stepShow(g, how({ level: 0.1 })); const g2 = g.gate;
+    ok(near(g1, 1 - Math.exp(-8 / 60), 1e-12) && near(g2, g1 * Math.exp(-12 / 60), 1e-12), 'the rows show while the voice is clearly there (a level over 0.15), coming in at 8 a second and going at 12');
+    const tq = mk(); tq.avg.set([0.05, 0.02, 0.01, 0, 0, 0.01, 0.03, 0.04]); K.hear(tq, how({ level: 0.05 }));
+    ok(Array.from(tq.tone).every((t, b) => near(t, (tq.avg[b] - 0.02) / 0.1, 1e-12)), 'a quiet voice\'s colour is taken against at least 0.1, not against the little its bands average');
+    const rr = mk(); for (let b = 0; b < 8; b++) rr.rows[b] = b % 2 ? -1 : 1; rr.gate = 1; rr.z.fill(0); K.hear(rr, how({ level: 0.5, bands: new Array(8).fill(0.3) }));
+    const zr = mk(); for (let b = 0; b < 8; b++) zr.rows[b] = b % 2 ? -1 : 1; K.hear(zr, how({ mic: false }));
+    ok([0, 1, 2, 3, 4, 5, 6, 7].every((b) => { const from = b % 2 ? -1 : 1; return near(zr.rows[b], from + (0 - from) * (1 - Math.exp(-(0 > from ? 9 : 3.5) / 60)), 1e-12); }), 'a row rises toward what it is asked at 9 a second and falls at 3.5 (with the mic off it is asked 0)');
+    ok(K.settle(5e-4) === 5e-4 && K.settle(-5e-4) === -5e-4 && K.settle(9e-5) === 0 && K.settle(-9e-5) === 0, 'what dies away comes to rest once it is under a ten-thousandth, and not before');
+  }
+  {
+    // The level, the syllables, the wind; the looks.
+    const st = mk(); K.levels(st, how({ level: 0.8, flame: 0.6 })); const s1 = st.sea, l1 = st.lift; K.levels(st, how()); const s2 = st.sea, l2 = st.lift;
+    const id = mk(); for (let n = 0; n < 1200; n++) K.levels(id, how({ mic: false, idle: true })); const none = mk(); for (let n = 0; n < 1200; n++) K.levels(none, how({ mic: false }));
+    ok(near(s1, 0.8 * (1 - Math.exp(-2.2 / 60)), 1e-12) && near(l1, 0.6 * (1 - Math.exp(-14 / 60)), 1e-12) && near(s2, s1 * Math.exp(-0.6 / 60), 1e-12) && near(l2, l1 * Math.exp(-3 / 60), 1e-12) && near(id.sea, 0.3, 1e-6) && near(id.lift, 0.2, 1e-6) && none.sea === 0 && none.lift === 0,
+      'the night follows the level (rising at 2.2 a second, falling at 0.6) and the syllables (14, falling at 3); with the mic off and Idle animation on, as if to a level of 0.3 and a voice of 0.2; with neither it is still');
+    const w = mk(); w.clock = 7.3; K.levels(w, how()); const wc = mk(); wc.clock = 7.3; wc.cleared = true; K.levels(wc, how());
+    ok(near(w.wind, 0.14 + 0.07 * Math.sin(0.031 * 7.3) + 0.04 * Math.sin(0.11 * 7.3 + 1), 1e-12) && w.gust === 1 && near(wc.gust, 1 + 2 * (1 - Math.exp(-0.6 / 60)), 1e-12) && near(wc.wind, K.windAt(7.3) * wc.gust, 1e-12),
+      'a light wind blows across the lake to the right (0.14, and 0.07 more on a wave 203 s long, and 0.04 on one 57 s long); as the finale\'s smoke clears it blows up to three times as hard, coming at 0.6 a second');
+    const lk = mk(); K.snapLooks(lk, how({ count: 0.2, gravity: 0.4, fade: 1.5, burst: 0.3, drift: 0.6 }));
+    const snapped = lk.lookCount === 0.2 && lk.lookGravity === 0.4 && lk.lookFade === 1.5 && lk.lookBurst === 0.3 && lk.lookDrift === 0.6;
+    K.looks(lk, how({ count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2 })); const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    const eased = near(lk.lookCount, 0.2 + 1.6 * k6, 1e-12) && near(lk.lookGravity, 0.4 + 2.1 * k6, 1e-12) && near(lk.lookFade, 1.5 - 1.25 * k6, 1e-12) && near(lk.lookBurst, 0.3 + (5 / 3 - 0.3) * k6, 1e-12) && near(lk.lookDrift, 0.6 + 1.4 * kd, 1e-12);
+    for (let n = 0; n < 60 * 40; n++) K.looks(lk, how({ count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2 }));
+    const little = mk(); little.lookCount = 0.99995; K.looks(little, how({ count: 1 }));
+    const rl = [5, -2, 14, 'x', NaN].map((r) => { const q = mk(); K.looks(q, how({ relaunch: r })); return q.relaunch; });
+    ok(snapped && eased && lk.lookCount === 1.8 && lk.lookGravity === 2.5 && lk.lookFade === 0.25 && lk.lookBurst === 5 / 3 && lk.lookDrift === 2 && little.lookCount === 1 && rl.join() === '5,0,10,3,3',
+      'when the scene starts its look is the settings as they are; Particle count, Gravity, Trail fade and Burst chance moved in one go are each followed at 6 a second, Camera drift at 0.3, and each comes to rest on its setting exactly; Relaunch seconds is taken as it is, 0 to 10 (3 when it is not a number)');
+  }
+
+  // THE LAUNCHER: the budget, the charge, which site goes
+  {
+    const st = mk(); steps(st, 3600, how());
+    ok(st.launches === 0 && st.tokens === 1 && st.inFlight === 0, 'in a minute of silence with the mic on nothing goes up, and the budget holds one launch, no more');
+    // the budget over one step, worked out here
+    const bs = mk(); bs.sea = 0.6; bs.lift = 0.5; bs.tokens = 0.2; bs.lookBurst = 1.3; K.launcher(bs, how({ level: 0.6 }));
+    const rate = 1.3 * (0.15 + 2.6 * Math.pow(0.6, 1.6) + 0.6 * 0.5 * 0.6);
+    const cs = mk(); cs.sea = 0.2; cs.lift = 0; cs.tokens = 2.5; K.launcher(cs, how({ level: 0.2 }));
+    const off = mk(); off.tokens = 0.999; K.launcher(off, how({ mic: false })); const off2 = mk(); off2.tokens = 0.2; K.launcher(off2, how({ mic: false }));
+    ok(near(bs.tokens, 0.2 + rate / 60, 1e-12) && near(cs.tokens, Math.max(1, 0.6 + 3.4 * 0.2), 1e-12) && off.tokens === 1 && near(off2.tokens, 0.2 + 0.15 / 60, 1e-12) && bs.launches === 0,
+      'the level fills the launch budget: (0.15, 2.6 times the level to the power 1.6, and 0.6 times the syllables times the level) launches a second, times Burst chance\'s share, saved up to 0.6 and 3.4 times the level (never less than one); with the mic off it fills at 0.15 a second to one');
+    // How many go up is the budget: every site held charged, the launches in half a minute are what the budget took in, less what it holds at the end.
+    const held = (level, flame, burst) => { const s = mk(); let sum = 0; steps(s, 1800, () => { s.charge.fill(3); return how({ level, flame, burst, bands: new Array(8).fill(0.4) }); }, (q) => { sum += q.lookBurst * (0.15 + 2.6 * Math.pow(q.sea, 1.6) + 0.6 * q.lift * q.sea) / 60; });
+      return { s, sum, n: s.launches, most: 0 }; };
+    const h3 = held(0.3, 0.2, 1), h9 = held(0.9, 0.7, 1), h9b = held(0.9, 0.7, 5 / 3), h0 = held(0.9, 0.7, 0);
+    const budget = [h3, h9, h9b].every((h) => Math.abs(h.n + h.s.tokens - h.sum) < 0.08);
+    ok(budget && h0.n === 0 && h9.n > 2 * h3.n && Math.abs(h9b.n / h9.n - 5 / 3) < 0.06,
+      'how many go up is the budget the level fills: with every site held charged, in half a minute ' + h3.n + ' shells went up at a level of 0.3 and ' + h9.n + ' at 0.9 (what the budget took in, less what it held at the end, to ' + Math.max(...[h3, h9, h9b].map((h) => Math.abs(h.n + h.s.tokens - h.sum))).toFixed(3) + '); Burst chance 100 sends up ' + (h9b.n / h9.n).toFixed(3) + ' times as many, and 0 none');
+    // Which site goes: the charged site that fired least lately; one that fired under half a second ago waits.
+    const pick = mk(); pick.gate = 1; pick.tokens = 2.5; pick.sea = 0.6; pick.charge.set([1.2, 2, 0.5, 2.6, 1.0, 3, 0.9, 2.2]); pick.used.set([0, 0, 0, 1, 0, 2, 0, 0]); pick.z.fill(0); pick.clock = 20;
+    K.launcher(pick, how({ level: 0.5 }));
+    const gap = mk(); gap.gate = 1; gap.tokens = 1.5; gap.sea = 0; gap.charge.set([1.2, 0, 0, 0, 0, 0, 0, 3]); gap.z.fill(0); gap.clock = 20; gap.last.fill(-1e9); gap.last[7] = 20 - 0.45;
+    K.launcher(gap, how({ level: 0.5 })); const gapBy = Array.from(gap.byBand).join();
+    const gap2 = mk(); gap2.gate = 1; gap2.tokens = 1.5; gap2.sea = 0; gap2.charge.set([1.2, 0, 0, 0, 0, 0, 0, 3]); gap2.z.fill(0); gap2.clock = 20; gap2.last.fill(-1e9); gap2.last[7] = 20 - 0.5;
+    K.launcher(gap2, how({ level: 0.5 }));
+    ok(Array.from(pick.byBand).join() === '0,1,0,0,0,0,0,1' && pick.last[7] === 20 && pick.last[1] === 20 && pick.used[7] > 0.99 && pick.charge[7] <= 0 && pick.charge[1] <= 0 && near(pick.tokens, Math.min(0.6 + 3.4 * 0.6, 2.5 + (0.15 + 2.6 * Math.pow(0.6, 1.6)) / 60) - 2, 1e-9) && pick.inFlight === 2
+      && gapBy === '1,0,0,0,0,0,0,0' && Array.from(gap2.byBand).join() === '0,0,0,0,0,0,0,1',
+      'the charged site that has fired least lately goes first (its charge over one and its recent launches, each counting 1.2): of charges 1.2 2 0.5 2.6 1 3 0.9 2.2, with the fourth fired once lately and the sixth twice, the right-hand site goes and then the second; a site waits half a second between shells; a launch spends one of the budget and empties the site\'s charge');
+    // The charge over one step, worked out here.
+    const ch = mk(); ch.gate = 1; ch.tokens = 0; ch.sea = 0.7; ch.clock = 10; ch.last.fill(9); ch.last[2] = 4; ch.z.set([1.5, 0.1, -1, 0.6, 2, 0.15, 0.9, 3]); ch.rows.set([0.8, 0, 0, -1.2, -3, 0, 1.3, 0.2]); ch.charge.set([0, 0.5, 0.5, 0.2, 0.1, 2.99, 0, 1]);
+    const c0 = Array.from(ch.charge); K.launcher(ch, how({ level: 0.7 }));
+    const want = c0.map((c, b) => Math.min(3, c + (3 * Math.max(0, ch.z[b] - 0.15) * Math.max(0, 1 + 0.5 * ch.rows[b]) + (b === 2 ? 0.5 * 0.7 : 0)) / 60));
+    const ebb = mk(); ebb.charge.set([1, 2, 0.5, 0, 0, 0, 0, 0]); K.launcher(ebb, how({ level: 0.1 }));
+    ok(want.every((w2, b) => near(ch.charge[b], w2, 1e-12)) && near(ebb.charge[0], Math.exp(-0.35 / 60), 1e-12) && near(ebb.charge[1], 2 * Math.exp(-0.35 / 60), 1e-12),
+      'a site charges while its band stands over its own average by more than 0.15 of its spreads, at 3 a second for each spread over, times one and half its row; one that has sent nothing up for five seconds charges too, at half the level a second; never over 3; in a pause the charge ebbs at 0.35 a second');
+  }
+  {
+    // A shell's strength, height and size: the level, how far its band stands out, the syllables.
+    const sh = mk(); sh.gate = 1; sh.tokens = 1.2; sh.sea = 0.5; sh.lift = 0.4; sh.z.fill(0); sh.charge.set([0, 0, 0, 3, 0, 0, 0, 0]); sh.rows.set([0, 0, 0, 0.9, 0, 0, 0, 0]); sh.clock = 20;
+    K.launcher(sh, how({ level: 0.5 })); const rk = kinds(sh, K.ROCKET)[0];
+    const strWant = Math.max(0.12, Math.min(1.1, 0.15 + 0.65 * 0.5 + 0.3 * 0.9 + 0.15 * 0.4));
+    const hiS = mk(); hiS.gate = 1; hiS.tokens = 1.2; hiS.sea = 1; hiS.lift = 1; hiS.z.fill(0); hiS.charge.set([3, 0, 0, 0, 0, 0, 0, 0]); hiS.rows.set([1.3, 0, 0, 0, 0, 0, 0, 0]); hiS.clock = 20; K.launcher(hiS, how({ level: 1 }));
+    const loS = mk(); loS.gate = 1; loS.tokens = 1.2; loS.sea = 0; loS.lift = 0; loS.z.fill(0); loS.charge.set([3, 0, 0, 0, 0, 0, 0, 0]); loS.rows.set([-1, 0, 0, 0, 0, 0, 0, 0]); loS.clock = 20; K.launcher(loS, how({ level: 0.2 }));
+    ok(rk !== undefined && near(sh.shellStr[rk], strWant, 1e-12) && near(hiS.shellStr[kinds(hiS, K.ROCKET)[0]], 1.1, 1e-12) && near(loS.shellStr[kinds(loS, K.ROCKET)[0]], 0.15, 1e-12),
+      'a shell\'s strength is 0.15, and 0.65 of the level, 0.3 of its site\'s row (when over 0) and 0.15 of the syllables, at least 0.12 and at most 1.1');
+    // The apex: 2.2 and 2.4 times the strength and up to 0.35 more, held so the burst stays under the ceiling, never under 1.4; the rocket bursts there.
+    let apexOk = true, burstAt = [], tops = [];
+    for (const [b, str, kind] of [[0, 0.15, K.PEONY], [3, 0.5, K.CHRYS], [5, 0.8, K.RING], [7, 1.1, K.CRACKLE], [1, 1.1, K.PALM], [2, 0.3, K.WILLOW]]) {
+      const s = mk(); const i = K.launch(s, b, str, kind, 0), p = 3 * i, x = s.pos[p], z = s.pos[p + 2], apex = s.vel[p + 1] ** 2 / (2 * s.fall[i]), R = K.shellR(kind, str, false), cap = K.ceilAt(x, z) - 1.15 * R;
+      const lo = Math.max(1.4, Math.min(2.2 + 2.4 * str, cap)), hi = Math.max(1.4, Math.min(2.2 + 2.4 * str + 0.35, cap));
+      if (!(apex >= lo - 1e-9 && apex <= hi + 1e-9 && near(s.fall[i], 3.2, 0) && Math.abs(x - K.SITES[b]) <= 0.45 && Math.abs(z - K.SITE_Z) <= 0.7)) apexOk = false;
+      let n = 0; while (s.kind[i] === K.ROCKET && n < 600) { K.stepShow(s, how()); n++; }
+      const k = s.burst[kinds(s, K.STAR)[0]]; burstAt.push(s.bPos[3 * k + 1] / apex);
+      tops.push(apex + R);
+    }
+    const topOf = (str) => { const R = K.shellR(K.PEONY, str, false); return Math.max(1.4, Math.min(2.2 + 2.4 * str + 0.175, K.ceilAt(0, -11) - 1.15 * R)) + R; };
+    const rising = [0.15, 0.3, 0.5, 0.7, 0.9, 1.1].map(topOf);
+    ok(apexOk && burstAt.every((r) => r > 0.97 && r < 1.01) && rising.slice(0, 4).every((t, n) => n === 0 || t > rising[n - 1]) && [0.15, 0.3, 0.5, 0.7, 0.9, 1.1].every((str, n) => rising[n] + 0.15 * K.shellR(K.PEONY, str, false) <= K.ceilAt(0, -11) + 1e-9),
+      'a voice\'s shell rises from its site (within 0.45 across and 0.7 deep) on a rocket slowing at 3.2 a second a second, to 2.2 and 2.4 times its strength and up to 0.35 more, held so its burst stays under the top of the view, never lower than 1.4, and bursts there (' + burstAt.map((r) => r.toFixed(3)).join(' ') + ' of the way up); a stronger shell is bigger and reaches higher until its reach meets the top of the view (a peony\'s top at strength 0.15 to 1.1: ' + rising.map((t) => t.toFixed(2)).join(' ') + ')');
+  }
+  {
+    // The sites in ordinary speech: every site is used, the busiest at most a few times the least.
+    const spread = (which) => { const s = mk(), v = speaking(which, 3600); steps(s, 3600, (i) => v[i]); return { by: Array.from(s.byBand), n: s.launches, s }; };
+    const lo = spread('low'), hi = spread('high');
+    ok(lo.by.every((n) => n > 0) && hi.by.every((n) => n > 0) && Math.min(...lo.by) >= 0.4 * Math.max(...lo.by) && Math.min(...hi.by) >= 0.35 * Math.max(...hi.by) && lo.n > 60 && hi.n > 60,
+      'in a minute of speech every site is used: the 150 Hz voice sent up ' + lo.n + ' shells (' + lo.by.join(' ') + ' from left to right) and the 220 Hz voice ' + hi.n + ' (' + hi.by.join(' ') + '), the least-used site at least ' + (Math.min(...hi.by) / Math.max(...hi.by)).toFixed(2) + ' of the busiest');
+    // A site whose band never stands out still goes up now and then: its wait charges it.
+    const none = mk(), v = speaking('high', 3600).map((h) => Object.assign({}, h, { bands: [0.3, ...h.bands.slice(1)] })); steps(none, 3600, (i) => v[i]);
+    ok(none.byBand[0] >= 3 && none.byBand[0] <= 9 && Math.max(...Array.from(none.z.slice(0, 1))) < 0.15, 'a site whose band never stands over its average (held at 0.3 under the 220 Hz voice) still sends a shell up now and then, as its wait charges it: ' + none.byBand[0] + ' in a minute');
+    // No more than ten rockets in the air, however loud.
+    let most = 0; const loud = mk(), lv = speaking('low', 3600); steps(loud, 3600, () => { loud.charge.fill(3); return how({ level: 1, flame: 1, burst: 5 / 3, bands: lv[0].bands }); }, (q) => { most = Math.max(most, q.inFlight); });
+    ok(most <= 10 && most >= 6, 'however loud, no more than ten rockets are in the air at once (' + most + ' at the most in a minute at full level, Burst chance 100, every site held charged)');
+  }
+  {
+    // Mic off and on: nothing goes up from the voice while the mic is off; talking again sends shells up within two seconds.
+    const st = mk(), v = speaking('low', 3600); let offLaunches = -1;
+    steps(st, 1200, (i) => (i >= 600 ? how({ mic: false, bands: v[i].bands, level: v[i].level, flame: v[i].flame }) : v[i]), (q, i) => { if (i === 599) offLaunches = q.launches; if (i === 1199) offLaunches = q.launches - offLaunches; });
+    const re = mk(); steps(re, 600, (i) => v[i]); const before = re.launches; let first = -1; steps(re, 600, () => how({ mic: false })); const mid = re.launches; steps(re, 300, (i) => v[i], (q, i) => { if (first < 0 && q.launches > mid) first = i; });
+    ok(offLaunches === 0 && before > 5 && mid === before && first >= 0 && first < 120 && finite(re), 'with the mic off nothing goes up (ten seconds of it: ' + offLaunches + ' launches); with the mic on again the voice sends a shell up ' + (first / 60).toFixed(2) + ' s after it starts');
+    const id = mk(); steps(id, 3600, how({ mic: false, idle: true }));
+    const tw = mk(); steps(tw, 3600, how()); const loudTw = mk(); steps(loudTw, 3600, how({ level: 0.3 }));
+    ok(id.launches >= 14 && id.launches <= 24 && tw.twinkles >= 7 && tw.twinkles <= 14 && loudTw.twinkles === 0 && tw.smokes === 0,
+      'with the mic off and Idle animation on a shell goes up every 2.6 to 4.2 s (' + id.launches + ' in a minute); in silence a glitter of sparks hangs in the sky now and then, every 4.5 to 8.5 s (' + tw.twinkles + ' in a minute), smokeless, and never while the level is 0.04 or more');
+  }
+
+  // THE SHELLS
+  const S = K.SHELLS, FAM = (b, which = 0) => K.FAM_L.slice(6 * b + 3 * which, 6 * b + 3 * which + 3);
+  const lin = (c) => c.map((v) => Math.pow(v / 255, 2.2)), GOLDL = lin(K.GOLD);
+  const colIs = (st, i, c) => [0, 1, 2].every((k) => near(st.col[3 * i + k], c[k], 1e-12));
+  const speed = (st, i) => Math.hypot(st.vel[3 * i], st.vel[3 * i + 1], st.vel[3 * i + 2]);
+  // A shell of this kind burst at (0, 3, -11), still: the night, its stars and its place in the table of bursts.
+  const shellAt = (kind, { str = 0.6, fam = 3, count = 1, big = 0, seed = K.SEED, y = 3 } = {}) => { const s = mk(seed); s.lookCount = count; s.clock = 5; const sm0 = s.smokes;
+    K.burstShell(s, kind, str, fam, big, 0, y, -11, 0, 0, 0); s.n++; const stars = kinds(s, K.STAR); return { s, stars, id: stars.length ? s.burst[stars[0]] : -1, puffs: s.smokes - sm0, flash: kinds(s, K.FLASH) }; };
+  {
+    // Which kinds each site throws: drawn by its weights; a weak shell is seldom a willow or a palm.
+    let drawn = true; const share = [];
+    for (let b = 0; b < 8; b++) for (const str of [0.7, 0.3]) {
+      const s = mk(), n = 20000, got = new Array(8).fill(0); for (let q = 0; q < n; q++) got[K.pickKind(s, b, str)]++;
+      const w = K.TYPE_W[b].map((v, t) => (str < 0.45 && (t === 2 || t === 3) ? v * 0.2 : v)), sum = w.reduce((a, v) => a + v, 0);
+      if (!w.every((v, t) => Math.abs(got[t] / n - v / sum) < 0.012) || got[7] !== 0) drawn = false;
+      if (str === 0.7) share.push(got);
+    }
+    const low = [0, 1].every((b) => share[b][4] + share[b][5] + share[b][6] === 0), high = [4, 5, 6, 7].every((b) => share[b][2] + share[b][3] === 0);
+    ok(drawn && low && high && K.TYPE_W.every((w) => w.length === 7),
+      'each site draws its shells by its own weights: the low sites peonies, chrysanthemums, willows and palms (the two left-hand ones never a ring, a crackle or a strobing peony), the high ones rings, crackles and strobing peonies with a few peonies and chrysanthemums (never a willow or a palm); a shell under strength 0.45 is a willow or a palm a fifth as often; the voice never throws a mine');
+  }
+  {
+    // Every kind: how many stars, how fast, their drag, fall, burn, size, brightness and colour; its flash; its ball of smoke.
+    const report = [];
+    let each = true;
+    for (let kind = 0; kind < 8; kind++) {
+      const sh = shellAt(kind, { fam: 3 }), s = sh.s, R = K.shellR(kind, 0.6, false), n = Math.max(6, Math.round(S[kind][2] + S[kind][3] * 0.6)), main = sh.stars.slice(0, n), extra = sh.stars.length - n;
+      const sphere = [0, 1, 2, 5, 6].includes(kind), lo = R * S[kind][4] * (1 - (kind === 4 ? 0.04 : kind === 3 ? 0.1 : 0.16)), hi = R * S[kind][4] * (1 + (kind === 4 ? 0.04 : kind === 3 ? 0.1 : 0.16));
+      const sp = main.map((i) => speed(s, i)), lifeOk = main.every((i) => s.life[i] >= S[kind][6] * (1 - S[kind][7] / 2) - 1e-12 && s.life[i] <= S[kind][6] * (1 + S[kind][7] / 2) + 1e-12);
+      const radOk = main.every((i) => s.rad[i] >= S[kind][8] * 1.2 * 0.85 - 1e-12 && s.rad[i] <= S[kind][8] * 1.2 * 1.15 + 1e-12), set = main.every((i) => s.drag[i] === S[kind][4] && s.fall[i] === S[kind][5] && s.bright[i] === S[kind][9] && s.burst[i] === sh.id);
+      const speedOk = !sphere && kind !== 4 ? true : sp.every((v) => v >= lo - 1e-9 && v <= hi + 1e-9);
+      const colour = kind === 2 ? main.every((i) => colIs(s, i, GOLDL)) : kind === 3 || kind === 5 ? main.every((i) => colIs(s, i, FAM(3)) || colIs(s, i, GOLDL) || colIs(s, i, lin(K.GOLD_WHITE))) : main.every((i) => colIs(s, i, FAM(3)));
+      const inner = (kind === 0 || kind === 1) ? (extra === 0 || extra === Math.round(n * 0.3)) : extra === 0;
+      const cloud = Math.round((5 + 5 * R) * S[kind][10]), fl = sh.flash.length === 1 && near(s.life[sh.flash[0]], 0.13, 0) && near(s.rad[sh.flash[0]], (0.28 + 0.16 * R) * (kind === 7 ? 0.6 : 1), 1e-12) && s.bright[sh.flash[0]] === 1.6;
+      const table = s.bOn[sh.id] === 1 && s.bN0[sh.id] === sh.stars.length && near(s.bScale[sh.id], R * (kind === 7 ? 0.6 : 1), 1e-12) && near(s.bR[sh.id], 0.8 * R, 1e-12);
+      if (!(lifeOk && radOk && set && speedOk && colour && inner && sh.puffs === cloud && fl && table && main.every((i) => near(s.pos[3 * i + 1], 3, 0)))) { each = false; report.push(K.KIND_NAMES[kind] + ' ' + [lifeOk, radOk, set, speedOk, colour, inner, sh.puffs === cloud, fl, table].map(Number).join('')); }
+    }
+    ok(each && K.R_SCALE === 0.85, 'every kind of shell bursts as its row says: its stars (55 and 95 times its strength for a peony, 9 and 6 for a palm, at least 6), each leaving at its radius times its drag, give or take 16% (a palm 10%, a ring 4%), burning its time give or take its spread, its size give or take 15%, in its site\'s colour (a willow gold, a palm and a crackle sometimes gold); one flash, a table entry for its light, and a ball of smoke of 5 and 5 times its radius puffs, times its smoke' + (report.length ? ': NOT ' + report.join(', ') : ''));
+  }
+  {
+    // A peony: an even ball; two in five change colour part way through; nearly half have an inner ball of their second colour.
+    let changes = 0, pistils = 0, when = true, ball = true; const N = 160;
+    for (let q = 0; q < N; q++) {
+      const sh = shellAt(K.PEONY, { seed: 1000 + q, fam: q % 8 }), s = sh.s, n = Math.round(55 + 95 * 0.6), main = sh.stars.slice(0, n);
+      if (s.change[main[0]] > 0) { changes++; if (!main.every((i) => s.change[i] >= 0.5 && s.change[i] <= 0.65 && colIs(s, i, FAM(q % 8)) && [0, 1, 2].every((k) => near(s.col2[3 * i + k], FAM(q % 8, 1)[k], 1e-12)))) when = false; }
+      if (sh.stars.length > n) { pistils++; if (!sh.stars.slice(n).every((i) => colIs(s, i, FAM(q % 8, 1)) && s.trail[i] === 0 && s.smoke[i] === 0 && speed(s, i) < 0.6 * speed(s, main[0]))) when = false; }
+      const m = [0, 1, 2].map((k) => main.reduce((a, i) => a + s.vel[3 * i + k], 0) / main.length / speed(s, main[0]));
+      if (Math.hypot(...m) > 0.06) ball = false;
+    }
+    ok(when && ball && changes / N > 0.3 && changes / N < 0.5 && pistils / N > 0.35 && pistils / N < 0.55,
+      'a peony is an even ball of stars (its stars\' mean direction under 0.06 of their speed); ' + changes + ' of ' + N + ' changed to their site\'s second colour between 0.5 and 0.65 of their burn (two in five), and ' + pistils + ' had an inner ball of the second colour, slower and without trails (0.45)');
+    const ch = []; let trails = true;
+    for (let q = 0; q < 120; q++) { const sh = shellAt(K.CHRYS, { seed: 2000 + q }), s = sh.s, i = sh.stars[0]; ch.push(s.tkind[i]); if (!sh.stars.slice(0, 93).every((j) => s.trail[j] >= 12 * 0.8 - 1e-9 && s.trail[j] <= 12 * 1.2 + 1e-9 && s.smoke[j] === 0.2)) trails = false; }
+    const gold = ch.filter((t) => t === 1).length, silver = ch.filter((t) => t === 2).length, own = ch.filter((t) => t === 6).length;
+    ok(trails && gold + silver + own === 120 && gold > 40 && silver > 20 && own > 20, 'a chrysanthemum\'s stars trail sparks (12 a second each, give or take a fifth) and a little smoke: gold trails ' + gold + ' times in 120, flickering silver ' + silver + ', their own colour ' + own);
+    const w = shellAt(K.WILLOW), wOk = w.stars.every((i) => colIs(w.s, i, GOLDL) && w.s.tkind[i] === 3 && w.s.fall[i] === 1.6 && w.s.trail[i] >= 6 * 0.8 - 1e-9 && w.s.trail[i] <= 6 * 1.2 + 1e-9);
+    const p = shellAt(K.PALM), pEl = p.stars.map((i) => { const v = p.s.vel.slice(3 * i, 3 * i + 3), u = Math.hypot(v[0], v[1], v[2] / 0.6); return Math.asin(v[1] / u); });
+    ok(wOk && p.stars.length === 13 && pEl.every((e) => e >= 0.25 - 1e-9 && e <= 0.95 + 1e-9) && p.stars.every((i) => p.s.tkind[i] === 4 && p.s.trail[i] >= 32 - 1e-9),
+      'a willow is gold, its stars falling 1.6 times as fast and leaving hanging gold trails; a palm has a few heavy stars (13 at strength 0.6), every one thrown upward (' + Math.min(...pEl).toFixed(2) + ' to ' + Math.max(...pEl).toFixed(2) + ' radians over the level) trailing 40 sparks a second');
+    const r = shellAt(K.RING), rv = (i) => [r.s.vel[3 * i], r.s.vel[3 * i + 1], r.s.vel[3 * i + 2]], a0 = rv(r.stars[0]), a1 = rv(r.stars[Math.floor(r.stars.length / 4)]);
+    const nrm = [a0[1] * a1[2] - a0[2] * a1[1], a0[2] * a1[0] - a0[0] * a1[2], a0[0] * a1[1] - a0[1] * a1[0]], nl = Math.hypot(...nrm), flat = r.stars.every((i) => { const v = rv(i); return Math.abs((v[0] * nrm[0] + v[1] * nrm[1] + v[2] * nrm[2]) / nl) < 1e-9 * Math.hypot(...v) + 1e-12; });
+    ok(flat && Math.abs(nrm[2] / nl) >= 0.78, 'a ring\'s stars all fly in one plane (' + r.stars.length + ' stars), turned toward the camera (its face ' + (Math.acos(Math.abs(nrm[2] / nl)) * 180 / Math.PI).toFixed(0) + ' degrees off it, 39 at most), so it reads as a ring');
+    const c = shellAt(K.CRACKLE), cs = c.s, ci = c.stars[0]; cs.age[ci] = cs.life[ci] - 0.5 / 60; const before = kinds(cs, K.POP).length; K.stepSparks(cs); const popsMade = kinds(cs, K.POP);
+    const nearPops = popsMade.every((j) => Math.hypot(cs.pos[3 * j] - cs.pos[3 * ci], cs.pos[3 * j + 1] - cs.pos[3 * ci + 1], cs.pos[3 * j + 2] - cs.pos[3 * ci + 2]) < 0.2 && cs.age[j] <= 0 && cs.age[j] >= -0.32);
+    ok(c.stars.every((i) => cs.crack[i] === 1) && before === 0 && popsMade.length >= 4 && popsMade.length <= 7 && nearPops && cs.kind[ci] === K.DEAD, 'a crackle star ends in a burst of glitter: ' + popsMade.length + ' pops (4 to 7) round where it went out, each within 0.32 s');
+    const sb = shellAt(K.STROBE), si = sb.stars[0]; let on = 0, n = 0; for (let a = 0.06; a < 0.6 * sb.s.life[si]; a += 0.001) { n++; if (K.starBright(sb.s, si, a) > 0.5 * sb.s.bright[si]) on++; }
+    ok(sb.stars.every((i) => sb.s.flick[i] >= 11 * 0.8 - 1e-9 && sb.s.flick[i] <= 11 * 1.2 + 1e-9) && Math.abs(on / n - 0.45) < 0.03, 'a strobing peony\'s stars flash about 11 times a second, lit ' + (on / n * 100).toFixed(0) + '% of each flash (45%)');
+    const mi = mk(); const mr = K.launch(mi, 2, 0.7, K.MINE, 1), mst = kinds(mi, K.STAR), cone = mst.map((i) => Math.atan2(Math.hypot(mi.vel[3 * i], mi.vel[3 * i + 2] / 0.6), mi.vel[3 * i + 1]));
+    ok(mr === -1 && mst.length === Math.round(18 + 14 * 0.7) && mst.every((i) => near(mi.pos[3 * i + 1], 0.12, 0) && Math.abs(mi.pos[3 * i] - K.SITES[2]) <= 0.45 && mi.tkind[i] === 6) && Math.max(...cone) <= 0.45 + 1e-9 && kinds(mi, K.ROCKET).length === 0 && mi.byKind[7] === 1,
+      'a mine has no rocket: it bursts on the water at its site, throwing ' + mst.length + ' stars up in a cone ' + Math.max(...cone).toFixed(2) + ' radians wide at the most (0.45), each trailing its own colour');
+  }
+  {
+    // The finale's great willow, and Particle count.
+    const g = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }), gs = g.s, vs = (k) => Math.max(...g.stars.map((i) => Math.abs(gs.vel[3 * i + k])));
+    ok(g.stars.length === 320 && g.stars.every((i) => colIs(gs, i, GOLDL) && gs.drag[i] === 2.5 && gs.fall[i] === 1.8 && gs.life[i] >= 5.2 * (1 - 0.225) - 1e-9 && gs.life[i] <= 5.2 * (1 + 0.225) + 1e-9 && gs.tkind[i] === 3) && Math.abs(vs(0) / vs(1) - 1.5) < 0.12 && Math.abs(vs(2) / vs(1) - 0.6) < 0.06
+      && gs.willowBurst === g.id && near(gs.bScale[g.id], 3 * 1.4, 1e-12) && near(gs.life[g.flash[0]], 0.26, 0) && gs.bright[g.flash[0]] === 2.2 && g.puffs === Math.round(20 * 1.4),
+      'the finale\'s willow is one huge gold willow: 320 stars of radius 3, slow to die (5.2 s, give or take 1.2), heavy (1.8 times the fall), ' + (vs(0) / vs(1)).toFixed(2) + ' times as wide as tall and ' + (vs(2) / vs(1)).toFixed(2) + ' times as deep (1.5 and 0.6), with a bigger, longer flash and more smoke; it is marked as the finale\'s');
+    const counts = [0.2, 1, 1.8].map((c) => shellAt(K.PEONY, { count: c, seed: 7 }).stars.length), base = Math.round(55 + 95 * 0.6);
+    const pc = [0.2, 1, 1.8].map((c) => shellAt(K.PALM, { count: c }).stars.length), bigs = [0.2, 1.8].map((c) => shellAt(K.WILLOW, { count: c, big: 1, str: 1, y: 1.9 }).stars.length);
+    const pist = (n) => n === Math.round(n) ? [n, n + Math.round(n * 0.3)] : [];
+    ok(pist(Math.round(base * 0.2)).includes(counts[0]) && pist(base).includes(counts[1]) && pist(Math.round(base * 1.8)).includes(counts[2]) && pc.join() === '6,13,23' && bigs.join() === '64,576',
+      'Particle count sets how many stars a shell has: a peony at strength 0.6 has ' + counts.join(', ') + ' at 0, 50 and 100 (inner ball and all); a palm ' + pc.join(', ') + ' (never fewer than 6); the great willow ' + bigs[0] + ' and ' + bigs[1] + ' at 0 and 100');
+  }
+
+  // THE FLIGHT: drag, gravity, the wind, the burn
+  {
+    // Drag toward the wind's push and gravity's fall, worked out exactly over each step: thirty steps of a peony's stars, each step worked out
+    // here from the one before and the wind of that step; and the height after a second against the closed form for the whole second.
+    const sh = shellAt(K.PEONY, { str: 0.8 }), s = sh.s, pick5 = sh.stars.slice(0, 5); let worst = 0;
+    s.lookGravity = 1;
+    for (let n = 0; n < 30; n++) {
+      const was = pick5.map((i) => [...s.pos.slice(3 * i, 3 * i + 3), ...s.vel.slice(3 * i, 3 * i + 3)]);
+      K.stepShow(s, how());
+      pick5.forEach((i, m) => { const [x, y, z, vx, vy, vz] = was[m], k = s.drag[i], e = Math.exp(-k / 60), mm = (1 - e) / k, ty = -1.24 * s.fall[i] / k, wx = s.wind * 0.3;
+        const want = [x + wx / 60 + (vx - wx) * mm, y + ty / 60 + (vy - ty) * mm, z + vz * mm, wx + (vx - wx) * e, ty + (vy - ty) * e, vz * e];
+        want.forEach((v, q) => { worst = Math.max(worst, Math.abs(v - (q < 3 ? s.pos[3 * i + q] : s.vel[3 * i + q - 3]))); }); });
+    }
+    const one = shellAt(K.WILLOW, { str: 0.8 }), os = one.s, oi = one.stars[3], y0 = os.pos[3 * oi + 1], vy0 = os.vel[3 * oi + 1]; os.life[oi] = 99; os.bright[oi] = 0.05;
+    for (let n = 0; n < 60; n++) K.stepShow(os, how());
+    const k = os.drag[oi], ty = -1.24 * 1.6 / k, yWant = y0 + ty * 1 + (vy0 - ty) * (1 - Math.exp(-k)) / k;
+    ok(worst < 1e-12 && near(os.pos[3 * oi + 1], yWant, 1e-9), 'a star slows by its drag toward the wind\'s push (0.3 of the wind) and falls by gravity, worked out exactly over each step (thirty steps of five stars off by ' + worst.toExponential(1) + ' at most); after a second a willow star is where the closed form puts it, to ' + Math.abs(os.pos[3 * oi + 1] - yWant).toExponential(1));
+    // Gravity: a star falls at last at 1.24 times its share of the fall times Gravity's share over its drag; at Gravity 0 it hangs.
+    const term = (g) => { const t = shellAt(K.PEONY, { y: 30 }), ts = t.s, i = t.stars[0]; ts.life[i] = 99; ts.bright[i] = 0.05; K.snapLooks(ts, how({ gravity: g })); for (let n = 0; n < 600; n++) K.stepShow(ts, how({ gravity: g })); return { vy: ts.vel[3 * i + 1], y: ts.pos[3 * i + 1], k: ts.drag[i] }; };
+    const g0 = term(0), g1 = term(1), g25 = term(2.5);
+    ok(near(g0.vy, 0, 1e-9) && near(g1.vy, -1.24 / g1.k, 1e-6) && near(g25.vy, -2.5 * 1.24 / g25.k, 1e-6) && g0.y > 29.9,
+      'Gravity sets how fast stars fall: ten seconds on a peony star falls at ' + (-g1.vy).toFixed(3) + ' a second at Gravity 40, ' + (-g25.vy).toFixed(3) + ' at 100, and at 0 it hangs where it slowed (' + g0.y.toFixed(2) + ' high)');
+    // The burn: a star comes in over 0.05 s and fades over the last third of its burn; a willow's star dims as it falls and glitters at the end.
+    const pb = shellAt(K.PEONY), ps = pb.s, pi = pb.stars[0], L = ps.life[pi];
+    const wb = shellAt(K.WILLOW), ws = wb.s, wi = wb.stars[0], WL = ws.life[wi];
+    const peonyB = [0.02, 0.3 * L, 0.8 * L, 0.99 * L].map((a) => K.starBright(ps, pi, a)), peonyW = [0.02, 0.3 * L, 0.8 * L, 0.99 * L].map((a) => S[0][9] * (1 - sstep(0.68, 1, a / L)) * Math.min(1, a / 0.05));
+    let glints = 0, plain = true; for (let a = 0.61 * WL; a < WL; a += 1 / 60) { const t = a / WL, base = 0.8 * Math.pow(1 - t, 0.55); const bv = K.starBright(ws, wi, a); if (near(bv, base * 1.6, 1e-12)) glints++; else if (!near(bv, base, 1e-12)) plain = false; }
+    ok(peonyB.every((v, n) => near(v, peonyW[n], 1e-12)) && near(K.starBright(ws, wi, 0.3 * WL), 0.8 * Math.pow(0.7, 0.55), 1e-12) && plain && glints > 5,
+      'a star comes in over 0.05 s, burns, and fades over the last third of its burn; a willow\'s star dims as it falls (as the 0.55 power of what is left) and glitters toward its end (' + glints + ' glints in its last 40%)');
+    // The water: a star that reaches it goes out, glinting if it is still bright.
+    const wa = shellAt(K.PEONY), wsa = wa.s, w1 = wa.stars[0], w2 = wa.stars[1];
+    for (const i of [w1, w2]) { wsa.pos[3 * i + 1] = 0.04; wsa.vel[3 * i + 1] = -3; } wsa.age[w2] = 0.995 * wsa.life[w2];
+    K.stepSparks(wsa); const spl = kinds(wsa, K.SPLASH);
+    ok(wsa.kind[w1] === K.DEAD && wsa.kind[w2] === K.DEAD && spl.length === 1 && near(wsa.pos[3 * spl[0] + 1], 0.02, 0) && near(wsa.pos[3 * spl[0]], wsa.pos[3 * w1], 1e-12) && wsa.life[spl[0]] >= 0.12 && wsa.life[spl[0]] <= 0.22,
+      'a star that reaches the water goes out, glinting on it a moment if it is still bright (one glint for the bright star, none for the faded one)');
+  }
+  {
+    // Trails: a star at full brightness makes its trail sparks at its own rate; they last their kind's time times Trail fade's share.
+    const tr = shellAt(K.CHRYS), ts = tr.s, i = tr.stars[0], rate = ts.trail[i], acc = ts.tacc[i];
+    for (const j of tr.stars) if (j !== i) K.kill(ts, j);
+    const before = kinds(ts, K.EMBER).length; for (let n = 0; n < 30; n++) K.stepSparks(ts); const made = kinds(ts, K.EMBER).length - before;
+    const fadeLife = (fade) => { const f = shellAt(K.CHRYS), fs = f.s; fs.lookFade = fade; for (let n = 0; n < 20; n++) K.stepSparks(fs); const e = kinds(fs, K.EMBER), E = K.EMBERS[fs.tkind[e[0]]]; return e.every((j) => fs.tkind[j] !== undefined) && e.length > 50 ? e.map((j) => fs.life[j] / ((E[0] + E[1] * 0.5) * fade)) : [99]; };
+    const byKind = (fade) => { const f = shellAt(K.WILLOW), fs = f.s; fs.lookFade = fade; for (let n = 0; n < 20; n++) K.stepSparks(fs); const e = kinds(fs, K.EMBER); return e.every((j) => fs.life[j] >= 1.3 * fade - 1e-9 && fs.life[j] <= 2.4 * fade + 1e-9) && e.length > 50; };
+    ok(made === Math.floor(acc + rate * 0.5) && byKind(Math.pow(4, 0.3)) && byKind(1) && byKind(Math.pow(4, -0.7)),
+      'a chrysanthemum star makes its trail sparks at its own rate (' + made + ' in half a second at ' + rate.toFixed(2) + ' a second); a willow\'s hanging gold lasts 1.3 to 2.4 s times Trail fade\'s share, 1.52 times as long at 0 and a quarter as long at 100');
+    // Trail fade draws the streaks shorter or longer; a willow's star grows its tail over its first second; no streak is longer than 0.5.
+    const lk = shellAt(K.PEONY), ls = lk.s, li = lk.stars[0], sp = speed(ls, li), str = (fade, a) => { ls.lookFade = fade; return K.lookOf(ls, li, a, 5)[4]; };
+    const wl = shellAt(K.WILLOW), wls = wl.s, wli = wl.stars[0]; wls.vel[3 * wli] = 0.3; wls.vel[3 * wli + 1] = -0.4; wls.vel[3 * wli + 2] = 0; const tail = (a) => K.lookOf(wls, wli, a, 5)[4];
+    const fast = shellAt(K.WILLOW), fs2 = fast.s, fi = fast.stars[0]; fs2.vel[3 * fi] = 4; fs2.vel[3 * fi + 1] = 0; fs2.vel[3 * fi + 2] = 0;
+    ok(near(str(1, 0.3), Math.min(0.035, 0.5 / sp), 1e-12) && near(str(0.25, 0.3), 0.25 * Math.min(0.035, 0.5 / sp), 1e-12) && near(tail(0), 0.035, 1e-12) && near(tail(0.5), 0.035 + 0.515 * 0.5, 1e-12) && near(tail(1.5), 0.55, 1e-12) && near(K.lookOf(fs2, fi, 1.5, 5)[4], 0.5 / 4, 1e-12),
+      'a star is drawn as a streak of 0.035 s of its flight, times Trail fade\'s share; a willow\'s star grows a tail of 0.55 s of its fall over its first second; no streak is longer than 0.5 before Trail fade');
+    // A rocket rises on its trail of sparks and smoke.
+    const rk = mk(), ri = K.launch(rk, 4, 0.6, K.RING, 0); for (let n = 0; n < 12; n++) K.stepShow(rk, how());
+    const tail5 = kinds(rk, K.EMBER).filter((j) => rk.tkind[j] === 0 || true).length, smk = rk.smokes;
+    ok(rk.kind[ri] === K.ROCKET && rk.inFlight === 1 && tail5 >= 12 && tail5 <= 14 && smk >= 3 && smk <= 5 && rk.vel[3 * ri + 1] > 0,
+      'a rocket rises on a visible trail: in a fifth of a second ' + tail5 + ' sparks (65 a second) and ' + smk + ' puffs of smoke (20 a second) behind it');
+    // A peony's colour change, as drawn.
+    const cc = shellAt(K.PEONY, { seed: 1001 }), cs = cc.s, ci = cc.stars.find((j) => cs.change[j] > 0);
+    const at = (t) => Array.from(K.lookOf(cs, ci, t * cs.life[ci], 5).slice(6, 9));
+    ok(ci !== undefined && at(cs.change[ci] - 0.01).every((v, q) => near(v, cs.col[3 * ci + q], 1e-12)) && at(cs.change[ci] + 0.08).every((v, q) => near(v, cs.col2[3 * ci + q], 1e-12)),
+      'a star that changes colour does so in a moment (over 0.07 of its burn), from its site\'s colour to the second');
+  }
+
+  // THE SMOKE
+  {
+    const sm = mk(); sm.clock = 3; sm.wind = 0.2; const j = K.puff(sm, 1, 2, -11, 0.4, 0.3, 0.2, 0.3, 0.12, 0.05, 6), q = 3 * j;
+    const rise = sm.smRise[j]; K.stepSmoke(sm); const e = Math.exp(-1.5 / 60);
+    const fin = mk(); fin.stage = K.BARRAGE; const fj = K.puff(fin, 0, 2, -11, 0, 0, 0, 0.3, 0.1, 0.05, 6);
+    const lowP = mk(); const lj = K.puff(lowP, 0, -1, -11, 0, 0, 0, 0.3, 0.1, 0.05, 6);
+    ok(near(sm.smVel[q], 0.2 + 0.2 * e, 1e-12) && near(sm.smVel[q + 1], rise + (0.3 - rise) * e, 1e-12) && near(sm.smVel[q + 2], 0.2 * e, 1e-12) && near(sm.smPos[q], 1 + sm.smVel[q] / 60, 1e-12) && rise >= 0.03 && rise <= 0.06
+      && fin.smLife[fj] === 9 && near(lowP.smPos[3 * lj + 1], 0.12, 0) && sm.smDoom[j] === Infinity,
+      'a puff of smoke takes the wind\'s speed at 1.5 a second and rises a little (0.03 to 0.06 a second), never below 0.12; in a finale it lasts half as long again');
+    const look = (a) => Array.from(K.puffLook(sm, j, a, 9));
+    const want = (a) => [0.3 + 0.12 * a / (1 + 0.12 * a), 0.05 * sstep(0, 0.35, a) * (1 - sstep(1.8, 6, a)), 0.5 * sstep(1.8, 6, a)];
+    ok([0.1, 0.35, 1, 3, 5.9].every((a) => look(a).every((v, n) => near(v, want(a)[n], 1e-12))),
+      'a puff grows as it goes, slowing (0.3 and 0.12 times its age over one and 0.12 times its age), comes in over 0.35 s, and from 0.3 of its life thins and wears into wisps');
+  }
+  {
+    // The pools: in a loud minute at Particle count 100, Burst chance 100 and Trail fade 0, no pool is ever over its size.
+    const st = mk(), v = speaking('low', 3600, { count: 1.8, burst: 5 / 3, fade: Math.pow(4, 0.3) }); let most = 0, mostHi = 0, mostSm = 0, mostB = 0, mostEm = 0;
+    K.snapLooks(st, v[0]);
+    steps(st, 3600, (i) => Object.assign({}, v[i], { level: v[i].level > 0.5 ? 1 : 0.05 }), (q) => { most = Math.max(most, q.live); mostHi = Math.max(mostHi, q.hi); mostSm = Math.max(mostSm, q.smokes); mostB = Math.max(mostB, q.bursts); });
+    let count = 0; for (let i = 0; i < st.hi; i++) if (st.kind[i] !== K.DEAD) count++;
+    let smc = 0; for (let j = 0; j < st.smHi; j++) if (st.smOn[j]) smc++;
+    ok(most <= 8192 && mostHi <= 8192 && mostSm <= 768 && mostB <= 64 && st.dropped === 0 && st.burstsLost === 0 && count === st.live && smc === st.smokes && finite(st),
+      'no pool is ever over its size: in a loud minute at Particle count 100, Burst chance 100 and Trail fade 0, ' + most + ' sparks at the most (8192), ' + mostSm + ' puffs (768; ' + st.smokeDropped + ' refused when it was full), ' + mostB + ' bursts (64); no spark and no burst was refused; the counts are the pools\' own');
+    // The lowest free place is taken; the drawn range shrinks as the top goes out; trail sparks and glitter only while under 72% is in use; a burst leaves 96 free.
+    const p = mk(); const a = K.spawn(p, K.FLASH), b = K.spawn(p, K.FLASH), c = K.spawn(p, K.FLASH); K.kill(p, b); const d = K.spawn(p, K.FLASH); K.kill(p, c); K.kill(p, d); K.stepSparks(p);
+    const room = mk(); while (room.live < 0.72 * 8192) { const i = K.spawn(room, K.FLASH); room.life[i] = 99; } K.burstShell(room, K.CHRYS, 0.6, 3, 0, 0, 3, -11, 0, 0, 0); const em0 = kinds(room, K.EMBER).length; for (let n = 0; n < 30; n++) K.stepSparks(room);
+    const keep = mk(); while (8192 - keep.live > 200) { const i = K.spawn(keep, K.FLASH); keep.life[i] = 99; } K.burstShell(keep, K.WILLOW, 1, 2, 1, 0, 1.9, -11, 0, 0, 0); const kept = kinds(keep, K.STAR).length;
+    ok(a === 8 && b === 9 && d === 9 && p.hi === 9 && p.live === 9 && em0 === 0 && kinds(room, K.EMBER).length === 0 && kept === 104 && 8192 - keep.live >= 95,
+      'a spark takes the lowest free place and the drawn range ends at the last spark alive; trail sparks and glitter are made only while under 72% of the pool is in use; a burst leaves 96 places free (the great willow, with 200 free, had ' + kept + ' stars)');
+  }
+
+  // THE FINALE, through the shatter machine as the scene drives it
+  // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps`, `gaps` (frame: ms) where the
+  // page stopped drawing; the machine stepped first, its events heeded as the scene heeds them, then the night advanced by the frame.
+  const run = ({ frames = 2400, thumps = [600], gaps = {}, relaunch = 3, voice = null, settings = null, seed = K.SEED, each = null } = {}) => {
+    const st = mk(seed), mach = HXf.createShatter({ random: HXf.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', frames);
+    let now = 100000; const events = [], log = { st, events, stages: [] }; let last = st.stage;
+    for (let f = 0; f < frames; f++) {
+      const gap = gaps[f] || 0; now += 1000 / 60 + gap;
+      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: thumps.includes(f) ? 1 : 0.05, threshold: HXf.threshold(50), reconnectS: relaunch, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+      if (ev === 'shatter') K.finale(st); else if (ev === 'jostle') K.jostle(st); else if (ev === 'return') K.calm(st); else if (ev === 'reset') K.heedGap(st, true);
+      if (ev) events.push([ev, f, st.clock]);
+      const h = Object.assign({}, v[f], { relaunch }, settings ? settings(f) : {});
+      K.advance(st, 1 / 60 + gap / 1000, h);
+      if (st.stage !== last) { log.stages.push([K.STAGE_NAMES[st.stage], f, st.clock]); last = st.stage; }
+      if (each) each(st, f, ev);
+    }
+    return log;
+  };
+  {
+    let atThump = 0, during = 0, mineYs = [], willowTop = -9, bigN = 0, finaleBy = null, smokeMost = 0, jump = 0, windJump = 0, lastWind = null, answered = -1;
+    const alpha = new Map();
+    const log = run({ frames: 2400, each: (st, f) => {
+      if (f === 600) { atThump = st.launches; }
+      for (let k = 0; k < 64; k++) if (st.bOn[k] && near(st.bBorn[k], st.clock, 1e-9)) { if (near(st.bPos[3 * k + 1], 0.12, 0)) mineYs.push(k); if (st.bN0[k] >= 300) bigN = st.bN0[k]; }
+      if (st.stage === K.BLOOM && f % 3 === 0) for (let i = 0; i < st.hi; i++) if (st.kind[i] === K.STAR && st.burst[i] === st.willowBurst) for (const a of K.ASPECTS) willowTop = Math.max(willowTop, K.project(pr, st.pos[3 * i], st.pos[3 * i + 1], st.pos[3 * i + 2], 0.13, a)[1], K.project(pr, st.pos[3 * i], st.pos[3 * i + 1], st.pos[3 * i + 2], -0.13, a)[1]);
+      if (st.stage === K.NONE && f > 600 && st.resumes === 1 && finaleBy === null) { during = st.launches - atThump; finaleBy = Array.from(st.byKind); }
+      if (st.resumes === 1 && answered < 0 && st.launches > atThump + 27) answered = st.clock;
+      if (f > 600) { for (let j = 0; j < st.smHi; j++) { const a = st.smOn[j] ? K.puffLook(st, j, st.smAge[j], st.clock)[1] : 0, b = alpha.has(j) ? alpha.get(j) : null; if (b !== null && st.smOn[j] && st.smAge[j] > 1 / 60 + 1e-9) jump = Math.max(jump, Math.abs(a - b)); alpha.set(j, a); }
+        if (lastWind !== null) windJump = Math.max(windJump, Math.abs(st.wind - lastWind)); lastWind = st.wind; smokeMost = Math.max(smokeMost, st.smokes); }
+    } });
+    const st = log.st, ev = (name) => log.events.find((e) => e[0] === name), sg = (name) => log.stages.find((e) => e[0] === name);
+    const shat = ev('shatter'), ret = ev('return'), rising = sg('willow-rising'), bloom = sg('willow'), smoke = sg('smoke'), none = log.stages.filter((e) => e[0] === 'none').pop();
+    const kindsWant = new Array(8).fill(0); K.FIN_KIND.forEach((k) => kindsWant[k]++);
+    const timeline = 'the thump at ' + shat[2].toFixed(2) + ' s, the willow up at ' + rising[2].toFixed(2) + ', burst at ' + bloom[2].toFixed(2) + ', the calm wait over at ' + ret[2].toFixed(2) + ', the willow done at ' + smoke[2].toFixed(2) + ', the voice answered again from ' + none[2].toFixed(2);
+    ok(shat[1] === 600 && rising && bloom && smoke && none && during === 27 && mineYs.length === 8 && bigN === 320 && near(rising[2] - shat[2], 1.95, 0.02) && willowTop < 0.84 && willowTop > 0.4 && near(none[2], Math.max(smoke[2], ret[2]) + 3.6, 0.02) && answered > none[2] && answered - none[2] < 2.5,
+      'a mic thump while talking is the finale, through the real shatter machine: a barrage of 18 shells across the whole shore and 8 low mines bursting on the water, then one huge gold willow (' + bigN + ' stars) seen no higher than ' + willowTop.toFixed(3) + ' of the way up on either page however the camera drifts (0.84); the voice sends nothing up meanwhile (' + during + ' launches from the thump to the end, the finale\'s own); ' + timeline + ' (the willow done or the calm wait over, whichever is later, and 3.6 s more), and its first shell went up ' + (answered - none[2]).toFixed(2) + ' s after that');
+    const fk = finaleBy ? finaleBy.map((n, k) => n - (st.byKind[k] - n) * 0) : [];
+    const firstKinds = (() => { const r = run({ frames: 900, voice: Array.from({ length: 900 }, () => how({ mic: true })), thumps: [60] }); return Array.from(r.st.byKind); })();
+    ok(firstKinds.join() === kindsWant.join() && K.FIN_N === 27 && K.FIN_SITE.length === 27 && K.FIN_KIND[26] === K.WILLOW && new Set(K.FIN_SITE.slice(0, 18)).size === 8,
+      'the barrage uses every site and every kind but the willow (in silence after a thump the finale alone sent up ' + firstKinds.map((n, k) => n + ' ' + K.KIND_NAMES[k]).join(', ') + ')');
+    ok(jump < 0.02 && windJump < 0.01 && smokeMost <= 768 && finite(st),
+      'nothing snaps through the finale and its clearing: a puff\'s opacity changes by ' + jump.toFixed(4) + ' in a step at the most, the wind by ' + windJump.toFixed(4) + '; the smoke hangs (' + smokeMost + ' puffs at the most) and clears');
+    // The smoke clears: from 0.8 s after the willow is done, each puff thins away within 1.5 s and over 3.2 s, as the wind gets up.
+    const cl2 = { seen: null }; const cr = run({ frames: 2400, each: (q) => { if (q.cleared && !cl2.seen) cl2.seen = { t: q.clock, smokes: q.smokes, doom: Array.from(q.smDoom.slice(0, q.smHi)).filter((d, j) => q.smOn[j]) }; } });
+    const sm = cr.stages.find((e) => e[0] === 'smoke'), sn = cl2.seen;
+    ok(sn && near(sn.t, sm[2] + 0.8, 0.02) && sn.doom.length > 50 && sn.doom.every((d) => d >= sn.t - 1e-9 && d <= sn.t + 1.5) && near(cr.st.gust, 1, 0.05),
+      'the willow done, its smoke hangs 0.8 s and then clears, each of the ' + sn.doom.length + ' puffs left thinning away from within 1.5 s and over 3.2 s as the wind gets up; once the voice is answered again the wind falls back');
+  }
+  {
+    // Relaunch seconds is the calm wait: at 10 the voice is answered again 3.6 s after the wait, later than at 3.
+    const r3 = run({ frames: 2400 }), r10 = run({ frames: 2400, relaunch: 10 });
+    const last = (r) => r.stages.filter((e) => e[0] === 'none').pop(), ret10 = r10.events.find((e) => e[0] === 'return'), sm10 = r10.stages.find((e) => e[0] === 'smoke');
+    ok(last(r10)[2] > last(r3)[2] + 1 && near(last(r10)[2], Math.max(sm10[2], ret10[2]) + 3.6, 0.02) && ret10[2] - r10.events[0][2] >= 10,
+      'Relaunch seconds is the calm wait: at 10 the voice is answered again at ' + last(r10)[2].toFixed(2) + ' s (the wait over at ' + ret10[2].toFixed(2) + ', and 3.6 s more), at 3 at ' + last(r3)[2].toFixed(2));
+    // A peak during the barrage adds three crackles, at most six; any peak starts the calm wait again.
+    const quiet = () => Array.from({ length: 1500 }, () => how({ mic: true })), own = K.FIN_KIND.filter((k) => k === K.CRACKLE).length;
+    const jr = run({ frames: 1500, thumps: [600, 636, 672, 708], voice: quiet() }), nj = jr.events.filter((e) => e[0] === 'jostle').length, crackles = jr.st.byKind[K.CRACKLE] - own;
+    const one = run({ frames: 1500, thumps: [600, 640], voice: quiet() }), c1 = one.st.byKind[K.CRACKLE] - own;
+    const soon = run({ frames: 1500, thumps: [600, 630], voice: quiet() }), c0 = soon.st.byKind[K.CRACKLE] - own, after = run({ frames: 1500, thumps: [600, 720], voice: quiet() }), cA = after.st.byKind[K.CRACKLE] - own;
+    const late = run({ frames: 2400, thumps: [600, 1000], voice: Array.from({ length: 2400 }, () => how({ mic: true })) });
+    const r1 = run({ frames: 2400, voice: Array.from({ length: 2400 }, () => how({ mic: true })) });
+    const lastNone = (r) => r.stages.filter((e) => e[0] === 'none').pop()[2];
+    ok(nj === 3 && crackles === 9 && c1 === 3 && one.st.jostles === 1 && c0 === 0 && soon.st.jostles === 0 && cA === 0 && after.st.jostles === 1 && lastNone(late) > lastNone(r1) + 5,
+      'a peak during the barrage (the machine\'s jostle, at least 0.6 s after the last) adds three crackles to it (' + c1 + ' for one, ' + crackles + ' for three); a peak sooner than that, or once the willow is up, adds none (' + c0 + ', ' + cA + '); any peak during the finale starts the calm wait again, so the voice is answered again later (' + lastNone(late).toFixed(2) + ' s against ' + lastNone(r1).toFixed(2) + ' for a peak 6.7 s after the thump)');
+  }
+  {
+    // Repeated thumps at any offset: each run comes back to the voice, nothing is ever not a number, no pool overflows, and a willow a later thump
+    // has replaced bursts as an ordinary one.
+    const first = run({ frames: 900, voice: Array.from({ length: 900 }, () => how({ mic: true })), thumps: [60] }), burstF = first.stages.find((e) => e[0] === 'willow')[1] - 60;
+    const out = [], rise = first.stages.find((e) => e[0] === 'willow-rising')[1] - 60;
+    for (const [off, relaunch] of [[1, 3], [12, 3], [30, 3], [60, 3], [117, 3], [125, 3], [150, 3], [200, 3], [320, 3], [480, 3], [700, 3], [1000, 3], [125, 0], [140, 0], [160, 0], [190, 0]]) {
+      let bigs = 0, willows = 0, bad = false;
+      const r = run({ frames: 3600, relaunch, thumps: [600, 600 + off], each: (q) => { for (let k = 0; k < 64; k++) if (q.bOn[k] && near(q.bBorn[k], q.clock, 1e-9)) { if (q.bN0[k] >= 300) bigs++; } if (q.live > 8192 || q.smokes > 768 || q.bursts > 64) bad = true; } });
+      const shatters = r.events.filter((e) => e[0] === 'shatter'), twice = shatters.length === 2, mid = twice && off > rise && off <= burstF;
+      willows = r.st.byKind[K.WILLOW];
+      const wantBigs = twice && off > burstF ? 2 : 1;
+      out.push({ off, relaunch, mid, ok: !bad && finite(r.st) && r.st.stage === K.NONE && r.st.resumes >= 1 && bigs === wantBigs && r.st.launches > 70, bigs, twice, stage: K.STAGE_NAMES[r.st.stage] });
+    }
+    const replaced = out.filter((o) => o.mid);
+    ok(out.every((o) => o.ok) && replaced.length >= 2, 'a second thump at any moment of the finale (' + out.map((o) => (o.off / 60).toFixed(2) + ' s' + (o.relaunch === 0 ? ' at Relaunch 0' : '') + (o.twice ? (o.mid ? ' (its willow rising)' : '') : ' (a jostle)')).join(', ') + ' after the first) is heeded and the night comes back to the voice every time; every number stays a number, no pool overflows, and a great willow that a later finale has replaced while it rose bursts as an ordinary willow (huge willows: ' + out.map((o) => o.bigs).join(' ') + ')' + (out.some((o) => !o.ok) ? ' NOT ' + out.filter((o) => !o.ok).map((o) => o.off + '/' + o.relaunch + ':' + o.stage + ':' + o.bigs).join(' ') : ''));
+  }
+
+  // STALLS, THE MIC, SETTINGS MOVED MID-FLIGHT
+  {
+    // The page stops drawing for thirty seconds during the barrage: the machine starts again (a reset), which is the calm wait over; the night
+    // takes six steps for the gap and goes on: the willow, the smoke, and the voice answered again.
+    const g = run({ frames: 3000, gaps: { 660: 30000 } }), reset = g.events.find((e) => e[0] === 'reset'), lastN = g.stages.filter((e) => e[0] === 'none').pop();
+    // ... and while talking, with the machine whole: no event, the ear keeps what it has learnt.
+    let earBefore = null, earAfter = null; const t = run({ frames: 900, thumps: [], gaps: { 600: 30000 }, each: (q, f) => { if (f === 599) earBefore = Array.from(q.avg); if (f === 600) earAfter = Array.from(q.avg); } });
+    ok(reset && g.st.calms >= 1 && lastN && lastN[1] > 660 && g.st.resumes === 1 && finite(g.st) && t.events.length === 0 && earBefore.every((v, b) => Math.abs(earAfter[b] - v) < 0.01) && finite(t.st),
+      'the page stopping for thirty seconds (a tab hidden) mid-barrage restarts the machine, which ends the calm wait; the night takes six steps for the gap and goes on to the willow and back to the voice (' + lastN[2].toFixed(2) + ' s of the night); stopped while talking, no event comes and the ear keeps what it has learnt');
+    // Mic off and on during a finale: the finale plays out, and the voice is answered once the mic is back.
+    const m = run({ frames: 2400, settings: (f) => (f > 700 && f < 1300 ? { mic: false } : {}) });
+    ok(m.st.resumes === 1 && finite(m.st) && m.st.launches > 27 + 20 && m.stages.some((e) => e[0] === 'willow'), 'the mic turned off and on during a finale: the finale plays out and the voice is answered again (' + m.st.launches + ' launches in forty seconds)');
+    // Every setting moved from end to end mid-flight, twice, during a finale and while talking: nothing jumps, nothing is not a number.
+    let gJump = 0, vJump = 0, was = null, seen = 0; const ease6 = 1 - Math.exp(-6 / 60), easeD = 1 - Math.exp(-0.3 / 60);
+    const ms = run({ frames: 2400, settings: (f) => { const hi = (f > 650 && f < 900) || (f > 1500 && f < 1700); return hi ? { count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2, relaunch: 10 } : { count: 0.2, gravity: 0, fade: Math.pow(4, 0.3), burst: 0, drift: 0, relaunch: 0 }; },
+      each: (q) => { const L = [q.lookCount, q.lookGravity, q.lookFade, q.lookBurst, q.lookDrift];
+        if (was) { L.forEach((v, n) => { gJump = Math.max(gJump, Math.abs(v - was.L[n]) / ([1.6, 2.5, Math.pow(4, 0.3) - 0.25, 5 / 3, 2][n] * (n === 4 ? easeD : ease6))); });
+          for (let i = 0; i < q.hi; i++) if (q.kind[i] === K.STAR && was.v.has(i) && q.born[i] < q.n - 1) { const k = q.drag[i], ty = -1.24 * q.lookGravity * q.fall[i] / k; vJump = Math.max(vJump, Math.abs(q.vel[3 * i + 1] - (ty + (was.v.get(i) - ty) * Math.exp(-k / 60)))); seen++; } }
+        was = { L, v: new Map() }; for (let i = 0; i < q.hi; i++) if (q.kind[i] === K.STAR) was.v.set(i, q.vel[3 * i + 1]); } });
+    ok(finite(ms.st) && gJump <= 1 + 1e-9 && vJump < 1e-12 && seen > 100000 && ms.st.resumes >= 1,
+      'every setting moved from end to end mid-flight, during a finale and while talking: each look eases toward it, never moving further in a step than its whole range times 1 - exp(-6/60) (Camera drift\'s -0.3/60; ' + gJump.toFixed(3) + ' of that at the most), every star falls by the eased Gravity exactly (' + seen + ' star-steps, off by ' + vJump.toExponential(1) + ' at most), and nothing is ever not a number');
+  }
+  {
+    // The same night from the same seed and the same sound, to the last digit; another seed, another night; a night laid again is a new night.
+    const a = run({ frames: 1500 }), b = run({ frames: 1500 }), c = run({ frames: 1500, seed: K.SEED + 1 }), fresh = mk(), again = run({ frames: 300 }).st; K.lay(again);
+    ok(snapshot(a.st) === snapshot(b.st) && snapshot(a.st) !== snapshot(c.st) && snapshot(again) === snapshot(fresh) && K.SEED === 20261231,
+      'a night is its seed and its sound: the same twenty-five seconds with a finale twice over are the same to the last digit, another seed is another night, and a night laid again is a new one');
+  }
+
+  // WHAT IS DRAWN
+  {
+    const st = mk(), v = speaking('low', 900); steps(st, 900, (i) => v[i]); K.finale(st); steps(st, 200, how()); K.advance(st, 0.4 / 60, how());
+    const sh = K.createSheet(); K.dress(sh, st); const left = st.left, t = st.clock + left;
+    let place = true, dead = true, mirror = true;
+    for (let i = 0; i < st.hi; i++) {
+      const o = 4 * i, p = 3 * i, kd = st.kind[i];
+      if (kd === K.DEAD || st.age[i] + left < 0) { if (![sh.iA, sh.iB, sh.iC, sh.iD].every((arr) => arr[o] === 0 && arr[o + 3] === 0)) dead = false; continue; }
+      const ahead = kd === K.LANTERN ? 0 : left;
+      if (![0, 1, 2].every((k) => near(sh.iA[o + k], Math.fround(st.pos[p + k] + st.vel[p + k] * ahead), 1e-6) && near(sh.iB[o + k], Math.fround(st.vel[p + k]), 1e-6))) place = false;
+      if (sh.iD[o + 3] !== (kd === K.EMBER ? 0 : 1)) mirror = false;
+    }
+    const lights = []; for (let k = 0; k < 64; k++) if (st.bOn[k]) lights.push([K.burstLight(st, k, t - st.bBorn[k]), k]); lights.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+    const litWant = lights.filter((l) => l[0] > 0.01).slice(0, 6).map((l) => l[1]);
+    let smokeOk = sh.smTop === st.smHi; for (let j = 0; j < st.smHi; j++) { const want = st.smOn[j] ? K.puffLook(st, j, st.smAge[j] + left, t)[1] : 0; if (!near(sh.smAlpha[j], Math.fround(want), 1e-6)) smokeOk = false; }
+    ok(left > 0 && place && dead && mirror && sh.top === st.hi && Array.from(sh.lit).filter((k) => k >= 0).join() === litWant.join() && litWant.length >= 3 && smokeOk && Array.from(sh.phase).every((ph) => ph >= 0 && ph < TAU) && near(sh.orbit, K.orbitAt(t, st.lookDrift), 1e-12),
+      'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the ' + litWant.length + ' brightest bursts light the water, the shore and the smoke, the brightest first; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
+    ok(K.orbitAt(5, 0) === 0 && near(K.orbitAt(5, 1), 0.05 * Math.sin(0.045 * 5) + 0.015 * Math.sin(0.13 * 5 + 1), 1e-15) && near(K.orbitAt(5, 2), 2 * K.orbitAt(5, 1), 1e-15),
+      'the camera drifts round the frame\'s middle on two slow waves (0.05 radians once in 140 s and 0.015 once in 48 s) at Camera drift 50, not at all at 0 and twice as far at 100');
+    // The look of each kind of spark as drawn: a rocket gold and hot; a star's dot and glow follow its brightness; a flash only glows.
+    const look = mk(), ri = K.launch(look, 3, 0.6, K.PEONY, 0); const L = Array.from(K.lookOf(look, ri, 0.1, 1));
+    const fsh = shellAt(K.PEONY), fl = fsh.flash[0], FL = Array.from(K.lookOf(fsh.s, fl, 0.05, 5)), si = fsh.stars[0], SL = Array.from(K.lookOf(fsh.s, si, 0.3, 5)), b = K.starBright(fsh.s, si, 0.3);
+    ok(L.slice(6).every((c, k) => near(c, GOLDL[k], 1e-12)) && L[3] === 0.9 && FL[1] === 0 && FL[2] > 0 && near(SL[1], Math.min(1, 1.1 * b), 1e-12) && near(SL[2], 0.5 * b, 1e-12),
+      'a rocket is drawn gold and hot; a star\'s solid dot and its glow follow its brightness; a flash only glows');
+  }
+
+  // THE NUMBERS THE DESIGN GIVES
+  ok(JSON.stringify([K.SWAY, K.ORBIT_MOST, K.CEIL_V, K.SHORE_Z, K.SITE_Z, K.SITE_X, K.SITE_JIT, K.MASK, K.SKY_MASK]) === '[[0.05,0.045,0.015,0.13,1],0.13,0.84,-16.2,-11,9,[0.9,1.4],[0.12,0.17],[0.03,0.06]]'
+    && JSON.stringify([K.NORM, K.EAR0, K.SHAPE, K.TONE, K.GATE, K.VOICE_RATE, K.ROW_RATE, K.SEA_RATE, K.LIFT_RATE, K.IDLE_SEA, K.LOOK_RATE, K.DRIFT_RATE, K.WIND, K.WIND_PUSH, K.BAND_RUNS, K.FADE_BASE]) === '[[0.25,0.25,0.02,0.08],[0.3,0.01,0.2],[0.5,0.12,0.55,-1,1.3],[1,0.1],[0.15,8,12],[3,0.6],[9,3.5],[2.2,0.6],[14,3],[0.3,0.2],6,0.3,[0.14,0.07,0.031,0.04,0.11],0.3,[2,3],4]'
+    && JSON.stringify([K.LAUNCH_GATE, K.CHARGE, K.CHARGE_WAIT, K.CHARGE_MOST, K.USE, K.RATE, K.CAP, K.STR, K.BAND_GAP, K.IN_FLIGHT, K.RESUME_TOKENS, K.APEX, K.APEX_LEAST, K.REACH, K.RISE, K.IDLE_EVERY, K.TWINKLE_EVERY, K.TWINKLE_QUIET]) === '[0.3,[0.15,3,0.5,0.35],[5,0.5],3,[1.2,5],[0.15,2.6,1.6,0.6],[0.6,3.4],[0.15,0.65,0.3,0.15,0.12,1.1],0.5,10,0.6,[2.2,2.4,0.35],1.4,1.15,[3.2,5.4,2.6],[2.6,1.6],[4.5,4],0.04]'
+    && JSON.stringify([K.TYPE_W, K.WEAK, K.FAMS, K.SHELLS, K.R_SCALE, K.BIG, K.LEAST_STARS, K.SPEED_J, K.RING_J, K.INHERIT, K.PISTIL, K.CHANGE, K.STROBE_HZ, K.STROBE_ON, K.TRAILS, K.STAR_SMOKE, K.POPS, K.STREAK, K.STREAK_MOST, K.WILLOW_TAIL, K.WATER_Y, K.GLINT, K.GOLD, K.GOLD_DIM, K.GOLD_WHITE, K.SILVER, K.EMBER_DEEP, K.TAIL, K.LANTERN_RED])
+      === '[[[3,3,2.5,2,0,0,0],[3,3,2,2,0,0,0],[3,3,1.6,1.6,0.3,0,0],[3,2.6,1.2,1.2,0.6,0.3,0],[1.2,0.6,0,0,2.4,1.6,1.2],[1,0.4,0,0,2.4,2,1.6],[0.8,0,0,0,2.2,2.4,2],[0.6,0,0,0,2,2.6,2.4]],[0.45,0.2],[[[255,44,40],[255,196,90]],[[255,122,24],[255,228,150]],[[255,196,62],[255,250,225]],[[64,255,96],[214,255,90]],[[36,236,222],[190,255,255]],[[60,118,255],[176,196,255]],[[192,76,255],[255,86,205]],[[236,240,255],[255,146,196]]],[[0.9,1.45,55,95,3.2,1,1.45,0.45,0.034,1,1],[0.95,1.4,45,80,2.9,1,1.7,0.45,0.032,1,1],[1.15,1.45,60,90,3,1.6,2.9,0.5,0.028,0.8,1],[1.45,1.3,9,6,1.6,1.35,1.9,0.3,0.044,1.1,0.6],[0.95,1.2,36,34,3.2,1,1.4,0.3,0.034,1.05,0.35],[0.8,1.1,40,55,3.4,1,0.95,0.35,0.03,0.95,1],[0.9,1.3,50,80,3.2,1,1.5,0.4,0.034,1.05,1],[1.6,1,18,14,1.9,1.2,1.05,0.35,0.03,1.05,0.5]],0.85,[3,320,2.5,1.8,5.2,0.45,0.032,0.95,1.4,1.5,0.6],6,0.16,0.04,0.25,[0.45,0.3,0.42],[0.4,0.5,0.15,0.6,0.55],11,0.45,[12,6,40,14],[0.2,0.2,0.7],[4,4,0.12,0.32],0.035,0.5,[0.55,0.7,1],0.03,[0.12,0.12,0.1],[255,178,72],[236,142,52],[255,226,166],[242,242,255],[190,56,14],[255,172,74],[255,60,30]]'
+    && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,6,{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
+    && JSON.stringify([K.SMOKE_DRAG, K.SMOKE_SPIN, K.SMOKE_IN, K.SMOKE_OUT, K.SMOKE_WEAR, K.ROCKET_SMOKE, K.FINALE_SMOKE, K.CLEARING]) === '[1.5,0.25,0.35,0.3,0.5,[20,30],1.5,[0.8,1.5,3.2,2,0.6]]'
+    && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7,2.6,1]]'
+    && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17,
+    'the numbers the design gives: the drift, the ceiling, the shore and the launch line; the ear, its rates and the wind; the launcher (its gate, the charge, the budget, the strength, the apex and the ceiling\'s reach); the shells (each site\'s kinds and colours, each kind\'s row, the great willow, the stars\' tricks, trails, streaks and glints); the pools; the smoke; the finale (its barrage, mines, willow, clearing and jostles); the stars\' darker edge, the reflections, how much the bursts light the smoke');
+
+  // THE FILES AND THE SETTINGS
+  {
+    const pages = [];
+    for (const name of ['mic-visualizers-1920x1080.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-300x220.html']) {
+      const html = await readFile(resolve(__dirname, 'overlay', name), 'utf8'), pos = html.indexOf('src="fireworks.js"');
+      pages.push(pos > html.indexOf('src="scene-kit.js"') && pos > html.indexOf('src="helix.js"') && pos > html.indexOf('src="autumn.js"') && html.indexOf('src="helix.js"') > 0 && pos < html.indexOf('src="factories/') && html.split('src="fireworks.js"').length === 2 && html.split('src="factories/new-year-fireworks.js"').length === 2);
+    }
+    const factory = await readFile(resolve(__dirname, 'overlay/factories/new-year-fireworks.js'), 'utf8'), source = await readFile(resolve(__dirname, 'overlay/fireworks.js'), 'utf8');
+    ok(pages.every(Boolean) && /VIZ_FACTORIES\['new-year-fireworks'\] = TimbreScene\.factory\(\(\) => TimbreFireworks\.definition\(\)\);/.test(factory) && factory.split('\n').filter((l) => l.trim() && !/^\s*(\/\*|\*|\/\/)/.test(l) && !/\*\/\s*$/.test(l)).length === 1 && !/WebGLRenderer|fetch\(|ctx\.|getRMS|bandAverage/.test(factory) && !/Math\.random/.test(source) && !/fetch\(|WebGLRenderer|getContext\(['"]webgl|slices|frequencies\s*\[/.test(source)
+      && JSON.stringify(source.match(/\b(frequencies|heardBands|bins)\s*\[[^\]]*\]/g)) === '["bins[i]"]' && !/\bnow\s*\/\s*1000|performance\.now|Date\.now/.test(source) && (await import('./tools/input-readers.mjs')).readers.some((r) => r.group === 12 && r.effects.includes('new-year-fireworks'))
+      && source.includes('bands[b] = micActive ? loudness(heardBands, b, 1) : 0;') && !/wide\(\s*heardBands|HX\.wide\(|TimbreHelix\.wide\(/.test(source) && typeof K.definition === 'function',
+      "all three overlay pages load fireworks.js once, after the scene kit, the shatter machine (helix.js) and autumn.js and before the factories; the effect is the kit's factory around the night's definition, one line, with no renderer of its own and nothing of the 2D effect left (no canvas drawing, no getRMS, no bandAverage); the night takes no numbers from Math.random and reads no clock; it hears the log bands only through loudness(), a run of three to a site, without Gain, not the slices; tools/input-readers.mjs has its readers");
+    const old = T.sanitizeConfig({ activeViz: 'new-year-fireworks', perViz: { 'new-year-fireworks': { burstChance: 80, particleCount: 20, gravity: 70, trailFade: 90 } } }), odd = T.sanitizeConfig({ perViz: { 'new-year-fireworks': { relaunchSeconds: 99, finaleSensitivity: -4, cameraDrift: 400, bogus: 1 } } });
+    ok(JSON.stringify(T.DEFAULT_PER_VIZ['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":50,"relaunchSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['new-year-fireworks']) === '{"relaunchSeconds":10}'
+      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'new-year-fireworks' && T.VIZ_USES_3D.includes('new-year-fireworks') && T.ACTIVE_VIZ_NAMES.indexOf('new-year-fireworks') === T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') + 1 && !T.VIZ_LABELS['new-year-fireworks']
+      && old.activeViz === 'new-year-fireworks' && JSON.stringify(old.perViz['new-year-fireworks']) === '{"burstChance":80,"particleCount":20,"gravity":70,"trailFade":90,"finaleSensitivity":50,"relaunchSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":0,"relaunchSeconds":10,"cameraDrift":100}',
+      'the New Year fireworks are a kit scene, the last listed, in their old place in the list of effects and under their old name; their settings are Burst chance (60), Particle count (50), Gravity (40) and Trail fade (30), kept with any saved value, and the new Finale sensitivity, Relaunch seconds (3, at most 10) and Camera drift');
   }
 }
 
@@ -11581,8 +12152,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const byPosition = files.filter((f) => !['overlay/audio-capture.js', 'overlay/core.js', 'overlay/scene-kit.js'].includes(f) && /frequencies\s*\[/.test(text(f)));
     ok(files.length > 70 && byPosition.length === 0, `no effect file and no scene module reads \`frequencies\` by position (frequencies[...]): the log bands are read through TimbreHelix.spread, bandMean and levels, or summed up as micBands ${byPosition.join(' ')}`);
     const sliceReaders = files.filter((f) => /loudness\(slices,|(?<![.\w])slices(\.length|\[)|\? slices :/.test(text(f)) && !['overlay/audio-capture.js', 'overlay/core.js'].includes(f)).map((f) => f.replace(/^overlay\/(factories\/)?|\.js$/g, '')).sort();
-    ok(sliceReaders.join() === ['blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'new-year-fireworks', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'sunburst', 'valentines-hearts'].join(),
-      `the slices are read by 11 scene modules, the six seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring, Summer and Autumn hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
+    ok(sliceReaders.join() === ['blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'lunar-new-year-lanterns', 'metaball', 'mountains', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'sunburst', 'valentines-hearts'].join(),
+      `the slices are read by 11 scene modules, the five seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring, Summer, Autumn and the New Year fireworks hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).replace(/\r\n/g, '\n').includes(line));   // (line ends set aside: a pin may hold two lines together)
