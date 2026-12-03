@@ -208,7 +208,8 @@
   const SPARKS = 8192;                      // sparks in all: rockets, stars, trail sparks, flashes, glitter, glints and the sites' lights
   const EMBER_ROOM = 0.72, STAR_KEEP = 96;  // trail sparks and glitter are made only while fewer than this share of the pool is in use; a burst leaves this many free
   const SMOKES = 768, TRAIL_SMOKE_ROOM = 0.6;   // smoke puffs in all; a rocket's trail smokes only while fewer than this share are in use
-  const BURSTS = 64, NL = 6;                // bursts kept (their light), and how many of the brightest light the water, the shore and the smoke
+  const BURSTS = 64, NL = 8;                // bursts kept (their light), and how many lights the water, the shore and the smoke are lit by
+  const LIGHTS = [6, 1.25, 9];              // this many of the brightest bursts hold a light (one holding a light ranks as this much brighter); a light fades in or out over this many steps
   const DEAD = 0, ROCKET = 1, STAR = 2, EMBER = 3, FLASH = 4, POP = 5, LANTERN = 6, SPLASH = 7;
   const SPARK_NAMES = ['dead', 'rocket', 'star', 'ember', 'flash', 'pop', 'lantern', 'splash'];
   const EMBERS = {   // a trail spark of each kind: how long it lasts and up to this much more, its size, brightness, drag, fall, how much of its star's speed it keeps, how much it scatters
@@ -255,6 +256,7 @@
       low: 0, hi: 0, live: 0, dropped: 0,
       bOn: new Uint8Array(BURSTS), bPos: new Float64Array(3 * BURSTS), bCol: new Float64Array(3 * BURSTS), bScale: new Float64Array(BURSTS), bR: new Float64Array(BURSTS), bBorn: new Float64Array(BURSTS),
       bN0: new Float64Array(BURSTS), bAlive: new Float64Array(BURSTS), bLight: new Float64Array(BURSTS), bursts: 0, burstsLost: 0,
+      lK: new Int16Array(NL), lBorn: new Float64Array(NL), lStep: new Uint8Array(NL), lHeld: new Int16Array(BURSTS), lRank: new Int16Array(LIGHTS[0]),
       smOn: new Uint8Array(M), smPos: new Float64Array(3 * M), smVel: new Float64Array(3 * M), smAge: new Float64Array(M), smLife: new Float64Array(M), smS0: new Float64Array(M), smGrow: new Float64Array(M),
       smPeak: new Float64Array(M), smRise: new Float64Array(M), smSeed: new Float64Array(M), smSpin: new Float64Array(M), smDoom: new Float64Array(M), smLow: 0, smHi: 0, smokes: 0, smokeDropped: 0,
       stage: NONE, finales: 0, shatterAt: -Infinity, calmAt: -Infinity, willowAt: -Infinity, willowBurst: -1, finaleDoneAt: -Infinity, resumeAt: -Infinity, restUntil: -Infinity, cleared: false, gust: 1, resumes: 0,
@@ -275,6 +277,7 @@
     st.low = 0; st.hi = 0; st.live = 0; st.dropped = 0;
     for (const a of [st.bOn, st.bPos, st.bCol, st.bScale, st.bR, st.bBorn, st.bN0, st.bAlive, st.bLight]) a.fill(0);
     st.bursts = 0; st.burstsLost = 0;
+    st.lK.fill(-1); st.lBorn.fill(0); st.lStep.fill(0); st.lHeld.fill(-1); st.lRank.fill(-1);
     for (const a of [st.smOn, st.smPos, st.smVel, st.smAge, st.smLife, st.smS0, st.smGrow, st.smPeak, st.smRise, st.smSeed, st.smSpin, st.smDoom]) a.fill(0);
     st.smLow = 0; st.smHi = 0; st.smokes = 0; st.smokeDropped = 0;
     st.stage = NONE; st.finales = 0; st.shatterAt = -Infinity; st.calmAt = -Infinity; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.restUntil = -Infinity; st.cleared = false; st.gust = 1; st.resumes = 0;
@@ -682,6 +685,47 @@
       st.bLight[k] = burstLight(st, k, age);
       if (st.bAlive[k] <= 0 && age > 1) { st.bOn[k] = 0; st.bursts--; if (st.willowBurst === k) st.willowBurst = -2; }
     }
+    stepLights(st);
+  }
+  // The bursts' lights: the LIGHTS[0] brightest bursts each hold one of the NL lights, and keep it (one holding a light ranks as LIGHTS[1]
+  // times as bright, so two near-equals do not swap back and forth). A light whose burst is no longer among them fades out over LIGHTS[2]
+  // steps before another burst may take it; a burst taking a light fades in over as long, unless it burst this very step (its flash is new
+  // light anyway). A burst that is over gives its light up at once (its light is gone by then). So no light is cut from one frame to the next.
+  function stepLights(st) {
+    const held = st.lHeld, rank = st.lRank;
+    held.fill(-1); rank.fill(-1);
+    for (let n = 0; n < NL; n++) {
+      const k = st.lK[n];
+      if (k < 0) continue;
+      if (!st.bOn[k] || st.bBorn[k] !== st.lBorn[n]) { st.lK[n] = -1; st.lStep[n] = 0; continue; }
+      held[k] = n;
+    }
+    for (let m = 0; m < LIGHTS[0]; m++) {
+      let best = -1, most = 0.01;
+      for (let k = 0; k < BURSTS; k++) {
+        if (!st.bOn[k]) continue;
+        let taken = false; for (let q = 0; q < m; q++) if (rank[q] === k) taken = true;
+        if (taken) continue;
+        const l = st.bLight[k] * (held[k] >= 0 ? LIGHTS[1] : 1);
+        if (l > most) { most = l; best = k; }
+      }
+      if (best < 0) break;
+      rank[m] = best;
+    }
+    for (let n = 0; n < NL; n++) {
+      const k = st.lK[n];
+      if (k < 0) continue;
+      let wanted = false; for (let q = 0; q < LIGHTS[0]; q++) if (rank[q] === k) wanted = true;
+      if (wanted) { if (st.lStep[n] < LIGHTS[2]) st.lStep[n]++; }
+      else if (--st.lStep[n] === 0) { st.lK[n] = -1; held[k] = -1; }
+    }
+    for (let q = 0; q < LIGHTS[0]; q++) {
+      const k = rank[q];
+      if (k < 0 || held[k] >= 0) continue;
+      let n = 0; while (n < NL && st.lK[n] >= 0) n++;
+      if (n === NL) break;   // no light is free: the rest wait for one
+      st.lK[n] = k; st.lBorn[n] = st.bBorn[k]; st.lStep[n] = st.bBorn[k] === st.clock ? LIGHTS[2] : 1; held[k] = n;
+    }
   }
   function burstLight(st, k, age) {
     const share = st.bN0[k] > 0 ? Math.max(0, st.bAlive[k]) / st.bN0[k] : 0;
@@ -854,21 +898,13 @@
       out.smSize[j] = S[0]; out.smAlpha[j] = S[1]; out.smInfo[q] = st.smSeed[j]; out.smInfo[q + 1] = (st.smSeed[j] * TAU + st.smSpin[j] * a) % TAU; out.smInfo[q + 2] = S[2];
     }
     out.smTop = st.smHi;
-    // the brightest bursts, as lights (the brightest first; the earlier in the table first among equals)
-    out.lit.fill(-1);
+    // the bursts' lights, each as bright as its burst then, times how far it has faded in (stepLights says which burst holds which)
     for (let n = 0; n < NL; n++) {
-      let best = -1, most = 0.01;
-      for (let k = 0; k < BURSTS; k++) {
-        if (!st.bOn[k]) continue;
-        let taken = false; for (let m = 0; m < n; m++) if (out.lit[m] === k) taken = true;
-        if (taken) continue;
-        const l = burstLight(st, k, t - st.bBorn[k]);
-        if (l > most) { most = l; best = k; }
-      }
-      out.lit[n] = best;
-      if (best < 0) { out.lp[4 * n] = 0; out.lp[4 * n + 1] = -50; out.lp[4 * n + 2] = 0; out.lp[4 * n + 3] = 0; out.lc[3 * n] = 0; out.lc[3 * n + 1] = 0; out.lc[3 * n + 2] = 0; out.lr[n] = 1; continue; }
-      out.lp[4 * n] = st.bPos[3 * best]; out.lp[4 * n + 1] = st.bPos[3 * best + 1]; out.lp[4 * n + 2] = st.bPos[3 * best + 2]; out.lp[4 * n + 3] = most;
-      out.lc[3 * n] = st.bCol[3 * best]; out.lc[3 * n + 1] = st.bCol[3 * best + 1]; out.lc[3 * n + 2] = st.bCol[3 * best + 2]; out.lr[n] = st.bR[best];
+      const k = st.lK[n];
+      out.lit[n] = k;
+      if (k < 0) { out.lp[4 * n] = 0; out.lp[4 * n + 1] = -50; out.lp[4 * n + 2] = 0; out.lp[4 * n + 3] = 0; out.lc[3 * n] = 0; out.lc[3 * n + 1] = 0; out.lc[3 * n + 2] = 0; out.lr[n] = 1; continue; }
+      out.lp[4 * n] = st.bPos[3 * k]; out.lp[4 * n + 1] = st.bPos[3 * k + 1]; out.lp[4 * n + 2] = st.bPos[3 * k + 2]; out.lp[4 * n + 3] = burstLight(st, k, t - st.bBorn[k]) * st.lStep[n] / LIGHTS[2];
+      out.lc[3 * n] = st.bCol[3 * k]; out.lc[3 * n + 1] = st.bCol[3 * k + 1]; out.lc[3 * n + 2] = st.bCol[3 * k + 2]; out.lr[n] = st.bR[k];
     }
     for (let k = 0; k < 4; k++) out.phase[k] = TAU * ((t * PHASE[k]) % 1);
     out.orbit = orbitAt(t, st.lookDrift);
@@ -1375,13 +1411,13 @@
     LAUNCH_GATE, CHARGE, CHARGE_WAIT, CHARGE_MOST, USE, RATE, CAP, STR, BAND_GAP, IN_FLIGHT, RESUME_TOKENS, APEX, APEX_LEAST, REACH, RISE, IDLE_EVERY, TWINKLE_EVERY, TWINKLE_QUIET,
     PEONY, CHRYS, WILLOW, PALM, RING, CRACKLE, STROBE, MINE, KIND_NAMES, TYPE_W, WEAK, FAMS, FAM_L, SHELLS, R_SCALE, BIG, LEAST_STARS, SPEED_J, RING_J, INHERIT, PISTIL, CHANGE, STROBE_HZ, STROBE_ON, TRAILS, STAR_SMOKE, POPS, STREAK, STREAK_MOST, WILLOW_TAIL, WATER_Y, GLINT,
     GOLD, GOLD_DIM, GOLD_WHITE, SILVER, EMBER_DEEP, TAIL, LANTERN_RED,
-    SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
+    SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, LIGHTS, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
     SMOKE_DRAG, SMOKE_SPIN, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, ROCKET_SMOKE, FINALE_SMOKE, CLEARING,
     NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, FINALE_REST, PEAK_CALM, JOSTLES, JOSTLE_ADD,
     PHASE, EDGE_DARK, LINGER, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
     project, ceilAt, orbitAt, burstOf, countOf, gravityOf, fadeOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt,
     createShow, lay, rand, hear, looks, snapLooks, levels, spawn, kill, ember, pops, puff, newBurst, pickKind, shellR, launch, burstShell, sphereDir, starBright, lookOf,
-    stepSparks, stepSmoke, puffLook, stepBursts, burstLight, launcher, quiet, finale, jostle, calm, heedGap, jostleStep, finaleStep, stepShow, advance, createSheet, dress,
+    stepSparks, stepSmoke, puffLook, stepBursts, stepLights, burstLight, launcher, quiet, finale, jostle, calm, heedGap, jostleStep, finaleStep, stepShow, advance, createSheet, dress,
     paintShore, paintPuffs, definition,
   };
 })();
