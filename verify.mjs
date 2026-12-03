@@ -10849,10 +10849,10 @@ await import('./overlay/fireworks.js');
     ok(out.every((o) => o.ok) && out.filter((o) => o.heard === 1).length >= 14,
       'a second thump at any moment of the finale or soon after (' + out.map((o) => (o.off / 60).toFixed(2) + ' s' + (o.relaunch === 0 ? ' at Relaunch 0' : '') + (o.heard ? '' : ' (too soon to be heard)')).join(', ') + ' after the first) adds crackles and starts no finale: there is one great willow, the voice is answered again 3.6 s after it is done and Relaunch seconds more, within ' + most.toFixed(2) + ' s of when it would have been without the thump (' + base[3].toFixed(2) + ' s, at Relaunch 0 ' + base[0].toFixed(2) + '; the crackles draw on the same dice as the willow\'s stars), every number stays a number and no pool overflows' + (out.some((o) => !o.ok) ? ' NOT ' + out.filter((o) => !o.ok).map((o) => o.off + '/' + o.relaunch + ':' + o.stage + ':' + o.bigs).join(' ') : ''));
     // Once the voice is answered again a thump within FINALE_REST seconds adds crackles; one after starts a finale (silence, Relaunch 0).
-    const q0 = run({ frames: 1500, thumps: [600], voice: Array.from({ length: 1500 }, () => how({ mic: true })) }), backF = q0.stages.filter((e) => e[0] === 'none').pop()[1];
+    const q0 = run({ frames: 1500, thumps: [600], voice: Array.from({ length: 1500 }, () => how({ mic: true })) }), backAt = q0.stages.filter((e) => e[0] === 'none').pop(), backF = backAt ? backAt[1] : 600;
     const edge = (d) => run({ frames: backF + d + 120, thumps: [600, backF + d], voice: Array.from({ length: backF + d + 120 }, () => how({ mic: true })) }).st;
     const own2 = K.FIN_KIND.filter((k) => k === K.CRACKLE).length, inRest = edge(570), outRest = edge(606), wantCr = (s) => s.byKind[K.CRACKLE] - own2;
-    ok(K.FINALE_REST === 10 && inRest.finales === 1 && inRest.jostles === 1 && wantCr(inRest) === 3 && outRest.finales === 2 && outRest.jostles === 0 && outRest.stage !== K.NONE,
+    ok(K.FINALE_REST === 10 && backAt !== undefined && inRest.finales === 1 && inRest.jostles === 1 && wantCr(inRest) === 3 && outRest.finales === 2 && outRest.jostles === 0 && outRest.stage !== K.NONE,
       'once the voice is answered again a thump within ' + K.FINALE_REST + ' s adds three crackles (' + wantCr(inRest) + ' at 9.5 s) and starts no finale; at 10.1 s it starts the next finale (' + outRest.finales + ' finales)');
   }
   {
@@ -10900,10 +10900,10 @@ await import('./overlay/fireworks.js');
     // 0.2 s later is the same peak to the machine.
     const edges = [];
     for (const rl of [0, 3, 10]) {
-      const n0 = 2400 + 60 * rl, q = run({ frames: n0, relaunch: rl, voice: quietV(n0) }), back = q.stages.filter((e) => e[0] === 'none').pop()[1], end = back + 600;
+      const n0 = 2400 + 60 * rl, q = run({ frames: n0, relaunch: rl, voice: quietV(n0) }), backAt = q.stages.filter((e) => e[0] === 'none').pop(), back = backAt ? backAt[1] : 600, end = back + 600;
       const at = (th) => { const n = th[th.length - 1] + 200, w = watch(); w.frames = n; const r = run({ frames: n, relaunch: rl, thumps: [600, ...th], voice: quietV(n), each: w.each }); return { r, w }; };
       const before = at([end - 6]), after = at([end + 6]), pair = at([end - 30, end + 10]), close = at([end - 6, end + 6]);
-      edges.push({ rl, ok: before.r.st.finales === 1 && before.r.peaks.length === 2 && before.w.crackles === 1 && after.r.st.finales === 2 && pair.r.st.finales === 2 && pair.w.crackles === 3 && pair.r.peaks.length === 3
+      edges.push({ rl, ok: backAt !== undefined && before.r.st.finales === 1 && before.r.peaks.length === 2 && before.w.crackles === 1 && after.r.st.finales === 2 && pair.r.st.finales === 2 && pair.w.crackles === 3 && pair.r.peaks.length === 3
         && close.r.peaks.length === 2 && close.r.st.finales === 1 && ruled(before.r) && ruled(after.r) && ruled(pair.r), got: [before.r.st.finales, before.w.crackles, after.r.st.finales, pair.r.st.finales, close.r.peaks.length].join('/') });
     }
     ok(edges.every((e) => e.ok),
@@ -11000,7 +11000,7 @@ await import('./overlay/fireworks.js');
           now.set(key, { g: 0, l: K.burstLight(q, k, t - q.bBorn[k]) });
           if (!seen.has(key)) { seen.add(key); if (q.bBorn[k] !== q.clock) p.unseen++; }
         }
-        for (let n = 0; n < K.NL; n++) { const k = sheet.lit[n]; if (k >= 0) now.get(k + '@' + q.bBorn[k]).g += sheet.lp[4 * n + 3]; }
+        for (let n = 0; n < K.NL; n++) { const k = sheet.lit[n], e = k >= 0 ? now.get(k + '@' + q.bBorn[k]) : null; if (e) e.g += sheet.lp[4 * n + 3]; else if (k >= 0) p.over++; }
         const ranked = Array.from(q.lRank).filter((k) => k >= 0);
         // a place that changed hands while its burst still burns, other than at the end of its fade: taken to make room
         const taken = new Set();
