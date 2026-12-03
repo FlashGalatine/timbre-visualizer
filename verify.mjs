@@ -10873,11 +10873,47 @@ await import('./overlay/fireworks.js');
       if (![0, 1, 2].every((k) => near(sh.iA[o + k], Math.fround(st.pos[p + k] + st.vel[p + k] * ahead), 1e-6) && near(sh.iB[o + k], Math.fround(st.vel[p + k]), 1e-6))) place = false;
       if (sh.iD[o + 3] !== (kd === K.EMBER ? 0 : 1)) mirror = false;
     }
-    const lights = []; for (let k = 0; k < 64; k++) if (st.bOn[k]) lights.push([K.burstLight(st, k, t - st.bBorn[k]), k]); lights.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
-    const litWant = lights.filter((l) => l[0] > 0.01).slice(0, 6).map((l) => l[1]);
+    // the lights: each held by its burst, as bright as it is then times how far it has faded in; the six brightest (a held one counted 1.25
+    // times as bright) each hold one, and no other light is still fully on
+    const ranked = Array.from(st.lRank || []).filter((k) => k >= 0), heldBy = Array.from(st.lK || []);
+    let lightsOk = sh.lit.length === K.NL && K.NL === 8 && ranked.length === 6;
+    for (let n = 0; lightsOk && n < K.NL; n++) {
+      const k = heldBy[n];
+      if (sh.lit[n] !== k) lightsOk = false;
+      if (k < 0) { if (sh.lp[4 * n + 3] !== 0) lightsOk = false; continue; }
+      if (!near(sh.lp[4 * n + 3], K.burstLight(st, k, t - st.bBorn[k]) * st.lStep[n] / 9, 1e-12) || sh.lp[4 * n] !== st.bPos[3 * k] || sh.lc[3 * n + 2] !== st.bCol[3 * k + 2]) lightsOk = false;
+      if (!ranked.includes(k) && st.lStep[n] >= 9) lightsOk = false;
+    }
+    const byLight = []; for (let k = 0; k < 64; k++) if (st.bOn[k]) byLight.push([st.bLight[k] * (heldBy.includes(k) ? 1.25 : 1), k]); byLight.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+    const rankWant = byLight.filter((l) => l[0] > 0.01).slice(0, 6).map((l) => l[1]);
     let smokeOk = sh.smTop === st.smHi; for (let j = 0; j < st.smHi; j++) { const want = st.smOn[j] ? K.puffLook(st, j, st.smAge[j] + left, t)[1] : 0; if (!near(sh.smAlpha[j], Math.fround(want), 1e-6)) smokeOk = false; }
-    ok(left > 0 && place && dead && mirror && sh.top === st.hi && Array.from(sh.lit).filter((k) => k >= 0).join() === litWant.join() && litWant.length >= 3 && smokeOk && Array.from(sh.phase).every((ph) => ph >= 0 && ph < TAU) && near(sh.orbit, K.orbitAt(t, st.lookDrift), 1e-12),
-      'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the ' + litWant.length + ' brightest bursts light the water, the shore and the smoke, the brightest first; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
+    ok(left > 0 && place && dead && mirror && sh.top === st.hi && lightsOk && ranked.every((k) => heldBy.includes(k)) && rankWant.slice().sort().join() === ranked.slice().sort().join() && smokeOk && Array.from(sh.phase).every((ph) => ph >= 0 && ph < TAU) && near(sh.orbit, K.orbitAt(t, st.lookDrift), 1e-12),
+      'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the six brightest bursts hold ' + ranked.length + ' of the eight lights that light the water, the shore and the smoke, each as bright as its burst then times how far it has faded in; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
+  }
+  {
+    // A light is never cut: through twelve finales while talking (a thump every 25 s), at Particle count 0, 50 and 100, no burst's light as
+    // given to the shaders changes from one frame to the next by more than its own light changes and a ninth of its light (a fade over nine
+    // steps); a light that changes hands fades out first, and a burst that takes one fades in, unless it burst that very step.
+    const per = [];
+    for (const c of [0, 50, 100]) {
+      const frames = 600 + 1500 * 12, sheet = K.createSheet(); let prev = new Map(), cuts = 0, fades = 0, most = 0, over = 0, waits = 0;
+      const r = run({ frames, thumps: Array.from({ length: 12 }, (_, i) => 600 + 1500 * i), settings: () => ({ count: K.countOf(c) }), each: (q) => {
+        K.dress(sheet, q); const t = q.clock + q.left, now = new Map();
+        for (let k = 0; k < 64; k++) if (q.bOn[k]) now.set(k + '@' + q.bBorn[k], { g: 0, l: K.burstLight(q, k, t - q.bBorn[k]) });
+        for (let n = 0; n < K.NL; n++) { const k = sheet.lit[n]; if (k >= 0) { const e = now.get(k + '@' + q.bBorn[k]); e.g += sheet.lp[4 * n + 3]; } }
+        for (const [key, e] of now) {
+          if (e.g > e.l + 1e-12) over++;
+          const p = prev.get(key); if (!p) continue;
+          const dg = Math.abs(e.g - p.g), dl = Math.abs(e.l - p.l);
+          if (dg > dl + Math.max(e.l, p.l) / 9 + 1e-9) cuts++;
+          if (e.l > 0 && p.l > 0 && Math.abs(e.g / e.l - p.g / p.l) > 1e-9) { fades++; most = Math.max(most, dg - dl); }
+        }
+        for (let m = 0; q.lRank && m < 6; m++) { const k = q.lRank[m]; if (k >= 0 && q.lHeld[k] < 0) { waits++; break; } }
+        prev = now; } });
+      per.push({ c, finales: r.st.finales, cuts, fades, most, over, waits });
+    }
+    ok(per.every((p) => p.finales === 12 && p.cuts === 0 && p.over === 0 && p.fades > 1000),
+      'a light is never cut: through twelve finales at Particle count 0, 50 and 100, no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most; a burst waited for a light ' + per.map((p) => p.waits).join(', ') + ' frames)');
     // A sheet dressed again from a night with fewer puffs draws nothing where the puffs past its top were.
     const many = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }).s, few = shellAt(K.RING).s, rsh = K.createSheet(); K.dress(rsh, many); const topMany = rsh.smTop; K.dress(rsh, few);
     let cleared = topMany > few.smHi + 5; for (let j = few.smHi; j < topMany; j++) if (rsh.smAlpha[j] !== 0 || rsh.smSize[j] !== 0) cleared = false;
@@ -10969,7 +11005,7 @@ await import('./overlay/fireworks.js');
     && JSON.stringify([K.LAUNCH_GATE, K.CHARGE, K.CHARGE_WAIT, K.CHARGE_MOST, K.USE, K.RATE, K.CAP, K.STR, K.BAND_GAP, K.IN_FLIGHT, K.RESUME_TOKENS, K.APEX, K.APEX_LEAST, K.REACH, K.RISE, K.IDLE_EVERY, K.TWINKLE_EVERY, K.TWINKLE_QUIET]) === '[0.3,[0.15,3,0.5,0.35],[5,0.5],3,[1.2,5],[0.15,2.6,1.6,0.6],[0.6,3.4],[0.15,0.65,0.3,0.15,0.12,1.1],0.5,10,0.6,[2.2,2.4,0.35],1.4,1.15,[3.2,5.4,2.6],[2.6,1.6],[4.5,4],0.04]'
     && JSON.stringify([K.TYPE_W, K.WEAK, K.FAMS, K.SHELLS, K.R_SCALE, K.BIG, K.LEAST_STARS, K.SPEED_J, K.RING_J, K.INHERIT, K.PISTIL, K.CHANGE, K.STROBE_HZ, K.STROBE_ON, K.TRAILS, K.STAR_SMOKE, K.POPS, K.STREAK, K.STREAK_MOST, K.WILLOW_TAIL, K.WATER_Y, K.GLINT, K.GOLD, K.GOLD_DIM, K.GOLD_WHITE, K.SILVER, K.EMBER_DEEP, K.TAIL, K.LANTERN_RED])
       === '[[[3,3,2.5,2,0,0,0],[3,3,2,2,0,0,0],[3,3,1.6,1.6,0.3,0,0],[3,2.6,1.2,1.2,0.6,0.3,0],[1.2,0.6,0,0,2.4,1.6,1.2],[1,0.4,0,0,2.4,2,1.6],[0.8,0,0,0,2.2,2.4,2],[0.6,0,0,0,2,2.6,2.4]],[0.45,0.2],[[[255,44,40],[255,196,90]],[[255,122,24],[255,228,150]],[[255,196,62],[255,250,225]],[[64,255,96],[214,255,90]],[[36,236,222],[190,255,255]],[[60,118,255],[176,196,255]],[[192,76,255],[255,86,205]],[[236,240,255],[255,146,196]]],[[0.9,1.45,55,95,3.2,1,1.45,0.45,0.034,1,1],[0.95,1.4,45,80,2.9,1,1.7,0.45,0.032,1,1],[1.15,1.45,60,90,3,1.6,2.9,0.5,0.028,0.8,1],[1.45,1.3,9,6,1.6,1.35,1.9,0.3,0.044,1.1,0.6],[0.95,1.2,36,34,3.2,1,1.4,0.3,0.034,1.05,0.35],[0.8,1.1,40,55,3.4,1,0.95,0.35,0.03,0.95,1],[0.9,1.3,50,80,3.2,1,1.5,0.4,0.034,1.05,1],[1.6,1,18,14,1.9,1.2,1.05,0.35,0.03,1.05,0.5]],0.85,[3,320,2.5,1.8,5.2,0.45,0.032,0.95,1.4,1.5,0.6],6,0.16,0.04,0.25,[0.45,0.3,0.42],[0.4,0.5,0.15,0.6,0.55],11,0.45,[12,6,40,14],[0.2,0.2,0.7],[4,4,0.12,0.32],0.035,0.5,[0.55,0.7,1],0.03,[0.12,0.12,0.1],[255,178,72],[236,142,52],[255,226,166],[242,242,255],[190,56,14],[255,172,74],[255,60,30]]'
-    && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,6,{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
+    && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.LIGHTS, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,8,[6,1.25,9],{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
     && JSON.stringify([K.SMOKE_DRAG, K.SMOKE_SPIN, K.SMOKE_IN, K.SMOKE_OUT, K.SMOKE_WEAR, K.ROCKET_SMOKE, K.FINALE_SMOKE, K.CLEARING]) === '[1.5,0.25,0.35,0.3,0.5,[20,30],1.5,[0.8,1.5,3.2,2,0.6]]'
     && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD, K.FINALE_REST, K.PEAK_CALM]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7],10,3]'
     && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17
