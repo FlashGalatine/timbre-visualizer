@@ -61,8 +61,9 @@ into Streamer.bot.
   minute, 21.9 to 27.6 s apart, 37.8 to 44.8 of the voice's shells a minute, and none of the
   crackles up outside a finale and its rest). In silence the last embers fall, the smoke drifts, and
   now and then a glitter of sparks hangs in the sky. Every site is used in ordinary speech, and a
-  site that has fired more than its share lately gives way to a ready site that has not, and when
-  every ready site has, the one that would go first goes (measured over
+  site that has fired more than its share lately, unless it is charged 3 more for each launch over
+  the eight sites' mean, is held back: it gives way to any ready site that is not, and when every
+  ready site is held back, the one that would go first goes (measured over
   thirty seconds of each recorded sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice
   at 150 Hz, 6 9 9 8 8 8 8 7 at 220 Hz, 6 6 6 6 6 5 13 5 for music). Nothing ever reaches the edge
   of the source, and the stars

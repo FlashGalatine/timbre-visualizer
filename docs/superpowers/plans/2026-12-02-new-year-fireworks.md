@@ -215,15 +215,17 @@ words. What changed:
   through the section's `run()`, which can now turn the mic really off, the machine told so.
 - **Checks.** The lights check asserts that with twelve places no place is taken from a fading
   light (a break that used eight of the twelve took 90, 86, 85 and 94 and passed every check
-  before). Speech sends up at most 120 shells a minute (111 and 105 measured), and with the mic
-  back the first shell goes up no sooner than 0.85 s (0.97 s measured), so a site let go at half a
-  charge (126 and 126 shells; 0.43 s) or at 0.9 of one (0.78 s) fails.
+  before). Speech sends up at most 120 shells a minute (111 and 105 measured), so a site let go at
+  half a charge (126 and 126 shells) fails. A floor of 0.85 s on the first shell after the mic
+  comes back, added too, held for one voice only; the fourth round replaced it (below).
 - **Words.** The fairness rule as the code does it (when every ready site is held back, the one that
-  would go first goes) in the comments, EFFECTS, CHANGELOG and spec; the steady tone's counts as
-  first built (8 8 8 8 9 8 8 7, not the same as now); the first peak heard after the rest (DNA's
-  0.6 s) in the CHANGELOG and spec; where the longest empty sky in the end-of-rest runs falls (up to
-  1.25 s of it after the voice is answered again); and the second round's words above about DNA's
-  0.4 s. That the fairness rule now changes little was ruled not a defect, and is left as it is.
+  would go first goes) in the comments, EFFECTS and spec (the CHANGELOG's words still left out the
+  extra charge that lets a site over its share go: the fourth round put that right); the steady
+  tone's counts as first built (8 8 8 8 9 8 8 7, not the same as now); the first peak heard after
+  the rest (DNA's 0.6 s) in the CHANGELOG and spec; where the longest empty sky in the end-of-rest
+  runs falls (up to 1.25 s of it after the voice is answered again); and the second round's words
+  above about DNA's 0.4 s. That the fairness rule now changes little was ruled not a defect, and is
+  left as it is.
 - **Breaking it on purpose, a third time.** Every break so far, 227, run again against the final
   section (109 checks) with the module loaded from the broken copy. This round's 15: the reviewers'
   two for the twelve places (eight of them used, and NL 8) and their site let go at half a charge,
@@ -236,9 +238,53 @@ words. What changed:
   itself). The second round's 212, against these checks: as before, 200 caught by the section, n46
   by the render suite, and 11 no longer apply.
 
+## The fourth review round
+
+The fourth review found the mic-open rule sound, with no defects, and confirmed four gaps in the
+checks and the words. Nothing under `overlay/` changed. What changed:
+
+- **The charge.** The third round's floor on the first shell after the mic comes back (0.85 s) was a
+  property of one voice, not of the rule: over 16 voice seeds the unbroken scene sent that shell up
+  sooner for 6 of them (the 150 Hz voice; 4 at 220 Hz), and with a site let go at 0.9 of a charge
+  the 150 Hz voice passed the floor for 7. The floor is gone (a shell within two seconds is still
+  asked for). In its place each shell is checked as it goes: the 150 and 220 Hz voices at eight
+  seeds each, ten seconds talking, ten with the mic off and ten more, each site's charge read just
+  before it is spent: 600 shells, none under 1. Sites let go at 0.5, 0.7, 0.8 and 0.9 of a charge
+  send shells up under 1 in all 16 runs each (2 to 12 such shells a run).
+- **The scene's own `update()`.** A check now drives the scene's `build()` and `update()` under
+  Node, three.js, the canvas and the page stood in for, at 30, 60 and 144 frames a second: the mic
+  really off for 0.1 or 2 s, Idle animation off and on, before any finale and after a finale's
+  rest. Pops on the mic's first frame back and when it has been on 0.30 s and 0.37 to 0.38 s are
+  not heard and start nothing; a thump when it has been on 0.42 to 0.43 s is heard and starts a
+  finale, in 24 of 24 runs. Calling `heedMachine` only while the mic is on or the night is live,
+  telling the machine the mic is on after the pinned line, and stepping the machine around
+  `heedMachine` now fail it, and so do the rule written as 0.34 or 0.5 s and the mic's time counted
+  in frames. The page's globals are put back as they were.
+- **The rest's edge and the tie.** A thump 0.3 s before the rest ends, one 0.5 s after that and one
+  0.7 s after the first give crackles, then a finale, at Relaunch 0, 3 and 10 (a mic-on time reset
+  by each peak shown lost that finale). When every ready site is held back, the best-scoring one
+  goes: pinned with two held sites, the better on either side, and with the more charged one
+  scoring worse.
+- **Words.** The CHANGELOG words the fairness rule with its extra charge, as EFFECTS and the spec
+  do; the third round's sentences above about the first shell and the CHANGELOG are put right.
+- **Breaking it on purpose, a fourth time.** Every break so far, 255, run against the final section
+  (112 checks). The 227 of the first three rounds: as before, 213 caught by the section, n46 by the
+  render suite, two harmless and 11 no longer apply; the sites let go at 0.8 and 0.9 of a charge are
+  now caught by the charge as each shell goes. The review's 19 of the mic-open rule and the fairness
+  lines: 16 caught (three of them by throwing), among them the six that passed before (the rule as
+  0.34 and as 0.5 s, the mic's time counted in frames, the reset that lost the finale after the
+  rest, and the worst-scoring or the leftmost held site going); three pass and change nothing a
+  viewer could see (the comparison as `<=`, one frame; the time kept by the `ask` object, one for
+  each machine; the time kept only up to 0.4 s). Its 8 of `update()`'s wiring: 7 fail (one of them,
+  `ask.dt` not zeroed in the pinned line, is harmless and fails only the text pin), and `ask.dt` set
+  again after that line passes, harmless. In all, 237 caught by the section, 1 by the render suite,
+  6 harmless, 11 no longer apply.
+- `npm run verify`: 1793/1793 passed. `npm run verify:render`: 1297/1297 passed. The scene's
+  code is the third round's, so its cost below stands.
+
 ## Final figures
 
-- `npm run verify`: 1790/1790 passed. `npm run verify:render`: 1297/1297 passed.
+- `npm run verify`: 1793/1793 passed. `npm run verify:render`: 1297/1297 passed.
 - The cost, the better of two passes (script and whole frame talking, then script mean, 99th
   percentile and whole frame through the finale, in ms): the fireworks 1.08/2.33,
   then 0.99/1.50/2.00; beside them, each through its own thump, Autumn 0.93/2.16, then
