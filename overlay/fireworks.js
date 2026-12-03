@@ -466,7 +466,7 @@
     st.vel[p] = (rand(st) - 0.5) * 0.3 - x * 0.006; st.vel[p + 1] = v0; st.vel[p + 2] = (rand(st) - 0.5) * 0.12;
     st.life[i] = T; st.fall[i] = gr; st.change[i] = v0; st.rad[i] = big ? 0.042 : 0.03; st.bright[i] = 1;
     st.trail[i] = big ? 150 : 65; st.tkind[i] = big ? 7 : 5; st.smoke[i] = ROCKET_SMOKE[big ? 1 : 0];
-    st.shell[i] = kind; st.shellStr[i] = str; st.shellFam[i] = fam; st.shellBig[i] = big ? st.finales : 0;
+    st.shell[i] = kind; st.shellStr[i] = str; st.shellFam[i] = fam; st.shellBig[i] = big ? 1 : 0;
     return i;
   }
   // The stars of a burst are set from these (one object, filled again for each burst).
@@ -615,8 +615,7 @@
         st.vel[p + 1] -= st.fall[i] * STEP;
         st.pos[p] += st.vel[p] * STEP; st.pos[p + 1] += st.vel[p + 1] * STEP; st.pos[p + 2] += st.vel[p + 2] * STEP;
         if (st.vel[p + 1] <= 0.1 * st.change[i] || age >= st.life[i]) {
-          // (the great willow of a finale that a later one has replaced bursts as an ordinary willow)
-          const kind = st.shell[i], str = st.shellStr[i], fam = st.shellFam[i], big = st.shellBig[i] > 0 && st.shellBig[i] === st.finales ? 1 : 0;
+          const kind = st.shell[i], str = st.shellStr[i], fam = st.shellFam[i], big = st.shellBig[i];
           const x = st.pos[p], y = st.pos[p + 1], z = st.pos[p + 2], vx = st.vel[p], vy = st.vel[p + 1], vz = st.vel[p + 2];
           kill(st, i);
           burstShell(st, kind, str, fam, big, x, y, z, vx, vy, vz);
