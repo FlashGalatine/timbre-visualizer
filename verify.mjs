@@ -10730,16 +10730,22 @@ await import('./overlay/fireworks.js');
   }
 
   // THE FINALE, through the shatter machine as the scene drives it
-  // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps`, `gaps` (frame: ms) where the
-  // page stopped drawing; the machine stepped first (its own calm wait, PEAK_CALM), its events heeded as the scene heeds them, then the night
-  // advanced by the frame at Relaunch seconds `relaunch`.
-  const run = ({ frames = 2400, thumps = [600], gaps = {}, relaunch = 0, voice = null, settings = null, seed = K.SEED, each = null } = {}) => {
+  // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps` (else `peak(f)`, else 0.05),
+  // `gaps` (frame: ms) where the page stopped drawing; the machine stepped first and its word heeded as the scene does it (heedMachine), the
+  // threshold Finale sensitivity `sens`'s; then the night advanced by the frame at Relaunch seconds `relaunch`. Each peak the machine heard is
+  // logged: whether it came with no finale on and the rest over (out), and whether it started a finale.
+  const was7d5 = (st, mach, ask) => { ask.reconnectS = K.PEAK_CALM; const ev = mach.step(ask);
+    if (ev === 'shatter') K.finale(st); else if (ev === 'jostle') K.jostle(st); else if (ev === 'return') K.calm(st); else if (ev === 'reset') K.heedGap(st, true); return ev; };
+  const run = ({ frames = 2400, thumps = [600], gaps = {}, relaunch = 0, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50 } = {}) => {
     const st = mk(seed), mach = HXf.createShatter({ random: HXf.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', frames);
-    let now = 100000; const events = [], log = { st, events, stages: [] }; let last = st.stage;
+    const thumpAt = new Set(thumps), ask = { now: 0, dt: 1 / 60, live: true, peak: 0, threshold: HXf.threshold(sens), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs };
+    let now = 100000; const events = [], peaks = [], log = { st, events, stages: [], peaks }; let last = st.stage;
     for (let f = 0; f < frames; f++) {
       const gap = gaps[f] || 0; now += 1000 / 60 + gap;
-      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: thumps.includes(f) ? 1 : 0.05, threshold: HXf.threshold(50), reconnectS: K.PEAK_CALM, W: 1000, H: 1000, scale: 1, cut: () => stubs });
-      if (ev === 'shatter') K.finale(st); else if (ev === 'jostle') K.jostle(st); else if (ev === 'return') K.calm(st); else if (ev === 'reset') K.heedGap(st, true);
+      ask.now = now; ask.peak = thumpAt.has(f) ? 1 : peak ? peak(f) : 0.05;
+      const out = st.stage === K.NONE && st.clock >= st.restUntil, f0 = st.finales;
+      const ev = K.heedMachine ? K.heedMachine(st, mach, ask) : was7d5(st, mach, ask);
+      if (ev === 'shatter' || ev === 'jostle') peaks.push({ f, t: st.clock, out, started: st.finales > f0 });
       if (ev) events.push([ev, f, st.clock]);
       const h = Object.assign({}, v[f], { relaunch }, settings ? settings(f) : {});
       K.advance(st, 1 / 60 + gap / 1000, h);
@@ -10839,6 +10845,69 @@ await import('./overlay/fireworks.js');
     const own2 = K.FIN_KIND.filter((k) => k === K.CRACKLE).length, inRest = edge(594), outRest = edge(606), wantCr = (s) => s.byKind[K.CRACKLE] - own2;
     ok(K.FINALE_REST === 10 && inRest.finales === 1 && inRest.jostles === 1 && wantCr(inRest) === 3 && outRest.finales === 2 && outRest.jostles === 0 && outRest.stage !== K.NONE,
       'once the voice is answered again a thump within ' + K.FINALE_REST + ' s adds three crackles (' + wantCr(inRest) + ' at 9.9 s) and starts no finale; at 10.1 s it starts the next finale (' + outRest.finales + ' finales)');
+  }
+  {
+    // THE PEAKS: a peak's crackles belong to a finale and its rest (FINALE_REST after the voice is answered again) and to nothing else. Once the
+    // rest is over, the next peak the machine hears starts a finale, whatever state the machine is in and however long ago the last peak was;
+    // every run ends answering the voice. `voiced(r)`: the voice's own launches in the last ten seconds of a run.
+    const quietV = (n) => Array.from({ length: n }, () => how({ mic: true }));
+    const watch = () => { const w = { outside: 0, crackles: 0, tail: 0, prevC: 0, prevLast: null, frames: 0 };
+      w.each = (q, f) => { const c = q.crackled || 0; if (c > w.prevC && q.stage === K.NONE && q.clock >= q.restUntil) w.outside += c - w.prevC; w.crackles += c - w.prevC; w.prevC = c;
+        if (w.prevLast && f >= w.frames - 600) for (let b = 0; b < 8; b++) if (q.last[b] !== w.prevLast[b]) w.tail++;
+        w.prevLast = Array.from(q.last); };
+      return w; };
+    const ruled = (r) => r.peaks.filter((p) => p.out).every((p) => p.started) && r.peaks.filter((p) => p.started).length === r.st.finales;
+    // A loud talker at Finale sensitivity 100 (a threshold of 0.5): syllables of 0.2 s whose raw peaks run from 0.28 to 0.7 (or 0.6), in phrases
+    // of 5 to 17 with breaths of 0.3 to 1.2 s, for four minutes; then 25 s of talking under the threshold.
+    const talker = (seed, hi, n) => { const r = lcg(seed), pk = new Float64Array(n); let f = 0;
+      while (f < n) { const m = 5 + Math.floor(13 * r()); for (let i = 0; i < m && f < n; i++) { const p = 0.28 + (hi - 0.28) * r(); for (let k = 0; k < 18 && f < n; k++, f++) pk[f] = k < 12 ? p * (0.75 + 0.25 * r()) : 0.04; }
+        const pause = Math.round(60 * (0.3 + 0.9 * r())); for (let k = 0; k < pause && f < n; k++, f++) pk[f] = 0.04; }
+      return pk; };
+    const LOUD = 14400, TAIL = 1500, loud = [];
+    for (const [seed, hi] of [[11, 0.7], [23, 0.6]]) {
+      const pk = talker(seed, hi, LOUD), w = watch(); w.frames = LOUD + TAIL;
+      const r = run({ frames: LOUD + TAIL, thumps: [], sens: 100, peak: (f) => (f < LOUD ? pk[f] : 0.3), each: w.each });
+      const starts = r.stages.filter((e) => e[0] === 'barrage').map((e) => e[2]), backs = r.stages.filter((e) => e[0] === 'none').map((e) => e[2]);
+      const restOk = starts.slice(1).every((t0, k) => t0 - backs[k] >= K.FINALE_REST - 1e-9 && t0 - backs[k] < K.FINALE_REST + 2);
+      loud.push({ seed, hi, finales: r.st.finales, crackles: w.crackles, outside: w.outside, tail: w.tail, ok: ruled(r) && r.st.finales >= 6 && restOk && w.outside === 0 && w.crackles > 100 && r.st.stage === K.NONE && w.tail > 0 });
+    }
+    ok(loud.every((l) => l.ok),
+      'a loud talker at Finale sensitivity 100 (syllables peaking at 0.28 to 0.7, and to 0.6, for four minutes) gets a finale, the voice answered again for ' + K.FINALE_REST + ' s, then a finale with the next peak, and so on (' + loud.map((l) => l.finales).join(' and ') + ' finales); every peak heard with no finale on and the rest over started one, and none of the crackles the peaks added (' + loud.map((l) => l.crackles).join(' and ') + ') went up outside a finale and its rest (' + loud.map((l) => l.outside).join(' and ') + '); the voice was answered at the end (' + loud.map((l) => l.tail).join(' and ') + ' shells in the last ten seconds)');
+    // Steady thumps every 3, 4 and 4.5 s for two minutes while talking under the threshold: every thump is heard, and each one after a rest
+    // starts a finale.
+    const steady = [];
+    for (const every of [3, 4, 4.5]) {
+      const th = []; for (let t = 10; t < 130; t += every) th.push(Math.round(t * 60));
+      const w = watch(); w.frames = 7800 + TAIL;
+      const r = run({ frames: 7800 + TAIL, thumps: th, each: w.each });
+      steady.push({ every, finales: r.st.finales, heard: r.peaks.length, sent: th.length, ok: r.peaks.length === th.length && ruled(r) && r.st.finales >= 4 && w.outside === 0 && r.st.stage === K.NONE && w.tail > 0 });
+    }
+    ok(steady.every((s) => s.ok),
+      'steady thumps every 3, 4 and 4.5 s for two minutes: every thump is heard (' + steady.map((s) => s.heard + ' of ' + s.sent).join(', ') + '), each that comes after a rest starts a finale (' + steady.map((s) => s.finales).join(', ') + ' finales), no crackle goes up outside a finale and its rest, and the voice is answered at the end');
+    // The rest's edge, at Relaunch 0, 3 and 10: a thump 0.1 s before it adds crackles (the one due before the rest ends goes up), one 0.1 s after
+    // it starts a finale; a thump in the last half second of the rest and another 0.67 s later (just after it), three crackles then a finale; one
+    // 0.2 s later is the same peak to the machine.
+    const edges = [];
+    for (const rl of [0, 3, 10]) {
+      const n0 = 2400 + 60 * rl, q = run({ frames: n0, relaunch: rl, voice: quietV(n0) }), back = q.stages.filter((e) => e[0] === 'none').pop()[1], end = back + 600;
+      const at = (th) => { const n = th[th.length - 1] + 200, w = watch(); w.frames = n; const r = run({ frames: n, relaunch: rl, thumps: [600, ...th], voice: quietV(n), each: w.each }); return { r, w }; };
+      const before = at([end - 6]), after = at([end + 6]), pair = at([end - 30, end + 10]), close = at([end - 6, end + 6]);
+      edges.push({ rl, ok: before.r.st.finales === 1 && before.r.peaks.length === 2 && before.w.crackles === 1 && after.r.st.finales === 2 && pair.r.st.finales === 2 && pair.w.crackles === 3 && pair.r.peaks.length === 3
+        && close.r.peaks.length === 2 && close.r.st.finales === 1 && ruled(before.r) && ruled(after.r) && ruled(pair.r), got: [before.r.st.finales, before.w.crackles, after.r.st.finales, pair.r.st.finales, close.r.peaks.length].join('/') });
+    }
+    ok(edges.every((e) => e.ok),
+      'the rest is ' + K.FINALE_REST + ' s at Relaunch 0, 3 and 10 alike: a thump 0.1 s before its end adds crackles (the one due before the end goes up) and no finale, one 0.1 s after starts a finale; a thump in its last half second and another 0.67 s on, three crackles then a finale; one 0.2 s on is the same peak to the machine (DNA\'s 0.6 s), heard once' + (edges.some((e) => !e.ok) ? ' NOT ' + edges.map((e) => e.rl + ':' + e.got).join(' ') : ''));
+    // A peak while the smoke clears adds its three crackles, and one in the rest; a crackle not up by the rest's end is let go.
+    const cw = watch(), cl = run({ frames: 2400, relaunch: 6, thumps: [600, 1200], voice: quietV(2400), each: cw.each }), own = K.FIN_KIND.filter((k) => k === K.CRACKLE).length;
+    let stageCl = ''; run({ frames: 1201, relaunch: 6, thumps: [600], voice: quietV(1201), each: (q, f) => { if (f === 1199) stageCl = K.STAGE_NAMES[q.stage]; } });
+    const lg = mk(); steps(lg, 60, how({ mic: true })); lg.restUntil = lg.clock + 0.1; const lg0 = lg.byKind[K.CRACKLE]; K.finale(lg); steps(lg, 30, how({ mic: true }));
+    ok(stageCl === 'smoke' && cw.crackles === 3 && cl.st.byKind[K.CRACKLE] - own === 3 && cl.st.finales === 1 && lg.byKind[K.CRACKLE] - lg0 === 1 && lg.crackled === 1,
+      'a peak while the smoke clears adds three crackles (' + cw.crackles + ', counted as they go up) and starts no finale; a peak 0.1 s before the rest ends sends up the one crackle due before it ends (' + (lg.byKind[K.CRACKLE] - lg0) + ') and lets the other two go');
+    // How the crackles go up: as the barrage's shells do (their rise), at 0.7, each from a site at random: over 120 peaks in a rest, every site.
+    const cr = mk(); steps(cr, 60, how({ mic: true })); cr.restUntil = Infinity; const bySite = new Array(8).fill(0); let asBarrage = true, upN = 0;
+    for (let n = 0; n < 120; n++) { K.finale(cr); steps(cr, 42, how({ mic: true }), (q) => { for (let i = 0; i < q.hi; i++) if (q.kind[i] === K.ROCKET && q.born[i] === q.n) { upN++; bySite[Math.round((q.pos[3 * i] + 9) * 7 / 18)]++; if (q.shell[i] !== K.CRACKLE || q.fall[i] !== K.RISE[1] || q.shellStr[i] !== K.JOSTLE_ADD[3]) asBarrage = false; } }); }
+    ok(upN === 360 && asBarrage && bySite.every((c) => c >= 25),
+      'a peak\'s crackles go up as the barrage\'s shells do (its rise, ' + K.RISE[1] + '), at strength ' + K.JOSTLE_ADD[3] + ', each from a site drawn at random: over 120 peaks in a rest, ' + upN + ' crackles, ' + bySite.join(' ') + ' from the eight sites');
   }
 
   // STALLS, THE MIC, SETTINGS MOVED MID-FLIGHT
