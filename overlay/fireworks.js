@@ -8,8 +8,8 @@
 //
 // Each site hears its own run of log bands (Summer's ear). A band rising over its own slow average
 // charges its site, and the charged site that has fired least lately sends up a shell on a visible
-// trail; how many go up is a budget the level fills, how high and how big each is the level and how
-// far the band stands out. A mic thump is the finale: a barrage across the whole shore with low mines,
+// trail (one that has fired more than its share lately needs more charge); how many go up is a budget
+// the level fills, how high and how big each is the level and how far the band stands out. A mic thump is the finale: a barrage across the whole shore with low mines,
 // then one huge gold willow that rains onto the water; the smoke hangs and drifts off, and the voice
 // is answered again once it has cleared and Relaunch seconds more, however loud the voice is. A peak
 // while the finale is on, or soon after it, adds crackles rather than starting another.
@@ -151,6 +151,7 @@
   const CHARGE_WAIT = [5, 0.5];             // a site that has sent nothing up for this long charges as well, at this times the level a second (so a voice with little in a site's band still uses it now and then)
   const CHARGE_MOST = 3;                  // a site's charge is never more than this
   const USE = [1.2, 5];                     // a site's recent launches count against it this much each, forgotten over this many seconds: the charged site that fired least lately goes first
+  const FAIR = 3;                           // a site with more recent launches than the eight's mean needs this much more charge for each one over
   const RATE = [0.15, 2.6, 1.6, 0.6];       // launches a second, times Burst chance's share: always, more for the level (to this power), more for the syllables (times the level)
   const CAP = [0.6, 3.4];                   // the most launches saved up: this, and more for the level (never less than one)
   const STR = [0.15, 0.65, 0.3, 0.15, 0.12, 1.1];   // a shell's strength: this, and this of the level, this of its row (when over 0), this of the syllables; at least and at most
@@ -736,6 +737,9 @@
   function launcher(st, how) {
     const voiced = how.mic && st.gate > LAUNCH_GATE && how.level > GATE[0];
     const kc = Math.exp(-CHARGE[3] * STEP), ku = Math.exp(-STEP / USE[1]);
+    // (fairness: a band that comes and goes while the others hold steady, as music's chords or a beeping tone do, charges its site alone;
+    // so a site that has fired more than its share lately needs more charge)
+    let mean = 0; for (let b = 0; b < VOICES; b++) mean += st.used[b] / VOICES;
     for (let b = 0; b < VOICES; b++) {
       if (voiced) st.charge[b] = Math.min(CHARGE_MOST, st.charge[b] + (CHARGE[1] * Math.max(0, st.z[b] - CHARGE[0]) * Math.max(0, 1 + CHARGE[2] * st.rows[b]) + (st.clock - st.last[b] > CHARGE_WAIT[0] ? CHARGE_WAIT[1] * st.sea : 0)) * STEP);
       else st.charge[b] *= kc;
@@ -749,7 +753,7 @@
     for (let tries = 0; tries < 2 && st.tokens >= 1 && st.inFlight < IN_FLIGHT; tries++) {
       let best = -1, bestScore = 0;
       for (let b = 0; b < VOICES; b++) {
-        if (st.charge[b] < 1 || st.clock - st.last[b] < BAND_GAP) continue;
+        if (st.charge[b] < 1 + FAIR * Math.max(0, st.used[b] - mean) || st.clock - st.last[b] < BAND_GAP) continue;
         const score = st.charge[b] / (1 + USE[0] * st.used[b]);
         if (best < 0 || score > bestScore) { best = b; bestScore = score; }
       }
@@ -1408,7 +1412,7 @@
   globalThis.TimbreFireworks = {
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CEIL_V, CEIL_CAMS, SHORE_Z, SITE_Z, SITE_X, SITE_JIT, VOICES, SITES, MASK, SKY_MASK,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, WIND, WIND_PUSH, BAND_RUNS, FADE_BASE,
-    LAUNCH_GATE, CHARGE, CHARGE_WAIT, CHARGE_MOST, USE, RATE, CAP, STR, BAND_GAP, IN_FLIGHT, RESUME_TOKENS, APEX, APEX_LEAST, REACH, RISE, IDLE_EVERY, TWINKLE_EVERY, TWINKLE_QUIET,
+    LAUNCH_GATE, CHARGE, CHARGE_WAIT, CHARGE_MOST, USE, FAIR, RATE, CAP, STR, BAND_GAP, IN_FLIGHT, RESUME_TOKENS, APEX, APEX_LEAST, REACH, RISE, IDLE_EVERY, TWINKLE_EVERY, TWINKLE_QUIET,
     PEONY, CHRYS, WILLOW, PALM, RING, CRACKLE, STROBE, MINE, KIND_NAMES, TYPE_W, WEAK, FAMS, FAM_L, SHELLS, R_SCALE, BIG, LEAST_STARS, SPEED_J, RING_J, INHERIT, PISTIL, CHANGE, STROBE_HZ, STROBE_ON, TRAILS, STAR_SMOKE, POPS, STREAK, STREAK_MOST, WILLOW_TAIL, WATER_Y, GLINT,
     GOLD, GOLD_DIM, GOLD_WHITE, SILVER, EMBER_DEEP, TAIL, LANTERN_RED,
     SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, LIGHTS, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
