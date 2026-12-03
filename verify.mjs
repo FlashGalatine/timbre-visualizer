@@ -10442,15 +10442,26 @@ await import('./overlay/fireworks.js');
     const ebb = mk(); ebb.charge.set([1, 2, 0.5, 0, 0, 0, 0, 0]); K.launcher(ebb, how({ level: 0.1 }));
     ok(want.every((w2, b) => near(ch.charge[b], w2, 1e-12)) && near(ebb.charge[0], Math.exp(-0.35 / 60), 1e-12) && near(ebb.charge[1], 2 * Math.exp(-0.35 / 60), 1e-12),
       'a site charges while its band stands over its own average by more than 0.15 of its spreads, at 3 a second for each spread over, times one and half its row; one that has sent nothing up for five seconds charges too, at half the level a second (one 5.1 s since its last shell does, the others 4.9 s since theirs do not); never over 3; in a pause the charge ebbs at 0.35 a second');
-    // Fairness: a site that has fired more than its share lately needs more charge, three more for each recent launch over the eight's mean.
-    const fair = (used6) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, 0, 0, 0, 0, used6, 0.4]); q.charge.set([0, 0, 0, 0, 0, 0, 3, 0]); return q; };
-    const hog = fair(1.2), fine = fair(0.8); K.launcher(hog, how({ level: 0.6 })); K.launcher(fine, how({ level: 0.6 }));
-    // ... and so a band that comes and goes while the others hold steady (as music's chords or a beeping tone do) does not take the shore.
-    const swing = (site) => { const r = lcg(5), out = []; for (let i = 0; i < 3600; i++) { const on = Math.floor(i / 30) % 2 === 0; out.push(how({ mic: true, level: 0.7, flame: 0.6, bands: [0, 1, 2, 3, 4, 5, 6, 7].map((b) => (b === site ? (on ? 0.85 : 0.15) : 0.5 + 0.04 * (r() - 0.5))) })); } return out; };
-    const spread = (v) => { const q = mk(); steps(q, v.length, (i) => v[i]); const by = Array.from(q.byBand); return { by, r: Math.max(...by) / Math.max(1, Math.min(...by)) }; };
-    const sw0 = spread(swing(0)), sw6 = spread(swing(6));
-    ok(K.FAIR === 3 && hog.launches === 0 && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && sw0.r <= 3.5 && sw6.r <= 3.5,
-      'a site that has fired more than its share lately needs more charge, three more for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is); so one site\'s band coming and going every half second for a minute while the others hold steady sends up ' + sw0.by.join(' ') + ' (at the left) and ' + sw6.by.join(' ') + ' (the seventh), the busiest ' + sw0.r.toFixed(2) + ' and ' + sw6.r.toFixed(2) + ' times the least');
+    // Fairness: a site that has fired more than its share lately (its recent launches over the eight's mean) needs three more charge for each
+    // one over, and gives way to any other site that is charged and ready; with none ready it still goes, so no shell is ever lost to it.
+    const fair = (used6, other) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, 0, 0, 0, 0, used6, 0.4]); q.charge.set([0, 0, other ? 1.2 : 0, 0, 0, 0, 3, 0]); return q; };
+    const hog = fair(1.2, false), yields = fair(1.2, true), fine = fair(0.8, true); for (const q of [hog, yields, fine]) K.launcher(q, how({ level: 0.6 }));
+    // ... and so a band that comes and goes while the others are silent or hold steady (as a beeping tone, a whistle or music's chords do)
+    // sends up as many shells as the launcher did before the rule (what 7542a9c gave, measured on these very inputs), more for Burst chance
+    // and for the level up to 100.
+    const swing = (site, level, others, burst) => { const r = lcg(5), out = []; for (let i = 0; i < 3600; i++) { const on = Math.floor(i / 30) % 2 === 0; out.push(how({ mic: true, level, flame: 0.6, burst: K.burstOf(burst), bands: [0, 1, 2, 3, 4, 5, 6, 7].map((b) => (b === site ? (on ? 0.85 : 0.15) : others === 'steady' ? 0.5 + 0.04 * (r() - 0.5) : 0)) })); } return out; };
+    const spread = (v) => { const q = mk(); steps(q, v.length, (i) => v[i]); const by = Array.from(q.byBand); return { by, all: by.reduce((x, y) => x + y, 0) }; };
+    const BEFORE = { 'silent 1': [[92, 144, 146], [92, 143, 146]], 'silent 0.7': [[55, 110, 137], [55, 110, 133]], 'steady 0.7': [[55, 111, 136], [55, 111, 137]], 'steady 1': [[92, 143, 154], [92, 144, 153]] };
+    const swung = {}; let kept = true, scales = true;
+    for (const key of Object.keys(BEFORE)) {
+      const [others, level] = key.split(' ');
+      swung[key] = [0, 6].map((site, s) => [30, 60, 100].map((burst, i) => { const r = spread(swing(site, +level, others, burst)); if (r.all < BEFORE[key][s][i]) kept = false; return r; }));
+      for (const row of swung[key]) if (!(row[0].all < row[1].all && row[1].all < row[2].all)) scales = false;
+    }
+    for (const others of ['silent', 'steady']) for (let s = 0; s < 2; s++) for (let i = 1; i < 3; i++) if (!(swung[others + ' 0.7'][s][i].all < swung[others + ' 1'][s][i].all)) scales = false;
+    const sw6 = swung['steady 0.7'][1][1];
+    ok(K.FAIR === 3 && Array.from(hog.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(yields.byBand).join() === '0,0,1,0,0,0,0,0' && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && kept && scales,
+      'a site that has fired more than its share lately needs three more charge for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is) and gives way to a site that is ready; with none ready it goes all the same, so one site\'s band coming and going every half second for a minute, the others silent or steady, sends up as many shells as before the rule, more for Burst chance 30, 60 and 100 and for the level 0.7 and 1 (in all ' + Object.keys(BEFORE).map((k) => k + ': ' + swung[k].map((row) => row.map((r) => r.all).join('/')).join(' and ')).join('; ') + '; the seventh\'s band, the rest steady at a level of 0.7 and Burst chance 60: ' + sw6.by.join(' ') + ')');
   }
   {
     // A shell's strength, height and size: the level, how far its band stands out, the syllables.
