@@ -10442,6 +10442,15 @@ await import('./overlay/fireworks.js');
     const ebb = mk(); ebb.charge.set([1, 2, 0.5, 0, 0, 0, 0, 0]); K.launcher(ebb, how({ level: 0.1 }));
     ok(want.every((w2, b) => near(ch.charge[b], w2, 1e-12)) && near(ebb.charge[0], Math.exp(-0.35 / 60), 1e-12) && near(ebb.charge[1], 2 * Math.exp(-0.35 / 60), 1e-12),
       'a site charges while its band stands over its own average by more than 0.15 of its spreads, at 3 a second for each spread over, times one and half its row; one that has sent nothing up for five seconds charges too, at half the level a second (one 5.1 s since its last shell does, the others 4.9 s since theirs do not); never over 3; in a pause the charge ebbs at 0.35 a second');
+    // Fairness: a site that has fired more than its share lately needs more charge, three more for each recent launch over the eight's mean.
+    const fair = (used6) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, 0, 0, 0, 0, used6, 0.4]); q.charge.set([0, 0, 0, 0, 0, 0, 3, 0]); return q; };
+    const hog = fair(1.2), fine = fair(0.8); K.launcher(hog, how({ level: 0.6 })); K.launcher(fine, how({ level: 0.6 }));
+    // ... and so a band that comes and goes while the others hold steady (as music's chords or a beeping tone do) does not take the shore.
+    const swing = (site) => { const r = lcg(5), out = []; for (let i = 0; i < 3600; i++) { const on = Math.floor(i / 30) % 2 === 0; out.push(how({ mic: true, level: 0.7, flame: 0.6, bands: [0, 1, 2, 3, 4, 5, 6, 7].map((b) => (b === site ? (on ? 0.85 : 0.15) : 0.5 + 0.04 * (r() - 0.5))) })); } return out; };
+    const spread = (v) => { const q = mk(); steps(q, v.length, (i) => v[i]); const by = Array.from(q.byBand); return { by, r: Math.max(...by) / Math.max(1, Math.min(...by)) }; };
+    const sw0 = spread(swing(0)), sw6 = spread(swing(6));
+    ok(K.FAIR === 3 && hog.launches === 0 && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && sw0.r <= 3.5 && sw6.r <= 3.5,
+      'a site that has fired more than its share lately needs more charge, three more for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is); so one site\'s band coming and going every half second for a minute while the others hold steady sends up ' + sw0.by.join(' ') + ' (at the left) and ' + sw6.by.join(' ') + ' (the seventh), the busiest ' + sw0.r.toFixed(2) + ' and ' + sw6.r.toFixed(2) + ' times the least');
   }
   {
     // A shell's strength, height and size: the level, how far its band stands out, the syllables.
