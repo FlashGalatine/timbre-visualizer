@@ -868,6 +868,9 @@
   const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
   const SKY_W = 48, SKY_H = 2.4;            // the far shore's strip: so wide and so high
   const EDGE_DARK = 0.42;                   // a star's edge is its colour times this, so it reads on a light page as on a dark one
+  // The kit's afterglow fades the light of the last frames by this many more seconds (so it is gone within the frame). The kit wipes it
+  // wherever a solid thing was drawn, so a spark's dot would cut a dark hole in its own fading glow as it dimmed, strobed or went out.
+  const LINGER = 0.001;
   const WATER = [[10, 16, 30], [40, 52, 80], [44, 40, 64]];   // the water: deep, its sheen, the town's glow on it (sRGB)
   const SHORE_DARK = [16, 18, 26], SMOKE_C = [108, 106, 118], SMOKE_LIT = 0.17;   // the far shore's dark, the smoke's grey and how much the bursts light it
   const REFLECT = [0.62, 2.4], WATER_LIGHT = 0.09;   // the sparks' reflections: how bright, how stretched down the water; the bursts' columns on the water, how bright
@@ -967,9 +970,9 @@
     // And whatever the drift and Scene placement do, everything fades out over the last of the canvas itself, so nothing is cut by its edge.
     float canvasMask(vec2 fc) { vec2 s = fc / uRes, a = vec2(${glf(CANVAS_FADE[0])}, ${glf(CANVAS_FADE[2])}), b = a + vec2(${glf(CANVAS_FADE[1])}, ${glf(CANVAS_FADE[3])}), m = smoothstep(a, b, s) * (1.0 - smoothstep(1.0 - b, 1.0 - a, s)); return m.x * m.y; }`;
   // Sparks: each a streak from where it is back along where it came from (iD.y seconds of its flight), fading toward its tail the longer
-  // it is. MODE 0 the solid dot (normally blended: a white-hot core, its colour, an edge darker still), 1 its glow (added light), 2 its
-  // reflection in the water (added light, stretched down and broken by the ripples). vQ is across the streak in its radii (x along it,
-  // with vL radii of straight between its round ends), vT from its tail (-1) to its head (1).
+  // it is. MODE 0 the solid dot (hiding the page, never darkening light drawn before it: a white-hot core, its colour, an edge darker
+  // still), 1 its glow (added light), 2 its reflection in the water (added light, stretched down and broken by the ripples). vQ is across
+  // the streak in its radii (x along it, with vL radii of straight between its round ends), vT from its tail (-1) to its head (1).
   const SPARK_VERT = `
     ${COMMON}
     attribute vec4 iA, iB, iC, iD;
@@ -1029,7 +1032,8 @@
       float d = sqrt(d2), core = exp(-d2 * 22.0) * mix(1.0, smoothstep(0.55, 1.0, vT), k);
       vec3 col = mix(vC, vC * ${EDGE_DARK.toFixed(2)}, smoothstep(0.5, 0.95, d));
       col = mix(col, mix(vC, vec3(1.0), 0.7) * 1.6, clamp(vHeat * core, 0.0, 1.0));
-      gl_FragColor = vec4(col, vA * fade * (1.0 - smoothstep(0.8, 1.0, d)) * vMask);
+      float a = vA * fade * (1.0 - smoothstep(0.8, 1.0, d)) * vMask;
+      gl_FragColor = vec4(col * a, a);   // its colour already times its opacity: the blend keeps the brighter of this and what is drawn
     #elif MODE == 1
       gl_FragColor = vec4(vC, vA * fade * (0.75 * exp(-d2 * 7.0) + 0.25 * exp(-d2 * 2.4)) * (1.0 - d2) * vMask);
     #else
@@ -1225,9 +1229,14 @@
       for (const name of ['iA', 'iB', 'iC', 'iD']) { const a = new THREE.InstancedBufferAttribute(sent[name], 4).setUsage(THREE.DynamicDrawUsage); sparkGeo.setAttribute(name, a); attrs.push(a); }
       sparkGeo.instanceCount = 1;
       const sparkMat = (mode, light) => { const m = shader(SPARK_VERT, SPARK_FRAG, { defines: { MODE: mode } }); return light ? k.addLight(m) : m; };
+      // The dots hide the page behind the canvas (their alpha) but never darken light already drawn: their own glow, another star's, lit
+      // smoke. The brighter of the two is kept, channel by channel, so a cooling ember or a crackle's darker rim over a bright glow is no
+      // dark speck or ring in it; over nothing it is the plain blend.
+      const dotBlend = (m) => Object.assign(m, { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+        blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
       const reflect = new THREE.Mesh(sparkGeo, sparkMat(2, true)); reflect.renderOrder = 2;
       const glow = new THREE.Mesh(sparkGeo, sparkMat(1, true)); glow.renderOrder = 4;   // under the smoke: on a light page a glow would whiten the smoke round every spark
-      const solid = new THREE.Mesh(sparkGeo, sparkMat(0, false)); solid.renderOrder = 6;   // over the glow, so a spark keeps its colour on a light page
+      const solid = new THREE.Mesh(sparkGeo, dotBlend(sparkMat(0, false))); solid.renderOrder = 6;   // over the glow, so a spark keeps its colour on a light page
       // The smoke.
       U.uPuff.value = painted(k, 512, 512, (x) => paintPuffs(x, rng(SEED + 5)), false);
       smokeGeo = k.keep(new THREE.BufferGeometry());
@@ -1326,7 +1335,7 @@
       fov: FOV,
       pitch: TILT,
       groundColor: 0x101820,
-      cooling: [0.04, 0.04, 0.04],   // next to no afterglow: the scene draws its own trails
+      cooling: [LINGER, LINGER, LINGER],   // no afterglow: the scene draws its own trails
       build,
       update,
       debug() {
@@ -1358,7 +1367,7 @@
     SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
     SMOKE_DRAG, SMOKE_SPIN, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, ROCKET_SMOKE, FINALE_SMOKE, CLEARING,
     NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, JOSTLES, JOSTLE_ADD,
-    PHASE, EDGE_DARK, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
+    PHASE, EDGE_DARK, LINGER, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
     project, ceilAt, orbitAt, burstOf, countOf, gravityOf, fadeOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt,
     createShow, lay, rand, hear, looks, snapLooks, levels, spawn, kill, ember, pops, puff, newBurst, pickKind, shellR, launch, burstShell, sphereDir, starBright, lookOf,
     stepSparks, stepSmoke, puffLook, stepBursts, burstLight, launcher, quiet, finale, jostle, calm, heedGap, finaleStep, stepShow, advance, createSheet, dress,

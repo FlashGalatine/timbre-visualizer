@@ -129,7 +129,8 @@
 //           edges, every part drawn from the first frame; the water under the shore; three recorded
 //           sounds send shells up from all eight sites; a thump is the finale (barrage, great willow,
 //           smoke, the voice answered again); the night made again from the arithmetic matches what
-//           is drawn; the stars read on a light page as on a dark one; each setting does what it says;
+//           is drawn; the stars read on a light page as on a dark one; a spark's dot never darkens the
+//           light drawn before it; each setting does what it says;
 //           the mic off, 30, 60 and 144 fps, a long frame and a hidden tab; every setting at its most
 //           and heaviest through a finale on all three pages and at Scene Size 40; Scene placement;
 //           and the cost of a frame beside the other seasonal scenes •
@@ -7250,7 +7251,8 @@ async function main() {
     // hears; idle: true has the mic off, off: true has the mic and Idle animation off; knobs sets settings from that step on; watchEdge: the
     // canvas's four edges are looked at after every frame of the step; gap: milliseconds the page stops drawing for, before the step; wobble:
     // every other frame comes that share of a frame early and the rest that much late; alone: the names of the parts drawn in the step (the
-    // others hidden); ticks: a recording's looks played instead of level and bands. Beside the scene, the night is made again here from the
+    // others hidden); ticks: a recording's looks played instead of level and bands; stash: the step's last picture is kept under that name;
+    // against: darker says how many of its pixels are darker than the one kept under that name, by 24 of 255 or more on the mean. Beside the scene, the night is made again here from the
     // arithmetic alone, frame for frame (the events and gaps as the scene reports them, the sound as it hears it), and model says how far
     // the scene's own is from it; drawn says how far what three.js is handed is from what the night's arithmetic dressed (as many sparks as
     // the sheet holds, the sheet's own lists, the burst lights and the ripples); finite, that every number sent was a number.
@@ -7328,6 +7330,9 @@ async function main() {
           }
           const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
           gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          let darker = -1;
+          if (st.stash) (window.__fwKept || (window.__fwKept = {}))[st.stash] = px;
+          if (st.against && window.__fwKept && window.__fwKept[st.against]) { const o = window.__fwKept[st.against]; darker = 0; for (let i = 0; i < px.length; i += 4) if (o[i] + o[i + 1] + o[i + 2] - px[i] - px[i + 1] - px[i + 2] >= 72) darker++; delete window.__fwKept[st.against]; }
           const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day;
           const shoreRow = Math.round(state.shoreV * h);
           let solid = 0, part = 0, edge = 0, sx = 0, firstX = w, lit = 0, onLight = 0, onDark = 0, bright = 0, above = 0, below = 0, conLight = 0, conDark = 0, covered = 0;
@@ -7353,7 +7358,7 @@ async function main() {
           for (let i = 0; i < day.hi; i++) { if (day.kind[i] === K.STAR) { starN++; starVy += day.vel[3 * i + 1]; } else if (day.kind[i] === K.EMBER) embers++; }
           const plain = Object.assign({}, state);
           delete plain.view; delete plain.proj;
-          out.push({ state: plain, model, drawnGap, finite, bright, rgb, solid, part, edge, lit, above, below, onLight, onDark, conLight: covered ? conLight / covered : 0, conDark: covered ? conDark / covered : 0, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast,
+          out.push({ state: plain, model, drawnGap, finite, darker, bright, rgb, solid, part, edge, lit, above, below, onLight, onDark, conLight: covered ? conLight / covered : 0, conDark: covered ? conDark / covered : 0, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast,
             stages: stages.join(), flightMost, sparksMost, smokeMost, byBand: Array.from(state.byBand, (v, b) => v - byBand0[b]), launched: state.launches - launches0, starN, starVy: starN ? starVy / starN : 0, embers,
             msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
             cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, firstX, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(K.FRAME.width, K.FRAME.height, K.FOV, w / h), tilt: K.TILT,
@@ -7430,6 +7435,16 @@ async function main() {
     check('the stars read on a light page as on a dark one: the stars alone stand ' + starsAlone.onLight + ' and ' + starsAlone.onDark + ' pixels away from a light grey (217) and a dark one (30) by 18 of 255 or more (their dots alone ' + dotsAlone.onLight + ' and ' + dotsAlone.onDark + '), ' + starsAlone.conLight.toFixed(1) + ' and ' + starsAlone.conDark.toFixed(1) + ' of 255 on the mean where they are drawn; the smoke shows on a dark page (' + smokeAlone.onDark + ' pixels)',
       starsAlone.onLight > 0.5 * starsAlone.onDark && starsAlone.onLight > 4000 && dotsAlone.onLight > 0.5 * dotsAlone.onDark && dotsAlone.onLight > 1500 && starsAlone.conLight > 12 && smokeAlone.onDark > 5000 && [starsAlone, dotsAlone, smokeAlone].every(remade),
       JSON.stringify({ stars: [starsAlone.onLight, starsAlone.onDark, starsAlone.conLight, starsAlone.conDark], dots: [dotsAlone.onLight, dotsAlone.onDark], smoke: [smokeAlone.onLight, smokeAlone.onDark] }));
+
+    // A spark's dot hides the page but never darkens the light drawn before it (its own glow, another star's), nor leaves a hole in it as the
+    // spark dims, strobes or goes out (the kit wipes its afterglow wherever a solid thing was): the same night through a barrage of crackles and
+    // the great willow, drawn with the sparks' glow alone and again with their dots as well.
+    const dotNight = (alone, mark) => { const s = [hush(0.5), ...talkingS(1.2), thumpS, hush(1.15), hush(2.8)].map((st) => Object.assign({ alone }, st)); s[s.length - 2][mark] = 'barrage'; s[s.length - 1][mark] = 'willow'; return s; };
+    const glowNight = await fwRun(dotNight(['glow'], 'stash'), still), dotsNight = await fwRun(dotNight(['glow', 'solid'], 'against'), still);
+    const darkened = dotsNight.slice(-2).map((r) => r.darker), litGlow = glowNight.slice(-2).map((r) => r.lit), litDots = dotsNight.slice(-2).map((r) => r.lit);
+    check('a spark\'s dot never darkens the light drawn before it, nor leaves a hole in it as the spark dims, strobes or goes out: the same night drawn with the sparks\' glow alone and with their dots as well has ' + darkened.join(' and ') + ' pixels darker for the dots (by 24 of 255 or more), mid-barrage and at the great willow',
+      darkened.every((v) => v >= 0 && v <= 10) && litDots.every((v, k) => v >= litGlow[k] && v > 1000) && glowNight[glowNight.length - 1].state.stage === 'willow' && glowNight.every(remade) && dotsNight.every(remade),
+      JSON.stringify({ darkened, lit: [litGlow, litDots] }));
 
     // The settings, each from end to end while talking for six seconds.
     const setting = async (key, v) => { const r = await fwRun([hush(0.5), ...talkingS(6)], { knobs: { cameraDrift: 0, [key]: v }, gain: 1 }); const end = r[r.length - 1]; return { launched: sum(r.map((x) => x.launched)), sparks: Math.max(...r.map((x) => x.sparksMost)), starN: end.starN, starVy: end.starVy, embers: end.embers, ok: r.every(remade) }; };
