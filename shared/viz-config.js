@@ -114,7 +114,7 @@
     'winter-aurora':   { auroraGlow: 50, snowfall: 50, starDensity: 50, cameraDrift: 50 },
     'halloween-jack':     { batCount: 50, candleGlow: 50, blowOutSensitivity: 50, relightSeconds: 3, cameraDrift: 50 },
     'christmas-tree':     { lightDensity: 60, starGlow: 50, snowfall: 50, shakeSensitivity: 50, resettleSeconds: 3, cameraDrift: 50 },
-    'new-year-fireworks': { burstChance: 60, particleCount: 50, gravity: 40, trailFade: 30, finaleSensitivity: 50, relaunchSeconds: 3, cameraDrift: 50 },
+    'new-year-fireworks': { burstChance: 60, particleCount: 50, gravity: 40, trailFade: 30, finaleSensitivity: 50, relaunchSeconds: 0, cameraDrift: 50 },
     'valentines-hearts':  { heartDensity: 50, pulseStrength: 50, cupidChance: 40 },
     'easter-eggs':              { eggCount: 50, patternStyle: 75, bunnyChance: 50 },
     'st-patricks-shamrocks':    { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50 },
