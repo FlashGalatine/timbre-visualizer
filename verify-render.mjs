@@ -7273,7 +7273,7 @@ async function main() {
         const how = { mic: false, idle: false, level: 0, flame: 0, bands: new Float64Array(V), count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 0 };
         const settings = () => { how.count = K.countOf(knob('particleCount', 50)); how.gravity = K.gravityOf(knob('gravity', 40)); how.fade = K.fadeOf(knob('trailFade', 30)); how.burst = K.burstOf(knob('burstChance', 60)); how.drift = K.driftOf(knob('cameraDrift', 50)); how.relaunch = knob('relaunchSeconds', 0); };
         settings();
-        const m = { st: K.createShow(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0 };
+        const m = { st: K.createShow(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0, resets: 0, gaps: 0 };
         K.snapLooks(m.st, how);
         const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
         let now = 100000 + 1000 / 120, last = null;
@@ -7312,9 +7312,9 @@ async function main() {
             if (live.gaps > m.gaps) { m.gaps = live.gaps; K.heedGap(m.st, false); }
             for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
             how.level = live.level; how.flame = live.flame; how.mic = !!micActive; how.idle = !!cfgIdleAnim; settings();
+            // (each peak the machine heard, its shatter or a jostle, is finale()'s)
             if (live.thumps > m.thumps) { m.thumps = live.thumps; K.finale(m.st); }
-            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.jostle(m.st); }
-            else if (live.returns > m.returns) { m.returns = live.returns; K.calm(m.st); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.finale(m.st); }
             else if (live.resets > m.resets) { m.resets = live.resets; K.heedGap(m.st, true); }
             if (micActive || cfgIdleAnim) K.advance(m.st, dt, how);
             K.dress(m.sent, m.st);
@@ -7426,7 +7426,7 @@ async function main() {
     const fin = await fwRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(2)), watch(hush(2)), watch(hush(2)), watch(hush(4)), watch(hush(4)), ...talkingS(3).map(watch)], still);
     const finEnd = fin[fin.length - 1], finStages = fin.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
     check('a thump of the mic is the finale: a barrage, the great willow rising and raining down, its smoke clearing, then the voice answered again (' + finStages + '); ' + Math.max(...fin.map((r) => r.sparksMost)) + ' sparks and ' + Math.max(...fin.map((r) => r.smokeMost)) + ' puffs at the most, all inside the picture, no part made at the thump',
-      finStages === 'none,barrage,willow-rising,willow,smoke,none' && finEnd.state.thumps === 1 && finEnd.state.returns === 1 && finEnd.state.resumes === 1 && fin.every((r) => r.edge === 0 && r.edgeFrames === 0) && fin.slice(1).every((r) => r.programsMost === fin[0].programs) && sum(fin.slice(-10).map((r) => r.launched)) >= 1,
+      finStages === 'none,barrage,willow-rising,willow,smoke,none' && finEnd.state.thumps === 1 && finEnd.state.jostles === 0 && finEnd.state.phase === 'pieces' && finEnd.state.resumes === 1 && fin.every((r) => r.edge === 0 && r.edgeFrames === 0) && fin.slice(1).every((r) => r.programsMost === fin[0].programs) && sum(fin.slice(-10).map((r) => r.launched)) >= 1,
       JSON.stringify({ stages: finStages, sparks: fin.map((r) => r.sparksMost), smoke: fin.map((r) => r.smokeMost), edge: fin.map((r) => r.edgeFrames) }));
     check('what is drawn is what the arithmetic says, every frame through the finale: the night made again from the sound alone is the scene\'s to the last digit, as many sparks drawn as the sheet holds from the sheet\'s own lists, the brightest bursts\' light and the ripples as dressed, and every number sent a number',
       fin.every(remade), JSON.stringify(fin.map((r) => [r.model, r.drawnGap, r.finite])));
@@ -7477,7 +7477,14 @@ async function main() {
     check('Finale sensitivity 0 never starts a finale; Relaunch seconds is how much later the voice is answered again once the great willow is done and its smoke has cleared: within 12.6 s of the thump at 0 (' + back0[2].state.stage + '), at 3 still clearing then (' + back3[2].state.stage + ') and answered by 15.6 s (' + back3[3].state.stage + ')',
       never.state.thumps === 0 && never.state.stage === 'none' && back0[2].state.stage === 'none' && back0[2].state.resumes === 1 && back3[2].state.stage === 'smoke' && back3[3].state.stage === 'none' && back3[3].state.resumes === 1 && back0[2].state.relaunch === 0 && back3[2].state.relaunch === 3 && back0.every(remade) && back3.every(remade),
       JSON.stringify({ never: never.state.thumps, stages: [back0.map((r) => r.stages), back3.map((r) => r.stages)] }));
-    const [, moved] = await fwRun([hush(1), Object.assign({ knobs: { burstChance: 100, particleCount: 100, gravity: 100, trailFade: 100, cameraDrift: 100 } }, hush(1 / 60))], still);
+    // The scene hands every peak the machine hears to the night, whatever state the machine is in: thumps every 4.7 s for half a minute (each
+    // would come as the machine's pieces had just come home, too soon for it to shatter, were they let come home after a calm wait), every one
+    // heard; the first a finale, those while it is on or in its rest crackles, the first after the rest the next finale.
+    const beat = [hush(0.6)]; for (let n = 0; n < 7; n++) beat.push(thumpS, hush(4.65));
+    const beatR = await fwRun(beat, still), beatEnd = beatR[beatR.length - 1];
+    check('every peak the machine hears reaches the night, whatever its state: seven thumps 4.7 s apart are all heard (' + (beatEnd.state.thumps + beatEnd.state.jostles) + '), the first a finale, the next ' + (beatEnd.state.jostles - 1) + ' while it was on or in its rest adding crackles, the first after the rest the next finale (' + beatEnd.state.finales + ' finales)',
+      beatEnd.state.thumps === 1 && beatEnd.state.jostles === 6 && beatEnd.state.finales === 2 && beatEnd.state.phase === 'pieces' && beatR.every(remade), JSON.stringify({ thumps: beatEnd.state.thumps, jostles: beatEnd.state.jostles, finales: beatEnd.state.finales, stages: beatR.map((r) => r.stages) }));
+    const [, moved] =await fwRun([hush(1), Object.assign({ knobs: { burstChance: 100, particleCount: 100, gravity: 100, trailFade: 100, cameraDrift: 100 } }, hush(1 / 60))], still);
     const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60), wantLooks = [1 + 0.8 * k6, 1 + 1.5 * k6, 1 + (Math.pow(4, -0.7) - 1) * k6, 1 + (100 / 60 - 1) * k6, 2 * kd];
     check('Burst chance, Particle count, Gravity and Trail fade moved in one go are followed at 6 a second, Camera drift at 0.3 (so the camera never lurches), not taken at once', wantLooks.every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify({ looks: moved.state.looks, want: wantLooks }));
     // (talking, then a thump: its last frame has the barrage, the smoke and the bursts' light in it)

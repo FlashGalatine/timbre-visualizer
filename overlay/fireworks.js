@@ -12,7 +12,8 @@
 // the level fills, how high and how big each is the level and how far the band stands out. A mic thump is the finale: a barrage across the whole shore with low mines,
 // then one huge gold willow that rains onto the water; the smoke hangs and drifts off, and the voice
 // is answered again once it has cleared and Relaunch seconds more, however loud the voice is. A peak
-// while the finale is on, or soon after it, adds crackles rather than starting another.
+// while the finale is on, or in the 10 s after the voice is answered again, adds crackles; the first
+// peak after that starts the next finale.
 //
 // Everything here but `definition()` is arithmetic, so that `verify` can check it under Node.
 // Valid as BOTH a classic <script> and an ES module (it only assigns `globalThis.TimbreFireworks`),
@@ -237,9 +238,8 @@
   const FIN_N = FIN_AT.length, FIN_JIT = 0.04, FIN_STR = [0.62, 0.25], FIN_APEX = [2.5, 1.6], MINE_STR = [0.6, 0.3];
   const BLOOM_END = [0.03, 9];              // the willow is over once this share of its stars is left, or this long after it burst
   const CLEAR_S = 3.6;                      // once the willow is done its smoke has this long to clear, and then Relaunch seconds more, before the voice is answered again
-  const FINALE_REST = 10;                   // once the voice is answered again, a thump this soon adds crackles rather than starting another finale
-  const PEAK_CALM = 3;                      // the shatter machine's calm wait: this long without a peak and its pieces come home (in 1.5 s, and 0.4 s later a thump can start a finale)
-  const JOSTLES = 6, JOSTLE_ADD = [3, 0.05, 0.12, 0.7];   // a peak while a finale is on (or soon after) adds this many crackles (at most JOSTLES waiting), from this long after it, this far apart, this strong; they rise as the barrage's do
+  const FINALE_REST = 10;                   // once the voice is answered again, a peak this soon adds crackles; the first after it starts the next finale
+  const JOSTLES = 6, JOSTLE_ADD = [3, 0.05, 0.12, 0.7];   // a peak while a finale is on or in its rest adds this many crackles (at most JOSTLES waiting), from this long after it, this far apart, this strong; they rise as the barrage's do
 
   // A night, made from a seed.
   function createShow(seed) {
@@ -260,8 +260,8 @@
       lK: new Int16Array(NL), lBorn: new Float64Array(NL), lStep: new Uint8Array(NL), lHeld: new Int16Array(BURSTS), lRank: new Int16Array(LIGHTS[0]),
       smOn: new Uint8Array(M), smPos: new Float64Array(3 * M), smVel: new Float64Array(3 * M), smAge: new Float64Array(M), smLife: new Float64Array(M), smS0: new Float64Array(M), smGrow: new Float64Array(M),
       smPeak: new Float64Array(M), smRise: new Float64Array(M), smSeed: new Float64Array(M), smSpin: new Float64Array(M), smDoom: new Float64Array(M), smLow: 0, smHi: 0, smokes: 0, smokeDropped: 0,
-      stage: NONE, finales: 0, shatterAt: -Infinity, calmAt: -Infinity, willowAt: -Infinity, willowBurst: -1, finaleDoneAt: -Infinity, resumeAt: -Infinity, restUntil: -Infinity, cleared: false, gust: 1, resumes: 0,
-      fAt: new Float64Array(FIN_N), fDone: new Uint8Array(FIN_N), jAt: new Float64Array(JOSTLES), jSite: new Uint8Array(JOSTLES), jOn: new Uint8Array(JOSTLES), thumps: 0, jostles: 0, calms: 0,
+      stage: NONE, finales: 0, shatterAt: -Infinity, willowAt: -Infinity, willowBurst: -1, finaleDoneAt: -Infinity, resumeAt: -Infinity, restUntil: -Infinity, cleared: false, gust: 1, resumes: 0,
+      fAt: new Float64Array(FIN_N), fDone: new Uint8Array(FIN_N), jAt: new Float64Array(JOSTLES), jSite: new Uint8Array(JOSTLES), jOn: new Uint8Array(JOSTLES), thumps: 0, jostles: 0, crackled: 0, restarts: 0,
     };
     lay(st);
     return st;
@@ -281,8 +281,8 @@
     st.lK.fill(-1); st.lBorn.fill(0); st.lStep.fill(0); st.lHeld.fill(-1); st.lRank.fill(-1);
     for (const a of [st.smOn, st.smPos, st.smVel, st.smAge, st.smLife, st.smS0, st.smGrow, st.smPeak, st.smRise, st.smSeed, st.smSpin, st.smDoom]) a.fill(0);
     st.smLow = 0; st.smHi = 0; st.smokes = 0; st.smokeDropped = 0;
-    st.stage = NONE; st.finales = 0; st.shatterAt = -Infinity; st.calmAt = -Infinity; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.restUntil = -Infinity; st.cleared = false; st.gust = 1; st.resumes = 0;
-    st.fAt.fill(0); st.fDone.fill(1); st.jAt.fill(0); st.jSite.fill(0); st.jOn.fill(0); st.thumps = 0; st.jostles = 0; st.calms = 0;
+    st.stage = NONE; st.finales = 0; st.shatterAt = -Infinity; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.restUntil = -Infinity; st.cleared = false; st.gust = 1; st.resumes = 0;
+    st.fAt.fill(0); st.fDone.fill(1); st.jAt.fill(0); st.jSite.fill(0); st.jOn.fill(0); st.thumps = 0; st.jostles = 0; st.crackled = 0; st.restarts = 0;
     // the launch sites' lights: they never go out
     for (let b = 0; b < VOICES; b++) {
       const i = spawn(st, LANTERN), p = 3 * i;
@@ -777,19 +777,20 @@
   }
 
   // ── The finale ──────────────────────────────────────────────────────────────
-  // A thump: the barrage across the whole shore with its mines, then the great willow. What is in the air finishes its flight. While a
-  // finale is on, or until the voice has been answered again for FINALE_REST, a thump only adds crackles. Says whether it was a finale.
+  // A peak (a thump): while a finale is on, or until the voice has been answered again for FINALE_REST, it only adds crackles; any other peak
+  // is the finale: the barrage across the whole shore with its mines, then the great willow. What is in the air finishes its flight. Says
+  // whether it was a finale.
   function finale(st) {
     st.thumps++;
     if (st.stage !== NONE || st.clock < st.restUntil) { jostle(st); return false; }
     st.finales++;
-    st.stage = BARRAGE; st.shatterAt = st.clock; st.calmAt = -Infinity; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.cleared = false;
+    st.stage = BARRAGE; st.shatterAt = st.clock; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.cleared = false;
     st.tokens = 0;
     for (let k = 0; k < FIN_N; k++) { st.fAt[k] = st.clock + FIN_AT[k] + (FIN_KIND[k] === MINE || k === FIN_N - 1 ? 0 : FIN_JIT * rand(st)); st.fDone[k] = 0; }
     st.jOn.fill(0);
     return true;
   }
-  // A peak while a finale is on, or soon after: it adds crackles (when there is room for them). It never holds the voice off longer.
+  // finale()'s, for a peak while a finale is on or in its rest: it adds crackles (when there is room for them). It never holds the voice off longer.
   function jostle(st) {
     st.jostles++;
     for (let n = 0; n < JOSTLE_ADD[0]; n++) {
@@ -799,20 +800,30 @@
       st.jOn[slot] = 1; st.jAt[slot] = st.clock + JOSTLE_ADD[1] + n * JOSTLE_ADD[2]; st.jSite[slot] = Math.floor(rand(st) * VOICES);
     }
   }
-  // The shatter machine's pieces have come home (counted only: the night's timing does not hang on it).
-  function calm(st) {
-    st.calmAt = st.clock; st.calms++;
-  }
-  // The page stopped drawing for a while: the ear keeps what it has learnt; if the shatter machine started again, that is counted.
+  // The page stopped drawing for a while: the ear keeps what it has learnt; if the shatter machine started again (`reset`), that is counted.
   function heedGap(st, reset) {
-    if (reset) calm(st);
+    if (reset) st.restarts++;
   }
-  // The crackles a peak has added go up when they are due, whatever the finale's stage.
+  // The crackles a peak has added go up when they are due, while the finale is on or the rest lasts; one not up by the rest's end is let go
+  // (a peak's crackles belong to the finale and its rest, and to nothing else).
   function jostleStep(st) {
+    const held = st.stage !== NONE || st.clock < st.restUntil;
     for (let k = 0; k < JOSTLES; k++) {
       if (!st.jOn[k] || st.clock < st.jAt[k]) continue;
-      st.jOn[k] = 0; launch(st, st.jSite[k], JOSTLE_ADD[3], CRACKLE, 1);
+      st.jOn[k] = 0;
+      if (held) { launch(st, st.jSite[k], JOSTLE_ADD[3], CRACKLE, 1); st.crackled++; }
     }
+  }
+  // The shatter machine (helix.js) hears the peaks, by DNA's rule: the raw input at or over the threshold with the mic on, the first once the
+  // mic has been on 0.4 s, then one each 0.6 s at most. Its pieces are never let come home (no calm wait is long enough), so after its first
+  // shatter every peak it hears is a 'jostle': whether it is in pieces or whole decides nothing here, and each peak it hears is finale()'s.
+  // It starts again, whole, if the page stopped drawing for a second while it was in pieces (counted). Says what the machine said.
+  function heedMachine(st, machine, ask) {
+    ask.reconnectS = Infinity;
+    const event = machine.step(ask);
+    if (event === 'shatter' || event === 'jostle') finale(st);
+    else if (event === 'reset') heedGap(st, true);
+    return event;
   }
   // One step of the finale: what is due goes up; the willow, once it has burst, is watched until it is over; the smoke clears; CLEAR_S
   // after the willow is done and Relaunch seconds more, the voice is answered again.
@@ -1229,13 +1240,14 @@
     // The shatter machine counts its own pieces; these stand in for the display.
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(VOICES);
-    const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: 3, W: 1000, H: 1000, scale: 1, cut: cutStubs };
+    const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: cutStubs };
     const how = { mic: false, idle: false, level: 0, flame: 0, bands, count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 0 };
     let THREE = null, HX = null, machine = null, camera = null, home = null, U = null, sparkGeo = null, smokeGeo = null, parts = null, lastNow = null, smokeWas = 0;
     const attrs = [], at = [null, null];
-    // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the shatter machine's state.
-    // screen: the canvas's height as last drawn; framed: how many times the water has worked out the camera's numbers.
-    const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0, screen: 0, framed: 0 };
+    // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the shatter machine's state;
+    // thumps, jostles, resets: what it has said. screen: the canvas's height as last drawn; framed: how many times the water has worked out the
+    // camera's numbers.
+    const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, framed: 0 };
 
     function readSettings() {
       how.count = countOf(knob('particleCount', 50)); how.gravity = gravityOf(knob('gravity', 40)); how.fade = fadeOf(knob('trailFade', 30)); how.burst = burstOf(knob('burstChance', 60));
@@ -1368,17 +1380,15 @@
       how.mic = !!micActive; how.idle = !!cfgIdleAnim;
       readSettings();
 
-      // The thump. The machine says when: a hard peak with the mic on is the finale (or, while one is on or just after, crackles), a peak
-      // while it is in pieces adds crackles, and its pieces come home ('return') after PEAK_CALM without a peak. Relaunch seconds is the
-      // night's own, not the machine's. The peak is the raw input level, before Gain. With nothing live no time passes for it.
+      // The thump. The machine hears the peaks (its first 'shatter', then each a 'jostle'), and each is finale()'s: the finale, or while one
+      // is on or in its rest, crackles. The peak is the raw input level, before Gain. With nothing live no time passes for it.
       ask.now = now; ask.dt = s.live ? dt : 0; ask.live = !!micActive;
       ask.peak = typeof micPeak === 'number' ? micPeak : HX.peakOf(typeof waveform === 'undefined' ? null : waveform);
-      ask.threshold = HX.threshold(knob('finaleSensitivity', 50)); ask.reconnectS = PEAK_CALM;
-      const event = machine.step(ask);
-      if (event === 'shatter') { s.thumps++; finale(night); }
-      else if (event === 'jostle') { s.jostles++; jostle(night); }
-      else if (event === 'return') { s.returns++; calm(night); }
-      else if (event === 'reset') { s.resets++; heedGap(night, true); }   // the page had stopped drawing while the machine was in pieces
+      ask.threshold = HX.threshold(knob('finaleSensitivity', 50));
+      const event = heedMachine(night, machine, ask);
+      if (event === 'shatter') s.thumps++;
+      else if (event === 'jostle') s.jostles++;
+      else if (event === 'reset') s.resets++;   // the page had stopped drawing while the machine was in pieces
       s.phase = machine.state;
 
       s.steps = s.live ? advance(night, dt, how) : 0;
@@ -1400,7 +1410,7 @@
         const d = Object.assign({
           time: night.clock, left: night.left, sea: night.sea, lift: night.lift, gate: night.gate, voice: night.voice, wind: night.wind,
           rows: Array.from(night.rows), z: Array.from(night.z), tone: Array.from(night.tone), charge: Array.from(night.charge), used: Array.from(night.used), tokens: night.tokens,
-          stage: STAGE_NAMES[night.stage], finales: night.finales, resumes: night.resumes, calms: night.calms, launches: night.launches, byBand: Array.from(night.byBand), byKind: Array.from(night.byKind),
+          stage: STAGE_NAMES[night.stage], finales: night.finales, resumes: night.resumes, crackled: night.crackled, restarts: night.restarts, launches: night.launches, byBand: Array.from(night.byBand), byKind: Array.from(night.byKind),
           inFlight: night.inFlight, live: night.live, hi: night.hi, sparksDropped: night.dropped, smokes: night.smokes, smokeDropped: night.smokeDropped, bursts: night.bursts, burstsLost: night.burstsLost, twinkles: night.twinkles,
           looks: [night.lookCount, night.lookGravity, night.lookFade, night.lookBurst, night.lookDrift], relaunch: night.relaunch,
           // How many times each list that changes every frame has been sent to the GPU: the sparks' four and the smoke's position.
@@ -1423,11 +1433,11 @@
     GOLD, GOLD_DIM, GOLD_WHITE, SILVER, EMBER_DEEP, TAIL, LANTERN_RED,
     SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, LIGHTS, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
     SMOKE_DRAG, SMOKE_SPIN, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, ROCKET_SMOKE, FINALE_SMOKE, CLEARING,
-    NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, FINALE_REST, PEAK_CALM, JOSTLES, JOSTLE_ADD,
+    NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, FINALE_REST, JOSTLES, JOSTLE_ADD,
     PHASE, EDGE_DARK, PALE_SEE, LINGER, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
     project, ceilAt, orbitAt, burstOf, countOf, gravityOf, fadeOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt,
     createShow, lay, rand, hear, looks, snapLooks, levels, spawn, kill, ember, pops, puff, newBurst, pickKind, shellR, launch, burstShell, sphereDir, starBright, lookOf,
-    stepSparks, stepSmoke, puffLook, stepBursts, stepLights, burstLight, launcher, quiet, finale, jostle, calm, heedGap, jostleStep, finaleStep, stepShow, advance, createSheet, dress,
+    stepSparks, stepSmoke, puffLook, stepBursts, stepLights, burstLight, launcher, quiet, finale, jostle, heedGap, jostleStep, heedMachine, finaleStep, stepShow, advance, createSheet, dress,
     paintShore, paintPuffs, definition,
   };
 })();
