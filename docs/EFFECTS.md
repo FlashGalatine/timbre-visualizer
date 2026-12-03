@@ -2489,11 +2489,13 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   the power 1.6, and 0.6 times the syllables times the level) launches a second, times Burst
   chance's share (`RATE`), saved up to 0.6 and 3.4 times the level, never less than one (`CAP`).
   Shells go up only while the voice is clearly there (its shape shown 0.3 or more and the level over
-  0.15: `LAUNCH_GATE`); the charged site (charged to 1 or more, and 3 more for each of its recent
-  launches over the eight's mean, so a site that has fired more than its share lately needs more:
-  `FAIR`; half a second since its last shell: `BAND_GAP`) whose charge over one and 1.2 for each of
-  its recent launches (forgotten over 5 s: `USE`) is the most goes first; a launch spends one of the
-  budget and empties its site's charge. The voice sends no shell up while ten rockets are in the air
+  0.15: `LAUNCH_GATE`). Of the sites that are ready (charged to 1 or more, half a second since their
+  last shell: `BAND_GAP`), the one whose charge over one and 1.2 for each of its recent launches
+  (forgotten over 5 s: `USE`) is the most goes first; but a site that has fired more than its share
+  lately (its recent launches over the eight's mean) gives way to any other that is ready, unless its
+  charge is one and 3 more for each launch over (`FAIR`), and with no other ready it goes all the
+  same: the rule never throws a shell away. A launch spends one of the budget and empties its site's
+  charge. The voice sends no shell up while ten rockets are in the air
   (`IN_FLIGHT`); the finale's shells and the crackles a peak adds are not held to that. Measured
   under Node: the voice alone at full level, Burst chance 100 and every site held charged, 8
   rockets at once at the most in a minute; a thump in silence 9 (the finale's own); a thump and
@@ -2505,20 +2507,29 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   bursts and stays under `ceilAt`, never lower than 1.4; it rises on a rocket slowing at 3.2 a
   second a second (`RISE`; the barrage's 5.4, the great willow's 2.6), on a visible trail of 65
   sparks and 20 puffs of smoke a second (`ROCKET_SMOKE`). Measured, launches a site from the left:
-  in a minute of the speech-shaped sound under Node, 12 15 13 14 15 14 13 11 at 150 Hz and 7 13 14
-  14 15 16 13 11 at 220 Hz; in the render suite, over thirty seconds of each sound recorded through
+  in a minute of the speech-shaped sound under Node, 13 16 14 15 15 14 13 11 at 150 Hz and 7 13 14
+  15 16 16 13 11 at 220 Hz; in the render suite, over thirty seconds of each sound recorded through
   the real analysis, 9 8 8 9 8 8 8 7 (65 in all) for the speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at
-  220 Hz, and 6 6 6 6 6 5 9 5 (49) for the music, its busiest site 1.8 times its least (6 6 6 6 6 5
-  14 5 and 2.8 times before `FAIR`); from the 150 Hz recording 23, 65 and 89 shells at Gain 50%,
-  100% and 200%, every site in use at each. A sound as loud in every band stands no site out
-  (measured: 15 launches a site in a minute). One site's band coming and going every half second for
-  a minute while the others hold steady sends up 22 8 8 8 8 8 8 7 (it at the left). Measured under
-  Node over sixty seconds of each of the review's sounds, launches a site, with `FAIR` and before
-  it: music 10 10 11 11 10 10 20 14 (its busiest 2.0 times its least; before, 10 10 11 11 10 10 30
-  15, 3.0 times), a beeping 3.3 kHz tone 7 7 7 7 7 6 8 18 (3.0; before, 7 7 7 6 7 6 8 33, 5.5), a
-  beeping 1 kHz tone 8 7 11 17 22 21 8 7 (3.1; before, 7 7 11 16 29 28 8 7, 4.1); speech at 150 Hz
-  and 220 Hz, a steady 1 kHz tone and pink noise launch for launch the same as before. So music and
-  beeping tones still lean on one or two sites, less than they did.
+  220 Hz, and 6 6 6 6 6 5 13 5 (53) for the music, its busiest site 2.6 times its least (before
+  `FAIR`, 6 6 6 6 6 5 14 5, 2.8 times; with `FAIR` as first built, which held a site over its share
+  back even with no other ready, 6 6 6 6 6 5 9 5, 1.8 times); from the 150 Hz recording 23, 65 and
+  89 shells at Gain 50%, 100% and 200%, every site in use at each. A sound as loud in every band
+  stands no site out (measured: 15 launches a site in a minute). One site's band coming and going
+  every half second for a minute while the others hold steady (a level of 0.7, Burst chance 60)
+  sends up 8 8 8 8 8 8 56 7 (it the seventh). Measured under Node over sixty seconds of each of the
+  review's sounds recorded through the real analysis (music; beeping tones at 1 kHz and 3.3 kHz; a
+  steady 1 kHz tone; speech at 150 and 220 Hz; four voice-like sounds, each in one site's band), at
+  Gain 100% and 200% and Burst chance 30, 60 and 100: in 58 of the 60 the voice sent up as many
+  shells as before `FAIR` or more, and in the other two 214 for 216 and 97 for 98 (another site
+  having gone first, so the dice fell otherwise); with `FAIR` as first built, 42 of the 60 sent up
+  fewer, down to 0.72 of them. At Gain 100% and Burst chance 60, launches a site now, before `FAIR`
+  and as first built: music 9 9 11 11 10 10 30 14 (its busiest 3.3 times its least), 9 9 11 11 10
+  10 29 14 (3.2) and 9 9 11 11 10 10 20 14 (2.2); the beeping 3.3 kHz tone 7 7 6 6 7 6 8 32, the
+  same, and 7 7 7 6 7 6 8 18; the beeping 1 kHz tone 7 7 11 16 29 27 7 7, the same, and 7 7 11 16
+  21 21 8 7; the voice-like sound in the seventh site's band 8 8 7 7 7 7 43 7, the same, and 8 8 8
+  8 7 7 20 7; speech at 150 and 220 Hz and the steady tone launch for launch the same all three
+  times. So a sound in one or two sites' bands leans on them as it did before the rule; the rule
+  spreads the shells only where another site is ready.
 - **The shells.** `pickKind(st, b, str)` draws a kind by the site's own weights (`TYPE_W`): the
   low sites peonies, chrysanthemums, willows and palms; the high ones rings, crackles and strobing
   peonies with a few peonies and chrysanthemums; a shell under strength 0.45 is a willow or a palm a
@@ -2550,18 +2561,26 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   in use (`EMBER_ROOM`).
 - **The light.** `burstLight(st, k, age)`: a flash 2.4 bright dying over 0.09 s, then 0.45 times
   the share of its stars still alive (to the power 0.7), coming in over 0.12 s (`LIGHT`). The six
-  brightest bursts light the water (their columns), the far shore and its glow, and the smoke
-  (0.17 of it: `SMOKE_LIT`), from eight places (`NL`). `stepLights(st)` keeps each burst in its
-  place: one that has a place already counts 1.25 times its light, so two near-equals do not swap
-  back and forth; a light whose burst is no longer among the six fades out over 9 steps (0.15 s)
-  before another burst may take its place, and a burst taking a place fades in over as long, unless
-  it burst that very step (its flash is new light anyway); a burst that is over gives its place up
-  at once (`LIGHTS`). Measured under Node through 12 finales (a thump every 30 s, talking between)
-  at Particle count 0, 50 and 100: no light changed from one frame to the next by more than its own
-  burst's change and a ninth of its light, where before, with the six simply taken afresh each
-  step, 724, 671 and 631 frames had a light cut that way (705, 645 and 615 of them by over half its
-  light); 3740 to 3845 frames had a light fading, at most 21 bursts were alight at once, and in 216
-  to 226 frames a burst among the six waited for a place.
+  brightest bursts whose light is over 0.01 light the water (their columns), the far shore and its
+  glow, and the smoke (0.17 of it: `SMOKE_LIT`), from twelve places (`NL`). `stepLights(st)` keeps
+  each burst in its place: one that has a place already counts 1.25 times its light, so two
+  near-equals do not swap back and forth; a light whose burst is no longer among the six fades out
+  over 9 steps (0.15 s) before another burst may take its place, and a burst taking a free place
+  fades in over as long. A burst among the six the very step it bursts has its light at full at once
+  (its flash is new light anyway): it takes a free place, or if none is free the place whose fading
+  light is giving the least, which goes out then; any other burst among the six waits for a free
+  place. A burst that is over gives its place up at once (`LIGHTS`): its light follows how many of
+  its stars are left, not how bright they are, so it is still lit a little the step its last star
+  dies, and goes out in that one frame. Measured under Node, each step read, through 12 finales (a
+  thump every 25 s, talking between) at Particle count 0, 50 and 100 and four minutes of loud
+  talking at Burst chance 100: every burst among the six the step it burst (610, 612, 616 and 1325
+  of them, the 12 great willows of each run of finales among them) had its light at full that step;
+  no place was taken from a fading light, and no burst among the six waited for a place; no light
+  changed from one frame to the next by more than its own burst's change and a ninth of its light
+  (3448, 3519, 3477 and 15253 frames had a light fading). With eight places, the same nights
+  (measured with `NL` set to 8) took a place from a fading light 90, 86, 85 and 94 times, the
+  brightest so taken giving 0.842, and one giving the whole of its own light. Through 12 finales a
+  thump every 30 s, at most 21 bursts were alight at once and at most 11 of the twelve places in use.
 - **The smoke.** A pool of 768 puffs (`SMOKES`). A puff takes the wind's speed at 1.5 a second
   (`SMOKE_DRAG`) and rises a little (0.03 to 0.06 a second), never below 0.12; it grows as it goes,
   slowing, comes in over 0.35 s, and from 0.3 of its life thins and wears into wisps (`SMOKE_IN`,
@@ -2582,22 +2601,27 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   it burst (`BLOOM_END`); its smoke hangs 0.8 s, then each puff clears within 1.5 s more, over 3.2
   s, as the wind gets up to three times as hard (`CLEARING`). The voice is answered again 3.6 s
   (`CLEAR_S`) and Relaunch seconds after the willow is over, with 0.6 of a launch saved up
-  (`RESUME_TOKENS`, times Burst chance's share up to 1), and for 10 s after that (`FINALE_REST`) a
-  thump starts no new finale. `jostle(st)`: a peak while the finale is on or in those 10 s (the
-  machine's jostle, or a thump) adds three crackles, 0.05 s on and 0.12 s apart, each from a site
-  at random (`JOSTLE_ADD`, six waiting at most: `JOSTLES`), whatever the finale's stage; it never
-  holds the voice off longer. The machine waits 3 s after the last peak before its pieces come home
-  (`PEAK_CALM`, its `reconnectS`; not Relaunch seconds), and nothing in the night waits for that:
-  `calm(st)` only counts it, and `heedGap(st, reset)` (after the page has stopped, the ear keeps what
-  it learnt) counts the machine starting again. Measured under Node, a thump while talking at 10.00
-  s at Relaunch seconds 0: the willow up at 11.95 s, burst at 13.07 and over at 18.45 (5.38 s after
-  it burst), the voice answered again from 22.07 with 0.64 of a launch saved up, and its first shell
-  0.18 s after that.
+  (`RESUME_TOKENS`, times Burst chance's share up to 1); the rest is the 10 s after that
+  (`FINALE_REST`), whatever Relaunch seconds is. The rule for peaks: a peak while a finale is on or in
+  its rest is `jostle(st)`, which adds three crackles, 0.05 s on and 0.12 s apart, each from a site
+  at random, rising as the barrage's shells do (`JOSTLE_ADD`, six waiting at most: `JOSTLES`),
+  whatever the finale's stage, and never holds the voice off longer; a crackle not up by the end of
+  the rest is let go (`jostleStep`), so a peak's crackles belong to a finale and its rest and to
+  nothing else. Any other peak starts a finale, however long since the last. `heedMachine(st,
+  machine, ask)` steps the real shatter machine as the scene does and hands every peak it hears to
+  `finale(st)`: it hears a peak by DNA's rule (the raw input at or over the threshold with the mic
+  on, the first once the mic has been on 0.4 s, then one each 0.6 s at most, so a peak under 0.6 s
+  after the last one heard is not heard); its pieces are never let come home (no calm wait is long
+  enough), so whether it calls a peak a shatter or a jostle decides nothing. `heedGap(st, reset)`
+  (after the page has stopped, the ear keeps what it learnt) counts the machine starting again.
+  Measured under Node, a thump while talking at 10.00 s at Relaunch seconds 0: the willow up at
+  11.95 s, burst at 13.07 and over at 18.45 (5.38 s after it burst), the voice answered again from
+  22.07 with 0.64 of a launch saved up, and its first shell 0.18 s after that.
 
 From the thump to the voice answered again, in seconds, at each Relaunch seconds; measured under
 Node with the review's talking voice and a thump in it, the night stepped as `update()` steps it
-(the real shatter machine, then `advance`). "Before" is this effect before Relaunch seconds was
-made to count from the willow's end: from 0 to 8 it changed nothing.
+(the real shatter machine heeded through `heedMachine`, then `advance`). "Before" is this effect
+before Relaunch seconds was made to count from the willow's end: from 0 to 8 it changed nothing.
 
 | Relaunch seconds | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2614,24 +2638,39 @@ made to count from the willow's end: from 0 to 8 it changed nothing.
 Each step of every row but the last measured 1.000 s; the Node suite's own voice gives 12.07 to
 22.07. The default is 0, which gives the 12.13 s the old default of 3 gave.
 
-Peaks after a thump, measured the same way (the review's scenarios, a minute from the thump at
-Relaunch seconds 0; an empty sky is no rocket and no star in it):
+Peaks, measured the same way at 60 a second, talking under the threshold between them (an empty
+sky is no spark in it but the sites' eight lights, counted from the first finale on; each run was
+followed by thirty seconds more of talking, and every run ended answering the voice). A loud
+talker at Finale sensitivity 100, syllables peaking up to 0.7 or 0.6, for four minutes, three
+voices each:
 
-| What the mic does after the thump | Finales | Crackles added | Longest empty sky | Before: finales, longest empty sky |
-|---|---|---|---|---|
-| Talking, peaks of 0.3 | 1 | 0 | 3.35 s | 1, 3.35 s |
-| Every syllable a peak at the finale's threshold (Finale sensitivity 50, 75 or 100) | 1 | 297 | none | 1, 50.92 s |
-| A peak of 0.95 every 2 s | 1 | 72 | none | 13, 3.02 s |
-| every 3 s | 1 | 48 | 0.70 s | 16, 3.23 s |
-| every 4 s | 1 | 36 | 0.93 s | 12, 3.07 s |
-| every 6 s | 2 | 21 | 3.12 s | 8, 3.10 s |
-| every 8 s | 2 | 15 | 1.93 s | 6, 2.97 s |
-| A thump every 0.25 s | 1 | 237 | none | 1, 50.90 s |
+| Peaks up to | Finales | Between finales | The voice's shells a minute | Crackles up in a finale, in its rest, outside both | Longest empty sky |
+|---|---|---|---|---|---|
+| 0.7 | 11, 11, 11 (2.75 a minute) | 21.88 to 24.21 s | 43.0, 37.8, 42.3 | 321, 268, 0; 346, 264, 0; 322, 293, 0 | 0.03, 0.10, 0.03 s |
+| 0.6 | 11, 11, 11 (2.75 a minute) | 22.04 to 27.55 s | 42.8, 44.3, 44.8 | 213, 179, 0; 214, 188, 0; 234, 180, 0 | 0.35, 1.70, 0.12 s |
 
-In each the voice was answered again 12.07 to 12.12 s after the thump; with a peak every 6 or 8 s
-the second finale came 13.90 s after that. At Relaunch seconds 3 the longest empty sky was 6.35 s
-(before, with a peak every 2, 3 or 4 s, 45.92, 45.02 and 43.92 s), at 10 13.35 s: the wait asked
-for, and no more.
+Peaks from 10 s on, at Relaunch seconds 0, 3 and 10 (every peak heard but where said; in none did a
+crackle go up outside a finale and its rest):
+
+| What the mic does from 10 s | Finales at 0, 3, 10 | Longest empty sky at 0, 3, 10 |
+|---|---|---|
+| A peak of 0.95 every 2 s for a minute | 3, 3, 2 | 0.07 s, 4.42 s, none |
+| every 3 s | 3, 3, 2 | 0.58, 4.48, 0.25 s |
+| every 4 s | 3, 3, 2 | 1.28, 5.92, 1.33 s |
+| every 6 s | 3, 2, 2 | 1.88, 1.82, 3.23 s |
+| every 8 s | 3, 2, 2 | 1.53, 4.37, 5.22 s |
+| A thump every 0.25 s for a minute (80 of the 240 heard: DNA's 0.6 s) | 3, 3, 2 | none, 4.63 s, none |
+| A thump every 3 s for two minutes | 5, 5, 4 | 0.28, 3.78, 1.37 s |
+| every 4 s | 5, 5, 4 | 1.30, 4.73, 7.12 s |
+| every 4.5 s | 6, 5, 4 | 1.75, 3.82, 10.23 s |
+
+With a thump every 3 to 4.5 s a finale came every 22.5 to 24 s at Relaunch seconds 0, every 27 to
+28 s at 3 and every 32 to 36 s at 10: a finale, its rest, and the next thump. A thump in the last
+0.45, 0.3 or 0.1 s of the rest and another 0.2, 0.35 or 0.55 s after its end, at Relaunch seconds
+0, 3 and 10: each time the first added crackles (three went up before the rest ended, or one when
+it came 0.1 s before the end, the other two let go) and the second started the next finale; the
+longest empty sky in those runs, 2.27 to 2.47 s at 0, 4.85 to 5.90 s at 3 and 11.87 to 12.02 s at
+10, is the smoke clearing and the wait Relaunch seconds asks for.
 
 - **In silence.** With the mic on, while the level is under 0.04 and nothing is in the air, a
   glitter of 9 to 13 gold-white sparks hangs in the sky now and then, every 4.5 to 8.5 s
@@ -2643,7 +2682,7 @@ for, and no more.
   the sites' lights; a spark takes the lowest free place. A burst leaves 96 places free
   (`STAR_KEEP`) and, when the pool is short, has what is free, its stars and its inner ball alike.
   Measured under Node, in a loud minute at Particle count 100, Burst chance 100 and Trail fade 0:
-  6296 sparks at the most, the 768 puffs full (475 refused while it was), 11 bursts at once; no
+  6215 sparks at the most, the 768 puffs full (534 refused while it was), 11 bursts at once; no
   spark and no burst refused.
 - **What is drawn.** `createSheet()` is what `dress(out, st)` fills: four numbers of four for each
   spark (where it is and its radius; how it moves and its solid dot's opacity; its colour and its
@@ -2670,9 +2709,15 @@ Worth knowing:
   11186 pixels and from a dark one (30) in 13139, 24.2 and 45.6 of 255 on the mean where they are
   drawn.
 - A pale dot leaves a little of the page showing (`PALE_SEE`): where the colour it is drawn in has
-  its least channel 0.2 of its most or more, up to 0.15 of what is behind it, all of that from 0.45
-  (white, cream, pale cyan and pale blue 0.15, gold-white 0.13, pink 0.05, the white-hot core of
-  any star some; the bodies of red, orange, gold, green, cyan, blue and violet stars none). Before, such a star read on a light page as a grey disc in the white ring
+  its least channel 0.2 of its most or more, up to 0.15 of what is behind it, all of that from 0.45.
+  Of the colours as drawn: the white site's white, the silver trail sparks, the gold site's cream,
+  the cyan site's pale cyan and the blue site's pale blue leave 0.15; gold-white (the pops, the
+  glints on the water, the gold-white crackles) 0.128; the orange site's pale gold 0.063; the white
+  site's pink 0.047; the white-hot core of any star up to 0.15. The rest leave none: the red,
+  orange, gold, green, cyan, blue and violet sites' own colours, the red site's gold, the green
+  site's lime, the violet site's pink, gold (willows, palms, rockets), the dim gold trails, a
+  rocket's tail, a trail spark's deep red and the sites' red lights. Before, such a star read on a
+  light page as a grey disc in the white ring
   of its glow. Worked out under Node as the review did (the glow, the dot by its blend, the kit's
   tone mapping, sRGB, the browser's composite), a dot's body over a light grey (217), in luma
   against the page, before and now: site 7's white +8 and +38, pale blue -9 and +23, cream +11 and
@@ -2683,7 +2728,11 @@ Worth knowing:
   channels) went from 14.2% to 0.0%, and of white-hot centres from 16.7% to 0.0%. Measured in the
   render suite, the dots alone through six seconds of talking: of the pixels of pale dots' bodies
   (half opaque or more, their least channel 0.85 of their most or more), 2188 of 2629 stand 18 of
-  255 or more above the light grey and 302 within 12 of it (before, 1157 of 2740 and 1155).
+  255 or more above the light grey and 302 within 12 of it (before, 1157 of 2740 and 1155). And a
+  strong colour's dot leaves none of the page showing: of the pixels of strong dots' bodies in the
+  same frames (half opaque or more, their least channel 0.3 of their most or less), 1631 of 15247
+  hide the page whole (the canvas's alpha 250 or more); drawn with every dot leaving 0.15 of the
+  page showing, 256 of 13865 did.
 - A dot hides the page by its opacity but never darkens light already drawn: its blend keeps the
   brighter of the dot and what is under it, channel by channel. Plainly blended, a crackle's pop or
   a rocket's head showed a dark rim inside its own bright glow, and a cooling ember a dark speck in

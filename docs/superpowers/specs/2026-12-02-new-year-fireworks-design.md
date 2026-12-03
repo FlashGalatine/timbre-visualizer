@@ -62,10 +62,11 @@ brightest bursts a column of its light runs down the lake.
   with 8 mines bursting low from the water, then one huge gold willow that fills the sky and rains
   down onto the lake. The smoke hangs, lit gold by the willow, then clears and drifts off as the
   wind gets up. The display answers the voice again 3.6 s after the willow is done and Relaunch
-  seconds more. A peak while the finale is on, or in the 10 s after the voice is answered, adds
-  three crackles and starts no finale, so a loud voice never leaves the sky empty and a new finale
-  waits until the voice has been answered a while. Nothing snaps: whatever is in the air finishes
-  its own flight.
+  seconds more. A peak while the finale is on, or in the 10 s after the voice is answered (its
+  rest), adds three crackles and starts no finale; the first peak after the rest starts the next
+  finale, however long since the last, so a loud voice gets a finale, the voice answered at least
+  10 s, then another, and a peak's crackles belong to a finale and its rest only. Nothing snaps:
+  whatever is in the air finishes its own flight.
 - **In silence** the last embers fall, the smoke drifts, the water goes dark, and now and then a
   glitter of sparks hangs in the sky a moment. The camera drifts slowly round the frame's middle.
 
@@ -86,7 +87,7 @@ sheen; the far shore `#10121a`; the smoke `#6c6a76`.
 
 | Setting | Range, default | What it does |
 |---|---|---|
-| `burstChance` | 0 to 100, 60 | How many shells the voice sends up: a share of the launch budget, none at 0, five thirds at 100 (measured: 0, 9 and 14 shells in six seconds of talking at 0, 60 and 100). Idle animation's shells go up whatever it is (measured: 17 in a minute at 0, 60 and 100). Kept, with any saved value; at 0 it now means none at all (the old effect still sent a rocket up on a strong bass jump). |
+| `burstChance` | 0 to 100, 60 | How many shells the voice sends up: a share of the launch budget, none at 0, five thirds at 100 (measured: 0, 9 and 15 shells in six seconds of talking at 0, 60 and 100). Idle animation's shells go up whatever it is (measured: 17 in a minute at 0, 60 and 100). Kept, with any saved value; at 0 it now means none at all (the old effect still sent a rocket up on a strong bass jump). |
 | `particleCount` | 0 to 100, 50 | How many stars a shell bursts into: 0.2 of them at 0, 1.8 at 100 (measured: 69 stars in the air at 0, 384 at 100). Kept. |
 | `gravity` | 0 to 100, 40 | How fast the stars fall: none at 0 (they hang where they slow), two and a half times at 100 (measured on the mean, in the scene's units a second: the stars rising 0.033 at 0, so they hang, and falling 0.753 at 100). Kept; at 0 it now means no fall at all (the old effect's sparks still fell). |
 | `trailFade` | 0 to 100, 30 | How soon the trails go: every trail spark lasts, and every star's streak is, 1.52 times as long at 0 and a quarter of that at 100 (measured: 312 trail sparks in the air at 0, 19 at 100). Kept. |
@@ -157,12 +158,14 @@ handed to what the arithmetic dressed.
    charged site always went first. Now the row leans a charge by half of it, a site that has sent
    nothing up for five seconds charges with the level as well, among the charged sites the one
    that has fired least lately goes first, and a site that has fired more than its share lately
-   needs more charge (3 more for each recent launch over the eight's mean). Measured in the render
-   suite, launches a site from the left over thirty seconds of each sound recorded through the real
+   gives way to any other that is ready unless it is charged 3 more for each recent launch over the
+   eight's mean, and goes all the same when no other is ready. Measured in the render suite,
+   launches a site from the left over thirty seconds of each sound recorded through the real
    analysis: 9 8 8 9 8 8 8 7 (65 in all) for the speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at 220 Hz,
-   and 6 6 6 6 6 5 9 5 (49) for the music (6 6 6 6 6 5 14 5 before that last rule; the speech the
-   same). The check holds every site at 3 or more for each sound, for each voice the busiest site
-   at no more than three times the least, and for the music at no more than twice.
+   and 6 6 6 6 6 5 13 5 (53) for the music (before that last rule 6 6 6 6 6 5 14 5; as the rule was
+   first built, holding a site back even with no other ready, 6 6 6 6 6 5 9 5, which threw shells
+   away; the speech the same each time). The check holds every site at 3 or more for each sound,
+   and for each sound the busiest site at no more than three times the least.
 
 ## Decisions that were ours, not the owner's
 
@@ -180,7 +183,14 @@ handed to what the arithmetic dressed.
   and Relaunch seconds more (default 0). As first built, Relaunch seconds was the shatter
   machine's calm wait and did nothing from 0 to 8; the first review round had it count from the
   willow's end, gave the machine a calm wait of its own (3 s), had a peak at any stage of the
-  finale add crackles, and had no new finale start until the voice has been answered for 10 s.
+  finale add crackles, and had no new finale start until the voice has been answered for 10 s. The
+  second made one rule of every peak the machine hears, whatever the machine's own state: crackles
+  while a finale is on or in its rest (and none up after it), any other peak a new finale; the
+  machine's pieces never come home now, so it has no calm wait at all.
+- The bursts' light comes from twelve places for the six brightest bursts, so a burst among them
+  has its light at full the step it bursts; with none free it takes the fading light giving the
+  least (in the nights measured, no place was ever so taken). A site over its share of launches
+  waits only while another site is ready.
 - Idle animation sends a shell up every 2.6 to 4.2 s (the old effect's every 3 s).
 - The smoke all but vanishes over a light backdrop (below).
 - `finaleSensitivity` and `relaunchSeconds` named after the effect's own finale.
@@ -198,8 +208,14 @@ handed to what the arithmetic dressed.
 - The voice sends no shell up while ten rockets are in the air, but the finale's own shells and
   the crackles a peak adds are not held to that (measured under Node: a thump and three more peaks
   0.6 s apart, 16 rockets at once, more than ten for 1.5 s).
-- Music and beeping tones still lean on one or two sites, less than before the fairness rule
-  (measured under Node over a minute of each, the busiest site against the least: music 2.0, a
-  beeping 3.3 kHz tone 3.0, a beeping 1 kHz tone 3.1; before, 3.0, 5.5 and 4.1). A stronger rule
-  that also charged the quiet sites evened music further but changed how speech is spread, so it
-  was left out.
+- Music, beeping tones and a sound in one site's band lean on one or two sites as they did before
+  the fairness rule: the rule spreads shells only while another site is ready, and a site over its
+  share goes when none is, so no shell is thrown away (measured under Node over a minute of each of
+  the review's recorded sounds at Gain 100% and Burst chance 60, the busiest site against the
+  least: music 3.3, a beeping 3.3 kHz tone 5.3, a beeping 1 kHz tone 4.1, a voice-like sound in one
+  band 6.1; before the rule 3.2, 5.3, 4.1 and 6.1; as the rule was first built, holding the site
+  back even with no other ready, 2.2, 3.0, 3.0 and 2.9, but with up to 28% fewer shells in all).
+  Passing such a site's shell to a neighbour instead evened music to 2.7, but sent shells up from
+  sites whose bands were quiet, up to 45% more of them than before the rule; a stronger rule that
+  also charged the quiet sites evened music further but changed how speech is spread. Both were
+  left out.

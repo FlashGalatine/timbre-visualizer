@@ -25,7 +25,7 @@ into Streamer.bot.
   (0 to 100, default 50; moved in one go, the camera follows slowly) for the New Year fireworks,
   which also have the shared Scene placement sliders now. `burstChance`, `particleCount`, `gravity`
   and `trailFade` stay, with any saved values and their defaults (60, 50, 40 and 30): Burst chance
-  is how many shells the voice sends up (measured 0, 9 and 14 in six seconds of talking at 0, 60
+  is how many shells the voice sends up (measured 0, 9 and 15 in six seconds of talking at 0, 60
   and 100; with the mic off and Idle animation on, shells still go up at 0, measured 17 in a minute
   at 0 as at 60 and 100), Particle count how many stars a shell bursts into (measured 69 stars in
   the air at 0, 384 at 100), Gravity how fast the stars fall (they hang at 0; measured falling at
@@ -52,14 +52,17 @@ into Streamer.bot.
   the finale: a barrage across the whole shore with mines bursting from the water, then one huge
   gold willow that rains down onto the lake; its smoke hangs and drifts off on the wind, and the
   display answers your voice again 3.6 s after the willow is done, and Relaunch seconds more. A
-  peak during the finale, or in the 10 s after the voice is answered, adds three crackles instead
-  of starting another finale, so the sky is not left empty under a loud voice (measured under Node,
-  a peak of 0.95 every 2 s for a minute after a thump: one finale, 72 crackles added and no moment
-  with nothing in the sky). In silence the last embers fall, the smoke drifts, and now and then a
-  glitter of sparks hangs in the sky. Every site is used in ordinary speech, and a site that has
-  fired more than its share lately needs more charge (measured over thirty seconds of each recorded
-  sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice at 150 Hz, 6 9 9 8 8 8 8 7 at
-  220 Hz, 6 6 6 6 6 5 9 5 for music). Nothing ever reaches the edge of the source, and the stars
+  peak during the finale, or in the 10 s after the voice is answered (its rest), adds three
+  crackles instead of starting another finale, and the first peak after the rest starts the next
+  finale, so a loud voice gets a finale, the voice answered for at least 10 s, then another
+  (measured under Node, four minutes of a loud talker at Finale sensitivity 100: 2.75 finales a
+  minute, 21.9 to 27.6 s apart, 37.8 to 44.8 of the voice's shells a minute, and none of the
+  crackles up outside a finale and its rest). In silence the last embers fall, the smoke drifts, and
+  now and then a glitter of sparks hangs in the sky. Every site is used in ordinary speech, and a
+  site that has fired more than its share lately gives way to another that is ready (measured over
+  thirty seconds of each recorded sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice
+  at 150 Hz, 6 9 9 8 8 8 8 7 at 220 Hz, 6 6 6 6 6 5 13 5 for music). Nothing ever reaches the edge
+  of the source, and the stars
   show over a bright backdrop as well as a dark one; a pale star's dot leaves a little of the
   backdrop showing, so over a light one it reads as lit rather than as a grey disc (measured in the
   render suite, 2188 of 2629 pale-dot pixels stand 18 of 255 or more above a light grey, where 1157

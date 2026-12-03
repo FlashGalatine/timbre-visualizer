@@ -58,7 +58,8 @@ typed-array pools; `dress()` only reads it. Every spark is one instanced quad dr
 5. **The flight, the smoke and the light.** `stepSparks`, `stepSmoke`, `puffLook`, `stepBursts`,
    `burstLight`.
 6. **The launcher and the quiet.** `launcher`, `quiet`.
-7. **The finale.** `finale`, `jostle`, `calm`, `heedGap`, `finaleStep`; `stepShow`, `advance`.
+7. **The finale.** `finale`, `jostle`, `calm`, `heedGap`, `finaleStep`; `stepShow`, `advance`. (After the
+   second review round: `calm` is gone, `heedMachine` and `jostleStep` are new.)
 8. **What is drawn.** `createSheet`, `dress`.
 9. **The scene.** `definition()`: the far shore and the puffs painted, the shaders, build, update,
    debug; the factory; the config; the pages; the readers.
@@ -74,11 +75,14 @@ typed-array pools; `dress()` only reads it. Every spark is one instanced quad dr
 - A peak while the machine brings its pieces back (after the calm wait): the wait starts again.
   (As built after the first review round: a peak at any stage of the finale, or in the 10 s after
   the voice is answered, adds crackles; the machine's calm wait is its own 3 s, and nothing in the
-  night waits for it.)
+  night waits for it. After the second: the machine's pieces never come home, so there is no calm
+  wait; every peak it hears adds crackles while a finale is on or in its rest and starts a finale
+  otherwise, and no crackle goes up after the rest.)
 - A second thump at any moment of the finale, at Relaunch seconds 3 and 0: the night comes back to
   the voice every time, and a great willow replaced while it rose bursts as an ordinary one. (After
   the first review round no finale starts while one is on, so a great willow is never replaced.)
 - A tab hidden for thirty seconds mid-barrage: the machine starts again, ending the calm wait.
+  (After the second review round: it starts again whole, and the night only counts it.)
 - The camera drifting its furthest and Scene placement moved: nothing at the canvas's edge, and the
   lake's fades moving with the scene.
 - The pools full: a burst takes what is free, the smoke refuses quietly.
