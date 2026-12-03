@@ -10444,8 +10444,8 @@ await import('./overlay/fireworks.js');
       'a site charges while its band stands over its own average by more than 0.15 of its spreads, at 3 a second for each spread over, times one and half its row; one that has sent nothing up for five seconds charges too, at half the level a second (one 5.1 s since its last shell does, the others 4.9 s since theirs do not); never over 3; in a pause the charge ebbs at 0.35 a second');
     // Fairness: a site that has fired more than its share lately (its recent launches over the eight's mean) needs three more charge for each
     // one over, and gives way to any other site that is charged and ready; with none ready it still goes, so no shell is ever lost to it.
-    const fair = (used6, other) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, 0, 0, 0, 0, used6, 0.4]); q.charge.set([0, 0, other ? 1.2 : 0, 0, 0, 0, 3, 0]); return q; };
-    const hog = fair(1.2, false), yields = fair(1.2, true), fine = fair(0.8, true); for (const q of [hog, yields, fine]) K.launcher(q, how({ level: 0.6 }));
+    const fair = (used6, other, c6 = 3) => { const q = mk(); q.gate = 1; q.tokens = 1.5; q.sea = 0.6; q.z.fill(0); q.clock = 20; q.last.fill(19); q.used.set([0, 0, 0, 0, 0, 0, used6, 0.4]); q.charge.set([0, 0, other ? 1.2 : 0, 0, 0, 0, c6, 0]); return q; };
+    const hog = fair(1.2, false), yields = fair(1.2, true), fine = fair(0.8, true), short = fair(0.8, true, 2.9); for (const q of [hog, yields, fine, short]) K.launcher(q, how({ level: 0.6 }));
     // ... and so a band that comes and goes while the others are silent or hold steady (as a beeping tone, a whistle or music's chords do)
     // sends up as many shells as the launcher did before the rule (what 7542a9c gave, measured on these very inputs), more for Burst chance
     // and for the level up to 100.
@@ -10460,8 +10460,8 @@ await import('./overlay/fireworks.js');
     }
     for (const others of ['silent', 'steady']) for (let s = 0; s < 2; s++) for (let i = 1; i < 3; i++) if (!(swung[others + ' 0.7'][s][i].all < swung[others + ' 1'][s][i].all)) scales = false;
     const sw6 = swung['steady 0.7'][1][1];
-    ok(K.FAIR === 3 && Array.from(hog.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(yields.byBand).join() === '0,0,1,0,0,0,0,0' && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && kept && scales,
-      'a site that has fired more than its share lately needs three more charge for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is) and gives way to a site that is ready; with none ready it goes all the same, so one site\'s band coming and going every half second for a minute, the others silent or steady, sends up as many shells as before the rule, more for Burst chance 30, 60 and 100 and for the level 0.7 and 1 (in all ' + Object.keys(BEFORE).map((k) => k + ': ' + swung[k].map((row) => row.map((r) => r.all).join('/')).join(' and ')).join('; ') + '; the seventh\'s band, the rest steady at a level of 0.7 and Burst chance 60: ' + sw6.by.join(' ') + ')');
+    ok(K.FAIR === 3 && Array.from(hog.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(yields.byBand).join() === '0,0,1,0,0,0,0,0' && Array.from(fine.byBand).join() === '0,0,0,0,0,0,1,0' && Array.from(short.byBand).join() === '0,0,1,0,0,0,0,0' && kept && scales,
+      'a site that has fired more than its share lately needs three more charge for each recent launch over the eight\'s mean (with 1.2 against a mean of 0.2 a full charge of 3 is not enough; with 0.8 against 0.15 it is, and 2.9 is not) and gives way to a site that is ready; with none ready it goes all the same, so one site\'s band coming and going every half second for a minute, the others silent or steady, sends up as many shells as before the rule, more for Burst chance 30, 60 and 100 and for the level 0.7 and 1 (in all ' + Object.keys(BEFORE).map((k) => k + ': ' + swung[k].map((row) => row.map((r) => r.all).join('/')).join(' and ')).join('; ') + '; the seventh\'s band, the rest steady at a level of 0.7 and Burst chance 60: ' + sw6.by.join(' ') + ')');
   }
   {
     // A shell's strength, height and size: the level, how far its band stands out, the syllables.
@@ -11066,6 +11066,19 @@ await import('./overlay/fireworks.js');
     q.bLight[5] = 1; q.bLight[6] = 1.3; q.clock += K.STEP; K.stepLights(q);
     ok(traded === 0 && Array.from(q.lK).join() === [0, 1, 2, 3, 4, 5, 6].concat(Array(K.NL - 7).fill(-1)).join() && Array.from(q.lStep).join() === [9, 9, 9, 9, 9, 8, 1].concat(Array(K.NL - 7).fill(0)).join(),
       'a burst holding a light ranks 1.25 times as bright: a burst a tenth brighter and a tenth dimmer by turns than the sixth holder takes no light from it in a second (' + traded + ' steps changed hands or faded); at 1.3 times it takes a free light, fading in, and the one it passed fades out (' + Array.from(q.lK).join() + ' at ' + Array.from(q.lStep).join() + ')');
+    // A burst holds a light for as long as its own light is over 0.01, however dim. On a made-up night: one with a light of 0.011 takes a
+    // free light (fading in), one of 0.009 does not; holding one, 0.0085 keeps it (as 1.25 times that) and 0.0075 lets it fade. And a lone
+    // willow in silence, from its burst until its last star is out, holds one all the while, its fading glow under 0.3 as well.
+    const low = (l, holds) => { const q = mk(); q.clock = 10; q.bOn[0] = 1; q.bBorn[0] = 5; q.bLight[0] = l; if (holds) { q.lK[0] = 0; q.lBorn[0] = 5; q.lStep[0] = 9; } K.stepLights(q); return q.lK[0] === 0 ? q.lStep[0] : -1; };
+    const lows = [low(0.011, false), low(0.009, false), low(0.0085, true), low(0.0075, true)].join();
+    const dim = shellAt(K.WILLOW), dk = dim.id; let litSteps = 0, litHeld = 0, dimSteps = 0, dimHeld = 0;
+    for (let i = 0; i < 900 && dk >= 0 && dim.s.bOn[dk]; i++) {
+      K.stepShow(dim.s, how());
+      const l = dim.s.bLight[dk]; let n = -1; for (let m = 0; m < K.NL; m++) if (dim.s.lK[m] === dk) n = m;
+      if (l > 0.011) { litSteps++; if (n >= 0) litHeld++; if (l < 0.3) { dimSteps++; if (n >= 0) dimHeld++; } }
+    }
+    ok(lows === '1,-1,9,8' && dk >= 0 && litSteps > 60 && dimSteps > 15 && litHeld === litSteps && dimHeld === dimSteps,
+      'a burst holds a light for as long as its own light is over 0.01, however dim: at 0.011 it takes a free one and at 0.009 not, holding one at 0.0085 it keeps it and at 0.0075 lets it fade (' + lows + '); a lone willow in silence held one in ' + litHeld + ' of the ' + litSteps + ' steps its light was over that, ' + dimHeld + ' of the ' + dimSteps + ' when it was under 0.3');
     // A sheet dressed again from a night with fewer puffs draws nothing where the puffs past its top were.
     const many = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }).s, few = shellAt(K.RING).s, rsh = K.createSheet(); K.dress(rsh, many); const topMany = rsh.smTop; K.dress(rsh, few);
     let cleared = topMany > few.smHi + 5; for (let j = few.smHi; j < topMany; j++) if (rsh.smAlpha[j] !== 0 || rsh.smSize[j] !== 0) cleared = false;
