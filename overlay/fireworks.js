@@ -918,6 +918,11 @@
   const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
   const SKY_W = 48, SKY_H = 2.4;            // the far shore's strip: so wide and so high
   const EDGE_DARK = 0.42;                   // a star's edge is its colour times this, so it reads on a light page as on a dark one
+  // A pale dot (white, cream, pale blue, pale cyan, and the white-hot core of any star: the least channel of the colour it is drawn in over
+  // its most, from [1] up to [2]) leaves up to [0] of what is behind it showing. Over a light page that is light added, so it reads as a lit
+  // thing and not a grey disc in its glow; over a dark page it is next to nothing (30 of 255 behind it: 4.5 at most), over black nothing.
+  // Colours less pale than [1] hide the page as before.
+  const PALE_SEE = [0.15, 0.2, 0.45];
   // The kit's afterglow fades the light of the last frames by this many more seconds (so it is gone within the frame). The kit wipes it
   // wherever a solid thing was drawn, so a spark's dot would cut a dark hole in its own fading glow as it dimmed, strobed or went out.
   const LINGER = 0.001;
@@ -1083,7 +1088,8 @@
       vec3 col = mix(vC, vC * ${EDGE_DARK.toFixed(2)}, smoothstep(0.5, 0.95, d));
       col = mix(col, mix(vC, vec3(1.0), 0.7) * 1.6, clamp(vHeat * core, 0.0, 1.0));
       float a = vA * fade * (1.0 - smoothstep(0.8, 1.0, d)) * vMask;
-      gl_FragColor = vec4(col * a, a);   // its colour already times its opacity: the blend keeps the brighter of this and what is drawn
+      float see = ${glf(PALE_SEE[0])} * smoothstep(${glf(PALE_SEE[1])}, ${glf(PALE_SEE[2])}, min(col.r, min(col.g, col.b)) / max(max(col.r, max(col.g, col.b)), 0.001));
+      gl_FragColor = vec4(col * a, a * (1.0 - see));   // its colour already times its opacity: the blend keeps the brighter of this and what is drawn; a pale dot leaves a little of the page showing
     #elif MODE == 1
       gl_FragColor = vec4(vC, vA * fade * (0.75 * exp(-d2 * 7.0) + 0.25 * exp(-d2 * 2.4)) * (1.0 - d2) * vMask);
     #else
@@ -1418,7 +1424,7 @@
     SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, LIGHTS, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
     SMOKE_DRAG, SMOKE_SPIN, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, ROCKET_SMOKE, FINALE_SMOKE, CLEARING,
     NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, FINALE_REST, PEAK_CALM, JOSTLES, JOSTLE_ADD,
-    PHASE, EDGE_DARK, LINGER, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
+    PHASE, EDGE_DARK, PALE_SEE, LINGER, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
     project, ceilAt, orbitAt, burstOf, countOf, gravityOf, fadeOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt,
     createShow, lay, rand, hear, looks, snapLooks, levels, spawn, kill, ember, pops, puff, newBurst, pickKind, shellR, launch, burstShell, sphereDir, starBright, lookOf,
     stepSparks, stepSmoke, puffLook, stepBursts, stepLights, burstLight, launcher, quiet, finale, jostle, calm, heedGap, jostleStep, finaleStep, stepShow, advance, createSheet, dress,
