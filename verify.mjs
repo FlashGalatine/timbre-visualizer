@@ -10744,20 +10744,23 @@ await import('./overlay/fireworks.js');
   // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps` (else `peak(f)`, else 0.05),
   // `gaps` (frame: ms) where the page stopped drawing; the machine stepped first and its word heeded as the scene does it (heedMachine), the
   // threshold Finale sensitivity `sens`'s; then the night advanced by the frame at Relaunch seconds `relaunch`. Each peak the machine heard is
-  // logged: whether it came with no finale on and the rest over (out), and whether it started a finale.
-  const run =({ frames = 2400, thumps = [600], gaps = {}, relaunch = 0, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50 } = {}) => {
+  // logged: whether it came with no finale on and the rest over (out), and whether it started a finale. The mic is on but where `mic(f)` says
+  // it is off: then, as update() does it, the machine is told the mic is off and no time passes for it or the night unless Idle animation
+  // is on (`idle`), and the night hears nothing.
+  const run =({ frames = 2400, thumps = [600], gaps = {}, relaunch = 0, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50, mic = null, idle = false } = {}) => {
     const st = mk(seed), mach = HXf.createShatter({ random: HXf.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', frames);
     const thumpAt = new Set(thumps), ask = { now: 0, dt: 1 / 60, live: true, peak: 0, threshold: HXf.threshold(sens), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs };
     let now = 100000; const events = [], peaks = [], log = { st, events, stages: [], peaks }; let last = st.stage;
     for (let f = 0; f < frames; f++) {
       const gap = gaps[f] || 0; now += 1000 / 60 + gap;
-      ask.now = now; ask.peak = thumpAt.has(f) ? 1 : peak ? peak(f) : 0.05;
+      const on = mic ? mic(f) : true, live = on || idle;
+      ask.now = now; ask.live = on; ask.dt = live ? 1 / 60 : 0; ask.peak = thumpAt.has(f) ? 1 : peak ? peak(f) : 0.05;
       const out = st.stage === K.NONE && st.clock >= st.restUntil, f0 = st.finales;
       const ev = K.heedMachine(st, mach, ask);
       if (ev === 'shatter' || ev === 'jostle') peaks.push({ f, t: st.clock, out, started: st.finales > f0 });
       if (ev) events.push([ev, f, st.clock]);
-      const h = Object.assign({}, v[f], { relaunch }, settings ? settings(f) : {});
-      K.advance(st, 1 / 60 + gap / 1000, h);
+      const h = Object.assign({}, v[f], { relaunch }, settings ? settings(f) : {}, on ? {} : { mic: false, level: 0, flame: 0, bands: silent8 }, idle ? { idle: true } : {});
+      if (live) K.advance(st, 1 / 60 + gap / 1000, h);
       if (st.stage !== last) { log.stages.push([K.STAGE_NAMES[st.stage], f, st.clock]); last = st.stage; }
       if (each) each(st, f, ev);
     }
@@ -10933,6 +10936,26 @@ await import('./overlay/fireworks.js');
     // Mic off and on during a finale: the finale plays out, and the voice is answered once the mic is back.
     const m = run({ frames: 2400, settings: (f) => (f > 700 && f < 1300 ? { mic: false } : {}) });
     ok(m.st.resumes === 1 && finite(m.st) && m.st.launches > 27 + 20 && m.stages.some((e) => e[0] === 'willow'), 'the mic turned off and on during a finale: the finale plays out and the voice is answered again (' + m.st.launches + ' launches in forty seconds)');
+    // A pop as the mic opens (a device switch, a capture retry) is DNA's mic-open case, whatever has happened before: the mic really off for
+    // 0.1, 0.5, 2 or 10 s (the machine told so), with Idle animation off and on, before any finale, during one, in its rest and after it;
+    // as it comes back, clicks of 1 at 0, 0.1 and 0.3 s (two frames each) are not heard, start nothing and add nothing, and a thump 0.5 s
+    // after it is heard: a finale if none is on and the rest is over, else crackles. At page load the same.
+    const reopen = [], kindsSeen = { finale: 0, crackles: 0 };
+    for (const [where, offAt, first] of [['before', 60, null], ['during', 120, 60], ['rest', 900, 60], ['after', 1500, 60]]) for (const off of [6, 30, 120, 600]) for (const idle of [false, true]) {
+      const back = offAt + off, clicks = new Set([0, 1, 6, 7, 18, 19].map((d) => back + d)), at = back + 30; let was = null, end = null;
+      const r = run({ frames: at + 30, thumps: first === null ? [at] : [first, at], mic: (f) => f < offAt || f >= back, idle, peak: (f) => (clicks.has(f) ? 1 : 0.05),
+        each: (q, f) => { if (f === back - 1) was = [q.thumps, q.finales, q.jostles]; if (f === at - 1) end = [q.thumps, q.finales, q.jostles]; } });
+      const after = r.peaks.filter((p) => p.f >= back), firstOk = first === null ? r.peaks.length === 1 : r.peaks.length === 2 && r.peaks[0].f === first && r.peaks[0].started;
+      const good = was && end && firstOk && end.join() === was.join() && after.length === 1 && after[0].f === at && after[0].started === after[0].out && r.st.thumps === was[0] + 1
+        && (after[0].out ? r.st.finales === was[1] + 1 && r.st.jostles === was[2] : r.st.finales === was[1] && r.st.jostles === was[2] + 1);
+      if (good) kindsSeen[after[0].out ? 'finale' : 'crackles']++;
+      reopen.push({ where, off: off / 60, idle, good, heard: r.peaks.map((p) => (p.f - back) / 60).map((v) => v.toFixed(2)).join(' ') });
+    }
+    const loadClicks = [0, 1, 6, 7, 18, 19], ld = run({ frames: 90, thumps: [30], peak: (f) => (loadClicks.includes(f) ? 1 : 0.05) });
+    const missed = reopen.filter((c) => !c.good);
+    ok(missed.length === 0 && kindsSeen.finale >= 12 && kindsSeen.crackles >= 12 && ld.peaks.length === 1 && ld.peaks[0].f === 30 && ld.peaks[0].started,
+      'a pop as the mic comes back on, with the mic off 0.1, 0.5, 2 or 10 s, Idle animation off and on, before any finale, during one, in its rest and after it: clicks at 0, 0.1 and 0.3 s are not heard and start or add nothing; a thump 0.5 s after is heard, a finale ' + kindsSeen.finale + ' times and crackles ' + kindsSeen.crackles + ' times as the night stood; at page load the same (' + ld.peaks.map((p) => p.f / 60).join(' ') + ' s heard)'
+        + (missed.length ? '; wrong in ' + missed.length + ' of ' + reopen.length + ': ' + missed.slice(0, 6).map((c) => c.where + ' off ' + c.off.toFixed(1) + ' s' + (c.idle ? ' idle' : '') + ' heard at ' + c.heard + ' s from the mic back').join('; ') : ''));
     // Every setting moved from end to end mid-flight, twice, during a finale and while talking: nothing jumps, nothing is not a number.
     let gJump = 0, vJump = 0, was = null, seen = 0; const ease6 = 1 - Math.exp(-6 / 60), easeD = 1 - Math.exp(-0.3 / 60);
     const ms = run({ frames: 2400, settings: (f) => { const hi = (f > 650 && f < 900) || (f > 1500 && f < 1700); return hi ? { count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2, relaunch: 10 } : { count: 0.2, gravity: 0, fade: Math.pow(4, 0.3), burst: 0, drift: 0, relaunch: 0 }; },
@@ -11173,9 +11196,9 @@ await import('./overlay/fireworks.js');
     && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.LIGHTS, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,12,[6,1.25,9],{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
     && JSON.stringify([K.SMOKE_DRAG, K.SMOKE_SPIN, K.SMOKE_IN, K.SMOKE_OUT, K.SMOKE_WEAR, K.ROCKET_SMOKE, K.FINALE_SMOKE, K.CLEARING]) === '[1.5,0.25,0.35,0.3,0.5,[20,30],1.5,[0.8,1.5,3.2,2,0.6]]'
     && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD, K.FINALE_REST]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7],10]'
-    && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.PALE_SEE) === '[0.15,0.2,0.45]' && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17
+    && K.MIC_REARM === 0.4 && K.MIC_REARM === HXf.REARM_S && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.PALE_SEE) === '[0.15,0.2,0.45]' && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17
     && K.LINGER === 0.001 && K.definition().cooling.join() === '0.001,0.001,0.001',
-    'the numbers the design gives: the drift, the ceiling, the shore and the launch line; the ear, its rates and the wind; the launcher (its gate, the charge, the budget, the strength, the apex and the ceiling\'s reach); the shells (each site\'s kinds and colours, each kind\'s row, the great willow, the stars\' tricks, trails, streaks and glints); the pools; the smoke; the finale (its barrage, mines, willow, clearing and jostles); the stars\' darker edge, how much of the page a pale dot leaves showing, the fade at the canvas\'s own edges, the reflections, how much the bursts light the smoke; no afterglow from the kit');
+    'the numbers the design gives: the drift, the ceiling, the shore and the launch line; the ear, its rates and the wind; the launcher (its gate, the charge, the budget, the strength, the apex and the ceiling\'s reach); the shells (each site\'s kinds and colours, each kind\'s row, the great willow, the stars\' tricks, trails, streaks and glints); the pools; the smoke; the finale (its barrage, mines, willow, clearing and jostles, and the first 0.4 s the mic is on, as DNA has it); the stars\' darker edge, how much of the page a pale dot leaves showing, the fade at the canvas\'s own edges, the reflections, how much the bursts light the smoke; no afterglow from the kit');
 
   // THE FILES AND THE SETTINGS
   {
@@ -11196,8 +11219,8 @@ await import('./overlay/fireworks.js');
     // The scene's update() steps the shatter machine only through heedMachine() (which every finale check here drives; the render suite drives
     // update() itself), and reads Relaunch seconds once, for the night. (update() is not driven here, so this reads its source.)
     ok(source.split('machine.step(').length === 2 && source.split('heedMachine(night, machine, ask)').length === 2 && source.split("knob('relaunchSeconds'").length === 2
-      && source.includes("how.relaunch = knob('relaunchSeconds', 0);"),
-      'the scene steps the shatter machine only through heedMachine(), the routing every finale check drives, and reads Relaunch seconds only for the night');
+      && source.includes("how.relaunch = knob('relaunchSeconds', 0);") && source.includes('ask.now = now; ask.dt = s.live ? dt : 0; ask.live = !!micActive;'),
+      'the scene steps the shatter machine only through heedMachine(), the routing every finale check drives, telling it the mic as run() here does (off: not live, and no time unless Idle animation is on), and reads Relaunch seconds only for the night');
     // How a spark's dot is blended is for the render suite to see; here, that it is asked for.
     ok(/solid = new THREE\.Mesh\(sparkGeo, dotBlend\(sparkMat\(0, false\)\)\)/.test(source) && source.includes('blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,')
       && source.includes('blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor') && source.includes('gl_FragColor = vec4(col * a, a * (1.0 - see));'),
