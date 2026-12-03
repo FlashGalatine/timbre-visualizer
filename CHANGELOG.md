@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.326] — 2026-12-02
+
 Autumn is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
 source and the dock; nothing to re-paste into Streamer.bot.
 
@@ -1238,7 +1240,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...main
+[1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
 [1.0.268]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.252...v1.0.268
 [1.0.252]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.235...v1.0.252
 [1.0.235]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.226...v1.0.235
