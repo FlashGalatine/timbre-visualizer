@@ -36,7 +36,7 @@
   const VOICES = 8;
   const SITES = Float64Array.from({ length: VOICES }, (_, b) => -SITE_X + b * (2 * SITE_X / (VOICES - 1)));
   const MASK = [0.12, 0.17], SKY_MASK = [0.03, 0.06];   // the water and the far shore fade over this share of the canvas at the sides, the water at its foot; what is in the sky at the sides and the top
-  const CANVAS_FADE = [0.02, 0.03];         // and everything over this share of the canvas itself at its sides, and at its top and foot, however the camera has drifted
+  const CANVAS_FADE = [0.01, 0.025, 0.015, 0.03];   // and, however the camera has drifted, everything is clear of this share of the canvas itself at its sides and comes in over this much more; at its top and foot the same
 
   // ── Small things ────────────────────────────────────────────────────────────
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -958,14 +958,14 @@
     float hash12(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
       return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y); }
-    // Where a place is on the canvas as the undrifted camera sees it (0 to 1 across and up): the water, the far shore and what is in
-    // the sky fade there, so the fades slide and scale with Scene placement and stay put as the camera drifts.
+    // Where a place is in the scene's own frame, as the undrifted camera would see it with no Scene placement (0 to 1 across and up): the
+    // water, the far shore and what is in the sky fade there, so the fades slide and scale with Scene placement and stay put as the camera drifts.
     vec2 homeOf(vec3 w) { vec4 c = uHomePV * vec4(w, 1.0); return c.xy / max(c.w, 1e-4) * 0.5 + 0.5; }
     float sideMask(vec2 h) { return smoothstep(0.0, ${glf(MASK[0])}, h.x) * (1.0 - smoothstep(${glf(1 - MASK[0])}, 1.0, h.x)); }
     float waterMask(vec2 h) { return sideMask(h) * smoothstep(0.0, ${glf(MASK[1])}, h.y); }
     float skyMask(vec2 h) { return smoothstep(0.0, ${glf(SKY_MASK[0])}, h.x) * (1.0 - smoothstep(${glf(1 - SKY_MASK[0])}, 1.0, h.x)) * (1.0 - smoothstep(${glf(1 - SKY_MASK[1])}, 1.0, h.y)); }
     // And whatever the drift and Scene placement do, everything fades out over the last of the canvas itself, so nothing is cut by its edge.
-    float canvasMask(vec2 fc) { vec2 s = fc / uRes; return smoothstep(0.0, ${glf(CANVAS_FADE[0])}, s.x) * (1.0 - smoothstep(${glf(1 - CANVAS_FADE[0])}, 1.0, s.x)) * smoothstep(0.0, ${glf(CANVAS_FADE[1])}, s.y) * (1.0 - smoothstep(${glf(1 - CANVAS_FADE[1])}, 1.0, s.y)); }`;
+    float canvasMask(vec2 fc) { vec2 s = fc / uRes, a = vec2(${glf(CANVAS_FADE[0])}, ${glf(CANVAS_FADE[2])}), b = a + vec2(${glf(CANVAS_FADE[1])}, ${glf(CANVAS_FADE[3])}), m = smoothstep(a, b, s) * (1.0 - smoothstep(1.0 - b, 1.0 - a, s)); return m.x * m.y; }`;
   // Sparks: each a streak from where it is back along where it came from (iD.y seconds of its flight), fading toward its tail the longer
   // it is. MODE 0 the solid dot (normally blended: a white-hot core, its colour, an edge darker still), 1 its glow (added light), 2 its
   // reflection in the water (added light, stretched down and broken by the ripples). vQ is across the streak in its radii (x along it,
@@ -1264,8 +1264,9 @@
     const SMOKE_LISTS = [['position', 3], ['aSize', 1], ['aAlpha', 1], ['aInfo', 3]];
 
     // What hangs on the camera, worked out as the water is drawn (the first thing drawn), so from the camera as the kit placed it for this
-    // very frame: the canvas's size, the fades' camera (the undrifted one, through the camera's own lens, so Scene placement moves the fades
-    // with the scene), where the far shore meets the water on the canvas, and each burst's column on the water.
+    // very frame: the canvas's size, the fades' camera (the undrifted one, with no Scene placement: so the fades slide and scale with the
+    // scene as it is placed, and stay put as the camera drifts), where the far shore meets the water on the canvas, and each burst's column
+    // on the water.
     function frameOf(cam) {
       const ch = cam.view && cam.view.fullHeight > 0 ? cam.view.fullHeight : 300, cw = cam.view && cam.view.fullWidth > 0 ? cam.view.fullWidth : 600, rs = TimbreScene.renderScale(ch);
       s.screen = ch;
@@ -1275,7 +1276,8 @@
       const d = TimbreScene.fitDistance(FRAME.width, FRAME.height, FOV, cam.aspect), p = TILT * RAD;
       home.position.set(FRAME.center[0], FRAME.center[1] + d * Math.sin(p), FRAME.center[2] + d * Math.cos(p));
       home.lookAt(FRAME.center[0], FRAME.center[1], FRAME.center[2]); home.updateMatrixWorld();
-      U.uHomePV.value.multiplyMatrices(cam.projectionMatrix, home.matrixWorldInverse);
+      if (home.aspect !== cam.aspect) { home.aspect = cam.aspect; home.updateProjectionMatrix(); }
+      U.uHomePV.value.multiplyMatrices(home.projectionMatrix, home.matrixWorldInverse);
       at[0].set(cam.position.x, 0, SHORE_Z).project(cam);
       U.uShoreV.value = clamp(0.5 + 0.5 * at[0].y, 0, 1);
       for (let n = 0; n < NL; n++) {
