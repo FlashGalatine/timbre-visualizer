@@ -943,10 +943,14 @@
   const glf = (v) => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; };
   const SKY_W = 48, SKY_H = 2.4;            // the far shore's strip: so wide and so high
   const EDGE_DARK = 0.42;                   // a star's edge is its colour times this, so it reads on a light page as on a dark one
-  // A pale dot (white, cream, pale blue, pale cyan, and the white-hot core of any star: the least channel of the colour it is drawn in over
-  // its most, from [1] up to [2]) leaves up to [0] of what is behind it showing. Over a light page that is light added, so it reads as a lit
-  // thing and not a grey disc in its glow; over a dark page it is next to nothing (30 of 255 behind it: 4.5 at most), over black nothing.
-  // Colours less pale than [1] hide the page as before.
+  // A pale dot (the least channel of the colour it is drawn in over its most, from [1] up to [2]) leaves up to [0] of what is behind it
+  // showing. Of the colours as drawn (linear): the white site's white, the silver trail sparks, the gold site's cream, the cyan site's pale
+  // cyan and the blue site's pale blue leave 0.15; gold-white (the pops, the glints on the water, the gold-white crackles) 0.128; the
+  // orange site's pale gold 0.063; the white site's pink 0.047; the white-hot core of any star up to 0.15. The rest leave none: the red,
+  // orange, gold, green, cyan, blue and violet sites' own colours, the red site's gold, the green site's lime, the violet site's pink, gold
+  // (willows, palms, rockets), the dim gold trails, a rocket's tail, a trail spark's deep red and the sites' red lights. Over a light page
+  // that is light added, so it reads as a lit thing and not a grey disc in its glow; over a dark page it is next to nothing (30 of 255
+  // behind it: 4.5 at most), over black nothing.
   const PALE_SEE = [0.15, 0.2, 0.45];
   // The kit's afterglow fades the light of the last frames by this many more seconds (so it is gone within the frame). The kit wipes it
   // wherever a solid thing was drawn, so a spark's dot would cut a dark hole in its own fading glow as it dimmed, strobed or went out.
