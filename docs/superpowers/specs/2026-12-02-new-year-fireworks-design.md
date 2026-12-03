@@ -23,7 +23,7 @@ into a ring of sparks under gravity; the treble dusted the bursts with white spa
 off and Idle animation on a burst went up about every 3 s. Its colours came from the palette, so
 Colour hue and Colour speed moved them. Settings: `burstChance` (how low the spike's threshold
 was), `particleCount` (28 to 88 sparks a burst), `gravity` (the sparks' fall) and `trailFade` (a
-veil over the canvas, so it showed only with the background opacity up).
+veil over the canvas times the dock's Trail veil %, so it showed only with Trail veil up).
 
 ## What it is
 
@@ -32,9 +32,10 @@ as a thin strip: a treeline, a small town with lit windows, a church spire, a li
 left point, a Ferris wheel strung with coloured lights, a jetty with lamps, and a faint glow of
 town light behind it. Eight launch sites stand along a line on the water in front of it, each
 with a small red light. The sky is the stream's own backdrop: nothing is drawn there but the
-display. The water fades softly at its sides and at its foot, and mirrors everything: each spark
-is drawn again below the surface, stretched and broken by the ripples, the town's lit windows
-smear down the water, and under each burst a column of its light runs down the lake.
+display. The water fades softly at its sides and at its foot, and mirrors the display: each
+rocket, star and flash is drawn again below the surface, stretched and broken by the ripples (the
+trail sparks are not), the town's lit windows smear down the water, and under each of the
+brightest bursts a column of its light runs down the lake.
 
 ## What the sound does
 
@@ -60,15 +61,16 @@ smear down the water, and under each burst a column of its light runs down the l
   hears it) starts a barrage across the whole shore, 18 shells from both ends inward and out again
   with 8 mines bursting low from the water, then one huge gold willow that fills the sky and rains
   down onto the lake. The smoke hangs, lit gold by the willow, then clears and drifts off as the
-  wind gets up. A peak during the barrage adds crackles to it; any peak while the finale is on
-  starts the calm wait again. Only after the calm wait (Relaunch seconds) and 3.6 s more (or the
-  willow's end and 3.6 s, whichever is later) does the display answer the voice again. Nothing
-  snaps: whatever is in the air finishes its own flight.
+  wind gets up. The display answers the voice again 3.6 s after the willow is done and Relaunch
+  seconds more. A peak while the finale is on, or in the 10 s after the voice is answered, adds
+  three crackles and starts no finale, so a loud voice never leaves the sky empty and a new finale
+  waits until the voice has been answered a while. Nothing snaps: whatever is in the air finishes
+  its own flight.
 - **In silence** the last embers fall, the smoke drifts, the water goes dark, and now and then a
   glitter of sparks hangs in the sky a moment. The camera drifts slowly round the frame's middle.
 
-With the mic off and Idle animation on, a shell goes up every 2.6 to 4.2 s; nothing starts a
-finale. With the mic and Idle animation both off, nothing moves, not even the camera.
+With the mic off and Idle animation on, a shell goes up every 2.6 to 4.2 s, whatever Burst chance
+is; nothing starts a finale. With the mic and Idle animation both off, nothing moves, not even the camera.
 
 ## Colours
 
@@ -84,16 +86,18 @@ sheen; the far shore `#10121a`; the smoke `#6c6a76`.
 
 | Setting | Range, default | What it does |
 |---|---|---|
-| `burstChance` | 0 to 100, 60 | How many shells go up: a share of the launch budget, none at 0, five thirds at 100 (measured: 0, 9 and 15 shells in six seconds of talking at 0, 60 and 100). Kept, with any saved value. |
+| `burstChance` | 0 to 100, 60 | How many shells the voice sends up: a share of the launch budget, none at 0, five thirds at 100 (measured: 0, 9 and 14 shells in six seconds of talking at 0, 60 and 100). Idle animation's shells go up whatever it is (measured: 17 in a minute at 0, 60 and 100). Kept, with any saved value; at 0 it now means none at all (the old effect still sent a rocket up on a strong bass jump). |
 | `particleCount` | 0 to 100, 50 | How many stars a shell bursts into: 0.2 of them at 0, 1.8 at 100 (measured: 69 stars in the air at 0, 384 at 100). Kept. |
-| `gravity` | 0 to 100, 40 | How fast the stars fall: none at 0 (they hang where they slow), two and a half times at 100 (measured on the mean, in the scene's units a second: the stars rising 0.033 at 0, so they hang, and falling 0.753 at 100). Kept. |
+| `gravity` | 0 to 100, 40 | How fast the stars fall: none at 0 (they hang where they slow), two and a half times at 100 (measured on the mean, in the scene's units a second: the stars rising 0.033 at 0, so they hang, and falling 0.753 at 100). Kept; at 0 it now means no fall at all (the old effect's sparks still fell). |
 | `trailFade` | 0 to 100, 30 | How soon the trails go: every trail spark lasts, and every star's streak is, 1.52 times as long at 0 and a quarter of that at 100 (measured: 312 trail sparks in the air at 0, 19 at 100). Kept. |
 | `finaleSensitivity` | 0 to 100, 50 | How hard a peak must be to start the finale, by DNA's rule; never at 0. New. |
-| `relaunchSeconds` | 0 to 10, 3 | The calm wait after a finale; the voice is answered again 3.6 s after it or after the great willow, whichever is later. New. |
+| `relaunchSeconds` | 0 to 10, 0 | How much longer, once the great willow is done and its smoke has cleared (3.6 s), before the voice is answered again (measured under Node from the thump: 12.07 s at 0 to 22.07 s at 10, each step 1.000 s; the table is in `docs/EFFECTS.md`). New. |
 | `cameraDrift` | 0 to 100, 50 | How far the camera drifts: none at 0, twice as far at 100. New. |
 
 Burst chance, Particle count, Gravity and Trail fade moved in one go are followed at 6 a second,
 Camera drift at 0.3, not taken at once. The old effect had no other setting, so none is retired.
+Trail veil, which set the old effect's veil, no longer changes this one (it asks the kit for no
+afterglow; Trail fade is its own).
 
 ## How it is made
 
@@ -127,10 +131,17 @@ handed to what the arithmetic dressed.
    render suite, the same night drawn with the sparks' glow alone and with their dots as well,
    mid-barrage and at the great willow: 0 and 0 pixels darker for the dots by 24 of 255 or
    more. Measured in the render suite after three seconds of talking: the stars alone
-   (dots and glow) stand 18 of 255 or more away from a light grey (217) in 11088 pixels and
-   from a dark grey (30) in 13137, 24.0 and 45.6 of 255 on the mean where
-   they are drawn; their dots alone 4336 and 6525 pixels. The check holds the light
-   figures over half the dark ones.
+   (dots and glow) stand 18 of 255 or more away from a light grey (217) in 11186 pixels and
+   from a dark grey (30) in 13139, 24.2 and 45.6 of 255 on the mean where
+   they are drawn; their dots alone 4441 and 6525 pixels. The check holds the light
+   figures over half the dark ones. A pale star (white, cream, pale blue, pale cyan) still read
+   on a light page as a grey disc in the white ring of its glow, its body within about 12 levels
+   of the page; its dot now leaves up to 0.15 of the page showing, light added over a light page
+   and next to nothing over a dark one (worked out under Node: its body 23 to 38 levels above a
+   light grey, where it was -9 to +11; over a dark grey 4 to 5 levels brighter than before, over
+   black the same). Measured in the render suite, the dots alone through six seconds of talking:
+   2188 of 2629 pale-dot pixels stand 18 of 255 or more above the light grey and 302 within 12 of
+   it, where 1157 of 2740 and 1155 did.
 2. **The smoke.** The spike's puffs were a soft disc heaped with forty round blobs, began large
    (0.7 and 0.22 times the shell's radius across) and faded whole. A puff now begins smaller (0.32
    and 0.12 times the radius), a shell leaves more of them (5 and 5 times its radius, the spike's 4
@@ -144,12 +155,14 @@ handed to what the arithmetic dressed.
 3. **The whole shore in ordinary speech.** The spike charged a site by its z and its row squared
    (2.2 of the row), so the voice's colour decided much of where the shells went, and the most
    charged site always went first. Now the row leans a charge by half of it, a site that has sent
-   nothing up for five seconds charges with the level as well, and among the charged sites the one
-   that has fired least lately goes first. Measured in the render suite, launches a site from the
-   left over thirty seconds of each sound recorded through the real analysis: 9 8 8 9 8 8 8 7 (65 in all) for the
-   speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at 220 Hz, and 6 6 6 6 6 5 14 5 (54) for the music. The check holds every
-   site at 3 or more for each sound, and for each voice the busiest site at no more than three
-   times the least.
+   nothing up for five seconds charges with the level as well, among the charged sites the one
+   that has fired least lately goes first, and a site that has fired more than its share lately
+   needs more charge (3 more for each recent launch over the eight's mean). Measured in the render
+   suite, launches a site from the left over thirty seconds of each sound recorded through the real
+   analysis: 9 8 8 9 8 8 8 7 (65 in all) for the speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at 220 Hz,
+   and 6 6 6 6 6 5 9 5 (49) for the music (6 6 6 6 6 5 14 5 before that last rule; the speech the
+   same). The check holds every site at 3 or more for each sound, for each voice the busiest site
+   at no more than three times the least, and for the music at no more than twice.
 
 ## Decisions that were ours, not the owner's
 
@@ -163,8 +176,11 @@ handed to what the arithmetic dressed.
   placement, so the lake moves and shrinks with the scene as it is placed.
 - The great willow goes up from the middle and stands no higher than 0.84 of the way up the view;
   the barrage is 18 shells and 8 mines, about two seconds long.
-- The voice is answered again 3.6 s after the calm wait or the willow's end, whichever is later, so
-  the smoke has a moment to clear.
+- The voice is answered again 3.6 s after the willow's end, so the smoke has a moment to clear,
+  and Relaunch seconds more (default 0). As first built, Relaunch seconds was the shatter
+  machine's calm wait and did nothing from 0 to 8; the first review round had it count from the
+  willow's end, gave the machine a calm wait of its own (3 s), had a peak at any stage of the
+  finale add crackles, and had no new finale start until the voice has been answered for 10 s.
 - Idle animation sends a shell up every 2.6 to 4.2 s (the old effect's every 3 s).
 - The smoke all but vanishes over a light backdrop (below).
 - `finaleSensitivity` and `relaunchSeconds` named after the effect's own finale.
@@ -178,3 +194,12 @@ handed to what the arithmetic dressed.
 - A Particle count setting missing from a config falls back to 50 in the scene; the page's config
   handling always fills it first, so that fallback is never seen on screen (a Node check reads it
   from the source).
+- The trail sparks are not mirrored in the water; the rockets, the stars and the flashes are.
+- The voice sends no shell up while ten rockets are in the air, but the finale's own shells and
+  the crackles a peak adds are not held to that (measured under Node: a thump and three more peaks
+  0.6 s apart, 16 rockets at once, more than ten for 1.5 s).
+- Music and beeping tones still lean on one or two sites, less than before the fairness rule
+  (measured under Node over a minute of each, the busiest site against the least: music 2.0, a
+  beeping 3.3 kHz tone 3.0, a beeping 1 kHz tone 3.1; before, 3.0, 5.5 and 4.1). A stronger rule
+  that also charged the quiet sites evened music further but changed how speech is spread, so it
+  was left out.

@@ -18,7 +18,8 @@ typed-array pools; `dress()` only reads it. Every spark is one instanced quad dr
 
 - Effect id `new-year-fireworks` and its name stay; a saved `burstChance`, `particleCount`,
   `gravity` and `trailFade` are kept with their defaults (60, 50, 40, 30), each visibly doing what
-  it says; new `finaleSensitivity` 50, `relaunchSeconds` 3 (max 10), `cameraDrift` 50.
+  it says; new `finaleSensitivity` 50, `relaunchSeconds` 0 (max 10; 3 as first planned, made 0 in
+  the first review round when it came to count from the great willow's end), `cameraDrift` 50.
 - No `Math.random`, clock, `slices` or `frequencies[` in the module; the log bands only through
   `loudness()`. No renderer or texture file of its own. No object or array made in a step or a
   frame; no number that is not a number.
@@ -71,8 +72,12 @@ typed-array pools; `dress()` only reads it. Every spark is one instanced quad dr
 ## Review focus
 
 - A peak while the machine brings its pieces back (after the calm wait): the wait starts again.
+  (As built after the first review round: a peak at any stage of the finale, or in the 10 s after
+  the voice is answered, adds crackles; the machine's calm wait is its own 3 s, and nothing in the
+  night waits for it.)
 - A second thump at any moment of the finale, at Relaunch seconds 3 and 0: the night comes back to
-  the voice every time, and a great willow replaced while it rose bursts as an ordinary one.
+  the voice every time, and a great willow replaced while it rose bursts as an ordinary one. (After
+  the first review round no finale starts while one is on, so a great willow is never replaced.)
 - A tab hidden for thirty seconds mid-barrage: the machine starts again, ending the calm wait.
 - The camera drifting its furthest and Scene placement moved: nothing at the canvas's edge, and the
   lake's fades moving with the scene.

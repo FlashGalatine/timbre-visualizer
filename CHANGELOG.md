@@ -18,17 +18,19 @@ into Streamer.bot.
 ### Added
 
 - **New Year fireworks settings**: `finaleSensitivity` (0 to 100, default 50: how hard a peak of
-  the mic must be to start the finale; never at 0), `relaunchSeconds` (0 to 10, default 3: the
-  calm wait after a finale; the voice is answered again 3.6 s after the wait or the great willow,
-  whichever ends later: measured 12.07 s after a thump at 3 and 13.62 s at 10) and `cameraDrift` (0
-  to 100, default 50; moved in one go, the camera follows slowly) for the New Year fireworks, which
-  also have the shared Scene placement sliders now. `burstChance`, `particleCount`, `gravity` and
-  `trailFade` stay, with any saved values and their defaults (60, 50, 40 and 30): Burst chance is
-  how many shells go up (none at 0; measured 0, 9 and 15 in six seconds of talking at 0, 60
-  and 100), Particle count how many stars a shell bursts into (measured 69 stars in the air at 0,
-  384 at 100), Gravity how fast the stars fall (they hang at 0; measured falling at 0.753 a second
-  on the mean at 100) and Trail fade how soon the trails go (measured 312 trail sparks in the air at
-  0, 19 at 100). What the new effect is made of is in `overlay/fireworks.js` (`TimbreFireworks`),
+  the mic must be to start the finale; never at 0), `relaunchSeconds` (0 to 10, default 0: how
+  much longer the display waits, once the great willow is done and its smoke has cleared, before it
+  answers the voice again; measured under Node from the thump to the voice answered again, 12.07 s
+  at 0 to 22.07 s at 10, each step 1.000 s; the table is in `docs/EFFECTS.md`) and `cameraDrift`
+  (0 to 100, default 50; moved in one go, the camera follows slowly) for the New Year fireworks,
+  which also have the shared Scene placement sliders now. `burstChance`, `particleCount`, `gravity`
+  and `trailFade` stay, with any saved values and their defaults (60, 50, 40 and 30): Burst chance
+  is how many shells the voice sends up (measured 0, 9 and 14 in six seconds of talking at 0, 60
+  and 100; with the mic off and Idle animation on, shells still go up at 0, measured 17 in a minute
+  at 0 as at 60 and 100), Particle count how many stars a shell bursts into (measured 69 stars in
+  the air at 0, 384 at 100), Gravity how fast the stars fall (they hang at 0; measured falling at
+  0.753 a second on the mean at 100) and Trail fade how soon the trails go (measured 312 trail
+  sparks in the air at 0, 19 at 100). What the new effect is made of is in `overlay/fireworks.js` (`TimbreFireworks`),
   loaded by all three overlay pages and by `verify` under Node, and documented in
   `docs/EFFECTS.md` ("The New Year fireworks").
 
@@ -39,7 +41,8 @@ into Streamer.bot.
   across it a far shore lies as a thin strip with a small town on it (lit windows, a church spire,
   a lighthouse, a Ferris wheel, a glow of town light), and eight launch sites stand on the water in
   front of it, each with a small red light. The sky is your stream's own backdrop, and the water
-  mirrors everything: every spark, the town's lights and a column of light under each burst. Your
+  mirrors the rockets, the stars and the town's lights (not the trail sparks), with a column of
+  light under each of the brightest bursts that fades in and out as they change. Your
   voice sets the display off: each site hears one part of the sound, from about 84 Hz at the left
   to 4.4 kHz at the right, each with its own colours, so the shape of what you say decides where
   the shells go up, and how loud you are how many go up and how high and big they burst. The low
@@ -48,13 +51,27 @@ into Streamer.bot.
   by the later bursts; a star that reaches the water dies on it with a glint. A thump of the mic is
   the finale: a barrage across the whole shore with mines bursting from the water, then one huge
   gold willow that rains down onto the lake; its smoke hangs and drifts off on the wind, and the
-  display answers your voice again only after the calm wait (Relaunch seconds) and a few seconds
-  more. In silence the last embers fall, the smoke drifts, and now and then a glitter of sparks
-  hangs in the sky. Every site is used in ordinary speech (measured over thirty seconds of each
-  recorded sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice at 150 Hz, 6 9 9 8 8 8
-  8 7 at 220 Hz, 6 6 6 6 6 5 14 5 for music). Nothing ever reaches the edge of the source, and the
-  stars show over a bright backdrop as well as a dark one. The scene keeps its own colours and no
-  longer follows the palette. The effect's name and id are unchanged.
+  display answers your voice again 3.6 s after the willow is done, and Relaunch seconds more. A
+  peak during the finale, or in the 10 s after the voice is answered, adds three crackles instead
+  of starting another finale, so the sky is not left empty under a loud voice (measured under Node,
+  a peak of 0.95 every 2 s for a minute after a thump: one finale, 72 crackles added and no moment
+  with nothing in the sky). In silence the last embers fall, the smoke drifts, and now and then a
+  glitter of sparks hangs in the sky. Every site is used in ordinary speech, and a site that has
+  fired more than its share lately needs more charge (measured over thirty seconds of each recorded
+  sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice at 150 Hz, 6 9 9 8 8 8 8 7 at
+  220 Hz, 6 6 6 6 6 5 9 5 for music). Nothing ever reaches the edge of the source, and the stars
+  show over a bright backdrop as well as a dark one; a pale star's dot leaves a little of the
+  backdrop showing, so over a light one it reads as lit rather than as a grey disc (measured in the
+  render suite, 2188 of 2629 pale-dot pixels stand 18 of 255 or more above a light grey, where 1157
+  of 2740 did; worked out under Node as the review did, over a dark grey the same dots are 5 of
+  255 brighter at the most, over black the same to the level).
+  The scene keeps its own colours and no longer follows the palette. The effect's name and id are
+  unchanged.
+- **Burst chance 0 and Gravity 0 now mean none at all** for the New Year fireworks: at Burst chance
+  0 the voice sends no shell up (the 2D effect still sent a rocket up on a strong bass jump), and at
+  Gravity 0 the stars hang where they slow (the 2D effect's sparks still fell).
+- **Trail veil no longer affects the New Year fireworks** (the 2D effect's trails were a veil it
+  set; the scene asks the kit for no afterglow). Trail fade is the effect's own.
 - **The New Year fireworks hear the log bands**, not the old 750 Hz slices: `npm run verify` now
   lists five seasonal 2D effects that read `slices`; the treble those effects read is held line by
   line in all five of them.
