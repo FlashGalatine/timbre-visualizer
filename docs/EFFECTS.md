@@ -2611,8 +2611,8 @@ made to count from the willow's end: from 0 to 8 it changed nothing.
 | 144 frames a second | 11.87 | 12.87 | 13.87 | 14.87 | 15.87 | 16.87 | 17.87 | 18.87 | 19.87 | 20.87 | 21.87 |
 | Before, talking | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.62 | 13.62 |
 
-Each step of every row measured 1.000 s; the Node suite's own voice gives 12.07 to 22.07. The
-default is 0, which gives the 12.13 s the old default of 3 gave.
+Each step of every row but the last measured 1.000 s; the Node suite's own voice gives 12.07 to
+22.07. The default is 0, which gives the 12.13 s the old default of 3 gave.
 
 Peaks after a thump, measured the same way (the review's scenarios, a minute from the thump at
 Relaunch seconds 0; an empty sky is no rocket and no star in it):
