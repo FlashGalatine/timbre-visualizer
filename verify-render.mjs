@@ -7335,7 +7335,7 @@ async function main() {
           if (st.against && window.__fwKept && window.__fwKept[st.against]) { const o = window.__fwKept[st.against]; darker = 0; for (let i = 0; i < px.length; i += 4) if (o[i] + o[i + 1] + o[i + 2] - px[i] - px[i + 1] - px[i + 2] >= 72) darker++; delete window.__fwKept[st.against]; }
           const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day;
           const shoreRow = Math.round(state.shoreV * h);
-          let solid = 0, part = 0, edge = 0, sx = 0, firstX = w, lit = 0, onLight = 0, onDark = 0, bright = 0, above = 0, below = 0, conLight = 0, conDark = 0, covered = 0, pale = 0, paleLit = 0, paleGrey = 0, paleDark = 0;
+          let solid = 0, part = 0, edge = 0, sx = 0, firstX = w, lit = 0, onLight = 0, onDark = 0, bright = 0, above = 0, below = 0, conLight = 0, conDark = 0, covered = 0, pale = 0, paleLit = 0, paleGrey = 0, paleDark = 0, strong = 0, strongHides = 0;
           const rgb = [0, 0, 0];
           for (let i = 0; i < px.length; i += 4) {
             const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], sum = px[i] + px[i + 1] + px[i + 2];
@@ -7349,6 +7349,7 @@ async function main() {
             if (a > 0 || sum > 0) { covered++; conLight += dL; conDark += dD; }
             // a pale thing's body (half opaque or more, its least channel 0.85 of its most or more): over a light page it stands 18 or more above it (lit), or within 12 of it (a grey disc)
             if (a >= 128 && Math.min(px[i], px[i + 1], px[i + 2]) >= 0.85 * Math.max(px[i], px[i + 1], px[i + 2], 1)) { const v = l + 217 * (1 - a / 255) - 217; pale++; paleDark += dD; if (v >= 18) paleLit++; else if (Math.abs(v) < 12) paleGrey++; }
+            if (a >= 128 && Math.min(px[i], px[i + 1], px[i + 2]) <= 0.3 * Math.max(px[i], px[i + 1], px[i + 2])) { strong++; if (a >= 250) strongHides++; }
           }
           const diff = { n: 0, max: 0 };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
@@ -7360,7 +7361,7 @@ async function main() {
           for (let i = 0; i < day.hi; i++) { if (day.kind[i] === K.STAR) { starN++; starVy += day.vel[3 * i + 1]; } else if (day.kind[i] === K.EMBER) embers++; }
           const plain = Object.assign({}, state);
           delete plain.view; delete plain.proj;
-          out.push({ state: plain, model, drawnGap, finite, darker, bright, rgb, solid, part, edge, lit, above, below, onLight, onDark, conLight: covered ? conLight / covered : 0, conDark: covered ? conDark / covered : 0, pale, paleLit, paleGrey, paleDark: pale ? paleDark / pale : 0, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast,
+          out.push({ state: plain, model, drawnGap, finite, darker, bright, rgb, solid, part, edge, lit, above, below, onLight, onDark, conLight: covered ? conLight / covered : 0, conDark: covered ? conDark / covered : 0, pale, paleLit, paleGrey, paleDark: pale ? paleDark / pale : 0, strong, strongHides, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast,
             stages: stages.join(), flightMost, sparksMost, smokeMost, byBand: Array.from(state.byBand, (v, b) => v - byBand0[b]), launched: state.launches - launches0, starN, starVy: starN ? starVy / starN : 0, embers,
             msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
             cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, firstX, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(K.FRAME.width, K.FRAME.height, K.FOV, w / h), tilt: K.TILT,
@@ -7444,6 +7445,12 @@ async function main() {
     const paleOf = (key) => sum(paleFrames.map((r) => r[key])), paleN = paleOf('pale'), paleLitN = paleOf('paleLit'), paleGreyN = paleOf('paleGrey'), paleDarkMean = paleN ? sum(paleFrames.map((r) => r.paleDark * r.pale)) / paleN : 0;
     check('a pale star reads as a lit thing on a light page, not as a grey disc: of the ' + paleN + ' pixels of pale dots\' bodies (half opaque or more, their least channel 0.85 of their most or more) through six seconds of talking, ' + paleLitN + ' stand 18 of 255 or more above a light grey (217) and ' + paleGreyN + ' within 12 of it (at least 60% and at most 20%); over a dark grey (30) they stand ' + paleDarkMean.toFixed(1) + ' above it on the mean',
       paleN > 300 && paleLitN >= 0.6 * paleN && paleGreyN <= 0.2 * paleN && paleDarkMean > 150 && paleRun.every(remade), JSON.stringify(paleFrames.map((r) => [r.pale, r.paleLit, r.paleGrey, Math.round(r.paleDark)])));
+    // ... and a strong colour's dot (red, orange, gold, green, cyan, blue, violet) leaves none of the page showing: of its body's pixels, the
+    // same frames, those of a dot at its fullest hide the page whole (the canvas's alpha 250 or more). (Measured: 1631 of 15247; with every
+    // dot leaving 0.15 of the page showing, 256 of 13865, where dots overlap.)
+    const strongN = paleOf('strong'), strongHidesN = paleOf('strongHides');
+    check('a strong colour\'s dot hides the page: of the ' + strongN + ' pixels of strong dots\' bodies (half opaque or more, their least channel 0.3 of their most or less) in the same frames, ' + strongHidesN + ' hide it whole (the canvas\'s alpha 250 or more; at least one in twenty)',
+      strongN > 300 && strongHidesN >= 0.05 * strongN, JSON.stringify(paleFrames.map((r) => [r.strong, r.strongHides])));
 
     // A spark's dot hides the page but never darkens the light drawn before it (its own glow, another star's), nor leaves a hole in it as the
     // spark dims, strobes or goes out (the kit wipes its afterglow wherever a solid thing was): the same night through a barrage of crackles and
