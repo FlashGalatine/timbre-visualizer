@@ -36,6 +36,7 @@
   const VOICES = 8;
   const SITES = Float64Array.from({ length: VOICES }, (_, b) => -SITE_X + b * (2 * SITE_X / (VOICES - 1)));
   const MASK = [0.12, 0.17], SKY_MASK = [0.03, 0.06];   // the water and the far shore fade over this share of the canvas at the sides, the water at its foot; what is in the sky at the sides and the top
+  const CANVAS_FADE = [0.02, 0.03];         // and everything over this share of the canvas itself at its sides, and at its top and foot, however the camera has drifted
 
   // ── Small things ────────────────────────────────────────────────────────────
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -962,7 +963,9 @@
     vec2 homeOf(vec3 w) { vec4 c = uHomePV * vec4(w, 1.0); return c.xy / max(c.w, 1e-4) * 0.5 + 0.5; }
     float sideMask(vec2 h) { return smoothstep(0.0, ${glf(MASK[0])}, h.x) * (1.0 - smoothstep(${glf(1 - MASK[0])}, 1.0, h.x)); }
     float waterMask(vec2 h) { return sideMask(h) * smoothstep(0.0, ${glf(MASK[1])}, h.y); }
-    float skyMask(vec2 h) { return smoothstep(0.0, ${glf(SKY_MASK[0])}, h.x) * (1.0 - smoothstep(${glf(1 - SKY_MASK[0])}, 1.0, h.x)) * (1.0 - smoothstep(${glf(1 - SKY_MASK[1])}, 1.0, h.y)); }`;
+    float skyMask(vec2 h) { return smoothstep(0.0, ${glf(SKY_MASK[0])}, h.x) * (1.0 - smoothstep(${glf(1 - SKY_MASK[0])}, 1.0, h.x)) * (1.0 - smoothstep(${glf(1 - SKY_MASK[1])}, 1.0, h.y)); }
+    // And whatever the drift and Scene placement do, everything fades out over the last of the canvas itself, so nothing is cut by its edge.
+    float canvasMask(vec2 fc) { vec2 s = fc / uRes; return smoothstep(0.0, ${glf(CANVAS_FADE[0])}, s.x) * (1.0 - smoothstep(${glf(1 - CANVAS_FADE[0])}, 1.0, s.x)) * smoothstep(0.0, ${glf(CANVAS_FADE[1])}, s.y) * (1.0 - smoothstep(${glf(1 - CANVAS_FADE[1])}, 1.0, s.y)); }`;
   // Sparks: each a streak from where it is back along where it came from (iD.y seconds of its flight), fading toward its tail the longer
   // it is. MODE 0 the solid dot (normally blended: a white-hot core, its colour, an edge darker still), 1 its glow (added light), 2 its
   // reflection in the water (added light, stretched down and broken by the ripples). vQ is across the streak in its radii (x along it,
@@ -1021,7 +1024,7 @@
       vec2 q = vec2(sign(vQ.x) * max(abs(vQ.x) - vL, 0.0), vQ.y);
       float d2 = dot(q, q);
       if (d2 > 1.0 || vMask < 0.002) discard;
-      float k = clamp(vL * 0.3, 0.0, 1.0), fade = 1.0 - k * (1.0 - pow(0.5 + 0.5 * vT, 1.4));
+      float k = clamp(vL * 0.3, 0.0, 1.0), fade = (1.0 - k * (1.0 - pow(0.5 + 0.5 * vT, 1.4))) * canvasMask(gl_FragCoord.xy);
     #if MODE == 0
       float d = sqrt(d2), core = exp(-d2 * 22.0) * mix(1.0, smoothstep(0.55, 1.0, vT), k);
       vec3 col = mix(vC, vC * ${EDGE_DARK.toFixed(2)}, smoothstep(0.5, 0.95, d));
@@ -1047,7 +1050,7 @@
     varying vec4 vHome;
     varying vec3 vP;
     void main() {
-      float mask = waterMask(vHome.xy / max(vHome.w, 1e-4) * 0.5 + 0.5);
+      float mask = waterMask(vHome.xy / max(vHome.w, 1e-4) * 0.5 + 0.5) * canvasMask(gl_FragCoord.xy);
       if (mask < 0.003) discard;
       vec3 V = normalize(cameraPosition - vP);
       float D = length(cameraPosition - vP);
@@ -1083,7 +1086,7 @@
     varying vec2 vUv;
     void main() {
       vec2 h = vHome.xy / max(vHome.w, 1e-4) * 0.5 + 0.5;
-      float mask = uMirror > 0.5 ? waterMask(h) : sideMask(h);
+      float mask = (uMirror > 0.5 ? waterMask(h) : sideMask(h)) * canvasMask(gl_FragCoord.xy);
       if (mask < 0.003) discard;
       vec2 uv = vUv;
       vec3 win = vec3(0.0);
@@ -1115,7 +1118,7 @@
     void main() {
       vec3 lit = vec3(0.0);
       for (int i = 0; i < ${NL}; i++) { vec3 d = uLP[i].xyz - vP; lit += uLC[i] * uLP[i].w / (1.0 + dot(d, d) * 0.08); }
-      float g = exp(-vUv.y * 4.0) * sideMask(vHome.xy / max(vHome.w, 1e-4) * 0.5 + 0.5) * (0.75 + 0.25 * sin(vUv.x * 40.0) * sin(vUv.x * 17.0));
+      float g = exp(-vUv.y * 4.0) * sideMask(vHome.xy / max(vHome.w, 1e-4) * 0.5 + 0.5) * canvasMask(gl_FragCoord.xy) * (0.75 + 0.25 * sin(vUv.x * 40.0) * sin(vUv.x * 17.0));
       gl_FragColor = vec4(uGlowC + lit * 0.01, g);
     }`;
   // Smoke: grey wisps, lit by the bursts near them, turning slowly, worn thin as they age.
@@ -1138,6 +1141,7 @@
       vA = aAlpha * skyMask(homeOf(position)); vCell = floor(aInfo.x * 4.0); vTurn = aInfo.y; vWear = aInfo.z;
     }`;
   const SMOKE_FRAG = `
+    ${COMMON}
     uniform sampler2D uPuff;
     varying float vA, vCell, vTurn, vWear;
     varying vec3 vC;
@@ -1148,7 +1152,7 @@
       if (abs(p.x) > 0.5 || abs(p.y) > 0.5) discard;
       vec2 uv = (p + 0.5) * 0.5 + vec2(mod(vCell, 2.0), floor(vCell / 2.0)) * 0.5;
       float d = texture2D(uPuff, uv).a;
-      float a = vA * clamp((d - vWear * 0.45) / (1.0 - vWear * 0.45), 0.0, 1.0) * 3.4;
+      float a = vA * clamp((d - vWear * 0.45) / (1.0 - vWear * 0.45), 0.0, 1.0) * 3.4 * canvasMask(gl_FragCoord.xy);
       if (a < 0.003) discard;
       gl_FragColor = vec4(vC, min(a, 1.0));
     }`;
@@ -1352,7 +1356,7 @@
     SPARKS, EMBER_ROOM, STAR_KEEP, SMOKES, TRAIL_SMOKE_ROOM, BURSTS, NL, DEAD, ROCKET, STAR, EMBER, FLASH, POP, LANTERN, SPLASH, SPARK_NAMES, EMBERS, GRAV, LIGHT,
     SMOKE_DRAG, SMOKE_SPIN, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, ROCKET_SMOKE, FINALE_SMOKE, CLEARING,
     NONE, BARRAGE, RISING, BLOOM, CLEAR, STAGE_NAMES, FIN_SITE, FIN_KIND, FIN_AT, FIN_N, FIN_JIT, FIN_STR, FIN_APEX, MINE_STR, BLOOM_END, CLEAR_S, JOSTLES, JOSTLE_ADD,
-    PHASE, EDGE_DARK, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
+    PHASE, EDGE_DARK, CANVAS_FADE, SKY_W, SKY_H, WATER, SHORE_DARK, SMOKE_C, SMOKE_LIT, REFLECT, WATER_LIGHT,
     project, ceilAt, orbitAt, burstOf, countOf, gravityOf, fadeOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt,
     createShow, lay, rand, hear, looks, snapLooks, levels, spawn, kill, ember, pops, puff, newBurst, pickKind, shellR, launch, burstShell, sphereDir, starBright, lookOf,
     stepSparks, stepSmoke, puffLook, stepBursts, burstLight, launcher, quiet, finale, jostle, calm, heedGap, finaleStep, stepShow, advance, createSheet, dress,
