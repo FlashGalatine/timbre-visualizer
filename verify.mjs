@@ -10993,7 +10993,7 @@ await import('./overlay/fireworks.js');
       const cases = [], bins = new Uint8Array(32);
       try {
         globalThis.document = anything(); globalThis.waveform = null; globalThis.perViz = { 'new-year-fireworks': { finaleSensitivity: 50 } };
-        for (const fps of [30, 60, 144]) for (const [where, offAt] of [['before', 5], ['after', 40]]) for (const off of [0.1, 2]) for (const idle of [false, true]) {
+        for (const fps of [30, 60, 144]) for (const [where, offAt] of [['before', 5], ['after', 40]]) for (const off of [0.1, 2]) for (const idle of [false, true]) try {
           const def = K.definition(), kit = { THREE: anything(), camera: anything(), scene: anything(), keep: (x) => x, addLight: (x) => x, orbit: 0 };
           globalThis.micActive = true; globalThis.cfgIdleAnim = idle; globalThis.frequencies = null; globalThis.micPeak = 0.05;
           def.build(kit);
@@ -11014,14 +11014,14 @@ await import('./overlay/fireworks.js');
           const last = heard();
           cases.push({ fps, where, off, idle, on: [pops[1], pops[2], thump].map((g) => (g - back + 1) / fps),
             ok: atBack[1] === (where === 'after' ? 1 : 0) && (where === 'before' || restOver) && atThump.join() === atBack.join() && last[0] === atThump[0] + 1 && last[1] === atThump[1] + 1 });
-        }
+        } catch (e) { cases.push({ fps, where, off, idle, on: [NaN, NaN, NaN], ok: false, err: String((e && e.message) || e) }); }
       } finally {
         names.forEach((n, i) => { if (kept[i]) Object.defineProperty(globalThis, n, kept[i]); else delete globalThis[n]; });
       }
-      const wrong = cases.filter((c) => !c.ok), span = (j) => Math.min(...cases.map((c) => c.on[j])).toFixed(3) + ' to ' + Math.max(...cases.map((c) => c.on[j])).toFixed(3);
+      const wrong = cases.filter((c) => !c.ok), ons = (j) => cases.filter((c) => !c.err).map((c) => c.on[j]), span = (j) => Math.min(...ons(j)).toFixed(3) + ' to ' + Math.max(...ons(j)).toFixed(3);
       ok(cases.length === 24 && wrong.length === 0 && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
         'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second, the mic really off for 0.1 or 2 s, Idle animation off and on, before any finale and after a finale\'s rest: as the mic comes back, pops on its first frame and when it has been on ' + span(0) + ' and ' + span(1) + ' s are not heard and start nothing, and a thump when it has been on ' + span(2) + ' s is heard and starts a finale, in ' + (cases.length - wrong.length) + ' of ' + cases.length + ' runs'
-          + (wrong.length ? '; wrong at ' + wrong.slice(0, 6).map((c) => c.fps + ' fps ' + c.where + ' off ' + c.off + ' s' + (c.idle ? ' idle' : '')).join('; ') : ''));
+          + (wrong.length ? '; wrong at ' + wrong.slice(0, 6).map((c) => c.fps + ' fps ' + c.where + ' off ' + c.off + ' s' + (c.idle ? ' idle' : '') + (c.err ? ' (threw: ' + c.err + ')' : '')).join('; ') : ''));
     }
     // Every setting moved from end to end mid-flight, twice, during a finale and while talking: nothing jumps, nothing is not a number.
     let gJump = 0, vJump = 0, was = null, seen = 0; const ease6 = 1 - Math.exp(-6 / 60), easeD = 1 - Math.exp(-0.3 / 60);
