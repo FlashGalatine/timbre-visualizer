@@ -31,7 +31,7 @@
     'phosphor', 'ink', 'shards', 'jelly', 'boids', 'school-of-fish',
     'rose', 'winter-aurora', 'thanksgiving-harvest',
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
-    'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide',
+    'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
   ];
 
   // Effects built on the scene kit (overlay/scene-kit.js); all of them are 3D.
@@ -39,7 +39,7 @@
     'thanksgiving-harvest', 'winter-aurora',
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink',
-    'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide',
+    'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
   ];
 
   // The name the control panel shows, where the id no longer says what the effect
@@ -109,7 +109,7 @@
     'rose':          { density: 50, thorns: 50, scatterSensitivity: 50, regatherSeconds: 3, cameraDrift: 50 },
     'spring-blossoms': { petalDensity: 50, windStrength: 50, gustSensitivity: 50, rebloomSeconds: 3, cameraDrift: 50 },
     'summer-tide':     { waveAmplitude: 50, sunSize: 50, sparkleRate: 50, skyGlow: 100, waveSensitivity: 50, settleSeconds: 3, cameraDrift: 50 },
-    'autumn-leaves':   { leafDensity: 50, vortexStrength: 30 },
+    'autumn-leaves':   { leafDensity: 50, vortexStrength: 30, capGlow: 50, puffSensitivity: 50, regrowSeconds: 3, cameraDrift: 50 },
     'winter-aurora':   { auroraGlow: 50, snowfall: 50, starDensity: 50, cameraDrift: 50 },
     'halloween-jack':     { batCount: 50, candleGlow: 50, blowOutSensitivity: 50, relightSeconds: 3, cameraDrift: 50 },
     'christmas-tree':     { lightDensity: 60, starGlow: 50, snowfall: 50, shakeSensitivity: 50, resettleSeconds: 3, cameraDrift: 50 },
@@ -128,7 +128,7 @@
   };
 
   // Per-knob max overrides for numeric perViz values; default max is 100.
-  const PER_VIZ_MAX = { 'dna': { reconnectSeconds: 10 }, 'pulse-rings': { reconnectSeconds: 10 }, 'orbit': { planets: 9 }, 'chladni': { rotateX: 360, rotateY: 360, rotateZ: 360 }, 'glass-prism': { reconnectSeconds: 10 }, 'jelly': { reconnectSeconds: 10 }, 'school-of-fish': { regroupSeconds: 10 }, 'boids': { settleSeconds: 10 }, 'rose': { regatherSeconds: 10 }, 'christmas-tree': { resettleSeconds: 10 }, 'halloween-jack': { relightSeconds: 10 }, 'spring-blossoms': { rebloomSeconds: 10 }, 'summer-tide': { settleSeconds: 10 },
+  const PER_VIZ_MAX = { 'dna': { reconnectSeconds: 10 }, 'pulse-rings': { reconnectSeconds: 10 }, 'orbit': { planets: 9 }, 'chladni': { rotateX: 360, rotateY: 360, rotateZ: 360 }, 'glass-prism': { reconnectSeconds: 10 }, 'jelly': { reconnectSeconds: 10 }, 'school-of-fish': { regroupSeconds: 10 }, 'boids': { settleSeconds: 10 }, 'rose': { regatherSeconds: 10 }, 'christmas-tree': { resettleSeconds: 10 }, 'halloween-jack': { relightSeconds: 10 }, 'spring-blossoms': { rebloomSeconds: 10 }, 'summer-tide': { settleSeconds: 10 }, 'autumn-leaves': { regrowSeconds: 10 },
     'mountains-3d': { rotateX: 360, rotateY: 360, rotateZ: 360 }, 'phosphor': { rotateX: 360, rotateY: 360, rotateZ: 360 } };
 
   // Top-level numeric knobs with their ranges…

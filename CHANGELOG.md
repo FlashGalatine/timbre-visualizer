@@ -10,6 +10,54 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.326] — 2026-12-02
+
+Autumn is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
+source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **Autumn settings**: `capGlow` (0 to 100, default 50: how brightly the toadstools' gills glow
+  and light the litter; none at 0, twice at 100), `puffSensitivity` (0 to 100, default 50: how hard
+  a peak of the mic must be to puff the spores and duck the ring; never at 0), `regrowSeconds` (0 to
+  10, default 3: the calm wait before the ring rises again, the gust's whirl fitted inside it; the
+  ring starts to rise about that long after a thump, never sooner than 1.5 s: 3 s at 3, 10 s at 10) and `cameraDrift`
+  (0 to 100, default 50; moved in one go, the camera follows slowly)
+  for the Autumn effect, which also has the shared Scene placement sliders now. `leafDensity` and
+  `vortexStrength` stay, with any saved values: Leaf density is how many leaves fall and lie (none
+  at 0, twice as many at 100), and Vortex strength how hard the air turns round the ring and how
+  fast the thump's whirl goes round. What the new Autumn is made of is in `overlay/autumn.js`
+  (`TimbreAutumn`), loaded by all three overlay pages and by `verify` under Node, and documented
+  in `docs/EFFECTS.md` ("The Autumn ring").
+
+### Changed
+
+- **Autumn is now a fairy ring of toadstools**, a scene on the scene kit. The wind tunnel of flat
+  leaves is gone. A clearing of forest floor floats in the box, lit by a low shaft of golden light
+  through unseen trees, and a fairy ring of toadstools stands on it: fly agarics, ceps, bell caps
+  and bonnets round its back and sides, small buttons closing its front. Your voice is the ring:
+  the toadstools are cut into eight voices that each hear one part of the sound, from about 84 Hz
+  at the left to 4.4 kHz at the right (where your voice is), so the shape of what you say makes
+  some stand taller than others, tip their caps back and glow from their gills, lighting the litter
+  at their feet; a lower or higher voice raises the left ones more or less, and Gain raises the
+  whole ring without changing that shape. Leaves fall through the light, more of them the louder
+  you are, and the air turns round the ring; the treble flips them and sets motes twinkling in the
+  light. A thump of the mic puffs a cloud of spores from under every cap, which billows out and up
+  (more of it out and down the higher in the picture its cap stands), drifts round with the air and
+  thins away, and the ring ducks into the litter, only the tops of the caps showing, while a gust
+  whirls the fallen leaves round it; after a calm wait (Regrow seconds), once the whirl has died
+  down, the toadstools push back up one by one round the ring, shedding the leaves that came down
+  on them. Leaves keep out of the toadstools: one blown against a stem stops at it, one blown
+  against a cap goes on along it and past, and one that comes down on a cap rides it and slides
+  off toward the middle of the clearing. Nothing
+  ever reaches the edge of the source, and the spores and motes show over a bright backdrop as well
+  as a dark one. The scene keeps its own autumn colours
+  and does not follow the palette, as before. The effect's name and id are unchanged.
+- **Autumn hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists six
+  seasonal 2D effects that read `slices`, and the render suite's guard of the seasonal 2D effects
+  under the recorded speech holds the Lunar New Year lanterns where it held Autumn; the treble those
+  effects read is held line by line in all six of them.
+
 ## [1.0.268] — 2026-12-01
 
 Summer is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
@@ -1192,7 +1240,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...main
+[1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
 [1.0.268]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.252...v1.0.268
 [1.0.252]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.235...v1.0.252
 [1.0.235]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.226...v1.0.235

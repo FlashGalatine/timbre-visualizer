@@ -41,7 +41,7 @@ as a dark one; the sun's glow is added light.
 - **The swell is the voice.** Rows of swell roll in from the horizon toward the camera, long and
   slow far out and short near. The whole sea rises with the level and is lifted by each syllable.
   The sea is cut into eight bands of depth; the farthest hears the lowest run of three log bands
-  (84 to 137 Hz) and the nearest the highest (3.2 to 4.4 kHz), as Spring's boughs do.
+  (84 to 137 Hz) and the nearest the highest (2.7 to 4.4 kHz), as Spring's boughs do.
 - **The ear.** On real speech every band rises and falls together, so each band is taken against
   its own running average and spread, and what is common to all eight is taken out: what is left,
   the shape of the moment, stands some rows taller than the others while the voice is clearly
