@@ -4,7 +4,7 @@
 // far shore lies as a thin strip (a treeline, a small town with lit windows, a church spire, a
 // lighthouse, a Ferris wheel, a faint glow of town light behind it). Eight launch sites stand along a
 // line on the water in front of it, each with a small red light, low (left) to high (right). The sky
-// is the stream's own backdrop; the water mirrors everything.
+// is the stream's own backdrop; the water mirrors the far shore and the fireworks (all but their trail sparks).
 //
 // Each site hears its own run of log bands (Summer's ear). A band rising over its own slow average
 // charges its site, and the charged site that has fired least lately sends up a shell on a visible
@@ -32,7 +32,7 @@
   const ORBIT_MOST = 0.13;                  // the furthest the camera drifts (Camera drift 100), radians
   const CEIL_V = 0.84;                      // a burst keeps below this far up the view
   const SHORE_Z = -16.2;                    // the far shore's waterline
-  const SITE_Z = -11, SITE_X = 9, SITE_JIT = [0.9, 1.4];   // the launch line: eight sites from -9 (low) to +9 (high); a shell goes up within this across and this deep of its site
+  const SITE_Z = -11, SITE_X = 9, SITE_JIT = [0.9, 1.4];   // the launch line: eight sites from -9 (low) to +9 (high); a shell goes up at random within a span this wide and this deep round its site (half of each either side)
   const VOICES = 8;
   const SITES = Float64Array.from({ length: VOICES }, (_, b) => -SITE_X + b * (2 * SITE_X / (VOICES - 1)));
   const MASK = [0.12, 0.17], SKY_MASK = [0.03, 0.06];   // the water and the far shore fade over this share of the canvas at the sides, the water at its foot; what is in the sky at the sides and the top
@@ -153,7 +153,7 @@
   const RATE = [0.15, 2.6, 1.6, 0.6];       // launches a second, times Burst chance's share: always, more for the level (to this power), more for the syllables (times the level)
   const CAP = [0.6, 3.4];                   // the most launches saved up: this, and more for the level (never less than one)
   const STR = [0.15, 0.65, 0.3, 0.15, 0.12, 1.1];   // a shell's strength: this, and this of the level, this of its row (when over 0), this of the syllables; at least and at most
-  const BAND_GAP = 0.5, IN_FLIGHT = 10;     // a site waits this long between shells; no more than this many rockets in the air
+  const BAND_GAP = 0.5, IN_FLIGHT = 10;     // a site waits this long between shells; the voice sends none while this many rockets are in the air (the finale's own are not held to it)
   const RESUME_TOKENS = 0.6;                // as the voice is answered again after a finale, this much of a launch is saved up
   const APEX = [2.2, 2.4, 0.35], APEX_LEAST = 1.4, REACH = 1.15;   // a voice's shell bursts this high, and this more for its strength, and up to this more; never lower than this; a burst reaches at most this many of its radii above where it bursts
   const RISE = [3.2, 5.4, 2.6];             // how fast a rocket slows as it rises (a second, a second): a voice's, the barrage's, the great willow's
@@ -198,7 +198,7 @@
   const STROBE_HZ = 11, STROBE_ON = 0.45;   // a strobing star flashes so many times a second, lit this share of each
   const TRAILS = [12, 6, 40, 14];       // trail sparks a second from each star of a chrysanthemum, a willow, a palm, a mine
   const STAR_SMOKE = [0.2, 0.2, 0.7];     // smoke puffs a second from each star of a chrysanthemum, a willow, a palm
-  const POPS = [4, 4, 0.12, 0.32];          // a crackle star ends in this many pops of glitter and up to this many more, within this far, over this long
+  const POPS = [4, 4, 0.12, 0.32];          // a crackle star ends in this many pops of glitter and a whole number under this many more (4 to 7), within this far, over this long
   const STREAK = 0.035, STREAK_MOST = 0.5;  // a star is drawn as a streak of this many seconds of its flight, never longer than this (at Trail fade 30)
   const WILLOW_TAIL = [0.55, 0.7, 1];       // a willow's star trails a tail of this many seconds of its fall, and is this much as wide; the tail grows over this many seconds
   const WATER_Y = 0.03, GLINT = [0.12, 0.12, 0.1];  // a star that reaches the water (this high) dies; if brighter than this it glints for this long and up to this much more
@@ -234,7 +234,7 @@
   const FIN_N = FIN_AT.length, FIN_JIT = 0.04, FIN_STR = [0.62, 0.25], FIN_APEX = [2.5, 1.6], MINE_STR = [0.6, 0.3];
   const BLOOM_END = [0.03, 9];              // the willow is over once this share of its stars is left, or this long after it burst
   const CLEAR_S = 3.6;                      // after the willow and the calm wait, the smoke has this long before the voice is answered again
-  const JOSTLES = 6, JOSTLE_ADD = [3, 0.05, 0.12, 0.7, 2.6, 1];   // a peak during the barrage adds this many crackles, from this long after it, this far apart, this strong, bursting this high and up to this much more
+  const JOSTLES = 6, JOSTLE_ADD = [3, 0.05, 0.12, 0.7];   // a peak during the barrage adds this many crackles (at most JOSTLES waiting), from this long after it, this far apart, this strong; they rise as the barrage's do
 
   // A night, made from a seed.
   function createShow(seed) {
