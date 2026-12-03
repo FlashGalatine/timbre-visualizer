@@ -149,8 +149,10 @@ The second review confirmed 17 findings. What changed:
 - **Peaks.** One rule: the crackles a peak adds belong to a finale and its 10 s rest only; once the
   rest is over, the next peak the machine hears starts a finale, whether it sends 'shatter' or
   'jostle' and however long ago the last peak was. The helix machine is still the peak detector
-  (DNA's re-arm of 0.4 s, and a peak under 0.6 s after the last one heard is not heard), but it is
-  asked never to bring its pieces home (`heedMachine`), so its state gates nothing; `calm` is
+  (a peak under 0.6 s after the last one heard is not heard; its 0.4 s with the mic on before a
+  peak is heard it keeps only while whole, so after this round it held only until the first finale:
+  see the third round), but it is asked never to bring its pieces home (`heedMachine`), so its
+  state gates nothing; `calm` is
   gone, and `jostleStep` lets go of a crackle not up by the rest's end. Measured under Node: a loud
   talker at Finale sensitivity 100 (syllables peaking to 0.6 and 0.7, four minutes, three voices
   each) had 11 finales in every run, 21.88 to 27.55 s apart, the voice answered with 37.8 to 44.8

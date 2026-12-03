@@ -63,9 +63,12 @@ brightest bursts a column of its light runs down the lake.
   down onto the lake. The smoke hangs, lit gold by the willow, then clears and drifts off as the
   wind gets up. The display answers the voice again 3.6 s after the willow is done and Relaunch
   seconds more. A peak while the finale is on, or in the 10 s after the voice is answered (its
-  rest), adds three crackles and starts no finale; the first peak after the rest starts the next
-  finale, however long since the last, so a loud voice gets a finale, the voice answered at least
-  10 s, then another, and a peak's crackles belong to a finale and its rest only. Nothing snaps:
+  rest), adds three crackles and starts no finale; the first peak heard after the rest starts the
+  next finale, however long since the last finale (a peak under 0.6 s after one heard in the rest is
+  not heard: DNA's 0.6 s), so a loud voice gets a finale, the voice answered at least
+  10 s, then another, and a peak's crackles belong to a finale and its rest only. A peak in the
+  first 0.4 s the mic is on is not heard (DNA's rule, kept after a finale too), so a pop as the mic
+  opens starts nothing. Nothing snaps:
   whatever is in the air finishes its own flight.
 - **In silence** the last embers fall, the smoke drifts, the water goes dark, and now and then a
   glitter of sparks hangs in the sky a moment. The camera drifts slowly round the frame's middle.
@@ -157,9 +160,10 @@ handed to what the arithmetic dressed.
    (2.2 of the row), so the voice's colour decided much of where the shells went, and the most
    charged site always went first. Now the row leans a charge by half of it, a site that has sent
    nothing up for five seconds charges with the level as well, among the charged sites the one
-   that has fired least lately goes first, and a site that has fired more than its share lately
-   gives way to any other that is ready unless it is charged 3 more for each recent launch over the
-   eight's mean, and goes all the same when no other is ready. Measured in the render suite,
+   that has fired least lately goes first, and a site that has fired more than its share lately,
+   unless it is charged 3 more for each recent launch over the eight's mean, is held back: it gives
+   way to any ready site that is not, and when every ready site is held back, the one of them that
+   would go first goes. Measured in the render suite,
    launches a site from the left over thirty seconds of each sound recorded through the real
    analysis: 9 8 8 9 8 8 8 7 (65 in all) for the speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at 220 Hz,
    and 6 6 6 6 6 5 13 5 (53) for the music (before that last rule 6 6 6 6 6 5 14 5; as the rule was
@@ -186,11 +190,14 @@ handed to what the arithmetic dressed.
   finale add crackles, and had no new finale start until the voice has been answered for 10 s. The
   second made one rule of every peak the machine hears, whatever the machine's own state: crackles
   while a finale is on or in its rest (and none up after it), any other peak a new finale; the
-  machine's pieces never come home now, so it has no calm wait at all.
+  machine's pieces never come home now, so it has no calm wait at all. The third kept DNA's
+  mic-open rule after a finale too: the machine keeps it only while whole, so the night does (a
+  peak in the first 0.4 s the mic is on is not heard).
 - The bursts' light comes from twelve places for the six brightest bursts, so a burst among them
   has its light at full the step it bursts; with none free it takes the fading light giving the
   least (in the nights measured, no place was ever so taken). A site over its share of launches
-  waits only while another site is ready.
+  waits only while a site not held back is ready; when every ready site is held back, the one that
+  would go first goes.
 - Idle animation sends a shell up every 2.6 to 4.2 s (the old effect's every 3 s).
 - The smoke all but vanishes over a light backdrop (below).
 - `finaleSensitivity` and `relaunchSeconds` named after the effect's own finale.
@@ -209,8 +216,9 @@ handed to what the arithmetic dressed.
   the crackles a peak adds are not held to that (measured under Node: a thump and three more peaks
   0.6 s apart, 16 rockets at once, more than ten for 1.5 s).
 - Music, beeping tones and a sound in one site's band lean on one or two sites as they did before
-  the fairness rule: the rule spreads shells only while another site is ready, and a site over its
-  share goes when none is, so no shell is thrown away (measured under Node over a minute of each of
+  the fairness rule: the rule spreads shells only while a site not held back is ready, and when
+  every ready site is held back the one that would go first goes, so no shell is thrown away
+  (measured under Node over a minute of each of
   the review's recorded sounds at Gain 100% and Burst chance 60, the busiest site against the
   least: music 3.3, a beeping 3.3 kHz tone 5.3, a beeping 1 kHz tone 4.1, a voice-like sound in one
   band 6.1; before the rule 3.2, 5.3, 4.1 and 6.1; as the rule was first built, holding the site

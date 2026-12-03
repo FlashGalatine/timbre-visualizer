@@ -2492,9 +2492,10 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   0.15: `LAUNCH_GATE`). Of the sites that are ready (charged to 1 or more, half a second since their
   last shell: `BAND_GAP`), the one whose charge over one and 1.2 for each of its recent launches
   (forgotten over 5 s: `USE`) is the most goes first; but a site that has fired more than its share
-  lately (its recent launches over the eight's mean) gives way to any other that is ready, unless its
-  charge is one and 3 more for each launch over (`FAIR`), and with no other ready it goes all the
-  same: the rule never throws a shell away. A launch spends one of the budget and empties its site's
+  lately (its recent launches over the eight's mean) is held back unless its charge is one and 3
+  more for each launch over (`FAIR`): a site held back gives way to any ready site that is not, and
+  when every ready site is held back, the one of them that would go first goes all the same: the
+  rule never throws a shell away. A launch spends one of the budget and empties its site's
   charge. The voice sends no shell up while ten rockets are in the air
   (`IN_FLIGHT`); the finale's shells and the crackles a peak adds are not held to that. Measured
   under Node: the voice alone at full level, Burst chance 100 and every site held charged, 8
@@ -2527,9 +2528,10 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   10 29 14 (3.2) and 9 9 11 11 10 10 20 14 (2.2); the beeping 3.3 kHz tone 7 7 6 6 7 6 8 32, the
   same, and 7 7 7 6 7 6 8 18; the beeping 1 kHz tone 7 7 11 16 29 27 7 7, the same, and 7 7 11 16
   21 21 8 7; the voice-like sound in the seventh site's band 8 8 7 7 7 7 43 7, the same, and 8 8 8
-  8 7 7 20 7; speech at 150 and 220 Hz and the steady tone launch for launch the same all three
-  times. So a sound in one or two sites' bands leans on them as it did before the rule; the rule
-  spreads the shells only where another site is ready.
+  8 7 7 20 7; the steady 1 kHz tone 8 8 8 7 9 8 8 8 (64), the same, and 8 8 8 8 9 8 8 7 (64);
+  speech at 150 and 220 Hz launch for launch the same all three times. So a sound in one or two
+  sites' bands leans on them as it did before the rule; the rule spreads the shells only where a
+  site not held back is ready.
 - **The shells.** `pickKind(st, b, str)` draws a kind by the site's own weights (`TYPE_W`): the
   low sites peonies, chrysanthemums, willows and palms; the high ones rings, crackles and strobing
   peonies with a few peonies and chrysanthemums; a shell under strength 0.45 is a willow or a palm a
@@ -2610,10 +2612,22 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   nothing else. Any other peak starts a finale, however long since the last. `heedMachine(st,
   machine, ask)` steps the real shatter machine as the scene does and hands every peak it hears to
   `finale(st)`: it hears a peak by DNA's rule (the raw input at or over the threshold with the mic
-  on, the first once the mic has been on 0.4 s, then one each 0.6 s at most, so a peak under 0.6 s
-  after the last one heard is not heard); its pieces are never let come home (no calm wait is long
-  enough), so whether it calls a peak a shatter or a jostle decides nothing. `heedGap(st, reset)`
-  (after the page has stopped, the ear keeps what it learnt) counts the machine starting again.
+  on, one each 0.6 s at most, so a peak under 0.6 s after the last one heard is not heard); its
+  pieces are never let come home (no calm wait is long enough), so whether it calls a peak a shatter
+  or a jostle decides nothing. DNA's other rule, no peak heard until the mic has been on 0.4 s, the
+  machine keeps only while it is whole, so the night keeps it (`MIC_REARM`): until the mic has been
+  on 0.4 s since it last came on, or since the page loaded, `heedMachine` shows the machine no peak,
+  so a pop as the mic comes back (a device switch, a change of the input's processing, a capture
+  retry) starts nothing and adds nothing, after a finale as before the first, and does not hold off
+  a thump after it. `heedGap(st, reset)` (after the page has stopped, the ear keeps what it learnt)
+  counts the machine starting again. Measured under Node through the scene's own `build()` and
+  `update()` (three.js stood in for), the mic off for 0.1, 0.5, 2 or 10 s with Idle animation off
+  and on, before any finale, during one, in its rest and after it, at Finale sensitivity 50 with a
+  pop of 1 and at 100 with a pop of 0.55: in 192 runs, a two-frame pop 0, 0.1 or 0.3 s after the mic
+  came back was heard in none, and a thump 0.5 s after it was heard in all, 102 times a finale and
+  90 times crackles, as the night stood. Before the night kept the rule, the same pops were heard in
+  144 of the 144 runs after a finale had been (54 finales, 90 times crackles), and the thump after
+  each was not heard (the machine's 0.6 s).
   Measured under Node, a thump while talking at 10.00 s at Relaunch seconds 0: the willow up at
   11.95 s, burst at 13.07 and over at 18.45 (5.38 s after it burst), the voice answered again from
   22.07 with 0.64 of a launch saved up, and its first shell 0.18 s after that.
@@ -2668,9 +2682,14 @@ With a thump every 3 to 4.5 s a finale came every 22.5 to 24 s at Relaunch secon
 28 s at 3 and every 32 to 36 s at 10: a finale, its rest, and the next thump. A thump in the last
 0.45, 0.3 or 0.1 s of the rest and another 0.2, 0.35 or 0.55 s after its end, at Relaunch seconds
 0, 3 and 10: each time the first added crackles (three went up before the rest ended, or one when
-it came 0.1 s before the end, the other two let go) and the second started the next finale; the
+it came 0.1 s before the end, the other two let go) and the second started the next finale. The
 longest empty sky in those runs, 2.27 to 2.47 s at 0, 4.85 to 5.90 s at 3 and 11.87 to 12.02 s at
-10, is the smoke clearing and the wait Relaunch seconds asks for.
+10, ran from the willow's last sparks going out to the voice's first shell once it was answered
+again: at 0, 0.63 to 1.15 s of it came after the voice was answered (the talker between phrases,
+until its next syllable came 1.12, 0.97 and 0.60 s on); at 3, 0.18 s twice, and 1.25 s once (0.12 s
+of a syllable, too little to save up a whole launch, then a pause); at 10, 0.20 s each time. The
+rest of it was the wait after the willow (3.6 s, `CLEAR_S`, for the smoke to clear) and, at 3 and
+10, the wait Relaunch seconds asks for.
 
 - **In silence.** With the mic on, while the level is under 0.04 and nothing is in the air, a
   glitter of 9 to 13 gold-white sparks hangs in the sky now and then, every 4.5 to 8.5 s
