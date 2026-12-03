@@ -241,7 +241,7 @@
   const BLOOM_END = [0.03, 9];              // the willow is over once this share of its stars is left, or this long after it burst
   const CLEAR_S = 3.6;                      // once the willow is done its smoke has this long to clear, and then Relaunch seconds more, before the voice is answered again
   const FINALE_REST = 10;                   // once the voice is answered again, a peak this soon adds crackles; the first after it starts the next finale
-  const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on (DNA's REARM_S, kept by the night: heedMachine)
+  const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on (DNA's REARM_S, kept for each machine: heedMachine)
   const JOSTLES = 6, JOSTLE_ADD = [3, 0.05, 0.12, 0.7];   // a peak while a finale is on or in its rest adds this many crackles (at most JOSTLES waiting), from this long after it, this far apart, this strong; they rise as the barrage's do
 
   // A night, made from a seed.
@@ -264,7 +264,7 @@
       smOn: new Uint8Array(M), smPos: new Float64Array(3 * M), smVel: new Float64Array(3 * M), smAge: new Float64Array(M), smLife: new Float64Array(M), smS0: new Float64Array(M), smGrow: new Float64Array(M),
       smPeak: new Float64Array(M), smRise: new Float64Array(M), smSeed: new Float64Array(M), smSpin: new Float64Array(M), smDoom: new Float64Array(M), smLow: 0, smHi: 0, smokes: 0, smokeDropped: 0,
       stage: NONE, finales: 0, shatterAt: -Infinity, willowAt: -Infinity, willowBurst: -1, finaleDoneAt: -Infinity, resumeAt: -Infinity, restUntil: -Infinity, cleared: false, gust: 1, resumes: 0,
-      fAt: new Float64Array(FIN_N), fDone: new Uint8Array(FIN_N), jAt: new Float64Array(JOSTLES), jSite: new Uint8Array(JOSTLES), jOn: new Uint8Array(JOSTLES), thumps: 0, jostles: 0, crackled: 0, restarts: 0, micOn: 0,
+      fAt: new Float64Array(FIN_N), fDone: new Uint8Array(FIN_N), jAt: new Float64Array(JOSTLES), jSite: new Uint8Array(JOSTLES), jOn: new Uint8Array(JOSTLES), thumps: 0, jostles: 0, crackled: 0, restarts: 0,
     };
     lay(st);
     return st;
@@ -285,7 +285,7 @@
     for (const a of [st.smOn, st.smPos, st.smVel, st.smAge, st.smLife, st.smS0, st.smGrow, st.smPeak, st.smRise, st.smSeed, st.smSpin, st.smDoom]) a.fill(0);
     st.smLow = 0; st.smHi = 0; st.smokes = 0; st.smokeDropped = 0;
     st.stage = NONE; st.finales = 0; st.shatterAt = -Infinity; st.willowAt = -Infinity; st.willowBurst = -1; st.finaleDoneAt = -Infinity; st.resumeAt = -Infinity; st.restUntil = -Infinity; st.cleared = false; st.gust = 1; st.resumes = 0;
-    st.fAt.fill(0); st.fDone.fill(1); st.jAt.fill(0); st.jSite.fill(0); st.jOn.fill(0); st.thumps = 0; st.jostles = 0; st.crackled = 0; st.restarts = 0; st.micOn = 0;
+    st.fAt.fill(0); st.fDone.fill(1); st.jAt.fill(0); st.jSite.fill(0); st.jOn.fill(0); st.thumps = 0; st.jostles = 0; st.crackled = 0; st.restarts = 0;
     // the launch sites' lights: they never go out
     for (let b = 0; b < VOICES; b++) {
       const i = spawn(st, LANTERN), p = 3 * i;
@@ -838,15 +838,18 @@
   // The shatter machine (helix.js) hears the peaks, by DNA's rule: the raw input at or over the threshold with the mic on, one each 0.6 s at
   // most. Its pieces are never let come home (no calm wait is long enough), so after its first shatter every peak it hears is a 'jostle':
   // whether it is in pieces or whole decides nothing here, and each peak it hears is finale()'s. Its own mic-open rule (no peak heard until
-  // the mic has been on 0.4 s) holds only while it is whole, so the night keeps that rule itself: until the mic has been on MIC_REARM since
-  // it last came on (or since the page loaded), the machine is shown no peak. A pop as the mic opens (a device switch, a capture retry)
-  // starts nothing and adds nothing, after a finale as before the first, and does not hold off a thump that follows it. The machine starts
-  // again, whole, if the page stopped drawing for a second while it was in pieces (counted). Says what the machine said.
+  // the mic has been on 0.4 s) holds only while it is whole, so it is kept here: until the mic has been on MIC_REARM since it last came on
+  // (or since this machine was made, as at page load), the machine is shown no peak. A pop as the mic opens (a device switch, a capture
+  // retry) starts nothing and adds nothing, after a finale as before the first, and does not hold off a thump that follows it. (How long
+  // the mic has been on is the ear's, kept for each machine, not the night's.) The machine starts again, whole, if the page stopped
+  // drawing for a second while it was in pieces (counted). Says what the machine said.
+  const micOnFor = new WeakMap();
   function heedMachine(st, machine, ask) {
     ask.reconnectS = Infinity;
-    st.micOn = ask.live ? st.micOn + ask.dt : 0;
+    const on = ask.live ? (micOnFor.get(machine) || 0) + ask.dt : 0;
+    micOnFor.set(machine, on);
     const peak = ask.peak;
-    if (st.micOn < MIC_REARM) ask.peak = 0;
+    if (on < MIC_REARM) ask.peak = 0;
     const event = machine.step(ask);
     ask.peak = peak;
     if (event === 'shatter' || event === 'jostle') finale(st);

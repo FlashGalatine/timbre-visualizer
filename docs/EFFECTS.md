@@ -2615,7 +2615,7 @@ It follows the Autumn ring and the Summer sea closely. It offers:
   on, one each 0.6 s at most, so a peak under 0.6 s after the last one heard is not heard); its
   pieces are never let come home (no calm wait is long enough), so whether it calls a peak a shatter
   or a jostle decides nothing. DNA's other rule, no peak heard until the mic has been on 0.4 s, the
-  machine keeps only while it is whole, so the night keeps it (`MIC_REARM`): until the mic has been
+  machine keeps only while it is whole, so the scene keeps it (`MIC_REARM`): until the mic has been
   on 0.4 s since it last came on, or since the page loaded, `heedMachine` shows the machine no peak,
   so a pop as the mic comes back (a device switch, a change of the input's processing, a capture
   retry) starts nothing and adds nothing, after a finale as before the first, and does not hold off

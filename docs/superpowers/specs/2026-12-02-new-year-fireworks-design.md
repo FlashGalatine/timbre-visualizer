@@ -191,7 +191,7 @@ handed to what the arithmetic dressed.
   second made one rule of every peak the machine hears, whatever the machine's own state: crackles
   while a finale is on or in its rest (and none up after it), any other peak a new finale; the
   machine's pieces never come home now, so it has no calm wait at all. The third kept DNA's
-  mic-open rule after a finale too: the machine keeps it only while whole, so the night does (a
+  mic-open rule after a finale too: the machine keeps it only while whole, so the scene does (a
   peak in the first 0.4 s the mic is on is not heard).
 - The bursts' light comes from twelve places for the six brightest bursts, so a burst among them
   has its light at full the step it bursts; with none free it takes the fading light giving the
