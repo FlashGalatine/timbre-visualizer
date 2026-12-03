@@ -191,11 +191,56 @@ The second review confirmed 17 findings. What changed:
   the calm wait, a newborn's light fading in). In all, 200 caught by the section, 1 by the render
   suite, 11 no longer apply.
 
+## The third review round
+
+The third review confirmed nine findings: one in what the scene does, the rest in the checks and the
+words. What changed:
+
+- **A pop as the mic comes back.** The machine keeps DNA's rule that no peak is heard until the mic
+  has been on 0.4 s only while it is whole, and since the second round it never comes home after
+  the first finale. So after a first finale, a pop as the mic came back (a device switch, a change
+  of the input's processing, a capture retry) started a whole finale, or added crackles. The scene
+  keeps the rule itself now (`MIC_REARM`): until the mic has been on 0.4 s since it came on, or
+  since the page loaded, `heedMachine` shows the machine no peak, so the pop starts nothing, adds
+  nothing, and does not hold off a thump after it. How long the mic has been on is kept with each
+  machine, not in the night: the render suite makes the night again from its arithmetic alone, and
+  with that time in the night 24 of its checks failed. Measured under Node through the scene's own
+  `build()` and `update()` (three.js stood in for), the mic off 0.1, 0.5, 2 or 10 s with Idle
+  animation off and on, before any finale, during one, in its rest and after it, at Finale
+  sensitivity 50 (a pop of 1) and 100 (a pop of 0.55): in 192 runs, two-frame pops 0, 0.1 and 0.3 s
+  after the mic came back were heard in none (before, in 144 of the 144 runs after a finale had
+  been: 54 finales and 90 times crackles), and a thump 0.5 s after it was heard in all, 102 times a
+  finale and 90 times crackles as the night stood (before, it was not heard in those 144). Round
+  two's peak tables, run again, came out the same to the last digit. A new check drives this
+  through the section's `run()`, which can now turn the mic really off, the machine told so.
+- **Checks.** The lights check asserts that with twelve places no place is taken from a fading
+  light (a break that used eight of the twelve took 90, 86, 85 and 94 and passed every check
+  before). Speech sends up at most 120 shells a minute (111 and 105 measured), and with the mic
+  back the first shell goes up no sooner than 0.85 s (0.97 s measured), so a site let go at half a
+  charge (126 and 126 shells; 0.43 s) or at 0.9 of one (0.78 s) fails.
+- **Words.** The fairness rule as the code does it (when every ready site is held back, the one that
+  would go first goes) in the comments, EFFECTS, CHANGELOG and spec; the steady tone's counts as
+  first built (8 8 8 8 9 8 8 7, not the same as now); the first peak heard after the rest (DNA's
+  0.6 s) in the CHANGELOG and spec; where the longest empty sky in the end-of-rest runs falls (up to
+  1.25 s of it after the voice is answered again); and the second round's words above about DNA's
+  0.4 s. That the fairness rule now changes little was ruled not a defect, and is left as it is.
+- **Breaking it on purpose, a third time.** Every break so far, 227, run again against the final
+  section (109 checks) with the module loaded from the broken copy. This round's 15: the reviewers'
+  two for the twelve places (eight of them used, and NL 8) and their site let go at half a charge,
+  and the same at 0.7, 0.8 and 0.9 of a charge: all caught (0.8 and 0.9 only by the first shell with
+  the mic back, at 0.73 and 0.78 s); seven breaks of the mic-open rule (gone, at 0.2 or 0.6 s, its
+  time not reset with the mic off, Idle animation counted as the mic on, the pop shown to the
+  machine and only its word ignored, which held off the thump after it): all caught. Two change
+  nothing a viewer could see and pass: the caller's peak not put back (the scene sets it every
+  frame), and one mic-on time for every machine (a new machine is whole and keeps DNA's 0.4 s
+  itself). The second round's 212, against these checks: as before, 200 caught by the section, n46
+  by the render suite, and 11 no longer apply.
+
 ## Final figures
 
-- `npm run verify`: 1789/1789 passed. `npm run verify:render`: 1297/1297 passed.
+- `npm run verify`: 1790/1790 passed. `npm run verify:render`: 1297/1297 passed.
 - The cost, the better of two passes (script and whole frame talking, then script mean, 99th
-  percentile and whole frame through the finale, in ms): the fireworks 0.93/2.22,
-  then 0.86/1.20/1.82; beside them, each through its own thump, Autumn 0.78/1.83, then
-  1.13/1.50/1.82; Summer 0.12/1.48, then 0.12/0.20/1.54; Spring 0.85/1.82, then 0.63/0.90/1.35;
-  Halloween 1.07/2.32, then 1.08/1.40/2.18.
+  percentile and whole frame through the finale, in ms): the fireworks 1.08/2.33,
+  then 0.99/1.50/2.00; beside them, each through its own thump, Autumn 0.93/2.16, then
+  1.42/2.30/2.10; Summer 0.32/1.71, then 0.17/0.30/1.38; Spring 0.97/1.96, then 0.72/1.10/1.44;
+  Halloween 1.29/2.63, then 1.39/1.90/2.57.
