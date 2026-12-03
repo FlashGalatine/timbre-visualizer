@@ -10,6 +10,86 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.372] — 2026-12-03
+
+The New Year fireworks are rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
+`overlay/fireworks.js`; changed: `overlay/factories/new-year-fireworks.js`, the three overlay pages
+and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to re-paste
+into Streamer.bot.
+
+### Added
+
+- **New Year fireworks settings**: `finaleSensitivity` (0 to 100, default 50: how hard a peak of
+  the mic must be to start the finale; never at 0), `relaunchSeconds` (0 to 10, default 0: how
+  much longer the display waits, once the great willow is done and its smoke has cleared, before it
+  answers the voice again; measured under Node from the thump to the voice answered again, 12.07 s
+  at 0 to 22.07 s at 10, each step 1.000 s; the table is in `docs/EFFECTS.md`) and `cameraDrift`
+  (0 to 100, default 50; moved in one go, the camera follows slowly) for the New Year fireworks,
+  which also have the shared Scene placement sliders now. `burstChance`, `particleCount`, `gravity`
+  and `trailFade` stay, with any saved values and their defaults (60, 50, 40 and 30): Burst chance
+  is how many shells the voice sends up (measured 0, 9 and 15 in six seconds of talking at 0, 60
+  and 100; with the mic off and Idle animation on, shells still go up at 0, measured 17 in a minute
+  at 0 as at 60 and 100), Particle count how many stars a shell bursts into (measured 69 stars in
+  the air at 0, 384 at 100), Gravity how fast the stars fall (they hang at 0; measured falling at
+  0.753 a second on the mean at 100) and Trail fade how soon the trails go (measured 312 trail
+  sparks in the air at 0, 19 at 100). What the new effect is made of is in `overlay/fireworks.js` (`TimbreFireworks`),
+  loaded by all three overlay pages and by `verify` under Node, and documented in
+  `docs/EFFECTS.md` ("The New Year fireworks").
+
+### Changed
+
+- **The New Year fireworks are now fireworks over a lake at night**, a scene on the scene kit. The
+  flat rockets from the bottom edge are gone. We stand low on the near shore of a still, dark lake;
+  across it a far shore lies as a thin strip with a small town on it (lit windows, a church spire,
+  a lighthouse, a Ferris wheel, a glow of town light), and eight launch sites stand on the water in
+  front of it, each with a small red light. The sky is your stream's own backdrop, and the water
+  mirrors the rockets, the stars and the town's lights (not the trail sparks), with a column of
+  light under each of the brightest bursts that fades in and out as they change. Your
+  voice sets the display off: each site hears one part of the sound, from about 84 Hz at the left
+  to 4.4 kHz at the right, each with its own colours, so the shape of what you say decides where
+  the shells go up, and how loud you are how many go up and how high and big they burst. The low
+  sites throw peonies, chrysanthemums, willows and palms, the high ones rings, crackles and strobing
+  peonies. Stars slow and fall, fade, some change colour or trail sparks; the smoke hangs and is lit
+  by the later bursts; a star that reaches the water dies on it with a glint. A thump of the mic is
+  the finale: a barrage across the whole shore with mines bursting from the water, then one huge
+  gold willow that rains down onto the lake; its smoke hangs and drifts off on the wind, and the
+  display answers your voice again 3.6 s after the willow is done, and Relaunch seconds more. A
+  peak during the finale, or in the 10 s after the voice is answered (its rest), adds three
+  crackles instead of starting another finale, and the first peak heard after the rest starts the
+  next finale (one under 0.6 s after a peak heard in the rest is not heard, as in DNA; nor is a peak
+  in the first 0.4 s the mic is on, such as a pop as it opens), so a loud voice gets a finale, the
+  voice answered for at least 10 s, then another
+  (measured under Node, four minutes of a loud talker at Finale sensitivity 100: 2.75 finales a
+  minute, 21.9 to 27.6 s apart, 37.8 to 44.8 of the voice's shells a minute, and none of the
+  crackles up outside a finale and its rest). In silence the last embers fall, the smoke drifts, and
+  now and then a glitter of sparks hangs in the sky. Every site is used in ordinary speech, and a
+  site that has fired more than its share lately, unless it is charged 3 more for each launch over
+  the eight sites' mean, is held back: it gives way to any ready site that is not, and when every
+  ready site is held back, the one that would go first goes (measured over
+  thirty seconds of each recorded sound, launches a site from the left: 9 8 8 9 8 8 8 7 for a voice
+  at 150 Hz, 6 9 9 8 8 8 8 7 at 220 Hz, 6 6 6 6 6 5 13 5 for music). Nothing ever reaches the edge
+  of the source, and the stars
+  show over a bright backdrop as well as a dark one; a pale star's dot leaves a little of the
+  backdrop showing, so over a light one it reads as lit rather than as a grey disc (measured in the
+  render suite, 2188 of 2629 pale-dot pixels stand 18 of 255 or more above a light grey, where 1157
+  of 2740 did; worked out under Node as the review did, over a dark grey the same dots are 5 of
+  255 brighter at the most, over black the same to the level).
+  The scene keeps its own colours and no longer follows the palette. The effect's name and id are
+  unchanged.
+- **Burst chance 0 and Gravity 0 now mean none at all** for the New Year fireworks: at Burst chance
+  0 the voice sends no shell up (the 2D effect still sent a rocket up on a strong bass jump), and at
+  Gravity 0 the stars hang where they slow (the 2D effect's sparks still fell).
+- **Trail veil no longer affects the New Year fireworks** (the 2D effect's trails were a veil it
+  set; the scene asks the kit for no afterglow). Trail fade is the effect's own.
+- **The New Year fireworks hear the log bands**, not the old 750 Hz slices: `npm run verify` now
+  lists five seasonal 2D effects that read `slices`; the treble those effects read is held line by
+  line in all five of them.
+
+### Removed
+
+- The render suite's checks of the 2D fireworks (every rocket bursts, inside the canvas, at 30 and
+  60 fps) go with the 2D effect; the new scene has its own.
+
 ## [1.0.326] — 2026-12-02
 
 Autumn is rebuilt as a floating 3D scene. Copy `overlay` and `shared`, then refresh every Timbre
@@ -1240,7 +1320,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...main
+[1.0.372]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...v1.0.372
 [1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
 [1.0.268]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.252...v1.0.268
 [1.0.252]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.235...v1.0.252

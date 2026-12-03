@@ -100,13 +100,13 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the six seasonal 2D effects (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the five seasonal 2D effects (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
-  Spring cherry tree, the Summer sea and the Autumn ring, each rebuilt from another, hear runs of
-  the log bands (see their sections); and `npm run verify` lists exactly which files still read
+  Spring cherry tree, the Summer sea, the Autumn ring and the New Year fireworks, each rebuilt from
+  another, hear runs of the log bands (see their sections); and `npm run verify` lists exactly which files still read
   `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -2405,6 +2405,386 @@ Worth knowing:
   not lit through).
 - Its colours are its own: the palette does not recolour it.
 - With the mic and Idle animation off no step is taken: the wood and the camera's drift stop.
+
+## The New Year fireworks (`TimbreFireworks`)
+
+`overlay/fireworks.js` is the New Year effect (id `new-year-fireworks`), as
+`globalThis.TimbreFireworks`: fireworks over still water, seen low from the near shore at night.
+Across a dark lake a far shore lies as a thin strip with a small town on it; eight launch sites
+stand on the water in front of it, each with a small red light; the sky is the stream's own
+backdrop, and the water mirrors the rockets, the stars, the flashes and the town (not the trail
+sparks: see "Worth knowing"). Each site hears its own run of log bands, so the shape
+of the voice decides where the shells go up, and a thump of the mic is the finale.
+`factories/new-year-fireworks.js` is one line,
+`VIZ_FACTORIES['new-year-fireworks'] = TimbreScene.factory(() => TimbreFireworks.definition())`.
+It follows the Autumn ring and the Summer sea closely. It offers:
+
+- **The view.** The camera stands low on the near shore and looks 0.9 degrees up (`TILT`) at a
+  frame 26 wide and 9.4 high (`FRAME`, centred at (0, 1.3, -11)), as wide for its height as the
+  1920 page's drawing area, with a field of view of 30 degrees (`FOV`); on the 2:1 pages (the 1440
+  and the 300x220) the width sets the distance. `project(out, x, y, z, orbit, aspect)` is where a
+  place falls in the view, swung by the drift. `ceilAt(x, z)` is the height at which a place there
+  is seen 0.84 of the way up the view (`CEIL_V`), the least of both page shapes and of the
+  furthest Camera drift 100 swings the camera (0.13 radians: `ORBIT_MOST`); every burst keeps under
+  it. `orbitAt(t, share)` is the camera's drift: 0.05 radians once in 140 s and 0.015 once in 48 s
+  at Camera drift 50 (`SWAY`).
+- **The lake and the far shore.** The water is a plane from the far shore's waterline (`SHORE_Z`,
+  -16.2) toward the camera: dark, with a sheen that grows toward the horizon, the town's glow on it
+  near the shore, and under each of the brightest bursts (see "The light") a column of its light down the
+  water, as wide as the burst and broken by the ripples into bars (`WATER_LIGHT`). The ripples are
+  four phases sent whole (`PHASE`), never a clock. The far shore is a strip 48 wide and 2.4 high
+  (`SKY_W`, `SKY_H`) painted once by `paintShore`: a treeline, houses with lit windows thicker in the
+  town, its blocks, a church and its spire, a lighthouse on the left point with its lamp lit, a
+  Ferris wheel strung with coloured lights and a jetty with lamps; it is lit by the bursts. Its
+  reflection is the same strip upside down, a little darker, its lit windows smeared down the water
+  and broken by the ripples; behind it the town's glow is added light that thins upward. The water
+  and the far shore fade over 12% of the scene's frame at its sides and the water over 17% at its
+  foot (`MASK`); what is in the sky fades over 3% at the sides and 6% at the top (`SKY_MASK`). These
+  fades are worked out with the scene's own undrifted camera with no Scene placement (`uHomePV`), so
+  they slide and shrink with the scene as it is placed and stay put as the camera drifts. And
+  whatever the drift and the placement do, everything is clear of the outer 1% of the canvas itself
+  at its sides and 1.5% at its top and foot, and comes in over 2.5% and 3% more (`CANVAS_FADE`), so
+  nothing is cut by the canvas's edge. Measured in the render suite: no pixel is lit in the outer
+  three of any of the three pages through finales with every setting at its most and at its
+  heaviest and the camera drifting its furthest, nor at a Scene Size of 40; on the 1920 page the far
+  shore's waterline is 38.7% of the way up the canvas, the water and both reflections draw only
+  under it, and the shore only over it.
+- **The launch sites.** Eight, evenly along a line on the water (`SITE_Z`, -11) from -9 (low, at
+  the left) to +9 (high, at the right) (`SITES`); each has a small red light standing on the water
+  (0.07 high) that never goes out. A shell goes up within 0.45 across and 0.7 deep of its site
+  (`SITE_JIT`). Each site has a colour family, its main colour and a second (`FAMS`): from the left
+  red, orange, gold, green, cyan, blue, violet and white.
+- **The sound and the settings.** `burstOf(v)` is Burst chance's share of the voice's launch
+  budget (1 at 60, its default, none at 0, five thirds at 100; it does not touch Idle animation's
+  shells: measured under Node, with the mic off and Idle animation on, 17 18 18 16 17 shells in a
+  minute over five nights at Burst chance 0, and the same at 60 and 100); `countOf(v)` Particle count's share of the stars
+  in a shell (0.2 at 0, 1 at 50, 1.8 at 100); `gravityOf(v)` Gravity's share of the stars' fall (1
+  at 40, its default, none at 0, two and a half at 100); `fadeOf(v)` Trail fade's share of how long
+  the trails last (4 to the power of 0.3 less a hundredth of the setting: 1 at 30, its default, 1.52
+  at 0, a quarter of that at 100: `FADE_BASE`); `driftOf(v)` Camera drift's (none at 0, twice at
+  100). What is not a number is the default, and every setting is held to 0 to 100. `runOf(b)` is
+  the run of log bands site `b` hears, three from band `2 + 3b` (`BAND_RUNS`): the left one 84 to
+  137 Hz, the right one 2.7 to 4.4 kHz. `loudness(bins, b, gain)` is the mean of that run times
+  `gain`, at most 1; the scene hands it no Gain (the kit's level, which carries Gain, fills the
+  budget instead). The level and the syllables are the kit's `audio.level` and `audio.flame`. It
+  does not read `slices`; it reads the log bands only through `loudness` (mirrored in
+  `tools/input-readers.mjs`, group 12).
+- **The ear (Summer's).** `hear(st, how)`, as the Autumn ring's: each site's band against its own
+  running average and spread (0.25 a second, learnt only while the level is over 0.08, the spread
+  at least 0.02 as a square), what is common to all eight taken out, what is left scaled by its
+  own running size (0.5 a second, at least 0.12), 0.55 of it shown while the level is over 0.15
+  (in at 8 a second, out at 12); beside it the voice's colour (each band's average against the
+  mean of the eight's, at least 0.1), in at 3 a second and out at 0.6. A row is the two together,
+  held to -1 and 1.3, followed at 9 a second up and 3.5 down. The level follows at 2.2 up and 0.6
+  down, the syllables at 14 and 3 (`SEA_RATE`, `LIFT_RATE`); with the mic off and Idle animation
+  on, as if to a level of 0.3 and syllables of 0.2 (`IDLE_SEA`). `looks(st, how)` eases Particle
+  count, Gravity, Trail fade and Burst chance toward their settings at 6 a second, and Camera drift
+  at 0.3 (`DRIFT_RATE`), so the camera never lurches when it is moved in one go; Relaunch seconds
+  is taken as it is, 0 to 10.
+- **The launcher.** `launcher(st, how)`: a site charges while its band stands over its own average
+  by more than 0.15 of its spreads, at 3 a second for each spread over, times one and half its row
+  (`CHARGE`); one that has sent nothing up for 5 s charges as well, at half the level a second
+  (`CHARGE_WAIT`), so a voice with little in a site's band still uses it now and then; never over
+  3; in a pause the charge ebbs at 0.35 a second. The budget fills at (0.15, 2.6 times the level to
+  the power 1.6, and 0.6 times the syllables times the level) launches a second, times Burst
+  chance's share (`RATE`), saved up to 0.6 and 3.4 times the level, never less than one (`CAP`).
+  Shells go up only while the voice is clearly there (its shape shown 0.3 or more and the level over
+  0.15: `LAUNCH_GATE`). Of the sites that are ready (charged to 1 or more, half a second since their
+  last shell: `BAND_GAP`), the one whose charge over one and 1.2 for each of its recent launches
+  (forgotten over 5 s: `USE`) is the most goes first; but a site that has fired more than its share
+  lately (its recent launches over the eight's mean) is held back unless its charge is one and 3
+  more for each launch over (`FAIR`): a site held back gives way to any ready site that is not, and
+  when every ready site is held back, the one of them that would go first goes all the same: the
+  rule never throws a shell away. A launch spends one of the budget and empties its site's
+  charge. The voice sends no shell up while ten rockets are in the air
+  (`IN_FLIGHT`); the finale's shells and the crackles a peak adds are not held to that. Measured
+  under Node: the voice alone at full level, Burst chance 100 and every site held charged, 8
+  rockets at once at the most in a minute; a thump in silence 9 (the finale's own); a thump and
+  three more peaks 0.6 s apart 16, more than ten for 1.5 s; a thump every 0.25 s for a minute while
+  talking 15. A shell's strength is 0.15, and
+  0.65 of the level, 0.3 of its site's row (when over 0) and 0.15 of the syllables, at least 0.12
+  and at most 1.1 (`STR`). It bursts at 2.2 and 2.4 times its strength and up to 0.35 more high
+  (`APEX`), held so that the burst reaches no more than 1.15 of its radii (`REACH`) over where it
+  bursts and stays under `ceilAt`, never lower than 1.4; it rises on a rocket slowing at 3.2 a
+  second a second (`RISE`; the barrage's 5.4, the great willow's 2.6), on a visible trail of 65
+  sparks and 20 puffs of smoke a second (`ROCKET_SMOKE`). Measured, launches a site from the left:
+  in a minute of the speech-shaped sound under Node, 13 16 14 15 15 14 13 11 at 150 Hz and 7 13 14
+  15 16 16 13 11 at 220 Hz; in the render suite, over thirty seconds of each sound recorded through
+  the real analysis, 9 8 8 9 8 8 8 7 (65 in all) for the speech at 150 Hz, 6 9 9 8 8 8 8 7 (63) at
+  220 Hz, and 6 6 6 6 6 5 13 5 (53) for the music, its busiest site 2.6 times its least (before
+  `FAIR`, 6 6 6 6 6 5 14 5, 2.8 times; with `FAIR` as first built, which held a site over its share
+  back even with no other ready, 6 6 6 6 6 5 9 5, 1.8 times); from the 150 Hz recording 23, 65 and
+  89 shells at Gain 50%, 100% and 200%, every site in use at each. A sound as loud in every band
+  stands no site out (measured: 15 launches a site in a minute). One site's band coming and going
+  every half second for a minute while the others hold steady (a level of 0.7, Burst chance 60)
+  sends up 8 8 8 8 8 8 56 7 (it the seventh). Measured under Node over sixty seconds of each of the
+  review's sounds recorded through the real analysis (music; beeping tones at 1 kHz and 3.3 kHz; a
+  steady 1 kHz tone; speech at 150 and 220 Hz; four voice-like sounds, each in one site's band), at
+  Gain 100% and 200% and Burst chance 30, 60 and 100: in 58 of the 60 the voice sent up as many
+  shells as before `FAIR` or more, and in the other two 214 for 216 and 97 for 98 (another site
+  having gone first, so the dice fell otherwise); with `FAIR` as first built, 42 of the 60 sent up
+  fewer, down to 0.72 of them. At Gain 100% and Burst chance 60, launches a site now, before `FAIR`
+  and as first built: music 9 9 11 11 10 10 30 14 (its busiest 3.3 times its least), 9 9 11 11 10
+  10 29 14 (3.2) and 9 9 11 11 10 10 20 14 (2.2); the beeping 3.3 kHz tone 7 7 6 6 7 6 8 32, the
+  same, and 7 7 7 6 7 6 8 18; the beeping 1 kHz tone 7 7 11 16 29 27 7 7, the same, and 7 7 11 16
+  21 21 8 7; the voice-like sound in the seventh site's band 8 8 7 7 7 7 43 7, the same, and 8 8 8
+  8 7 7 20 7; the steady 1 kHz tone 8 8 8 7 9 8 8 8 (64), the same, and 8 8 8 8 9 8 8 7 (64);
+  speech at 150 and 220 Hz launch for launch the same all three times. So a sound in one or two
+  sites' bands leans on them as it did before the rule; the rule spreads the shells only where a
+  site not held back is ready.
+- **The shells.** `pickKind(st, b, str)` draws a kind by the site's own weights (`TYPE_W`): the
+  low sites peonies, chrysanthemums, willows and palms; the high ones rings, crackles and strobing
+  peonies with a few peonies and chrysanthemums; a shell under strength 0.45 is a willow or a palm a
+  fifth as often (`WEAK`); the voice never throws a mine. `burstShell` bursts it by its kind's row
+  (`SHELLS`): its radius (times 0.85: `R_SCALE`), its stars (times Particle count's share, at least
+  6), their drag, their share of the fall, how long they burn, their size and brightness, and how
+  much smoke it leaves. A peony is an even ball of stars; two in five change to the site's second
+  colour between 0.5 and 0.65 of their burn (`CHANGE`), and 45% have an inner ball of the second
+  colour, slower and without trails (`PISTIL`). A chrysanthemum's stars trail sparks, 12 a second
+  each, gold, flickering silver or their own colour (`TRAILS`), and a little smoke. A willow is
+  gold, its stars falling 1.6 times as fast and leaving hanging gold trails; each grows a tail of
+  0.55 s of its fall over its first second (`WILLOW_TAIL`), dims as it falls and glitters toward its
+  end. A palm has a few heavy stars, all thrown upward, trailing 40 sparks a second. A ring's stars
+  fly in one plane turned toward the camera. A crackle's stars each end in 4 to 7 pops of glitter
+  (`POPS`). A strobing peony's stars flash 11 times a second, lit 45% of each (`STROBE_HZ`,
+  `STROBE_ON`). A mine (the finale's only) has no rocket: it bursts on the water at its site,
+  throwing its stars up in a cone, each at most 0.45 radians from straight up (a half-angle: the
+  cone is 0.9 radians across), each trailing its own colour. Every burst has
+  one flash, a place in the table of bursts for its light (64: `BURSTS`), and a ball of smoke of 5
+  and 5 times its radius puffs, times its kind's smoke.
+- **How a star burns.** `stepSparks(st)`: every spark but a rocket slows by its drag toward 0.3 of
+  the wind (`WIND_PUSH`) and falls by gravity (1.24 a second a second at Gravity 40, times its own
+  share: `GRAV`), both worked out exactly over the step; a star comes in over 0.05 s and fades over
+  the last third of its burn (`starBright`). A star that reaches the water (0.03 high: `WATER_Y`)
+  goes out, glinting on it a moment if it is still brighter than 0.12 (`GLINT`). A star is drawn as
+  a streak of 0.035 s of its flight times Trail fade's share, and none is longer than 0.5 before
+  Trail fade (`STREAK`, `STREAK_MOST`). A trail spark (`EMBERS`, one row a kind) lasts its time
+  times Trail fade's share. Trail sparks and glitter are made only while under 72% of the pool is
+  in use (`EMBER_ROOM`).
+- **The light.** `burstLight(st, k, age)`: a flash 2.4 bright dying over 0.09 s, then 0.45 times
+  the share of its stars still alive (to the power 0.7), coming in over 0.12 s (`LIGHT`). The six
+  brightest bursts whose light is over 0.01 light the water (their columns), the far shore and its
+  glow, and the smoke (0.17 of it: `SMOKE_LIT`), from twelve places (`NL`). `stepLights(st)` keeps
+  each burst in its place: one that has a place already counts 1.25 times its light, so two
+  near-equals do not swap back and forth; a light whose burst is no longer among the six fades out
+  over 9 steps (0.15 s) before another burst may take its place, and a burst taking a free place
+  fades in over as long. A burst among the six the very step it bursts has its light at full at once
+  (its flash is new light anyway): it takes a free place, or if none is free the place whose fading
+  light is giving the least, which goes out then; any other burst among the six waits for a free
+  place. A burst that is over gives its place up at once (`LIGHTS`): its light follows how many of
+  its stars are left, not how bright they are, so it is still lit a little the step its last star
+  dies, and goes out in that one frame. Measured under Node, each step read, through 12 finales (a
+  thump every 25 s, talking between) at Particle count 0, 50 and 100 and four minutes of loud
+  talking at Burst chance 100: every burst among the six the step it burst (610, 612, 616 and 1325
+  of them, the 12 great willows of each run of finales among them) had its light at full that step;
+  no place was taken from a fading light, and no burst among the six waited for a place; no light
+  changed from one frame to the next by more than its own burst's change and a ninth of its light
+  (3448, 3519, 3477 and 15253 frames had a light fading). With eight places, the same nights
+  (measured with `NL` set to 8) took a place from a fading light 90, 86, 85 and 94 times, the
+  brightest so taken giving 0.842, and one giving the whole of its own light. Through 12 finales a
+  thump every 30 s, at most 21 bursts were alight at once and at most 11 of the twelve places in use.
+- **The smoke.** A pool of 768 puffs (`SMOKES`). A puff takes the wind's speed at 1.5 a second
+  (`SMOKE_DRAG`) and rises a little (0.03 to 0.06 a second), never below 0.12; it grows as it goes,
+  slowing, comes in over 0.35 s, and from 0.3 of its life thins and wears into wisps (`SMOKE_IN`,
+  `SMOKE_OUT`, `SMOKE_WEAR`), turning at up to 0.25 radians a second (`SMOKE_SPIN`). `paintPuffs`
+  paints four billows once, each a soft body heaped with rounded lumps and a fine grain; the shader
+  wears a puff by cutting its billow below a rising level, so an old puff is wisps. In a finale a
+  puff lasts half as long again (`FINALE_SMOKE`). A rocket's trail smokes only while fewer than 60%
+  of the puffs are in use (`TRAIL_SMOKE_ROOM`). The wind across the lake is 0.14 to the right, and
+  0.07 more on a wave 203 s long and 0.04 on one 57 s long (`WIND`).
+- **The finale.** `finale(st)`: a hard peak of the mic, through the real `TimbreHelix.createShatter`
+  machine (Finale sensitivity its threshold, by DNA's rule), starts the barrage: 18 shells across
+  the whole shore, from both ends inward and out again, 0.115 s apart (`FIN_SITE`, `FIN_KIND`,
+  `FIN_AT`), and 8 low mines bursting on the water between 0.25 and 2.05 s; then the great willow
+  goes up from the middle at 1.95 s (`BIG`): 320 stars (times Particle count's share) of radius 3,
+  burning 5.2 s give or take 1.2, falling 1.8 times as fast, 1.5 times as wide as tall and 0.6 as
+  deep, with a bigger, longer flash and more smoke. What is in the air finishes its own flight; the
+  voice sends nothing up meanwhile. The willow is over once 3% of its stars are left, or 9 s after
+  it burst (`BLOOM_END`); its smoke hangs 0.8 s, then each puff clears within 1.5 s more, over 3.2
+  s, as the wind gets up to three times as hard (`CLEARING`). The voice is answered again 3.6 s
+  (`CLEAR_S`) and Relaunch seconds after the willow is over, with 0.6 of a launch saved up
+  (`RESUME_TOKENS`, times Burst chance's share up to 1); the rest is the 10 s after that
+  (`FINALE_REST`), whatever Relaunch seconds is. The rule for peaks: a peak while a finale is on or in
+  its rest is `jostle(st)`, which adds three crackles, 0.05 s on and 0.12 s apart, each from a site
+  at random, rising as the barrage's shells do (`JOSTLE_ADD`, six waiting at most: `JOSTLES`),
+  whatever the finale's stage, and never holds the voice off longer; a crackle not up by the end of
+  the rest is let go (`jostleStep`), so a peak's crackles belong to a finale and its rest and to
+  nothing else. Any other peak starts a finale, however long since the last. `heedMachine(st,
+  machine, ask)` steps the real shatter machine as the scene does and hands every peak it hears to
+  `finale(st)`: it hears a peak by DNA's rule (the raw input at or over the threshold with the mic
+  on, one each 0.6 s at most, so a peak under 0.6 s after the last one heard is not heard); its
+  pieces are never let come home (no calm wait is long enough), so whether it calls a peak a shatter
+  or a jostle decides nothing. DNA's other rule, no peak heard until the mic has been on 0.4 s, the
+  machine keeps only while it is whole, so the scene keeps it (`MIC_REARM`): until the mic has been
+  on 0.4 s since it last came on, or since the page loaded, `heedMachine` shows the machine no peak,
+  so a pop as the mic comes back (a device switch, a change of the input's processing, a capture
+  retry) starts nothing and adds nothing, after a finale as before the first, and does not hold off
+  a thump after it. `heedGap(st, reset)` (after the page has stopped, the ear keeps what it learnt)
+  counts the machine starting again. Measured under Node through the scene's own `build()` and
+  `update()` (three.js stood in for), the mic off for 0.1, 0.5, 2 or 10 s with Idle animation off
+  and on, before any finale, during one, in its rest and after it, at Finale sensitivity 50 with a
+  pop of 1 and at 100 with a pop of 0.55: in 192 runs, a two-frame pop 0, 0.1 or 0.3 s after the mic
+  came back was heard in none, and a thump 0.5 s after it was heard in all, 102 times a finale and
+  90 times crackles, as the night stood. Before the night kept the rule, the same pops were heard in
+  144 of the 144 runs after a finale had been (54 finales, 90 times crackles), and the thump after
+  each was not heard (the machine's 0.6 s).
+  Measured under Node, a thump while talking at 10.00 s at Relaunch seconds 0: the willow up at
+  11.95 s, burst at 13.07 and over at 18.45 (5.38 s after it burst), the voice answered again from
+  22.07 with 0.64 of a launch saved up, and its first shell 0.18 s after that.
+
+From the thump to the voice answered again, in seconds, at each Relaunch seconds; measured under
+Node with the review's talking voice and a thump in it, the night stepped as `update()` steps it
+(the real shatter machine heeded through `heedMachine`, then `advance`). "Before" is this effect
+before Relaunch seconds was made to count from the willow's end: from 0 to 8 it changed nothing.
+
+| Relaunch seconds | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Talking after the thump | 12.13 | 13.13 | 14.13 | 15.13 | 16.13 | 17.13 | 18.13 | 19.13 | 20.13 | 21.13 | 22.13 |
+| Silent after the thump | 12.13 | 13.13 | 14.13 | 15.13 | 16.13 | 17.13 | 18.13 | 19.13 | 20.13 | 21.13 | 22.13 |
+| Gravity 0 | 13.00 | 14.00 | 15.00 | 16.00 | 17.00 | 18.00 | 19.00 | 20.00 | 21.00 | 22.00 | 23.00 |
+| Gravity 100 | 9.27 | 10.27 | 11.27 | 12.27 | 13.27 | 14.27 | 15.27 | 16.27 | 17.27 | 18.27 | 19.27 |
+| Particle count 0 | 12.15 | 13.15 | 14.15 | 15.15 | 16.15 | 17.15 | 18.15 | 19.15 | 20.15 | 21.15 | 22.15 |
+| Particle count 100 | 11.92 | 12.92 | 13.92 | 14.92 | 15.92 | 16.92 | 17.92 | 18.92 | 19.92 | 20.92 | 21.92 |
+| 30 frames a second | 12.17 | 13.17 | 14.17 | 15.17 | 16.17 | 17.17 | 18.17 | 19.17 | 20.17 | 21.17 | 22.17 |
+| 144 frames a second | 11.87 | 12.87 | 13.87 | 14.87 | 15.87 | 16.87 | 17.87 | 18.87 | 19.87 | 20.87 | 21.87 |
+| Before, talking | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.13 | 12.62 | 13.62 |
+
+Each step of every row but the last measured 1.000 s; the Node suite's own voice gives 12.07 to
+22.07. The default is 0, which gives the 12.13 s the old default of 3 gave.
+
+Peaks, measured the same way at 60 a second, talking under the threshold between them (an empty
+sky is no spark in it but the sites' eight lights, counted from the first finale on; each run was
+followed by thirty seconds more of talking, and every run ended answering the voice). A loud
+talker at Finale sensitivity 100, syllables peaking up to 0.7 or 0.6, for four minutes, three
+voices each:
+
+| Peaks up to | Finales | Between finales | The voice's shells a minute | Crackles up in a finale, in its rest, outside both | Longest empty sky |
+|---|---|---|---|---|---|
+| 0.7 | 11, 11, 11 (2.75 a minute) | 21.88 to 24.21 s | 43.0, 37.8, 42.3 | 321, 268, 0; 346, 264, 0; 322, 293, 0 | 0.03, 0.10, 0.03 s |
+| 0.6 | 11, 11, 11 (2.75 a minute) | 22.04 to 27.55 s | 42.8, 44.3, 44.8 | 213, 179, 0; 214, 188, 0; 234, 180, 0 | 0.35, 1.70, 0.12 s |
+
+Peaks from 10 s on, at Relaunch seconds 0, 3 and 10 (every peak heard but where said; in none did a
+crackle go up outside a finale and its rest):
+
+| What the mic does from 10 s | Finales at 0, 3, 10 | Longest empty sky at 0, 3, 10 |
+|---|---|---|
+| A peak of 0.95 every 2 s for a minute | 3, 3, 2 | 0.07 s, 4.42 s, none |
+| every 3 s | 3, 3, 2 | 0.58, 4.48, 0.25 s |
+| every 4 s | 3, 3, 2 | 1.28, 5.92, 1.33 s |
+| every 6 s | 3, 2, 2 | 1.88, 1.82, 3.23 s |
+| every 8 s | 3, 2, 2 | 1.53, 4.37, 5.22 s |
+| A thump every 0.25 s for a minute (80 of the 240 heard: DNA's 0.6 s) | 3, 3, 2 | none, 4.63 s, none |
+| A thump every 3 s for two minutes | 5, 5, 4 | 0.28, 3.78, 1.37 s |
+| every 4 s | 5, 5, 4 | 1.30, 4.73, 7.12 s |
+| every 4.5 s | 6, 5, 4 | 1.75, 3.82, 10.23 s |
+
+With a thump every 3 to 4.5 s a finale came every 22.5 to 24 s at Relaunch seconds 0, every 27 to
+28 s at 3 and every 32 to 36 s at 10: a finale, its rest, and the next thump. A thump in the last
+0.45, 0.3 or 0.1 s of the rest and another 0.2, 0.35 or 0.55 s after its end, at Relaunch seconds
+0, 3 and 10: each time the first added crackles (three went up before the rest ended, or one when
+it came 0.1 s before the end, the other two let go) and the second started the next finale. The
+longest empty sky in those runs, 2.27 to 2.47 s at 0, 4.85 to 5.90 s at 3 and 11.87 to 12.02 s at
+10, ran from the willow's last sparks going out to the voice's first shell once it was answered
+again: at 0, 0.63 to 1.15 s of it came after the voice was answered (the talker between phrases,
+until its next syllable came 1.12, 0.97 and 0.60 s on); at 3, 0.18 s twice, and 1.25 s once (0.12 s
+of a syllable, too little to save up a whole launch, then a pause); at 10, 0.20 s each time. The
+rest of it was the wait after the willow (3.6 s, `CLEAR_S`, for the smoke to clear) and, at 3 and
+10, the wait Relaunch seconds asks for.
+
+- **In silence.** With the mic on, while the level is under 0.04 and nothing is in the air, a
+  glitter of 9 to 13 gold-white sparks hangs in the sky now and then, every 4.5 to 8.5 s
+  (`TWINKLE_EVERY`, `TWINKLE_QUIET`), and never while the voice is up. With the mic off and Idle
+  animation on, a shell goes up every 2.6 to 4.2 s (`IDLE_EVERY`) whatever Burst chance is (at 0
+  too), and nothing starts a finale. With
+  the mic and Idle animation both off no step is taken: the night and the camera's drift stop.
+- **The pools.** 8192 sparks (`SPARKS`): rockets, stars, trail sparks, flashes, glitter, glints and
+  the sites' lights; a spark takes the lowest free place. A burst leaves 96 places free
+  (`STAR_KEEP`) and, when the pool is short, has what is free, its stars and its inner ball alike.
+  Measured under Node, in a loud minute at Particle count 100, Burst chance 100 and Trail fade 0:
+  6215 sparks at the most, the 768 puffs full (534 refused while it was), 11 bursts at once; no
+  spark and no burst refused.
+- **What is drawn.** `createSheet()` is what `dress(out, st)` fills: four numbers of four for each
+  spark (where it is and its radius; how it moves and its solid dot's opacity; its colour and its
+  glow; its heat, its streak and its glow's size), the smoke's lists, the brightest bursts' places,
+  colours and sizes, the water's phases and the camera's drift; each drawn as far on as the night
+  is ahead of its steps. The sparks' four lists are sent every frame up to the last spark alive;
+  the smoke's only while there is some (and once more as the last goes).
+- **The step.** `stepShow(st, how)` is one step of 1/60 s: the ear, the looks, the level and the
+  wind, the finale, the launcher, the quiet, the sparks, the smoke and the bursts' light.
+  `advance(st, dt, how)` takes the steps that are due, a step once half of it is due and six at
+  most (`STEPS_MAX`). A night is its seed and its sound: `createShow(SEED)` makes one, `rand(st)`
+  is its own generator, and nothing in it reads `Math.random` or a clock.
+
+Worth knowing:
+
+- The sparks are one instanced quad drawn three ways from the sheet's own lists: the solid dot (a
+  white-hot core, its colour, and an edge darker still, its colour times 0.42: `EDGE_DARK`), so a
+  star reads on a light page as on a dark one; its glow, added light; and its
+  reflection in the water, added light stretched 2.4 times down the water and broken by the ripples
+  (`REFLECT`; the trail sparks, the most of them, are not mirrored). A spark is never less than a
+  pixel and a half across, worked out from the canvas's height as the kit sized the camera, never
+  read from the page each frame. Measured in the render suite after three seconds of talking: the
+  stars alone (their dots and their glow) stand 18 of 255 or more away from a light grey (217) in
+  11186 pixels and from a dark one (30) in 13139, 24.2 and 45.6 of 255 on the mean where they are
+  drawn.
+- A pale dot leaves a little of the page showing (`PALE_SEE`): where the colour it is drawn in has
+  its least channel 0.2 of its most or more, up to 0.15 of what is behind it, all of that from 0.45.
+  Of the colours as drawn: the white site's white, the silver trail sparks, the gold site's cream,
+  the cyan site's pale cyan and the blue site's pale blue leave 0.15; gold-white (the pops, the
+  glints on the water, the gold-white crackles) 0.128; the orange site's pale gold 0.063; the white
+  site's pink 0.047; the white-hot core of any star up to 0.15. The rest leave none: the red,
+  orange, gold, green, cyan, blue and violet sites' own colours, the red site's gold, the green
+  site's lime, the violet site's pink, gold (willows, palms, rockets), the dim gold trails, a
+  rocket's tail, a trail spark's deep red and the sites' red lights. Before, such a star read on a
+  light page as a grey disc in the white ring
+  of its glow. Worked out under Node as the review did (the glow, the dot by its blend, the kit's
+  tone mapping, sRGB, the browser's composite), a dot's body over a light grey (217), in luma
+  against the page, before and now: site 7's white +8 and +38, pale blue -9 and +23, cream +11 and
+  +38, pale cyan +8 and +36, gold-white +4 and +32; over a dark grey (30) the same bodies 4 to 5
+  levels brighter, over black the same to the level; red, gold, green and blue bodies the same on
+  every page. Over the stars of a finale (the review's night, every sixth frame from the thump),
+  the share of star bodies within 12 of the light page and greyish (less than 32 between their
+  channels) went from 14.2% to 0.0%, and of white-hot centres from 16.7% to 0.0%. Measured in the
+  render suite, the dots alone through six seconds of talking: of the pixels of pale dots' bodies
+  (half opaque or more, their least channel 0.85 of their most or more), 2188 of 2629 stand 18 of
+  255 or more above the light grey and 302 within 12 of it (before, 1157 of 2740 and 1155). And a
+  strong colour's dot leaves none of the page showing: of the pixels of strong dots' bodies in the
+  same frames (half opaque or more, their least channel 0.3 of their most or less), 1631 of 15247
+  hide the page whole (the canvas's alpha 250 or more); drawn with every dot leaving 0.15 of the
+  page showing, 256 of 13865 did.
+- A dot hides the page by its opacity but never darkens light already drawn: its blend keeps the
+  brighter of the dot and what is under it, channel by channel. Plainly blended, a crackle's pop or
+  a rocket's head showed a dark rim inside its own bright glow, and a cooling ember a dark speck in
+  another star's. And the scene asks the kit for no afterglow (`LINGER`, 0.001 s): the kit wipes its
+  afterglow wherever a solid thing was drawn, so each dot cut a dark hole in its own fading glow as
+  it dimmed, strobed or went out (the strobing peony's stars were rings). Measured in the render
+  suite, the same night drawn with the sparks' glow alone and again with their dots as well, mid-
+  barrage and at the great willow: 0 and 0 pixels darker for the dots by 24 of 255 or more
+  (measured the same way during the build with a fix undone, mid-barrage: 97 with the plain blend,
+  156 with an afterglow of 0.04 s, the one asked for before). So Trail veil, which sets the kit's
+  afterglow, no longer changes this effect (the 2D effect's trails were a veil it set): worked out
+  with the kit's own arithmetic, the afterglow left after one frame at 60 a second is 5.71e-8 of it
+  at Trail veil 0 and 5.51e-8 at 100. Trail fade is this effect's own.
+- The smoke is grey, normally blended, and lit by the bursts; measured alone eight seconds after a
+  thump, it stands 18 of 255 or more away from the dark grey in 24228 pixels (the render
+  suite) and from the light grey in 0 pixels, 6.7 and 3.6 of 255
+  from them on the mean where it is drawn (the same run measured during the build), so on a light
+  page it all but vanishes. That is left as it is: smoke dark enough to show on a light page would
+  read as soot on a dark one.
+- The transparent things are drawn in a fixed order of their own: the water, the shore's
+  reflection, the sparks' reflections, the town's glow, the far shore, the sparks' glow, the smoke,
+  the sparks' dots (light added first where it is added, so a spark keeps its colour over the smoke
+  on a light page).
+- Its colours are its own: the palette does not recolour it.
+- The far shore (2880x144) and the puffs (512x512) are painted once, into canvas textures; the
+  scene makes five GL textures in all as it starts and deletes every one when it stops (measured
+  by the render suite).
+- The cost, measured in the render suite with every setting at its heaviest, the better of two
+  passes, in ms (script and whole frame finished by the GPU talking, then script mean, its 99th
+  percentile and whole frame through the finale): the fireworks 1.08/2.33,
+  then 0.99/1.50/2.00; beside them, each through its own thump, Autumn 0.93/2.16, then
+  1.42/2.30/2.10; Summer 0.32/1.71, then 0.17/0.30/1.38; Spring 0.97/1.96, then 0.72/1.10/1.44;
+  Halloween 1.29/2.63, then 1.39/1.90/2.57.
 
 ## When Streamer.bot is away (the `offline` class)
 

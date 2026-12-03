@@ -13,7 +13,8 @@ import '../overlay/phosphor.js';
 import '../overlay/spring.js';
 import '../overlay/summer.js';
 import '../overlay/autumn.js';
-const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer, AUTUMN = globalThis.TimbreAutumn;
+import '../overlay/fireworks.js';
+const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer, AUTUMN = globalThis.TimbreAutumn, FIREWORKS = globalThis.TimbreFireworks;
 
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const avg = (f, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += f[i]; return sum / ((to - from) * 255); };
@@ -21,7 +22,7 @@ const rms64 = (w) => Math.sqrt(w.reduce((sum, v) => sum + ((v - 128) / 128) ** 2
 const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
-const SEASONAL = ['dia-de-muertos-calavera', 'easter-eggs', 'lunar-new-year-lanterns', 'new-year-fireworks', 'st-patricks-shamrocks', 'valentines-hearts'];
+const SEASONAL = ['dia-de-muertos-calavera', 'easter-eggs', 'lunar-new-year-lanterns', 'st-patricks-shamrocks', 'valentines-hearts'];
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -67,19 +68,18 @@ export const readers = [
 
   // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
   { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
-  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL.filter((n) => n !== 'new-year-fireworks'), limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
+  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
   // (The render suite's guard has only Valentine's hearts for the treble: the lanterns work it out and never use it, and read as 0 it moves the
-  // Dia de Muertos candles, the shamrocks' spin and the eggs' sparkles by under a tenth of the guard's tolerance in that frame; the fireworks
-  // have next to nothing drawn then. So for each of the six, every line of bandAverage is written out here and held (its guard against no
-  // slices, held with the line naming the function; the slices it picks, a and b; the sum's start, held with the line summing them, as the
-  // fireworks have a second `let s = 0;` in getRMS; the count; the line dividing the sum), and the treble line together with what follows it
-  // to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
+  // Dia de Muertos candles, the shamrocks' spin and the eggs' sparkles by under a tenth of the guard's tolerance in that frame. So for each of
+  // the five, every line of bandAverage is written out here and held (its guard against no slices, held with the line naming the function; the
+  // slices it picks, a and b; the sum's start, held with the line summing them; the count; the line dividing the sum), and the treble line
+  // together with what follows it to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
   { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
     mirrors: SEASONAL.flatMap((n) => ['function bandAverage(lo, hi) {\n    if (!slices || slices.length === 0) return 0;', 'const a = Math.floor(lo * slices.length);', 'const b = Math.min(slices.length, Math.floor(hi * slices.length));', 'let s = 0;\n    for (let i = a; i < b; i++) s += slices[i];', 'const n = Math.max(1, b - a);',
-      'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);' + (n === 'new-year-fireworks' || n === 'valentines-hearts' ? '\n        rms = getRMS();' : '') + '\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
+      'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);' + (n === 'valentines-hearts' ? '\n        rms = getRMS();' : '') + '\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
 
   // Group 6: the scene kit's level.
-  { group: 6, name: "the scene kit's level", effects: ['every kit scene (24 effects)'], limit: 0.05,
+  { group: 6, name: "the scene kit's level", effects: ['every kit scene (25 effects)'], limit: 0.05,
     mirrors: [['overlay/scene-kit.js', 'if (bands) return Math.min(1, bands.level * cfgGain);']],
     old: (t) => Math.min(1, Math.max(rms64(t.w) * 3, avg(t.f, 0, 6) * 1.1)), new: (t) => (t.b ? Math.min(1, t.b.level) : NaN) },
 
@@ -123,6 +123,14 @@ export const readers = [
   ...Array.from({ length: AUTUMN.VOICES }, (_, b) => ({ group: 11, name: `autumn's voice ${b} (was the bass, values 0-4; now log bands ${AUTUMN.runOf(b)[0]}-${AUTUMN.runOf(b)[1] - 1})`, effects: ['autumn-leaves'],
     mirrors: b === 0 ? [['overlay/autumn.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;']] : undefined,
     old: (t) => avg(t.f, 0, 5), new: (t) => AUTUMN.loudness(t.f, b, 1) })),
+
+  // Group 12: the New Year fireworks' eight launch sites. The 2D fireworks heard the bass (bandAverage(0, 0.18), values 0-4) of the slices;
+  // site b is the mean of a run of three log bands (runOf(b)), from 84 Hz for the left-hand site to 4.4 kHz for the right-hand one, as its
+  // loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit:
+  // `--steps state --only new-year-fireworks --watch rows` reads the rows as the scene makes them.
+  ...Array.from({ length: FIREWORKS.VOICES }, (_, b) => ({ group: 12, name: `fireworks' site ${b} (was the bass, values 0-4; now log bands ${FIREWORKS.runOf(b)[0]}-${FIREWORKS.runOf(b)[1] - 1})`, effects: ['new-year-fireworks'],
+    mirrors: b === 0 ? [['overlay/fireworks.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 5), new: (t) => FIREWORKS.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is
