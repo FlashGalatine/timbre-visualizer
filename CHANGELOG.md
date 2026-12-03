@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.372] — 2026-12-03
+
 The New Year fireworks are rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
 `overlay/fireworks.js`; changed: `overlay/factories/new-year-fireworks.js`, the three overlay pages
 and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to re-paste
@@ -1318,7 +1320,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...main
+[1.0.372]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...v1.0.372
 [1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
 [1.0.268]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.252...v1.0.268
 [1.0.252]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.235...v1.0.252
