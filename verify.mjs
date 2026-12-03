@@ -10321,7 +10321,7 @@ await import('./overlay/fireworks.js');
 
   // THE NIGHT'S STEP AND ITS EAR (Summer's ear, pinned again here)
   const silent8 = [0, 0, 0, 0, 0, 0, 0, 0];
-  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 3 }, over);
+  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, bands: silent8, count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 0 }, over);
   const mk = (seed = K.SEED) => K.createShow(seed);
   const steps = (st, n, h, each) => { for (let i = 0; i < n; i++) { K.stepShow(st, typeof h === 'function' ? h(i) : h); if (each) each(st, i); } };
   const snapshot = (st, skip = []) => Object.keys(st).sort().filter((k) => !skip.includes(k)).map((k) => { const v = st[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''); }).join('|');
@@ -10403,8 +10403,8 @@ await import('./overlay/fireworks.js');
     for (let n = 0; n < 60 * 40; n++) K.looks(lk, how({ count: 1.8, gravity: 2.5, fade: 0.25, burst: 5 / 3, drift: 2 }));
     const little = mk(); little.lookCount = 0.99995; K.looks(little, how({ count: 1 }));
     const rl = [5, -2, 14, 'x', NaN].map((r) => { const q = mk(); K.looks(q, how({ relaunch: r })); return q.relaunch; });
-    ok(snapped && eased && lk.lookCount === 1.8 && lk.lookGravity === 2.5 && lk.lookFade === 0.25 && lk.lookBurst === 5 / 3 && lk.lookDrift === 2 && little.lookCount === 1 && rl.join() === '5,0,10,3,3',
-      'when the scene starts its look is the settings as they are; Particle count, Gravity, Trail fade and Burst chance moved in one go are each followed at 6 a second, Camera drift at 0.3, and each comes to rest on its setting exactly; Relaunch seconds is taken as it is, 0 to 10 (3 when it is not a number)');
+    ok(snapped && eased && lk.lookCount === 1.8 && lk.lookGravity === 2.5 && lk.lookFade === 0.25 && lk.lookBurst === 5 / 3 && lk.lookDrift === 2 && little.lookCount === 1 && rl.join() === '5,0,10,0,0',
+      'when the scene starts its look is the settings as they are; Particle count, Gravity, Trail fade and Burst chance moved in one go are each followed at 6 a second, Camera drift at 0.3, and each comes to rest on its setting exactly; Relaunch seconds is taken as it is, 0 to 10 (0 when it is not a number)');
   }
 
   // THE LAUNCHER: the budget, the charge, which site goes
@@ -10722,13 +10722,14 @@ await import('./overlay/fireworks.js');
 
   // THE FINALE, through the shatter machine as the scene drives it
   // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps`, `gaps` (frame: ms) where the
-  // page stopped drawing; the machine stepped first, its events heeded as the scene heeds them, then the night advanced by the frame.
-  const run = ({ frames = 2400, thumps = [600], gaps = {}, relaunch = 3, voice = null, settings = null, seed = K.SEED, each = null } = {}) => {
+  // page stopped drawing; the machine stepped first (its own calm wait, PEAK_CALM), its events heeded as the scene heeds them, then the night
+  // advanced by the frame at Relaunch seconds `relaunch`.
+  const run = ({ frames = 2400, thumps = [600], gaps = {}, relaunch = 0, voice = null, settings = null, seed = K.SEED, each = null } = {}) => {
     const st = mk(seed), mach = HXf.createShatter({ random: HXf.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', frames);
     let now = 100000; const events = [], log = { st, events, stages: [] }; let last = st.stage;
     for (let f = 0; f < frames; f++) {
       const gap = gaps[f] || 0; now += 1000 / 60 + gap;
-      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: thumps.includes(f) ? 1 : 0.05, threshold: HXf.threshold(50), reconnectS: relaunch, W: 1000, H: 1000, scale: 1, cut: () => stubs });
+      const ev = mach.step({ now, dt: 1 / 60, live: true, peak: thumps.includes(f) ? 1 : 0.05, threshold: HXf.threshold(50), reconnectS: K.PEAK_CALM, W: 1000, H: 1000, scale: 1, cut: () => stubs });
       if (ev === 'shatter') K.finale(st); else if (ev === 'jostle') K.jostle(st); else if (ev === 'return') K.calm(st); else if (ev === 'reset') K.heedGap(st, true);
       if (ev) events.push([ev, f, st.clock]);
       const h = Object.assign({}, v[f], { relaunch }, settings ? settings(f) : {});
@@ -10739,7 +10740,7 @@ await import('./overlay/fireworks.js');
     return log;
   };
   {
-    let atThump = 0, during = 0, mineYs = [], willowTop = -9, bigN = 0, finaleBy = null, smokeMost = 0, jump = 0, windJump = 0, lastWind = null, answered = -1;
+    let atThump = 0, during = 0, mineYs = [], willowTop = -9, bigN = 0, finaleBy = null, smokeMost = 0, jump = 0, windJump = 0, lastWind = null, answered = -1, tokensBack = -1;
     const alpha = new Map(), upAt = [];
     const log = run({ frames: 2400, each: (st, f) => {
       if (f === 600) { atThump = st.launches; }
@@ -10747,7 +10748,7 @@ await import('./overlay/fireworks.js');
       if (st.stage !== K.NONE) for (let i = 0; i < st.hi; i++) if (st.kind[i] === K.ROCKET && st.born[i] === st.n && st.shellBig[i] === 0) upAt.push(st.pos[3 * i]);
       for (let k = 0; k < 64; k++) if (st.bOn[k] && near(st.bBorn[k], st.clock, 1e-9)) { if (near(st.bPos[3 * k + 1], 0.12, 0)) mineYs.push(st.bPos[3 * k]); if (st.bN0[k] >= 300) bigN = st.bN0[k]; }
       if (st.stage === K.BLOOM && f % 3 === 0) for (let i = 0; i < st.hi; i++) if (st.kind[i] === K.STAR && st.burst[i] === st.willowBurst) for (const a of K.ASPECTS) willowTop = Math.max(willowTop, K.project(pr, st.pos[3 * i], st.pos[3 * i + 1], st.pos[3 * i + 2], 0.13, a)[1], K.project(pr, st.pos[3 * i], st.pos[3 * i + 1], st.pos[3 * i + 2], -0.13, a)[1]);
-      if (st.stage === K.NONE && f > 600 && st.resumes === 1 && finaleBy === null) { during = st.launches - atThump; finaleBy = Array.from(st.byKind); }
+      if (st.stage === K.NONE && f > 600 && st.resumes === 1 && finaleBy === null) { during = st.launches - atThump; finaleBy = Array.from(st.byKind); tokensBack = st.tokens; }
       if (st.resumes === 1 && answered < 0 && st.launches > atThump + 27) answered = st.clock;
       if (f > 600) { for (let j = 0; j < st.smHi; j++) { const a = st.smOn[j] ? K.puffLook(st, j, st.smAge[j], st.clock)[1] : 0, b = alpha.has(j) ? alpha.get(j) : null; if (b !== null && st.smOn[j] && st.smAge[j] > 1 / 60 + 1e-9) jump = Math.max(jump, Math.abs(a - b)); alpha.set(j, a); }
         if (lastWind !== null) windJump = Math.max(windJump, Math.abs(st.wind - lastWind)); lastWind = st.wind; smokeMost = Math.max(smokeMost, st.smokes); }
@@ -10756,9 +10757,11 @@ await import('./overlay/fireworks.js');
     const shat = ev('shatter'), ret = ev('return'), rising = sg('willow-rising'), bloom = sg('willow'), smoke = sg('smoke'), none = log.stages.filter((e) => e[0] === 'none').pop();
     const kindsWant = new Array(8).fill(0); K.FIN_KIND.forEach((k) => kindsWant[k]++);
     const at2 = (e) => (e ? e[2].toFixed(2) : 'never');
-    const timeline = 'the thump at ' + at2(shat) + ' s, the willow up at ' + at2(rising) + ', burst at ' + at2(bloom) + ', the calm wait over at ' + at2(ret) + ', the willow done at ' + at2(smoke) + ', the voice answered again from ' + at2(none);
-    ok(shat && ret && shat[1] === 600 && rising && bloom && smoke && none && during === 27 && mineYs.length === 8 && bigN === 320 && near(rising[2] - shat[2], 1.95, 0.02) && willowTop < 0.84 && willowTop > 0.4 && near(none[2], Math.max(smoke[2], ret[2]) + 3.6, 0.02) && answered > none[2] && answered - none[2] < 2.5,
-      'a mic thump while talking is the finale, through the real shatter machine: a barrage of 18 shells across the whole shore and 8 low mines bursting on the water, then one huge gold willow (' + bigN + ' stars) seen no higher than ' + willowTop.toFixed(3) + ' of the way up on either page however the camera drifts (0.84); the voice sends nothing up meanwhile (' + during + ' launches from the thump to the end, the finale\'s own); ' + timeline + ' (the willow done or the calm wait over, whichever is later, and 3.6 s more), and its first shell went up ' + (none ? (answered - none[2]).toFixed(2) : 'never') + ' s after that');
+    const timeline = 'the thump at ' + at2(shat) + ' s, the willow up at ' + at2(rising) + ', burst at ' + at2(bloom) + ', the willow done at ' + at2(smoke) + ', the voice answered again from ' + at2(none);
+    // (the voice is answered again with 0.6 of a launch saved up, and what the level adds in that step)
+    ok(shat && ret && shat[1] === 600 && rising && bloom && smoke && none && during === 27 && mineYs.length === 8 && bigN === 320 && near(rising[2] - shat[2], 1.95, 0.02) && willowTop < 0.84 && willowTop > 0.4 && near(none[2], smoke[2] + 3.6, 0.02) && answered > none[2] && answered - none[2] < 2.5
+      && tokensBack >= 0.6 && tokensBack < 0.65,
+      'a mic thump while talking is the finale, through the real shatter machine: a barrage of 18 shells across the whole shore and 8 low mines bursting on the water, then one huge gold willow (' + bigN + ' stars) seen no higher than ' + willowTop.toFixed(3) + ' of the way up on either page however the camera drifts (0.84); the voice sends nothing up meanwhile (' + during + ' launches from the thump to the end, the finale\'s own); ' + timeline + ' (3.6 s after the willow is done, at Relaunch seconds 0), with ' + tokensBack.toFixed(2) + ' of a launch saved up, and its first shell went up ' + (none ? (answered - none[2]).toFixed(2) : 'never') + ' s after that');
     const firstKinds = (() => { const r = run({ frames: 900, voice: Array.from({ length: 900 }, () => how({ mic: true })), thumps: [60] }); return Array.from(r.st.byKind); })();
     const siteOf = (x) => Math.round((x + 9) * 7 / 18), upBy = new Array(8).fill(0), mineBy = new Array(8).fill(0);
     upAt.forEach((x) => { upBy[siteOf(x)]++; }); mineYs.forEach((x) => { mineBy[siteOf(x)]++; });
@@ -10778,48 +10781,66 @@ await import('./overlay/fireworks.js');
       'no glitter hangs in the sky while a finale is on, though the room is silent (' + (twIn - twAt) + ' from the thump to the end of the smoke); before it and after it glitter does (' + twAt + ' before, ' + (tws.st.twinkles - twIn) + ' after)');
   }
   {
-    // Relaunch seconds is the calm wait: at 10 the voice is answered again 3.6 s after the wait, later than at 3.
-    const r3 = run({ frames: 2400 }), r10 = run({ frames: 2400, relaunch: 10 });
-    const T2 = (e) => (e ? e[2] : NaN), last = (r) => T2(r.stages.filter((e) => e[0] === 'none').pop()), ret10e = r10.events.find((e) => e[0] === 'return'), sm10 = T2(r10.stages.find((e) => e[0] === 'smoke')), ret10 = T2(ret10e);
-    ok(last(r10) > last(r3) + 1 && near(last(r10), Math.max(sm10, ret10) + 3.6, 0.02) && ret10 - r10.events[0][2] >= 10,
-      'Relaunch seconds is the calm wait: at 10 the voice is answered again at ' + last(r10).toFixed(2) + ' s (the wait over at ' + ret10.toFixed(2) + ', and 3.6 s more), at 3 at ' + last(r3).toFixed(2));
-    // A peak during the barrage adds three crackles, at most six; any peak starts the calm wait again.
-    const quiet = () => Array.from({ length: 1500 }, () => how({ mic: true })), own = K.FIN_KIND.filter((k) => k === K.CRACKLE).length;
+    // Relaunch seconds across its whole range: from the thump to the voice answered again (while talking) is one second longer for each
+    // second of it, from 0 up, with no span where it does nothing and no jump; at 0, 3.6 s after the willow is done.
+    const T2 = (e) => (e ? e[2] : NaN), lastNone = (r) => T2(r.stages.filter((e) => e[0] === 'none').pop());
+    const table = []; for (let r = 0; r <= 10; r++) { const g = run({ frames: 2400, relaunch: r }); table.push(lastNone(g) - g.events[0][2]); }
+    const rises = table.slice(1).map((v, r) => v - table[r]);
+    ok(rises.every((d) => near(d, 1, 0.02)),
+      'Relaunch seconds matters across its whole range: from the thump to the voice answered again, at 0 to 10, ' + table.map((v) => v.toFixed(2)).join(', ') + ' s, each step from ' + Math.min(...rises).toFixed(3) + ' to ' + Math.max(...rises).toFixed(3) + ' s longer');
+    // A peak at any stage of the finale adds three crackles, 0.05 s on and then 0.12 s apart, each from a site drawn at random; a peak sooner than
+    // 0.6 s after the last (the machine's own gap) adds none; no peak holds the voice off longer.
+    const quiet = (n = 1500) => Array.from({ length: n }, () => how({ mic: true })), own = K.FIN_KIND.filter((k) => k === K.CRACKLE).length;
     const jr = run({ frames: 1500, thumps: [600, 636, 672, 708], voice: quiet() }), nj = jr.events.filter((e) => e[0] === 'jostle').length, crackles = jr.st.byKind[K.CRACKLE] - own;
     const one = run({ frames: 1500, thumps: [600, 640], voice: quiet() }), c1 = one.st.byKind[K.CRACKLE] - own;
-    const soon = run({ frames: 1500, thumps: [600, 630], voice: quiet() }), c0 = soon.st.byKind[K.CRACKLE] - own, after = run({ frames: 1500, thumps: [600, 720], voice: quiet() }), cA = after.st.byKind[K.CRACKLE] - own;
-    const late = run({ frames: 2400, thumps: [600, 1000], voice: Array.from({ length: 2400 }, () => how({ mic: true })) });
-    const r1 = run({ frames: 2400, voice: Array.from({ length: 2400 }, () => how({ mic: true })) });
-    const lastNone = (r) => T2(r.stages.filter((e) => e[0] === 'none').pop());
-    ok(nj === 3 && crackles === 9 && c1 === 3 && one.st.jostles === 1 && c0 === 0 && soon.st.jostles === 0 && cA === 0 && after.st.jostles === 1 && lastNone(late) > lastNone(r1) + 5,
-      'a peak during the barrage (the machine\'s jostle, at least 0.6 s after the last) adds three crackles to it (' + c1 + ' for one, ' + crackles + ' for three); a peak sooner than that, or once the willow is up, adds none (' + c0 + ', ' + cA + '); any peak during the finale starts the calm wait again, so the voice is answered again later (' + lastNone(late).toFixed(2) + ' s against ' + lastNone(r1).toFixed(2) + ' for a peak 6.7 s after the thump)');
+    const soon = run({ frames: 1500, thumps: [600, 630], voice: quiet() }), c0 = soon.st.byKind[K.CRACKLE] - own;
+    let stageAt = '';
+    const after = run({ frames: 1500, thumps: [600, 720], voice: quiet(), each: (q, f) => { if (f === 720) stageAt = K.STAGE_NAMES[q.stage]; } }), cA = after.st.byKind[K.CRACKLE] - own;
+    // Three peaks while the willow hangs, each crackle timed and its site taken from where it went up.
+    const ups = []; let was = null;
+    const late = run({ frames: 2400, thumps: [600, 1000, 1040, 1080], voice: quiet(2400), each: (q, f) => {
+      if (was && f >= 1000 && q.byKind[K.CRACKLE] > was.c) ups.push({ t: q.clock, site: q.byBand.findIndex((v, b) => v > was.b[b]) });
+      was = { c: q.byKind[K.CRACKLE], b: Array.from(q.byBand) }; } });
+    const jAt = late.events.filter((e) => e[0] === 'shatter' || e[0] === 'jostle').map((e) => e[2]), r1 = run({ frames: 2400, voice: quiet(2400) });
+    const lagOk = jAt.length === 4 && ups.length === 9 && jAt.slice(1).every((t0, n) => [0, 1, 2].every((m) => Math.abs(ups[3 * n + m].t - (t0 + 0.05 + 0.12 * m)) <= 1 / 60 + 1e-6));
+    const sites = new Set(ups.map((u) => u.site));
+    ok(nj === 3 && crackles === 9 && c1 === 3 && one.st.jostles === 1 && c0 === 0 && soon.st.jostles === 0 && cA === 3 && stageAt === 'willow-rising' && after.st.finales === 1 && lagOk && sites.size >= 3
+      && late.st.finales === 1 && late.st.jostles === 3 && near(lastNone(late), lastNone(r1), 0.02),
+      'a peak at any stage of the finale adds three crackles, 0.05 s on and 0.12 s apart (as measured, ' + ups.map((u) => u.t.toFixed(2)).join(' ') + ' s for peaks at ' + jAt.slice(1).map((t) => t.toFixed(2)).join(' ') + ' while the willow hangs), each from a site drawn at random (' + [...sites].join(' ') + '): ' + c1 + ' for one peak in the barrage, ' + crackles + ' for three, ' + cA + ' for one as the willow goes up; a peak sooner than 0.6 s after the last adds none (' + c0 + '); no peak holds the voice off longer (answered again at ' + lastNone(late).toFixed(2) + ' s with three peaks while the willow hangs, ' + lastNone(r1).toFixed(2) + ' without)');
   }
   {
-    // Repeated thumps at any offset: each run comes back to the voice, nothing is ever not a number, no pool overflows, and a willow a later thump
-    // has replaced bursts as an ordinary one.
-    const first = run({ frames: 900, voice: Array.from({ length: 900 }, () => how({ mic: true })), thumps: [60] }), burstF = (first.stages.find((e) => e[0] === 'willow') || [0, NaN])[1] - 60;
-    const out = [], rise = (first.stages.find((e) => e[0] === 'willow-rising') || [0, NaN])[1] - 60;
-    for (const [off, relaunch] of [[1, 3], [12, 3], [30, 3], [60, 3], [117, 3], [125, 3], [150, 3], [200, 3], [320, 3], [480, 3], [700, 3], [1000, 3], [125, 0], [140, 0], [160, 0], [190, 0]]) {
-      let bigs = 0, willows = 0, bad = false;
+    // Repeated thumps at any offset: a second thump during the finale, or while the voice has been answered again for under FINALE_REST, adds
+    // crackles and starts no finale; the voice is answered again when it would have been without it; nothing is ever not a number, no pool
+    // overflows, and there is one great willow.
+    const T3 = (e) => (e ? e[2] : NaN), lastNone = (r) => T3(r.stages.filter((e) => e[0] === 'none').pop()), base = {};
+    for (const rl of [0, 3]) base[rl] = lastNone(run({ frames: 3600, relaunch: rl, thumps: [600] }));
+    const out = [];
+    for (const [off, relaunch] of [[1, 3], [12, 3], [30, 3], [60, 3], [117, 3], [125, 3], [150, 3], [200, 3], [320, 3], [480, 3], [700, 3], [1000, 3], [1400, 3], [125, 0], [140, 0], [160, 0], [190, 0], [900, 0], [1300, 0]]) {
+      let bigs = 0, bad = false;
       const r = run({ frames: 3600, relaunch, thumps: [600, 600 + off], each: (q) => { for (let k = 0; k < 64; k++) if (q.bOn[k] && near(q.bBorn[k], q.clock, 1e-9)) { if (q.bN0[k] >= 300) bigs++; } if (q.live > 8192 || q.smokes > 768 || q.bursts > 64) bad = true; } });
-      const shatters = r.events.filter((e) => e[0] === 'shatter'), twice = shatters.length === 2, mid = twice && off > rise && off <= burstF;
-      willows = r.st.byKind[K.WILLOW];
-      const wantBigs = twice && off > burstF ? 2 : 1;
-      out.push({ off, relaunch, mid, ok: !bad && finite(r.st) && r.st.stage === K.NONE && r.st.resumes >= 1 && bigs === wantBigs && r.st.launches > 70, bigs, twice, stage: K.STAGE_NAMES[r.st.stage] });
+      const heard = r.events.filter((e) => e[0] === 'shatter' || e[0] === 'jostle').length - 1, back = lastNone(r), done = T3(r.stages.find((e) => e[0] === 'smoke'));
+      out.push({ off, relaunch, heard, off2: back - base[relaunch], ok: !bad && finite(r.st) && r.st.stage === K.NONE && r.st.resumes === 1 && r.st.finales === 1 && r.st.jostles === heard && bigs === 1 && near(back, done + 3.6 + relaunch, 0.02) && Math.abs(back - base[relaunch]) < 0.2 && r.st.launches > 70, bigs, stage: K.STAGE_NAMES[r.st.stage] });
     }
-    const replaced = out.filter((o) => o.mid);
-    ok(out.every((o) => o.ok) && replaced.length >= 2, 'a second thump at any moment of the finale (' + out.map((o) => (o.off / 60).toFixed(2) + ' s' + (o.relaunch === 0 ? ' at Relaunch 0' : '') + (o.twice ? (o.mid ? ' (its willow rising)' : '') : ' (a jostle)')).join(', ') + ' after the first) is heeded and the night comes back to the voice every time; every number stays a number, no pool overflows, and a great willow that a later finale has replaced while it rose bursts as an ordinary willow (huge willows: ' + out.map((o) => o.bigs).join(' ') + ')' + (out.some((o) => !o.ok) ? ' NOT ' + out.filter((o) => !o.ok).map((o) => o.off + '/' + o.relaunch + ':' + o.stage + ':' + o.bigs).join(' ') : ''));
+    const most = Math.max(...out.map((o) => Math.abs(o.off2)));
+    ok(out.every((o) => o.ok) && out.filter((o) => o.heard === 1).length >= 14,
+      'a second thump at any moment of the finale or soon after (' + out.map((o) => (o.off / 60).toFixed(2) + ' s' + (o.relaunch === 0 ? ' at Relaunch 0' : '') + (o.heard ? '' : ' (too soon to be heard)')).join(', ') + ' after the first) adds crackles and starts no finale: there is one great willow, the voice is answered again 3.6 s after it is done and Relaunch seconds more, within ' + most.toFixed(2) + ' s of when it would have been without the thump (' + base[3].toFixed(2) + ' s, at Relaunch 0 ' + base[0].toFixed(2) + '; the crackles draw on the same dice as the willow\'s stars), every number stays a number and no pool overflows' + (out.some((o) => !o.ok) ? ' NOT ' + out.filter((o) => !o.ok).map((o) => o.off + '/' + o.relaunch + ':' + o.stage + ':' + o.bigs).join(' ') : ''));
+    // Once the voice is answered again a thump within FINALE_REST seconds adds crackles; one after starts a finale (silence, Relaunch 0).
+    const q0 = run({ frames: 1500, thumps: [600], voice: Array.from({ length: 1500 }, () => how({ mic: true })) }), backF = q0.stages.filter((e) => e[0] === 'none').pop()[1];
+    const edge = (d) => run({ frames: backF + d + 120, thumps: [600, backF + d], voice: Array.from({ length: backF + d + 120 }, () => how({ mic: true })) }).st;
+    const own2 = K.FIN_KIND.filter((k) => k === K.CRACKLE).length, inRest = edge(594), outRest = edge(606), wantCr = (s) => s.byKind[K.CRACKLE] - own2;
+    ok(K.FINALE_REST === 10 && inRest.finales === 1 && inRest.jostles === 1 && wantCr(inRest) === 3 && outRest.finales === 2 && outRest.jostles === 0 && outRest.stage !== K.NONE,
+      'once the voice is answered again a thump within ' + K.FINALE_REST + ' s adds three crackles (' + wantCr(inRest) + ' at 9.9 s) and starts no finale; at 10.1 s it starts the next finale (' + outRest.finales + ' finales)');
   }
 
   // STALLS, THE MIC, SETTINGS MOVED MID-FLIGHT
   {
-    // The page stops drawing for thirty seconds during the barrage: the machine starts again (a reset), which is the calm wait over; the night
-    // takes six steps for the gap and goes on: the willow, the smoke, and the voice answered again.
+    // The page stops drawing for thirty seconds during the barrage: the machine starts again (a reset, counted; the night's timing does not
+    // hang on it); the night takes six steps for the gap and goes on: the willow, the smoke, and the voice answered again.
     const g = run({ frames: 3000, gaps: { 660: 30000 } }), reset = g.events.find((e) => e[0] === 'reset'), lastN = g.stages.filter((e) => e[0] === 'none').pop();
     // ... and while talking, with the machine whole: no event, the ear keeps what it has learnt.
     let earBefore = null, earAfter = null; const t = run({ frames: 900, thumps: [], gaps: { 600: 30000 }, each: (q, f) => { if (f === 599) earBefore = Array.from(q.avg); if (f === 600) earAfter = Array.from(q.avg); } });
     ok(reset && g.st.calms >= 1 && lastN && lastN[1] > 660 && g.st.resumes === 1 && finite(g.st) && t.events.length === 0 && earBefore.every((v, b) => Math.abs(earAfter[b] - v) < 0.01) && finite(t.st),
-      'the page stopping for thirty seconds (a tab hidden) mid-barrage restarts the machine, which ends the calm wait; the night takes six steps for the gap and goes on to the willow and back to the voice (' + (lastN ? lastN[2].toFixed(2) : 'never') + ' s of the night); stopped while talking, no event comes and the ear keeps what it has learnt');
+      'the page stopping for thirty seconds (a tab hidden) mid-barrage restarts the machine (counted); the night takes six steps for the gap and goes on to the willow and back to the voice (' + (lastN ? lastN[2].toFixed(2) : 'never') + ' s of the night); stopped while talking, no event comes and the ear keeps what it has learnt');
     // Mic off and on during a finale: the finale plays out, and the voice is answered once the mic is back.
     const m = run({ frames: 2400, settings: (f) => (f > 700 && f < 1300 ? { mic: false } : {}) });
     ok(m.st.resumes === 1 && finite(m.st) && m.st.launches > 27 + 20 && m.stages.some((e) => e[0] === 'willow'), 'the mic turned off and on during a finale: the finale plays out and the voice is answered again (' + m.st.launches + ' launches in forty seconds)');
@@ -10929,10 +10950,12 @@ await import('./overlay/fireworks.js');
     const sh3 = []; let ends = null;
     run({ frames: 1500, each: (q) => { if (q.stage === K.BLOOM) { sh3.push(q.bAlive[q.willowBurst] / q.bN0[q.willowBurst]); } else if (q.stage === K.CLEAR && ends === null && sh3.length > 2) ends = { seen: sh3[sh3.length - 1], before: sh3[sh3.length - 2], after: q.clock - q.willowAt }; } });
     ok(!!ends && ends.seen <= 0.03 && ends.before > 0.03 && ends.after < 9, 'the great willow is over (and its smoke starts to clear) once 0.03 of its stars are left: ' + (ends ? (100 * ends.before).toFixed(1) + '% then ' + (100 * ends.seen).toFixed(1) + '% left, ' + ends.after.toFixed(2) + ' s after it burst' : 'never'));
-    // A peak while the pieces come back (after the calm wait) starts the wait again: the voice is answered only after the new wait.
-    const rj = run({ frames: 2400, relaunch: 6, thumps: [600, 1020] }), names = rj.events.map((e) => e[0]).filter((e) => e !== 'whole').join(),rets = rj.events.filter((e) => e[0] === 'return'), lastRj = rj.stages.filter((e) => e[0] === 'none').pop();
-    ok(names === 'shatter,return,jostle,return' && !!lastRj && near(lastRj[2], rets[1][2] + 3.6, 0.02),
-      'a peak after the calm wait, while the machine brings its pieces back, starts the wait again: at Relaunch seconds 6 the voice is answered again at ' + (lastRj ? lastRj[2].toFixed(2) : 'never') + ' s, 3.6 s after the second wait (' + (rets[1] ? rets[1][2].toFixed(2) : 'none') + '), not after the first (' + (rets[0] ? rets[0][2].toFixed(2) : 'none') + ')');
+    // A thump while the smoke clears (the machine whole again, so it is the machine's shatter) adds crackles and starts no finale; the voice is
+    // answered again 3.6 s after the willow was done and Relaunch seconds more, as without it.
+    const rj = run({ frames: 2400, relaunch: 6, thumps: [600, 1200] }), names = rj.events.map((e) => e[0]).filter((e) => e !== 'whole').join(), smRj = rj.stages.find((e) => e[0] === 'smoke'), lastRj = rj.stages.filter((e) => e[0] === 'none').pop();
+    const atRj = rj.stages.filter((e) => e[1] <= 1200).pop();
+    ok(names === 'shatter,return,shatter,return' && rj.st.finales === 1 && rj.st.jostles === 1 && !!atRj && atRj[0] === 'smoke' && !!lastRj && !!smRj && near(lastRj[2], smRj[2] + 3.6 + 6, 0.02),
+      'a thump while the smoke clears adds crackles and starts no finale (' + rj.st.finales + ' finale, ' + rj.st.jostles + ' jostle): at Relaunch seconds 6 the voice is answered again at ' + (lastRj ? lastRj[2].toFixed(2) : 'never') + ' s, 3.6 s and 6 s after the willow was done (' + (smRj ? smRj[2].toFixed(2) : 'never') + ')');
     // Camera drift, as drawn: none at 0, twice as far at 100 as at 50.
     const dr = mk(); steps(dr, 300, how({ mic: true })); const dsh = K.createSheet();
     const orbitAtDrift = (d) => { dr.lookDrift = d; K.dress(dsh, dr); return dsh.orbit; };
@@ -10948,7 +10971,7 @@ await import('./overlay/fireworks.js');
       === '[[[3,3,2.5,2,0,0,0],[3,3,2,2,0,0,0],[3,3,1.6,1.6,0.3,0,0],[3,2.6,1.2,1.2,0.6,0.3,0],[1.2,0.6,0,0,2.4,1.6,1.2],[1,0.4,0,0,2.4,2,1.6],[0.8,0,0,0,2.2,2.4,2],[0.6,0,0,0,2,2.6,2.4]],[0.45,0.2],[[[255,44,40],[255,196,90]],[[255,122,24],[255,228,150]],[[255,196,62],[255,250,225]],[[64,255,96],[214,255,90]],[[36,236,222],[190,255,255]],[[60,118,255],[176,196,255]],[[192,76,255],[255,86,205]],[[236,240,255],[255,146,196]]],[[0.9,1.45,55,95,3.2,1,1.45,0.45,0.034,1,1],[0.95,1.4,45,80,2.9,1,1.7,0.45,0.032,1,1],[1.15,1.45,60,90,3,1.6,2.9,0.5,0.028,0.8,1],[1.45,1.3,9,6,1.6,1.35,1.9,0.3,0.044,1.1,0.6],[0.95,1.2,36,34,3.2,1,1.4,0.3,0.034,1.05,0.35],[0.8,1.1,40,55,3.4,1,0.95,0.35,0.03,0.95,1],[0.9,1.3,50,80,3.2,1,1.5,0.4,0.034,1.05,1],[1.6,1,18,14,1.9,1.2,1.05,0.35,0.03,1.05,0.5]],0.85,[3,320,2.5,1.8,5.2,0.45,0.032,0.95,1.4,1.5,0.6],6,0.16,0.04,0.25,[0.45,0.3,0.42],[0.4,0.5,0.15,0.6,0.55],11,0.45,[12,6,40,14],[0.2,0.2,0.7],[4,4,0.12,0.32],0.035,0.5,[0.55,0.7,1],0.03,[0.12,0.12,0.1],[255,178,72],[236,142,52],[255,226,166],[242,242,255],[190,56,14],[255,172,74],[255,60,30]]'
     && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,6,{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
     && JSON.stringify([K.SMOKE_DRAG, K.SMOKE_SPIN, K.SMOKE_IN, K.SMOKE_OUT, K.SMOKE_WEAR, K.ROCKET_SMOKE, K.FINALE_SMOKE, K.CLEARING]) === '[1.5,0.25,0.35,0.3,0.5,[20,30],1.5,[0.8,1.5,3.2,2,0.6]]'
-    && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7]]'
+    && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD, K.FINALE_REST, K.PEAK_CALM]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7],10,3]'
     && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17
     && K.LINGER === 0.001 && K.definition().cooling.join() === '0.001,0.001,0.001',
     'the numbers the design gives: the drift, the ceiling, the shore and the launch line; the ear, its rates and the wind; the launcher (its gate, the charge, the budget, the strength, the apex and the ceiling\'s reach); the shells (each site\'s kinds and colours, each kind\'s row, the great willow, the stars\' tricks, trails, streaks and glints); the pools; the smoke; the finale (its barrage, mines, willow, clearing and jostles); the stars\' darker edge, the fade at the canvas\'s own edges, the reflections, how much the bursts light the smoke; no afterglow from the kit');
@@ -10974,10 +10997,10 @@ await import('./overlay/fireworks.js');
       && source.includes('blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor') && source.includes('gl_FragColor = vec4(col * a, a);'),
       'a spark\'s dot hides the page by its opacity and keeps the brighter of itself and what is drawn before it, channel by channel, its colour sent already times its opacity (the render suite sees that it never darkens the light drawn before it)');
     const old = T.sanitizeConfig({ activeViz: 'new-year-fireworks', perViz: { 'new-year-fireworks': { burstChance: 80, particleCount: 20, gravity: 70, trailFade: 90 } } }), odd = T.sanitizeConfig({ perViz: { 'new-year-fireworks': { relaunchSeconds: 99, finaleSensitivity: -4, cameraDrift: 400, bogus: 1 } } });
-    ok(JSON.stringify(T.DEFAULT_PER_VIZ['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":50,"relaunchSeconds":3,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['new-year-fireworks']) === '{"relaunchSeconds":10}'
+    ok(JSON.stringify(T.DEFAULT_PER_VIZ['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":50,"relaunchSeconds":0,"cameraDrift":50}' && JSON.stringify(T.PER_VIZ_MAX['new-year-fireworks']) === '{"relaunchSeconds":10}'
       && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'new-year-fireworks' && T.VIZ_USES_3D.includes('new-year-fireworks') && T.ACTIVE_VIZ_NAMES.indexOf('new-year-fireworks') === T.ACTIVE_VIZ_NAMES.indexOf('christmas-tree') + 1 && !T.VIZ_LABELS['new-year-fireworks']
-      && old.activeViz === 'new-year-fireworks' && JSON.stringify(old.perViz['new-year-fireworks']) === '{"burstChance":80,"particleCount":20,"gravity":70,"trailFade":90,"finaleSensitivity":50,"relaunchSeconds":3,"cameraDrift":50}' && JSON.stringify(odd.perViz['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":0,"relaunchSeconds":10,"cameraDrift":100}',
-      'the New Year fireworks are a kit scene, the last listed, in their old place in the list of effects and under their old name; their settings are Burst chance (60), Particle count (50), Gravity (40) and Trail fade (30), kept with any saved value, and the new Finale sensitivity, Relaunch seconds (3, at most 10) and Camera drift');
+      && old.activeViz === 'new-year-fireworks' && JSON.stringify(old.perViz['new-year-fireworks']) === '{"burstChance":80,"particleCount":20,"gravity":70,"trailFade":90,"finaleSensitivity":50,"relaunchSeconds":0,"cameraDrift":50}' && JSON.stringify(odd.perViz['new-year-fireworks']) === '{"burstChance":60,"particleCount":50,"gravity":40,"trailFade":30,"finaleSensitivity":0,"relaunchSeconds":10,"cameraDrift":100}',
+      'the New Year fireworks are a kit scene, the last listed, in their old place in the list of effects and under their old name; their settings are Burst chance (60), Particle count (50), Gravity (40) and Trail fade (30), kept with any saved value, and the new Finale sensitivity, Relaunch seconds (0, at most 10) and Camera drift');
   }
 }
 

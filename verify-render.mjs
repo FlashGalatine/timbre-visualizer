@@ -7270,8 +7270,8 @@ async function main() {
         setActiveViz('visualizer'); setActiveViz(id);
         const K = TimbreFireworks, V = K.VOICES;
         const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
-        const how = { mic: false, idle: false, level: 0, flame: 0, bands: new Float64Array(V), count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 3 };
-        const settings = () => { how.count = K.countOf(knob('particleCount', 50)); how.gravity = K.gravityOf(knob('gravity', 40)); how.fade = K.fadeOf(knob('trailFade', 30)); how.burst = K.burstOf(knob('burstChance', 60)); how.drift = K.driftOf(knob('cameraDrift', 50)); how.relaunch = knob('relaunchSeconds', 3); };
+        const how = { mic: false, idle: false, level: 0, flame: 0, bands: new Float64Array(V), count: 1, gravity: 1, fade: 1, burst: 1, drift: 1, relaunch: 0 };
+        const settings = () => { how.count = K.countOf(knob('particleCount', 50)); how.gravity = K.gravityOf(knob('gravity', 40)); how.fade = K.fadeOf(knob('trailFade', 30)); how.burst = K.burstOf(knob('burstChance', 60)); how.drift = K.driftOf(knob('cameraDrift', 50)); how.relaunch = knob('relaunchSeconds', 0); };
         settings();
         const m = { st: K.createShow(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0, returns: 0, resets: 0, gaps: 0 };
         K.snapLooks(m.st, how);
@@ -7419,7 +7419,7 @@ async function main() {
     }
 
     // The thump: the finale through the real shatter machine, its barrage, the great willow and the smoke, all inside the picture, no part made
-    // at the thump; after the calm wait and the smoke the voice is answered again.
+    // at the thump; once the willow is done and its smoke has cleared the voice is answered again.
     const watch = (st) => Object.assign({ watchEdge: true }, st);
     const fin = await fwRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(2)), watch(hush(2)), watch(hush(2)), watch(hush(4)), watch(hush(4)), ...talkingS(3).map(watch)], still);
     const finEnd = fin[fin.length - 1], finStages = fin.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
@@ -7461,9 +7461,13 @@ async function main() {
     check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50, the kit\'s camera swung round the frame\'s middle as far as the drift says', drift[0].state.orbit === 0 && Math.abs(drift[1].state.orbit) > 1e-3 && Math.abs(drift[2].state.orbit - 2 * drift[1].state.orbit) < 1e-9 && drift.every(remade)
       && drift.every((r) => Math.abs(Math.atan2(r.kitCam[0] - r.center[0], r.kitCam[2] - r.center[2]) - r.state.orbit) < 1e-9), JSON.stringify(drift.map((r) => [r.state.orbit, r.kitCam])));
     const [, never] = await fwRun([hush(0.6), thumpS, hush(0.5)], { knobs: { cameraDrift: 0, finaleSensitivity: 0 }, gain: 1 });
-    const [, , oneS] = await fwRun([hush(0.6), thumpS, hush(1.2)], { knobs: { cameraDrift: 0, relaunchSeconds: 1 }, gain: 1 }), [, , threeS] = await fwRun([hush(0.6), thumpS, hush(1.2)], still);
-    check('Finale sensitivity 0 never starts a finale; Relaunch seconds is the calm wait before the voice is answered again', never.state.thumps === 0 && never.state.stage === 'none' && oneS.state.returns === 1 && threeS.state.returns === 0 && threeS.state.thumps === 1,
-      JSON.stringify({ never: never.state.thumps, returns: [oneS.state.returns, threeS.state.returns] }));
+    // (Relaunch seconds: the voice is answered again 3.6 s after the great willow is done and Relaunch seconds more; the Node suite measures it
+    // from 0 to 10, here the scene reads it: at 0 the voice is answered again within 12.6 s of the thump, at 3 only after that)
+    const backAt = (rl) => fwRun([hush(0.6), thumpS, hush(12.6), hush(3)], { knobs: { cameraDrift: 0, relaunchSeconds: rl }, gain: 1 });
+    const back0 = await backAt(0), back3 = await backAt(3);
+    check('Finale sensitivity 0 never starts a finale; Relaunch seconds is how much later the voice is answered again once the great willow is done and its smoke has cleared: within 12.6 s of the thump at 0 (' + back0[2].state.stage + '), at 3 still clearing then (' + back3[2].state.stage + ') and answered by 15.6 s (' + back3[3].state.stage + ')',
+      never.state.thumps === 0 && never.state.stage === 'none' && back0[2].state.stage === 'none' && back0[2].state.resumes === 1 && back3[2].state.stage === 'smoke' && back3[3].state.stage === 'none' && back3[3].state.resumes === 1 && back0[2].state.relaunch === 0 && back3[2].state.relaunch === 3 && back0.every(remade) && back3.every(remade),
+      JSON.stringify({ never: never.state.thumps, stages: [back0.map((r) => r.stages), back3.map((r) => r.stages)] }));
     const [, moved] = await fwRun([hush(1), Object.assign({ knobs: { burstChance: 100, particleCount: 100, gravity: 100, trailFade: 100, cameraDrift: 100 } }, hush(1 / 60))], still);
     const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60), wantLooks = [1 + 0.8 * k6, 1 + 1.5 * k6, 1 + (Math.pow(4, -0.7) - 1) * k6, 1 + (100 / 60 - 1) * k6, 2 * kd];
     check('Burst chance, Particle count, Gravity and Trail fade moved in one go are followed at 6 a second, Camera drift at 0.3 (so the camera never lurches), not taken at once', wantLooks.every((v, i) => Math.abs(moved.state.looks[i] - v) < 1e-9) && remade(moved), JSON.stringify({ looks: moved.state.looks, want: wantLooks }));
@@ -7491,11 +7495,11 @@ async function main() {
     const [, longFrame] = await fwRun([hush(0.5), { level: 0, secs: 0.5, peak: 1 }], Object.assign({ fps: 2 }, still));
     check('a frame that takes half a second is six steps and no more', longFrame.stepsMost === 6 && longFrame.stepsTaken === 6 && longFrame.edge === 0 && longFrame.state.left === 0 && longFrame.state.thumps === 1 && remade(longFrame), JSON.stringify({ most: longFrame.stepsMost, taken: longFrame.stepsTaken }));
     const stall = await fwRun([hush(0.6), ...talkingS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(20)], still), stallEnd = stall[stall.length - 1];
-    check('the page stopping for thirty seconds mid-barrage (a tab hidden): the machine starts again, which ends the calm wait, the finale goes on to its willow and its smoke and the voice is answered again; the night made again from the arithmetic still matches',
+    check('the page stopping for thirty seconds mid-barrage (a tab hidden): the machine starts again (counted), the finale goes on to its willow and its smoke and the voice is answered again; the night made again from the arithmetic still matches',
       stallEnd.state.gaps === 1 && stallEnd.state.resets === 1 && stallEnd.stages === 'barrage,willow-rising,willow,smoke,none' && stall.every(remade) && stall.every((r) => r.edge === 0), JSON.stringify(stall.map((r) => [r.state.gaps, r.state.resets, r.stages])));
 
     // Everything inside the picture whatever happens: talking, music and thumps over and over, every setting at its most, then at its
-    // heaviest (no gravity, the longest trails, no calm wait), the camera drifting its furthest; at a Scene Size of 40; on the 4:3 page.
+    // heaviest (no gravity, the longest trails, Relaunch seconds 0), the camera drifting its furthest; at a Scene Size of 40; on the 4:3 page.
     const busyF = [hush(0.5)];
     for (let i = 0; i < 2; i++) busyF.push(...talkingS(1.2).map(watch), watch(thumpS), watch({ level: 0.7, bands: musicBands, secs: 1.5 }), watch(hush(2)));
     busyF.push(watch(hush(10)), ...talkingS(2).map(watch));
@@ -7503,7 +7507,7 @@ async function main() {
     const busyMost = await fwRun(busyF, { knobs: mostF, gain: 1 }), busyHeavy = await fwRun(busyF, { knobs: heavyF, gain: 1 });
     const smallSizeF = (await fwRun([hush(0.5), watch(thumpS), watch(hush(4))], { knobs: mostF, gain: 1, size: 40 })).reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge }), { edgeFrames: 0, edge: 0 });
     const busyOk = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.thumps >= 1 && run.map((r) => r.stages).join().includes('willow');
-    check('talking, music and thumps over and over through a finale, with every setting at its most and again at its heaviest (no gravity, the longest trails, no calm wait), the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the night made again matches (' + Math.max(...busyMost.map((r) => r.sparksMost)) + ' and ' + Math.max(...busyHeavy.map((r) => r.sparksMost)) + ' sparks at the most); nor at a Scene Size of 40',
+    check('talking, music and thumps over and over through a finale, with every setting at its most and again at its heaviest (no gravity, the longest trails, Relaunch seconds 0), the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the night made again matches (' + Math.max(...busyMost.map((r) => r.sparksMost)) + ' and ' + Math.max(...busyHeavy.map((r) => r.sparksMost)) + ' sparks at the most); nor at a Scene Size of 40',
       busyOk(busyMost) && busyOk(busyHeavy) && smallSizeF.edgeFrames === 0 && smallSizeF.edge === 0,
       JSON.stringify({ most: busyMost.map((r) => [r.edgeFrames, r.edge, r.stages]), heavy: busyHeavy.map((r) => [r.edgeFrames, r.edge]), small: smallSizeF }));
     const fw43 = await ctxt.newPage();
