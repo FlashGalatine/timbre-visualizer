@@ -10905,7 +10905,7 @@ await import('./overlay/fireworks.js');
     // steps); a light that changes hands fades out first, and a burst that takes one fades in, unless it burst that very step.
     const per = [];
     for (const c of [0, 50, 100]) {
-      const frames = 600 + 1500 * 12, sheet = K.createSheet(); let prev = new Map(), cuts = 0, fades = 0, most = 0, over = 0, waits = 0;
+      const frames = 600 + 1500 * 12, sheet = K.createSheet(); let prev = new Map(), cuts = 0, fades = 0, most = 0, over = 0, waits = 0, born = 0, bornDim = 0;
       const r = run({ frames, thumps: Array.from({ length: 12 }, (_, i) => 600 + 1500 * i), settings: () => ({ count: K.countOf(c) }), each: (q) => {
         K.dress(sheet, q); const t = q.clock + q.left, now = new Map();
         for (let k = 0; k < 64; k++) if (q.bOn[k]) now.set(k + '@' + q.bBorn[k], { g: 0, l: K.burstLight(q, k, t - q.bBorn[k]) });
@@ -10918,11 +10918,12 @@ await import('./overlay/fireworks.js');
           if (e.l > 0 && p.l > 0 && Math.abs(e.g / e.l - p.g / p.l) > 1e-9) { fades++; most = Math.max(most, dg - dl); }
         }
         for (let m = 0; q.lRank && m < 6; m++) { const k = q.lRank[m]; if (k >= 0 && q.lHeld[k] < 0) { waits++; break; } }
+        for (let n = 0; n < K.NL; n++) { const k = q.lK[n]; if (k >= 0 && q.bBorn[k] === q.clock) { born++; if (q.lStep[n] !== 9) bornDim++; } }
         prev = now; } });
-      per.push({ c, finales: r.st.finales, cuts, fades, most, over, waits });
+      per.push({ c, finales: r.st.finales, cuts, fades, most, over, waits, born, bornDim });
     }
-    ok(per.every((p) => p.finales === 12 && p.cuts === 0 && p.over === 0 && p.fades > 1000),
-      'a light is never cut: through twelve finales at Particle count 0, 50 and 100, no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most; a burst waited for a light ' + per.map((p) => p.waits).join(', ') + ' frames)');
+    ok(per.every((p) => p.finales === 12 && p.cuts === 0 && p.over === 0 && p.fades > 1000 && p.born > 100 && p.bornDim === 0),
+      'a light is never cut: through twelve finales at Particle count 0, 50 and 100, no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most; a burst waited for a light ' + per.map((p) => p.waits).join(', ') + ' frames); a burst that takes a light the step it bursts has it at full at once (' + per.map((p) => p.born - p.bornDim).join(', ') + ' of ' + per.map((p) => p.born).join(', ') + ')');
     // A sheet dressed again from a night with fewer puffs draws nothing where the puffs past its top were.
     const many = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }).s, few = shellAt(K.RING).s, rsh = K.createSheet(); K.dress(rsh, many); const topMany = rsh.smTop; K.dress(rsh, few);
     let cleared = topMany > few.smHi + 5; for (let j = few.smHi; j < topMany; j++) if (rsh.smAlpha[j] !== 0 || rsh.smSize[j] !== 0) cleared = false;
@@ -11037,6 +11038,11 @@ await import('./overlay/fireworks.js');
     const fallbacks = [...source.matchAll(/knob\('(\w+)', ([0-9.]+)\)/g)].map((mm) => [mm[1], Number(mm[2])]), wantFall = T.DEFAULT_PER_VIZ['new-year-fireworks'];
     ok(fallbacks.length >= 7 && fallbacks.every(([key, v]) => wantFall[key] === v) && Object.keys(wantFall).every((key) => fallbacks.some(([k2]) => k2 === key)),
       'every setting the scene reads falls back, should a config lack it, to the default the config gives it (' + [...new Set(fallbacks.map(([key, v]) => key + ' ' + v))].join(', ') + ')');
+    // The shatter machine's calm wait is the night's own PEAK_CALM, never Relaunch seconds: Relaunch seconds is read once, for the night,
+    // which waits that long after a finale's smoke has cleared. (The scene's update() is not driven here, so this reads its source.)
+    ok(source.split('ask.reconnectS = ').length === 2 && source.includes('ask.reconnectS = PEAK_CALM;') && source.split("knob('relaunchSeconds'").length === 2
+      && source.includes("how.relaunch = knob('relaunchSeconds', 0);") && source.includes('st.resumeAt = st.finaleDoneAt + CLEAR_S + st.relaunch;'),
+      'the scene gives the shatter machine PEAK_CALM (' + K.PEAK_CALM + ' s) as its calm wait and reads Relaunch seconds only for the night, which answers the voice again that long after a finale\'s smoke has cleared');
     // How a spark's dot is blended is for the render suite to see; here, that it is asked for.
     ok(/solid = new THREE\.Mesh\(sparkGeo, dotBlend\(sparkMat\(0, false\)\)\)/.test(source) && source.includes('blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,')
       && source.includes('blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor') && source.includes('gl_FragColor = vec4(col * a, a * (1.0 - see));'),
