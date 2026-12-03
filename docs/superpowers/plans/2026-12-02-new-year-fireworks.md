@@ -58,8 +58,8 @@ typed-array pools; `dress()` only reads it. Every spark is one instanced quad dr
 5. **The flight, the smoke and the light.** `stepSparks`, `stepSmoke`, `puffLook`, `stepBursts`,
    `burstLight`.
 6. **The launcher and the quiet.** `launcher`, `quiet`.
-7. **The finale.** `finale`, `jostle`, `calm`, `heedGap`, `finaleStep`; `stepShow`, `advance`. (After the
-   second review round: `calm` is gone, `heedMachine` and `jostleStep` are new.)
+7. **The finale.** `finale`, `jostle`, `calm`, `heedGap`, `finaleStep`; `stepShow`, `advance`.
+   (After the second review round: `calm` is gone, `heedMachine` and `jostleStep` are new.)
 8. **What is drawn.** `createSheet`, `dress`.
 9. **The scene.** `definition()`: the far shore and the puffs painted, the shaders, build, update,
    debug; the factory; the config; the pages; the readers.
@@ -142,11 +142,58 @@ the module loaded from the broken copy.
   be seen on screen: the page's config handling always fills the setting first. It is caught only
   by a check that reads every fallback in the source against the config's defaults.
 
+## The second review round
+
+The second review confirmed 17 findings. What changed:
+
+- **Peaks.** One rule: the crackles a peak adds belong to a finale and its 10 s rest only; once the
+  rest is over, the next peak the machine hears starts a finale, whether it sends 'shatter' or
+  'jostle' and however long ago the last peak was. The helix machine is still the peak detector
+  (DNA's re-arm of 0.4 s, and a peak under 0.6 s after the last one heard is not heard), but it is
+  asked never to bring its pieces home (`heedMachine`), so its state gates nothing; `calm` is
+  gone, and `jostleStep` lets go of a crackle not up by the rest's end. Measured under Node: a loud
+  talker at Finale sensitivity 100 (syllables peaking to 0.6 and 0.7, four minutes, three voices
+  each) had 11 finales in every run, 21.88 to 27.55 s apart, the voice answered with 37.8 to 44.8
+  shells a minute between them, and no crackle outside a finale and its rest; a thump every 3 to
+  4.5 s gave a finale every 22.5 to 24 s at Relaunch seconds 0; every run ended answering the voice.
+- **The newborn's light.** Twelve places for the bursts' light, not eight. A burst among the six
+  brightest the step it is born takes a free place at full, or else the place of the light not
+  among the six that is fading the faintest. Through 12 finales at Particle count 0, 50 and 100 and
+  four minutes of loud talking: 610, 612, 616 and 1325 such newborns, every one at full its first
+  step, none waiting, no fading light cut short. With eight places the same nights cut a fading
+  light short 90, 86, 85 and 94 times, the brightest so cut giving 0.842. The whole frame through
+  the finale cost 1.88 and 1.78 ms with twelve places, 1.75 and 1.76 ms with eight.
+- **Fairness.** A site held back over its share gives way to a site that is ready, and with none
+  ready it goes all the same. With one band carrying the sound, the totals are what they were before
+  `FAIR`; of the review's 60 sounds and settings, 58 sent up as many shells as before `FAIR` or
+  more (214 of 216 and 97 of 98 the two that did not), where as first built 42 of 60 sent up fewer,
+  down to 0.72 of them. The music's busiest site in the render suite: 2.6 times its least (2.8
+  before `FAIR`, 1.8 as first built). Also tried and left out: passing the held shell to a
+  neighbour, which evened the music to 2.7 under Node (3.3 as built) but sent up as many as 45%
+  more shells than before `FAIR`, from sites whose bands were quiet.
+- The comment at a burst's release says what happens (its light ends when its last star dies), and
+  the branch for a great willow replaced as it rose, which can no longer happen, is gone.
+- **Breaking it on purpose, again.** 212 breaks, each run against the fireworks section of
+  `verify.mjs` (108 checks) with the module loaded from the broken copy. The second review's 41:
+  34 caught; six were aimed at text this round rewrote (the crackles' launch, the calm wait, the
+  newborn's light) and, re-aimed at the same behaviour in the new text as seven breaks, all are
+  caught; n46 (every dot, strong colours too, leaving 0.15 of the page showing) changes only the
+  shader, so it slips in Node, and the render suite's new check of strong dots fails on it (256 of
+  13865 of their pixels hide the page whole, against 1631 of 15247 unbroken; the check asks for one
+  in twenty). Of the 13 that passed the checks at the start of the round, n07, n14, n18, n23, n27,
+  n28, n35, n38 and n42 are caught as written, n19, n20 and n24 as re-aimed, and n46 by the render
+  suite. The first review's 44: 43 caught; m28 was aimed at the calm wait, which is gone. Ten more
+  at this round's rules (the peak rule, the newborn's light, twelve places, the give-way): all
+  caught. My own 110 from the build and the first round: 106 caught; four were aimed at code this
+  round removed or rewrote (the replaced great willow, a site never waiting, re-aimed among the ten,
+  the calm wait, a newborn's light fading in). In all, 200 caught by the section, 1 by the render
+  suite, 11 no longer apply.
+
 ## Final figures
 
-- `npm run verify`: 1765/1765 passed. `npm run verify:render`: 1294/1294 passed.
+- `npm run verify`: 1789/1789 passed. `npm run verify:render`: 1297/1297 passed.
 - The cost, the better of two passes (script and whole frame talking, then script mean, 99th
-  percentile and whole frame through the finale, in ms): the fireworks 1.00/2.32,
-  then 0.91/1.50/1.94; beside them, each through its own thump, Autumn 0.82/2.00, then
-  1.21/1.90/1.99; Summer 0.13/1.47, then 0.13/0.30/1.63; Spring 0.88/2.02, then 0.63/1.00/1.53;
-  Halloween 1.13/2.39, then 1.15/1.70/2.33.
+  percentile and whole frame through the finale, in ms): the fireworks 0.93/2.22,
+  then 0.86/1.20/1.82; beside them, each through its own thump, Autumn 0.78/1.83, then
+  1.13/1.50/1.82; Summer 0.12/1.48, then 0.12/0.20/1.54; Spring 0.85/1.82, then 0.63/0.90/1.35;
+  Halloween 1.07/2.32, then 1.08/1.40/2.18.

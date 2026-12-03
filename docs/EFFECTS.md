@@ -2762,10 +2762,10 @@ Worth knowing:
   by the render suite).
 - The cost, measured in the render suite with every setting at its heaviest, the better of two
   passes, in ms (script and whole frame finished by the GPU talking, then script mean, its 99th
-  percentile and whole frame through the finale): the fireworks 0.89/2.17,
-  then 0.82/1.10/1.74; beside them, each through its own thump, Autumn 0.62/1.65, then
-  1.15/2.60/1.74; Summer 0.14/1.46, then 0.18/0.70/1.23; Spring 0.80/1.75, then 0.61/1.30/1.30;
-  Halloween 0.91/2.07, then 0.92/1.30/2.02.
+  percentile and whole frame through the finale): the fireworks 0.93/2.22,
+  then 0.86/1.20/1.82; beside them, each through its own thump, Autumn 0.78/1.83, then
+  1.13/1.50/1.82; Summer 0.12/1.48, then 0.12/0.20/1.54; Spring 0.85/1.82, then 0.63/0.90/1.35;
+  Halloween 1.07/2.32, then 1.08/1.40/2.18.
 
 ## When Streamer.bot is away (the `offline` class)
 
