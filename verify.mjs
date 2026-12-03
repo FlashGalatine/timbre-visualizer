@@ -10954,7 +10954,7 @@ await import('./overlay/fireworks.js');
     // the lights: each held by its burst, as bright as it is then times how far it has faded in; the six brightest (a held one counted 1.25
     // times as bright) each hold one, and no other light is still fully on
     const ranked = Array.from(st.lRank || []).filter((k) => k >= 0), heldBy = Array.from(st.lK || []);
-    let lightsOk = sh.lit.length === K.NL && K.NL === 8 && ranked.length === 6;
+    let lightsOk = sh.lit.length === K.NL && K.NL === 12 && ranked.length === 6;
     for (let n = 0; lightsOk && n < K.NL; n++) {
       const k = heldBy[n];
       if (sh.lit[n] !== k) lightsOk = false;
@@ -10966,7 +10966,7 @@ await import('./overlay/fireworks.js');
     const rankWant = byLight.filter((l) => l[0] > 0.01).slice(0, 6).map((l) => l[1]);
     let smokeOk = sh.smTop === st.smHi; for (let j = 0; j < st.smHi; j++) { const want = st.smOn[j] ? K.puffLook(st, j, st.smAge[j] + left, t)[1] : 0; if (!near(sh.smAlpha[j], Math.fround(want), 1e-6)) smokeOk = false; }
     ok(left > 0 && place && dead && mirror && sh.top === st.hi && lightsOk && ranked.every((k) => heldBy.includes(k)) && rankWant.slice().sort().join() === ranked.slice().sort().join() && smokeOk && Array.from(sh.phase).every((ph) => ph >= 0 && ph < TAU) && near(sh.orbit, K.orbitAt(t, st.lookDrift), 1e-12),
-      'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the six brightest bursts hold ' + ranked.length + ' of the eight lights that light the water, the shore and the smoke, each as bright as its burst then times how far it has faded in; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
+      'what is drawn is the night as far on as it is ahead of its steps: each spark where its speed takes it (the sites\' lights where they stand), what is out drawn as nothing, every spark mirrored on the water but the trail sparks; the six brightest bursts hold ' + ranked.length + ' of the twelve lights that light the water, the shore and the smoke, each as bright as its burst then times how far it has faded in; each puff as it looks then; the water\'s ripples sent as phases, never a clock');
   }
   {
     // The lights, read after every step (each burst seen first the step it burst), through twelve finales while talking (a thump every 25 s)
@@ -11024,22 +11024,25 @@ await import('./overlay/fireworks.js');
       'a light is never cut but to make room for a newborn: a place is taken only from a burst no longer among the six, only for a burst the step it bursts (' + per.map((p) => p.steals).join(', ') + ' times; the brightest so taken was giving ' + Math.max(...per.map((p) => p.stolenMost)).toFixed(3) + ', ' + Math.max(...per.map((p) => p.stolenShare)).toFixed(2) + ' of its own light at the most; ' + sum((p) => p.stealWrong) + ' otherwise); else no burst\'s light as given to the water, the shore and the smoke changes in a frame by more than its own light changes and a ninth of its light (' + per.map((p) => p.cuts).join(', ') + ' times; ' + per.map((p) => p.fades).join(', ') + ' frames of a light fading, by ' + Math.max(...per.map((p) => p.most)).toFixed(3) + ' more than its own light changed in a frame at the most); a burst among the six that is not new waits for a free light ' + per.map((p) => p.waitFrames).join(', ') + ' frames, ' + Math.max(...per.map((p) => p.waitMost)) + ' steps at the most (' + WAIT_MOST + ' allowed)');
   }
   {
-    // The lights step by step on a made-up night (stepLights alone). Five bursts hold a light at full; three no longer among the six fade out,
-    // giving after this step's fade 0.12 x 8/9, 0.5 x 2/9 and 0.2 x 4/9. A newborn brighter than them all takes the place whose light is the
-    // weakest (the third: not the one with least light of its own, nor the one nearest out, nor the first) at full at once, and the other two
-    // go on fading; with a place free it takes that, and takes nothing from anyone; a burst among the six that is not new waits.
+    // The lights step by step on a made-up night (stepLights alone). Five bursts hold a light at full; every other place is held by a burst
+    // no longer among the six, fading out: three giving after this step's fade 0.12 x 8/9, 0.5 x 2/9 and 0.2 x 4/9, the rest 1 x 8/9. A
+    // newborn brighter than them all takes the place whose light is the weakest (the third: not the one with least light of its own, nor the
+    // one nearest out, nor the first) at full at once, and the others go on fading; with a place free it takes that, and takes nothing from
+    // anyone; a burst among the six that is not new waits.
     const made = (born, free) => {
       const q = mk(); q.clock = 10;
       const on = (k, l) => { q.bOn[k] = 1; q.bLight[k] = l; q.bBorn[k] = 5; };
       for (let k = 0; k < 5; k++) { on(k, 2); q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = 9; }
-      for (const [k, l, s] of free ? [[5, 0.12, 9], [6, 0.5, 3]] : [[5, 0.12, 9], [6, 0.5, 3], [7, 0.2, 5]]) { on(k, l); q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = s; }
+      const fading = [[5, 0.12, 9], [6, 0.5, 3], [7, 0.2, 5]]; for (let n = 8; n < K.NL; n++) fading.push([n + 2, 1, 9]);
+      fading.forEach(([k, l, s], i) => { if (free && k === 7) return; on(k, l); q.lK[5 + i] = k; q.lBorn[5 + i] = 5; q.lStep[5 + i] = s; });
       on(9, 3); q.bBorn[9] = born ? q.clock : q.clock - K.STEP;
       K.stepLights(q);
       return { q, places: Array.from(q.lK).join(), steps: Array.from(q.lStep).join(), born: q.lBorn[7] };
     };
-    const taking = made(true, false), freeOne = made(true, true), older = made(false, false);
-    ok(taking.places === '0,1,2,3,4,5,6,9' && taking.steps === '9,9,9,9,9,8,2,9' && taking.born === 10 && freeOne.places === '0,1,2,3,4,5,6,9' && freeOne.steps === '9,9,9,9,9,8,2,9'
-      && older.places === '0,1,2,3,4,5,6,7' && older.steps === '9,9,9,9,9,8,2,4',
+    const taking = made(true, false), freeOne = made(true, true), older = made(false, false), rest = (a) => a.concat(Array.from({ length: K.NL - 8 }, (_, i) => i + 10)).join();
+    const restSteps = (a) => a.concat(Array(K.NL - 8).fill(8)).join();
+    ok(K.NL >= 8 && taking.places === rest([0, 1, 2, 3, 4, 5, 6, 9]) && taking.steps === restSteps([9, 9, 9, 9, 9, 8, 2, 9]) && taking.born === 10 && freeOne.places === rest([0, 1, 2, 3, 4, 5, 6, 9]) && freeOne.steps === restSteps([9, 9, 9, 9, 9, 8, 2, 9])
+      && older.places === rest([0, 1, 2, 3, 4, 5, 6, 7]) && older.steps === restSteps([9, 9, 9, 9, 9, 8, 2, 4]),
       'a newborn among the six with no light free takes the place whose fading light is the weakest, at full at once (' + taking.places + ' at ' + taking.steps + '); with a place free it takes that and takes from no one (' + freeOne.places + ' at ' + freeOne.steps + '); a burst among the six that is not new waits (' + older.places + ' at ' + older.steps + ')');
     // A burst holding a light ranks 1.25 times as bright, so near-equals do not trade places back and forth: six bursts hold the lights at
     // full, and a seventh without one is by turns brighter and dimmer than the sixth (each 1 and a tenth either way, swapping every step for
@@ -11048,9 +11051,9 @@ await import('./overlay/fireworks.js');
     for (let k = 0; k < 7; k++) { q.bOn[k] = 1; q.bBorn[k] = 5; q.bLight[k] = 1; }
     for (let k = 0; k < 6; k++) { q.lK[k] = k; q.lBorn[k] = 5; q.lStep[k] = 9; }
     let traded = 0;
-    for (let i = 0; i < 60; i++) { q.clock += K.STEP; q.bLight[5] = i % 2 ? 1.1 : 0.9; q.bLight[6] = i % 2 ? 0.9 : 1.1; K.stepLights(q); if (Array.from(q.lK).join() !== '0,1,2,3,4,5,-1,-1' || Array.from(q.lStep).join() !== '9,9,9,9,9,9,0,0') traded++; }
+    for (let i = 0; i < 60; i++) { q.clock += K.STEP; q.bLight[5] = i % 2 ? 1.1 : 0.9; q.bLight[6] = i % 2 ? 0.9 : 1.1; K.stepLights(q); if (Array.from(q.lK).join() !== [0, 1, 2, 3, 4, 5].concat(Array(K.NL - 6).fill(-1)).join() || Array.from(q.lStep).join() !== [9, 9, 9, 9, 9, 9].concat(Array(K.NL - 6).fill(0)).join()) traded++; }
     q.bLight[5] = 1; q.bLight[6] = 1.3; q.clock += K.STEP; K.stepLights(q);
-    ok(traded === 0 && Array.from(q.lK).join() === '0,1,2,3,4,5,6,-1' && Array.from(q.lStep).join() === '9,9,9,9,9,8,1,0',
+    ok(traded === 0 && Array.from(q.lK).join() === [0, 1, 2, 3, 4, 5, 6].concat(Array(K.NL - 7).fill(-1)).join() && Array.from(q.lStep).join() === [9, 9, 9, 9, 9, 8, 1].concat(Array(K.NL - 7).fill(0)).join(),
       'a burst holding a light ranks 1.25 times as bright: a burst a tenth brighter and a tenth dimmer by turns than the sixth holder takes no light from it in a second (' + traded + ' steps changed hands or faded); at 1.3 times it takes a free light, fading in, and the one it passed fades out (' + Array.from(q.lK).join() + ' at ' + Array.from(q.lStep).join() + ')');
     // A sheet dressed again from a night with fewer puffs draws nothing where the puffs past its top were.
     const many = shellAt(K.WILLOW, { str: 1, big: 1, y: 1.9 }).s, few = shellAt(K.RING).s, rsh = K.createSheet(); K.dress(rsh, many); const topMany = rsh.smTop; K.dress(rsh, few);
@@ -11143,7 +11146,7 @@ await import('./overlay/fireworks.js');
     && JSON.stringify([K.LAUNCH_GATE, K.CHARGE, K.CHARGE_WAIT, K.CHARGE_MOST, K.USE, K.RATE, K.CAP, K.STR, K.BAND_GAP, K.IN_FLIGHT, K.RESUME_TOKENS, K.APEX, K.APEX_LEAST, K.REACH, K.RISE, K.IDLE_EVERY, K.TWINKLE_EVERY, K.TWINKLE_QUIET]) === '[0.3,[0.15,3,0.5,0.35],[5,0.5],3,[1.2,5],[0.15,2.6,1.6,0.6],[0.6,3.4],[0.15,0.65,0.3,0.15,0.12,1.1],0.5,10,0.6,[2.2,2.4,0.35],1.4,1.15,[3.2,5.4,2.6],[2.6,1.6],[4.5,4],0.04]'
     && JSON.stringify([K.TYPE_W, K.WEAK, K.FAMS, K.SHELLS, K.R_SCALE, K.BIG, K.LEAST_STARS, K.SPEED_J, K.RING_J, K.INHERIT, K.PISTIL, K.CHANGE, K.STROBE_HZ, K.STROBE_ON, K.TRAILS, K.STAR_SMOKE, K.POPS, K.STREAK, K.STREAK_MOST, K.WILLOW_TAIL, K.WATER_Y, K.GLINT, K.GOLD, K.GOLD_DIM, K.GOLD_WHITE, K.SILVER, K.EMBER_DEEP, K.TAIL, K.LANTERN_RED])
       === '[[[3,3,2.5,2,0,0,0],[3,3,2,2,0,0,0],[3,3,1.6,1.6,0.3,0,0],[3,2.6,1.2,1.2,0.6,0.3,0],[1.2,0.6,0,0,2.4,1.6,1.2],[1,0.4,0,0,2.4,2,1.6],[0.8,0,0,0,2.2,2.4,2],[0.6,0,0,0,2,2.6,2.4]],[0.45,0.2],[[[255,44,40],[255,196,90]],[[255,122,24],[255,228,150]],[[255,196,62],[255,250,225]],[[64,255,96],[214,255,90]],[[36,236,222],[190,255,255]],[[60,118,255],[176,196,255]],[[192,76,255],[255,86,205]],[[236,240,255],[255,146,196]]],[[0.9,1.45,55,95,3.2,1,1.45,0.45,0.034,1,1],[0.95,1.4,45,80,2.9,1,1.7,0.45,0.032,1,1],[1.15,1.45,60,90,3,1.6,2.9,0.5,0.028,0.8,1],[1.45,1.3,9,6,1.6,1.35,1.9,0.3,0.044,1.1,0.6],[0.95,1.2,36,34,3.2,1,1.4,0.3,0.034,1.05,0.35],[0.8,1.1,40,55,3.4,1,0.95,0.35,0.03,0.95,1],[0.9,1.3,50,80,3.2,1,1.5,0.4,0.034,1.05,1],[1.6,1,18,14,1.9,1.2,1.05,0.35,0.03,1.05,0.5]],0.85,[3,320,2.5,1.8,5.2,0.45,0.032,0.95,1.4,1.5,0.6],6,0.16,0.04,0.25,[0.45,0.3,0.42],[0.4,0.5,0.15,0.6,0.55],11,0.45,[12,6,40,14],[0.2,0.2,0.7],[4,4,0.12,0.32],0.035,0.5,[0.55,0.7,1],0.03,[0.12,0.12,0.1],[255,178,72],[236,142,52],[255,226,166],[242,242,255],[190,56,14],[255,172,74],[255,60,30]]'
-    && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.LIGHTS, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,8,[6,1.25,9],{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
+    && JSON.stringify([K.SPARKS, K.EMBER_ROOM, K.STAR_KEEP, K.SMOKES, K.TRAIL_SMOKE_ROOM, K.BURSTS, K.NL, K.LIGHTS, K.EMBERS, K.GRAV, K.LIGHT]) === '[8192,0.72,96,768,0.6,64,12,[6,1.25,9],{"1":[0.4,0.35,0.016,0.9,2.8,0.5,0.18,0.12],"2":[0.3,0.25,0.012,0.9,2.8,0.5,0.18,0.12],"3":[1.3,1.1,0.013,0.75,2.4,0.42,0.08,0.05],"4":[0.8,0.4,0.018,1,2.8,0.5,0.18,0.08],"5":[0.22,0.3,0.013,0.9,2.8,0.5,-0.05,0.3],"6":[0.35,0.3,0.016,0.9,2.8,0.5,0.18,0.12],"7":[0.5,0.4,0.016,0.9,2.8,0.5,0.18,0.2]},1.24,[2.4,0.09,0.45,0.7,0.12]]'
     && JSON.stringify([K.SMOKE_DRAG, K.SMOKE_SPIN, K.SMOKE_IN, K.SMOKE_OUT, K.SMOKE_WEAR, K.ROCKET_SMOKE, K.FINALE_SMOKE, K.CLEARING]) === '[1.5,0.25,0.35,0.3,0.5,[20,30],1.5,[0.8,1.5,3.2,2,0.6]]'
     && JSON.stringify([K.FIN_SITE, K.FIN_KIND, K.FIN_AT, K.FIN_N, K.FIN_JIT, K.FIN_STR, K.FIN_APEX, K.MINE_STR, K.BLOOM_END, K.CLEAR_S, K.JOSTLES, K.JOSTLE_ADD, K.FINALE_REST]) === '[[0,7,1,6,2,5,3,4,4,3,5,2,6,1,7,0,2,5,1,6,3,4,0,7,2,5,3],[5,0,4,1,0,5,1,4,6,5,3,0,1,4,5,6,1,0,7,7,7,7,7,7,7,7,2],[0.04,0.155,0.27,0.385,0.5,0.615,0.73,0.845,0.96,1.075,1.19,1.305,1.42,1.535,1.65,1.765,1.88,1.995,0.25,0.55,0.9,1.15,1.45,1.6,1.85,2.05,1.95],27,0.04,[0.62,0.25],[2.5,1.6],[0.6,0.3],[0.03,9],3.6,6,[3,0.05,0.12,0.7],10]'
     && K.STEPS_MAX === 6 && K.EDGE_DARK === 0.42 && JSON.stringify(K.PALE_SEE) === '[0.15,0.2,0.45]' && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && JSON.stringify(K.REFLECT) === '[0.62,2.4]' && K.SMOKE_LIT === 0.17

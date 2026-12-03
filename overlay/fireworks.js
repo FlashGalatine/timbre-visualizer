@@ -210,7 +210,7 @@
   const SPARKS = 8192;                      // sparks in all: rockets, stars, trail sparks, flashes, glitter, glints and the sites' lights
   const EMBER_ROOM = 0.72, STAR_KEEP = 96;  // trail sparks and glitter are made only while fewer than this share of the pool is in use; a burst leaves this many free
   const SMOKES = 768, TRAIL_SMOKE_ROOM = 0.6;   // smoke puffs in all; a rocket's trail smokes only while fewer than this share are in use
-  const BURSTS = 64, NL = 8;                // bursts kept (their light), and how many lights the water, the shore and the smoke are lit by
+  const BURSTS = 64, NL = 12;               // bursts kept (their light), and how many lights the water, the shore and the smoke are lit by (six held, six fading out)
   const LIGHTS = [6, 1.25, 9];              // this many of the brightest bursts hold a light (one holding a light ranks as this much brighter); a light fades in or out over this many steps
   const DEAD = 0, ROCKET = 1, STAR = 2, EMBER = 3, FLASH = 4, POP = 5, LANTERN = 6, SPLASH = 7;
   const SPARK_NAMES = ['dead', 'rocket', 'star', 'ember', 'flash', 'pop', 'lantern', 'splash'];
@@ -690,8 +690,10 @@
   }
   // The bursts' lights: the LIGHTS[0] brightest bursts each hold one of the NL lights, and keep it (one holding a light ranks as LIGHTS[1]
   // times as bright, so two near-equals do not swap back and forth). A light whose burst is no longer among them fades out over LIGHTS[2]
-  // steps before another burst may take it; a burst taking a light fades in over as long, unless it burst this very step (its flash is new
-  // light anyway). A burst that is over gives its light up at once (its light is gone by then). So no light is cut from one frame to the next.
+  // steps before another burst may take it, and a burst taking a free light fades in over as long. A burst among them the very step it
+  // bursts has its light at full at once (its flash is new light anyway): it takes a free light, or if none is free the fading light that
+  // is giving the least, which goes out then; any other waits for a free one. A burst's light ends the step its last star dies: its light
+  // follows how many of its stars are left, not how bright they are, so it is still lit a little then, and goes out in that one frame.
   function stepLights(st) {
     const held = st.lHeld, rank = st.lRank;
     held.fill(-1); rank.fill(-1);
@@ -720,12 +722,25 @@
       if (wanted) { if (st.lStep[n] < LIGHTS[2]) st.lStep[n]++; }
       else if (--st.lStep[n] === 0) { st.lK[n] = -1; held[k] = -1; }
     }
-    for (let q = 0; q < LIGHTS[0]; q++) {
-      const k = rank[q];
-      if (k < 0 || held[k] >= 0) continue;
-      let n = 0; while (n < NL && st.lK[n] >= 0) n++;
-      if (n === NL) break;   // no light is free: the rest wait for one
-      st.lK[n] = k; st.lBorn[n] = st.bBorn[k]; st.lStep[n] = st.bBorn[k] === st.clock ? LIGHTS[2] : 1; held[k] = n;
+    // the newborns first, then the others
+    for (let born = 1; born >= 0; born--) {
+      for (let q = 0; q < LIGHTS[0]; q++) {
+        const k = rank[q];
+        if (k < 0 || held[k] >= 0 || (st.bBorn[k] === st.clock ? 1 : 0) !== born) continue;
+        let n = 0; while (n < NL && st.lK[n] >= 0) n++;
+        if (n === NL && born) {
+          // none free: the fading light giving the least (there is always one: at most five of the six hold a light)
+          let least = Infinity;
+          for (let m = 0; m < NL; m++) {
+            const j = st.lK[m];
+            let wanted = false; for (let r = 0; r < LIGHTS[0]; r++) if (rank[r] === j) wanted = true;
+            if (!wanted && st.bLight[j] * st.lStep[m] < least) { least = st.bLight[j] * st.lStep[m]; n = m; }
+          }
+          if (n < NL) held[st.lK[n]] = -1;
+        }
+        if (n === NL) continue;   // no light is free: it waits for one
+        st.lK[n] = k; st.lBorn[n] = st.bBorn[k]; st.lStep[n] = born ? LIGHTS[2] : 1; held[k] = n;
+      }
     }
   }
   function burstLight(st, k, age) {
