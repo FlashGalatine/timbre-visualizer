@@ -7677,7 +7677,9 @@ async function main() {
             sparksMost = Math.max(sparksMost, day.live); smokeMost = Math.max(smokeMost, day.smokes); paperMost = Math.max(paperMost, day.papers); litMost = Math.max(litMost, day.lit);
             programsMost = Math.max(programsMost, TimbreScene.debug().programs);
             if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
-            if (st.track) for (let s = 0; s < K.SLOTS; s++) if (day.lOn[s] && day.grow[s] >= 1) { const b = Math.round(day.bp[s]); bandOn[b]++; lanternSum++; if (day.glow[s] > 0.5) { bandLit[b]++; litFrames[s]++; litSum++; } }
+            // (each lantern counted with the voice it hangs over, by where it hangs along its string: the eighths of the string's width, left
+            // to right, not the band the module gives it)
+            if (st.track) for (let s = 0; s < K.SLOTS; s++) if (day.lOn[s] && day.grow[s] >= 1) { const b = Math.min(V - 1, Math.max(0, Math.floor((day.lx[s] / K.STRINGS[Math.floor(s / K.LMAX)].span * 0.5 + 0.5) * V))); bandOn[b]++; lanternSum++; if (day.glow[s] > 0.5) { bandLit[b]++; litFrames[s]++; litSum++; } }
             // The same frame, from the arithmetic alone.
             if (live.gaps > m.gaps) { m.gaps = live.gaps; K.heedGap(m.st, false); }
             for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
@@ -7688,10 +7690,10 @@ async function main() {
             else if (live.resets > m.resets) { m.resets = live.resets; K.heedGap(m.st, true); }
             if (micActive || cfgIdleAnim) K.advance(m.st, dt, how);
             K.dress(m.sent, m.st, K.smallOf(screen || 624));
-            // What three.js is handed: as many lanterns, crackers, pieces of paper and sparks as the sheet holds, from the sheet's own lists; the
-            // lights as dressed.
+            // What three.js is handed: as many lanterns (each with its gold caps), crackers, pieces of paper and sparks as the sheet holds, from
+            // the sheet's own lists; the lights as dressed.
             const P = live.parts, U = live.uniforms, sn = live.sent, dr = live.drawn;
-            let g = Math.abs(dr.lanterns - sn.lanN) + Math.abs(dr.crackers - sn.crN) + Math.abs(dr.paper - sn.pN) + Math.abs(dr.sparks - Math.max(1, sn.top)) + Math.abs(dr.cords - sn.cordN)
+            let g = Math.abs(dr.lanterns - sn.lanN) + Math.abs(dr.gold - sn.lanN) + Math.abs(dr.crackers - sn.crN) + Math.abs(dr.paper - sn.pN) + Math.abs(dr.sparks - Math.max(1, sn.top)) + Math.abs(dr.cords - sn.cordN)
               + (P.dots.geometry.attributes.iA.array === sn.iA ? 0 : 1) + (P.paper.instanceMatrix.array === sn.lanM ? 0 : 1) + (P.smoke.geometry.attributes.position.array === sn.smPos ? 0 : 1);
             if (sn.smTop > 0) g += Math.abs(dr.smoke - sn.smTop);
             for (let q = 0; q < K.NL; q++) { const v = U.uLP.value[q], c = U.uLC.value[q]; g = Math.max(g, Math.abs(v.x - sn.lp[4 * q]), Math.abs(v.y - sn.lp[4 * q + 1]), Math.abs(v.z - sn.lp[4 * q + 2]), Math.abs(v.w - sn.lp[4 * q + 3]), Math.abs(c.x - sn.lc[3 * q]), Math.abs(c.y - sn.lc[3 * q + 1]), Math.abs(c.z - sn.lc[3 * q + 2])); }
@@ -7811,13 +7813,17 @@ async function main() {
       for (const name of Object.keys(tracks)) spreadsL[name] = await spread(tracks[name]);
       // which lanterns are lit is the voice's shape and its colour (a voice with more in a band lights that band's lanterns more), so the
       // voices' shares are not alike: the 220 Hz voice, its pitch further above the lowest voice's run (84 to 137 Hz) than the 150 Hz
-      // voice's, lights that voice's lanterns less. The first pass starts from half a second of silence, the voice coming in (the level
-      // followed up at 2.2 a second, the voice's showing at 3), so the share lit is steady from the second: within a tenth of the lanterns.
+      // voice's, lights that voice's lanterns less. Each pass is the six-second recording again. The first starts from half a second of
+      // silence, the voice coming in. After it the share lit still creeps from pass to pass, not by chance: the ear learns each band's
+      // average and spread at 0.25 a second (`NORM`), and only while the level is over 0.08, so a pass of six seconds, pauses and all, does
+      // not see the learning out, and the bands' shapes, and with them the lanterns' scores, go on settling through the passes. From the
+      // second pass the share lit moves by no more than 0.1 of the lanterns: the most over 3 runs (the same to the third place in each)
+      // was 0.079, so 0.021 to spare.
       const settled = (sp) => sp.passes.slice(1), swing = (sp) => Math.max(...settled(sp)) - Math.min(...settled(sp));
       // how alike two sounds' orders of the voices by share lit are (Spearman's: 1 the same order, -1 the reverse)
       const rankOf = (by) => { const r = new Array(by.length); by.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).forEach(([, i], k) => { r[i] = k; }); return r; };
       const alike = (a, b) => { const ra = rankOf(a.by), rb = rankOf(b.by), n = ra.length; return 1 - 6 * ra.reduce((s, v, i) => s + (v - rb[i]) ** 2, 0) / (n * (n * n - 1)); };
-      check('three sounds recorded through the real analysis use every string\'s lanterns: in thirty seconds of each, each of the eight voices\' lanterns are lit some of the time (speech at 150 Hz ' + spreadsL.speech.by.join(' ') + '; at 220 Hz ' + spreadsL.speech220.by.join(' ') + '; music ' + spreadsL.music.by.join(' ') + '), which ones by the sound\'s colour (the lowest voice\'s lit ' + spreadsL.speech220.by[0] + ' of the time under the 220 Hz voice, under two thirds of its ' + spreadsL.speech.by[0] + ' under the 150 Hz one), ' + Object.values(spreadsL).map((sp) => sp.ever).join(', ') + ' of the 60 lit at some time, the share lit ' + Object.values(spreadsL).map((sp) => sp.share.toFixed(3)).join(', ') + ', and steady once the voice has come in (five passes: ' + Object.values(spreadsL).map((sp) => sp.passes.join('/')).join('; ') + '; from the second within 0.1)',
+      check('three sounds recorded through the real analysis use every string\'s lanterns: in thirty seconds of each, each of the eight voices\' lanterns are lit some of the time (speech at 150 Hz ' + spreadsL.speech.by.join(' ') + '; at 220 Hz ' + spreadsL.speech220.by.join(' ') + '; music ' + spreadsL.music.by.join(' ') + '), which ones by the sound\'s colour (the lowest voice\'s lit ' + spreadsL.speech220.by[0] + ' of the time under the 220 Hz voice, under two thirds of its ' + spreadsL.speech.by[0] + ' under the 150 Hz one), ' + Object.values(spreadsL).map((sp) => sp.ever).join(', ') + ' of the 60 lit at some time, the share lit ' + Object.values(spreadsL).map((sp) => sp.share.toFixed(3)).join(', ') + ', and steady once the voice has come in (five passes: ' + Object.values(spreadsL).map((sp) => sp.passes.join('/')).join('; ') + '; from the second, within 0.1, the ear still learning)',
         Object.values(spreadsL).every((sp) => sp.by.every((v) => v > 0.02) && sp.ever >= 54 && swing(sp) <= 0.1 && sp.share > 0.1 && sp.ok && sp.edge)
         && spreadsL.speech220.by[0] < (2 / 3) * spreadsL.speech.by[0], JSON.stringify(spreadsL));
       const half = await spread(tracks.speech, 0.5), twice = await spread(tracks.speech, 2);
@@ -7834,7 +7840,7 @@ async function main() {
       celStages === 'none,bang,hold,clear,none' && celEnd.state.thumpsHeard === 1 && celEnd.state.celebrations === 1 && celEnd.state.resumes === 1 && celEnd.state.phase === 'pieces' && sum(cel.map((r) => r.fired)) === 120 && celEnd.state.drawn.crackers === 120
       && Math.max(...cel.map((r) => r.paperMost)) > 300 && at6.state.coil > 0.9 && cel.every((r) => r.edge === 0 && r.edgeFrames === 0) && cel.slice(1).every((r) => r.programsMost === cel[0].programs) && sum(cel.slice(-6).map((r) => r.popped)) > 0,
       JSON.stringify({ stages: celStages, fired: cel.map((r) => r.fired), coil: at6.state.coil, paper: cel.map((r) => r.paperMost), edge: cel.map((r) => r.edgeFrames) }));
-    check('what is drawn is what the arithmetic says, every frame through the celebration: the street made again from the sound alone is the scene\'s to the last digit, as many lanterns, crackers, pieces of paper and sparks drawn as the sheet holds from the sheet\'s own lists, the lights as dressed, and every number sent a number',
+    check('what is drawn is what the arithmetic says, every frame through the celebration: the street made again from the sound alone is the scene\'s to the last digit, as many lanterns (each with its gold caps), crackers, pieces of paper and sparks drawn as the sheet holds from the sheet\'s own lists, the lights as dressed, and every number sent a number',
       cel.every(remade), JSON.stringify(cel.map((r) => [r.model, r.drawnGap, r.finite])));
 
     // The lanterns on a light page and a dark one (the lanterns alone, their paper, gold, halos and cords, the dragon not drawn): a lit one
