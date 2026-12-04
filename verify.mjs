@@ -11481,6 +11481,11 @@ await import('./overlay/lunar.js');
     const sw = mk(how({ count: 100 })), v = speaking('low', 1200, { count: 100 });
     steps(sw, 1200, (i) => { if (i === 120) K.celebrate(sw); return v[i]; }, (q, i) => { if (i % 3 === 0) clear(q, 1.5, 'swinging at 100'); });
     ok(quiet > 0.04 && least > 0, 'lanterns never touch: at every Lantern count from 1 to 100, drawn as on the 1920 page and up to 1.5 times larger on a small one, every lantern\'s paper is clear of every other on its string and of their tassels, by ' + quiet.toFixed(3) + ' at the least hanging still; and through twenty seconds of talking and a celebration at 100, swinging, by ' + least.toFixed(3) + (least <= 0 ? ' (' + where + ')' : ''));
+    // ... and on a small page they are drawn larger as far as that allows: at 60 and at 100, how much larger each is drawn at 1.5 than at 1
+    const larger = [60, 100].map((count) => { const st = K.createStreet(K.SEED); K.snapLooks(st, how({ count })); const size = (kS) => { K.dress(sh, st, kS); const m = new Map(); for (let n = 0; n < sh.lanN; n++) m.set(sh.lanS[n], Math.hypot(sh.lanM[16 * n], sh.lanM[16 * n + 1], sh.lanM[16 * n + 2])); return m; };
+      const one = size(1), big = size(1.5), k = [...one.keys()].map((s) => big.get(s) / one.get(s)); return { count, n: k.length, full: k.filter((x) => near(x, 1.5, 1e-9)).length, grown: k.filter((x) => x > 1 + 1e-9).length, lo: Math.min(...k), hi: Math.max(...k) }; });
+    ok(larger.every((g) => g.n === g.count && g.lo >= 1 - 1e-12 && g.hi <= 1.5 + 1e-12) && larger[0].grown >= 0.9 * 60 && larger[0].hi > 1.25 && larger[1].grown === 0,
+      'on a small page a lantern is drawn up to 1.5 times larger, as far as its neighbours leave room on a string hung in one row (on a staggered string, none): ' + larger.map((g) => 'of ' + g.count + ', ' + g.grown + ' larger (' + g.lo.toFixed(2) + ' to ' + g.hi.toFixed(2) + ' times)').join('; '));
   }
   {
     // Which lanterns are lit is the voice's shape: under the 150 Hz voice the left-hand lanterns (the lowest band) glow more than under the 220 Hz one.
@@ -11513,10 +11518,10 @@ await import('./overlay/lunar.js');
     // no spark in the air, the dragon going round at its idle speed and a few pieces of paper drifting down.
     const st = mk(), v = speaking('low', 600); steps(st, 600, along(v)); const flying = st.live;
     let sway = 0, swayMost = 0, papers = 0;
-    steps(st, 3600, how(), (q) => { for (let s = 0; s < q.ax.length; s++) if (q.grow[s] > 0) { sway = Math.max(sway, Math.abs(q.az[s])); swayMost = Math.max(swayMost, Math.abs(q.ax[s]), Math.abs(q.az[s])); } papers = Math.max(papers, q.papers); });
+    steps(st, 3600, how(), (q, i) => { for (let s = 0; s < q.ax.length; s++) if (q.grow[s] > 0) { if (i >= 1800) sway = Math.max(sway, Math.abs(q.az[s])); swayMost = Math.max(swayMost, Math.abs(q.ax[s]), Math.abs(q.az[s])); } papers = Math.max(papers, q.papers); });
     let ember = true; for (let s = 0; s < st.glow.length; s++) if (st.grow[s] > 0 && !near(st.glow[s], 0.2, 1e-4)) ember = false;
-    ok(flying > 10 && ember && st.lit === 0 && st.live === 0 && sway > 0.005 && swayMost <= 0.16 && near(st.speed, 1.15, 1e-9) && st.papers > 0 && finite(st),
-      'a minute of silence after talking: every lantern back at its ember (0.2) and none lit, swaying up to ' + sway.toFixed(3) + ' radians (never more than 0.16), none of the ' + flying + ' sparks left, the dragon at its idle speed (1.15 a second), and ' + st.papers + ' pieces of paper drifting down (' + papers + ' at the most)');
+    ok(flying > 10 && ember && st.lit === 0 && st.live === 0 && Array.from(st.lK).every((k) => k < 0 || k >= K.SLOTS) && sway > 0.003 && swayMost <= 0.16 && near(st.speed, 1.15, 1e-9) && st.papers > 0 && finite(st),
+      'a minute of silence after talking: every lantern back at its ember (0.2), none lit and none holding a light, in its last half minute swaying in the wind up to ' + sway.toFixed(4) + ' radians (never more than 0.16 in the minute), none of the ' + flying + ' sparks left, the dragon at its idle speed (1.15 a second), and ' + st.papers + ' pieces of paper drifting down (' + papers + ' at the most)');
     const id = mk(); let idleLit = 0, idlePops = 0, gaps = [], lastPop = -1;
     steps(id, 3600, how({ mic: false, idle: true }), (q) => { idleLit = Math.max(idleLit, q.share); if (q.pops !== idlePops) { if (lastPop >= 0) gaps.push(q.clock - lastPop); lastPop = q.clock; idlePops = q.pops; } });
     const off = mk(); steps(off, 600, how({ mic: false, idle: false }));
@@ -11605,7 +11610,7 @@ await import('./overlay/lunar.js');
     const st = r.st, sg = (n) => r.stages.find((e) => e[0] === n), shat = r.events.find((e) => e[0] === 'shatter');
     const bang = sg('bang'), hold = sg('hold'), clr = sg('clear'), none = r.stages.filter((e) => e[0] === 'none').pop();
     const t = (e) => (e ? (e[2] - shat[2]).toFixed(2) : 'never');
-    ok(shat && shat[1] === 600 && bang && bang[1] === 600 && hold && clr && none && near(hold[2] - bang[2], 5.6, 0.02) && near(clr[2] - bang[2], 8.6, 0.02) && near(none[2] - bang[2], 11.2, 0.02) && st.celebrations === 1 && st.resumes === 1 && answered > 11.2 && answered < 13,
+    ok(shat && shat[1] === 600 && bang && bang[1] === 600 && hold && clr && none && near(hold[2] - bang[2], 5.6, 0.02) && near(clr[2] - bang[2], 8.6, 0.02) && near(none[2] - bang[2], 11.2, 0.02) && st.celebrations === 1 && st.resumes === 1 && answered > 11.4 && answered < 13,
       'a mic thump while talking is the celebration, through the real shatter machine: the thump at ' + shat[2].toFixed(2) + ' s; the crackers done and the coil held from ' + t(hold) + ' s after it, the smoke clearing from ' + t(clr) + ' s, and the voice answered again from ' + t(none) + ' s (10 or more lanterns lit again ' + answered.toFixed(2) + ' s after the thump)');
     // The crackers: both strings go off from the bottom up in a rattling chain, every one of the 60 on each, all of them by 5.6 s.
     const order = fireT.map((l) => l.map((e) => e[0])), times = fireT.map((l) => l.map((e) => e[1]));
@@ -11621,7 +11626,7 @@ await import('./overlay/lunar.js');
     // 3.9, reared on top by 0.6 at the end; held, most of the body is wound round the pearl, its rings 1.2 or more apart in height.
     ok(Math.abs(swept) > 1.25 * TAU && climbFoot < 3 && near(climbTop, 3.9, 0.05) && coilTop > 4.4 && rearMost > 0.99 && faceHold < 30 * RAD && holdN > 150 && ringsAt && ringsAt.n >= 40 && ringsAt.hi - ringsAt.lo >= 1.2,
       'the dragon climbs round its pearl and rears at the top with its face to the street: its head goes ' + (Math.abs(swept) / TAU).toFixed(2) + ' times round the coil\'s middle as it climbs from ' + climbFoot.toFixed(2) + ' to ' + climbTop.toFixed(2) + ' high, its head reared to ' + coilTop.toFixed(2) + ', facing within ' + (faceHold / RAD).toFixed(1) + ' degrees of the viewer all the while the coil is held; held, ' + (ringsAt ? ringsAt.n : 0) + ' of its 74 rings are wound round the pearl, from ' + (ringsAt ? ringsAt.lo.toFixed(2) + ' to ' + ringsAt.hi.toFixed(2) : '?') + ' high');
-    ok(papersAt4 > 250 && papersMost <= 1600 && smokeMost > 200 && smokeGone > 0 && smokeGone <= 3.6 + 0.02 && uncoiled > 8.6 && uncoiled < 11.3 && hungBack > 0 && hungBack < 8.6 + 1.6 + 2.4 + 0.5,
+    ok(papersAt4 > 500 && papersMost <= 1600 && smokeMost > 200 && smokeGone > 0 && smokeGone <= 3.6 + 0.02 && uncoiled > 8.6 && uncoiled < 11.3 && hungBack > 12.9 && hungBack < 8.6 + 1.6 + 2.4 + 0.5,
       'confetti bursts over the street and is thrown over it from above (' + papersAt4 + ' pieces in the air 4 s after the thump, ' + papersMost + ' at the most); the crackers\' smoke (' + smokeMost + ' puffs at the most) is gone ' + smokeGone.toFixed(2) + ' s after it starts to clear (within 1.2 s and over 2.4 s each); the coil\'s pull on the dragon is under a tenth ' + uncoiled.toFixed(2) + ' s after the thump; the crackers are hung again, top first, all of them by ' + hungBack.toFixed(2) + ' s');
     const top = rehangAt.slice().sort((a, b) => a[1] - b[1]).map((e) => e[0]);
     ok(rehangAt.length === 120 && rehangAt.every(([k, at]) => at >= 1.6 - 1e-9 && near(at, 1.6 + 2.4 * k / 60, 0.035)) && top[0] === 0,
@@ -11656,7 +11661,7 @@ await import('./overlay/lunar.js');
       } });
       table.push({ every, celebrations: r2.st.celebrations, accents: r2.st.accents, answeredFor, litSeen, mostAccents: Math.max(mostAccents, perCycle), resumes: r2.st.resumes, stuck: r2.st.stage !== K.NONE && r2.st.clock - r2.st.at > 12 });
     }
-    ok(table.every((r) => r.celebrations >= 9 && r.resumes >= r.celebrations - 1 && r.answeredFor >= 10 && r.litSeen >= 10 && r.mostAccents <= 6 && !r.stuck),
+    ok(table.every((r) => r.celebrations >= 9 && r.resumes >= r.celebrations - 1 && r.answeredFor >= 10 && r.litSeen >= 10 && r.mostAccents <= 6 && !r.stuck && (r.every > 1 || r.accents >= 5 * (r.celebrations - 1))),
       'thumps every 3, 3.5, 4 and 4.5 s, and a loud voice peaking every 0.6 s, for four minutes each: ' + table.map((r) => 'every ' + r.every + ' s, ' + r.celebrations + ' celebrations and ' + r.accents + ' accents (' + r.mostAccents + ' to a celebration at the most), the voice answered for ' + r.answeredFor.toFixed(1) + ' s or more between them, ' + r.litSeen + ' or more lanterns lit then').join('; ') + '; none ever stuck in a celebration');
     // Whatever state the machine is in decides nothing: after its first shatter it is in pieces for good (its calm wait is never over), and
     // each peak it hears then is a jostle, which the street takes as it takes the first.
@@ -11696,6 +11701,10 @@ await import('./overlay/lunar.js');
       'on each syllable while the voice shows, gold sparks pop under the lanterns, about 19.2 at Firework rate 50 (16 times 0.6 to 1.8), as many more as the rate is higher: ' + per.map((p) => (p.rate * 50) + ': ' + (p.pops ? (p.popped / p.pops).toFixed(1) : '0') + ' a syllable').join(', ') + ' (' + one.toFixed(1) + ' at 50)');
     const c = mk(); K.celebrate(c); const v = speaking('low', 600); const p0 = c.pops; steps(c, 300, along(v));
     ok(c.pops === p0, 'no syllable pops while a celebration is on');
+    // a syllable pops only while the voice's shape shows at least 0.3 (a beat in a breath, the shape faded, is no syllable)
+    const popsAt = (gate, o = {}) => { const g = mk(how(o)); g.gate = gate; const p = g.pops; K.popStep(g, how(Object.assign({ beat: true }, o))); return g.pops - p; };
+    ok(popsAt(0.29) === 0 && popsAt(0.31) === 1 && popsAt(0.9, { beat: false }) === 0 && popsAt(0.9, { mic: false }) === 0 && popsAt(0.9, { rate: 0 }) === 0,
+      'a beat pops only with the mic on and the voice\'s shape showing 0.3 or more (none at 0.29, one at 0.31), none without a beat or at Firework rate 0');
     // a spark slows by drag toward the wind and falls toward its fall speed, worked out exactly over the step
     const s = mk(); const i = K.spawn(s, K.SPARK); s.pos.set([1, 5, 0], 3 * i); s.vel.set([2, 1, -1], 3 * i); s.drag[i] = 3.2; s.fall[i] = 0.7; s.life[i] = 9; s.born[i] = -1;
     const wx = s.wind * 0.3, e = Math.exp(-3.2 / 60), m2 = (1 - e) / 3.2, ty = -1.6 * 0.7 / 3.2; K.stepSparks(s);
@@ -11709,7 +11718,7 @@ await import('./overlay/lunar.js');
     // each is as bright as its source times how far it has faded in. Watched step by step through a celebration and talking, and through
     // four steady flashes and then a new one each step, each brighter than any before it, so that all eight lights are held, four of them
     // fading, when the next is born (it waits for a light to come free).
-    const sh = K.createSheet(), tally = { cuts: 0, worstGone: 0, changes: 0, jumps: 0, fadeOk: true, full: 0, waited: 0 };
+    const sh = K.createSheet(), tally = { cuts: 0, worstGone: 0, changes: 0, jumps: 0, fadeOk: true, full: 0, waited: 0, badStart: 0, newborn: 0 };
     const watcher = () => { let prev = null; return (q) => {
       K.dress(sh, q, 1);
       const now = Array.from({ length: K.NL }, (_, n) => ({ k: q.lK[n], step: q.lStep[n], born: q.lBorn[n], b: sh.lp[4 * n + 3] }));
@@ -11717,7 +11726,10 @@ await import('./overlay/lunar.js');
       if (now.every((l) => l.k >= 0)) tally.full++;
       const stillOn = (c, born) => (c >= K.SLOTS ? q.fOn[c - K.SLOTS] === 1 && q.fBorn[c - K.SLOTS] === born : q.grow[c] > 0);
       if (prev) for (let n = 0; n < K.NL; n++) {
-        if (prev[n].k !== now[n].k || (now[n].k >= 0 && now[n].born !== prev[n].born)) { tally.changes++; if (prev[n].k >= 0 && prev[n].step > 1) { if (stillOn(prev[n].k, prev[n].born)) tally.cuts++; else tally.worstGone = Math.max(tally.worstGone, prev[n].b); } }
+        if (prev[n].k !== now[n].k || (now[n].k >= 0 && now[n].born !== prev[n].born)) {
+          tally.changes++; if (prev[n].k >= 0 && prev[n].step > 1) { if (stillOn(prev[n].k, prev[n].born)) tally.cuts++; else tally.worstGone = Math.max(tally.worstGone, prev[n].b); }
+          const k = now[n].k; if (k >= 0) { const newborn = k >= K.SLOTS && q.fBorn[k - K.SLOTS] === q.clock; if (now[n].step !== (newborn ? 9 : 1)) tally.badStart++; if (newborn) tally.newborn++; }
+        }
         else if (now[n].k >= 0 && Math.abs(now[n].step - prev[n].step) > 1) tally.jumps++;
       }
       prev = now;
@@ -11730,8 +11742,8 @@ await import('./overlay/lunar.js');
       if (i >= 12 && i < 30) { if (fl.lK.every((k) => k >= 0)) tally.waited++; fl.clock += K.STEP; K.flash(fl, -6 + 0.2 * i, 6, 0, 0.4, 1, 20 * 1.3 ** (i - 12)); fl.clock -= K.STEP; }
       K.stepStreet(fl, how()); see(fl);
     }
-    ok(tally.cuts === 0 && tally.jumps === 0 && tally.fadeOk && tally.changes > 30 && tally.full > 10 && tally.waited > 10,
-      'the lights are handed on, never cut: each is as bright as its source times how far it has faded in, a ninth more or less each step; in ' + tally.changes + ' changes of hands (all eight lights held in ' + tally.full + ' steps, ' + tally.waited + ' flashes born with every light held) none was taken from a source still there before the end of its fade (a source gone was giving ' + tally.worstGone.toFixed(4) + ' at the most as it went)');
+    ok(tally.cuts === 0 && tally.jumps === 0 && tally.fadeOk && tally.badStart === 0 && tally.newborn > 5 && tally.changes > 30 && tally.full > 10 && tally.waited > 10,
+      'the lights are handed on, never cut: each is as bright as its source times how far it has faded in, a ninth more or less each step, a new source starting a ninth in (a flash the step it is born at full, ' + tally.newborn + ' of them); in ' + tally.changes + ' changes of hands (all eight lights held in ' + tally.full + ' steps, ' + tally.waited + ' flashes born with every light held) none was taken from a source still there before the end of its fade (a source gone was giving ' + tally.worstGone.toFixed(4) + ' at the most as it went)');
   }
 
   // THE STREET THROUGH THE SCENE'S OWN build() AND update()
@@ -11753,16 +11765,18 @@ await import('./overlay/lunar.js');
         const def = K.definition(), kit = { THREE: anything(), camera: anything(), scene: anything(), keep: (x) => x, addLight: (x) => x, orbit: 0 }, bins = new Uint8Array(32);
         globalThis.micActive = true; globalThis.cfgIdleAnim = true; globalThis.frequencies = bins; globalThis.micPeak = 0.05;
         def.build(kit);
-        let now = 100000; const log = {};
+        let now = 100000, beatSyl = -1; const log = {};
+        // a syllable each 0.3 s, 0.2 s of it voiced, its beat the first frame 0.05 s or more into it (worked out in whole frames)
         const frame = (f, sec) => {
-          const syl = Math.floor(sec / 0.3), on = sec - syl * 0.3 < 0.2;
+          const syl = Math.floor(f * 10 / (3 * fps)), into = (f * 10 - syl * 3 * fps) / (10 * fps), on = into < 0.2, beat = on && into >= 0.05 && syl !== beatSyl;
+          if (beat) beatSyl = syl;
           for (let i = 0; i < 32; i++) bins[i] = on && i >= 2 && i <= 25 ? 100 + ((syl * 37 + i * 13) % 100) : 10;
-          globalThis.micPeak = f === 0 || f === Math.round(0.2 * fps) ? 1 : near(sec, 6, 0.5 / fps) ? 1 : 0.05;
-          now += 1000 / fps; def.update(kit, { level: on ? 0.8 : 0.05, flame: on ? 0.7 : 0.1, beat: on && sec - syl * 0.3 < 1 / fps }, now, 1 / fps);
+          globalThis.micPeak = f === 0 || f === Math.round(0.2 * fps) ? 1 : near(sec, 6, 0.5 / fps) || near(sec, 25, 0.5 / fps) ? 1 : 0.05;
+          now += 1000 / fps; def.update(kit, { level: on ? 0.8 : 0.05, flame: on ? 0.7 : 0.1, beat }, now, 1 / fps);
         };
         let f = 0;
         for (; f < 6 * fps; f++) frame(f, f / fps);
-        const d1 = def.debug(); log.talk = { lit: d1.lit, celebrations: d1.celebrations, popped: d1.popped };
+        const d1 = def.debug(); log.talk = { lit: d1.lit, celebrations: d1.celebrations, popped: d1.popped, pops: d1.pops };
         for (; f < 19 * fps; f++) frame(f, f / fps);
         const d2 = def.debug(); log.after = { celebrations: d2.celebrations, resumes: d2.resumes, stage: d2.stage };
         Object.assign(globalThis.perViz['lunar-new-year-lanterns'], { lanternCount: 0, dragonOpacity: 0, fireworkRate: 0 });
@@ -11771,15 +11785,25 @@ await import('./overlay/lunar.js');
         for (; f < 24 * fps; f++) frame(f, f / fps);
         const d3 = def.debug();
         log.off = { drawn: d3.drawn.lanterns, lanterns: d3.lanterns, dragon: d3.parts.body.visible, head: d3.parts.head.visible, popped: d3.popped - p0, alpha: d3.looks[1] };
+        // Dragon opacity 100 lights it from within; Celebration sensitivity 0 hears no thump (one 25 s in)
+        Object.assign(globalThis.perViz['lunar-new-year-lanterns'], { lanternCount: 60, dragonOpacity: 100, fireworkRate: 50, celebrationSensitivity: 0 });
+        for (; f < 27 * fps; f++) frame(f, f / fps);
+        const d4 = def.debug(); log.full = { alpha: d4.looks[1], inner: d4.looks[2], heard: d4.thumpsHeard - d3.thumpsHeard, jostles: d4.jostles - d3.jostles, dragon: d4.parts.body.visible };
+        // the mic and Idle animation both off: the street stops as it is
+        globalThis.micActive = false; globalThis.cfgIdleAnim = false;
+        for (; f < 28 * fps; f++) frame(f, f / fps);
+        const d5 = def.debug(); log.stopped = { time: d5.time - d4.time, steps: d5.stepped - d4.stepped };
         cases.push({ fps, log, ok: log.talk.lit >= 10 && log.talk.celebrations === 0 && log.talk.popped > 50 && log.after.celebrations === 1 && log.after.resumes === 1 && log.after.stage === 'none'
-          && log.off.drawn === 0 && log.off.lanterns === 0 && log.off.dragon === false && log.off.head === false && log.off.popped === 0 && log.off.alpha === 0 });
+          && log.off.drawn === 0 && log.off.lanterns === 0 && log.off.dragon === false && log.off.head === false && log.off.popped === 0 && log.off.alpha === 0
+          && log.full.alpha === 1 && log.full.inner > 0.9 && log.full.heard === 0 && log.full.jostles === 0 && log.full.dragon === true && log.stopped.time === 0 && log.stopped.steps === 0 });
       } catch (e) { cases.push({ fps, ok: false, err: String((e && e.stack) || e).slice(0, 300) }); }
     } finally {
       names.forEach((n, i) => { if (kept[i]) Object.defineProperty(globalThis, n, kept[i]); else delete globalThis[n]; });
     }
-    const wrong = cases.filter((c) => !c.ok);
-    ok(cases.length === 3 && wrong.length === 0 && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
-      'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second: a pop as the mic opens is not heard; talking lights ' + cases.map((c) => (c.log ? c.log.talk.lit : '?')).join('/') + ' lanterns and pops ' + cases.map((c) => (c.log ? c.log.talk.popped : '?')).join('/') + ' sparks; a thump 6 s in is the one celebration, played out by 19 s; then Lantern count, Dragon opacity and Firework rate set to 0 take every lantern down, hide the dragon and stop the sparks'
+    const wrong = cases.filter((c) => !c.ok), pops = cases.filter((c) => c.log).map((c) => c.log.talk.pops), popped = cases.filter((c) => c.log).map((c) => c.log.talk.popped);
+    const alike = pops.length === 3 && pops.every((p) => p === 20) && Math.max(...popped) <= 1.25 * Math.min(...popped);
+    ok(cases.length === 3 && wrong.length === 0 && alike && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
+      'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second: a pop as the mic opens is not heard; talking lights ' + cases.map((c) => (c.log ? c.log.talk.lit : '?')).join('/') + ' lanterns and pops on ' + pops.join('/') + ' syllables, ' + popped.join('/') + ' sparks (alike however fast the page draws); a thump 6 s in is the one celebration, played out by 19 s; then Lantern count, Dragon opacity and Firework rate set to 0 take every lantern down, hide the dragon and stop the sparks; Dragon opacity 100 lights it from within, Celebration sensitivity 0 hears no thump, and with the mic and Idle animation both off the street stops'
         + (wrong.length ? '; wrong at ' + wrong.map((c) => c.fps + ' fps' + (c.err ? ' (threw: ' + c.err + ')' : ' ' + JSON.stringify(c.log))).join('; ') : ''));
   }
   {
@@ -11836,9 +11860,12 @@ await import('./overlay/lunar.js');
     }
     let lanOk = sh.lanN === st.lanterns, crN = 0; for (let c = 0; c < 120; c++) if (st.hung[c] > 0) crN++;
     for (let n = 0; n < sh.lanN; n++) { const s = sh.lanS[n], o = 16 * n, R = Math.hypot(sh.lanM[o], sh.lanM[o + 1], sh.lanM[o + 2]), g = st.grow[s] * st.grow[s] * (3 - 2 * st.grow[s]);
-      if (!near(R, st.lr[s] * g, 1e-6) || !near(sh.lanG[4 * n], st.glow[s], 1e-6) || !near(sh.lanG[4 * n + 1], st.flare[s] * (1 + 0.3 * st.flareKick), 1e-6) || !near(sh.lanM[o + 12], st.top[3 * s], 1e-5) || !near(sh.lanM[o + 13], st.top[3 * s + 1], 1e-5)) lanOk = false; }
-    ok(place && dead && lanOk && sh.crN === crN && sh.pN === st.papers && sh.top === st.hi && left > 0,
-      'what is drawn is the street as it is, drawn as far on as the street is ahead of its steps: each spark where it will be, those gone drawn as nothing; each lantern its size, glow and flare; each cracker still hung, each piece of paper');
+      if (!near(R, st.lr[s] * g, 1e-6) || !near(sh.lanG[4 * n], st.glow[s], 1e-6) || !near(sh.lanG[4 * n + 1], st.flare[s] * (1 + 0.3 * st.flareKick), 1e-6) || !near(sh.lanM[o + 12], st.top[3 * s], 1e-5) || !near(sh.lanM[o + 13], st.top[3 * s + 1], 1e-5)) lanOk = false;
+      // its halo round the middle of its paper, 0.98 of its radius down from where it hangs, the way it hangs
+      const mid = K.through(sh.lanM, o, 0, -0.98, 0, [0, 0, 0], 0); if (![0, 1, 2].every((k) => near(sh.halo[4 * n + k], mid[k], 1e-6))) lanOk = false; }
+    const t = st.clock + left, orbit = st.lookDrift * (0.03 * Math.sin(0.045 * t) + 0.01 * Math.sin(0.13 * t + 1));
+    ok(place && dead && lanOk && sh.crN === crN && sh.pN === st.papers && sh.top === st.hi && left > 0 && near(sh.orbit, orbit, 1e-12) && st.lookDrift > 0.5,
+      'what is drawn is the street as it is, drawn as far on as the street is ahead of its steps: each spark where it will be, those gone drawn as nothing; each lantern its size, glow and flare, its halo round the middle of its paper; each cracker still hung, each piece of paper; and the camera drifted by Camera drift\'s share of 0.03 sin(0.045 t) + 0.01 sin(0.13 t + 1) radians');
   }
 
   // THE FILES AND THE SETTINGS
