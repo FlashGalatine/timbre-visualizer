@@ -120,7 +120,7 @@
   const LOOK_RATE = 6;                      // how fast the look follows a setting moved, a second
   const DRIFT_RATE = 0.3;                   // how fast the camera's drift follows Camera drift moved, a second (slowly, so the camera never lurches)
   const WIND = [0.12, 0.08, 0.031, 0.05, 0.11];   // the wind down the street: this, and this more on a wave so fast, and this on one so fast
-  const GUST = [4, 0.5];                    // the celebration's gust (the wind twice as strong, and more on the strings and the crackers) comes in at this rate a second, and dies away at this
+  const GUST = [4, 0.5];                    // the celebration's gust (the wind one and the gust times as strong, the lanterns, strings and crackers swung harder) follows its aim at this rate a second; its aim, 1 at the thump, dies away at this
 
   // ── The lanterns ────────────────────────────────────────────────────────────
   // The strings, back to front: z, the height of its ends, its sag, where its ends are (off the picture), how far either way lanterns
@@ -138,8 +138,8 @@
   // above, so the two rows never meet however they swing); a lantern keeps this far from its neighbours at its own height; each is moved
   // along its string by up to half this share of the spacing either way.
   const STAGGER = [2.8, 4.4, 0.1, 0.15];
-  // A lantern's parts below where it hangs, in its radii: the top of its paper, the middle of it, its foot, the foot of its tassel, and the tassel's width.
-  const SHAPE_R = [0.08, 0.98, 1.9, 2.9, 0.22];
+  // A lantern's parts below where it hangs, in its radii: the middle of its paper, and (a little below) the foot of its tassel.
+  const SHAPE_R = [0.98, 2.9];
   const EMBER = 0.2;                        // a lantern's glow in silence
   const GLOW_RATE = [11, 1.5];              // how fast a lantern's glow follows, up and down, a second
   // How many lanterns are lit: this share, and this times the level, and this times the syllables, while the voice talks; never more than this.
@@ -189,7 +189,7 @@
   const DEAD = 0, GLITTER = 1, SPARK = 2, FLASH = 3;
   const SPARK_NAMES = ['dead', 'glitter', 'spark', 'flash'];
   const RED_P = 0, GOLD_P = 1, SHRED = 2;   // the kinds of paper: red confetti, gold confetti, a cracker's shred
-  const NL = 8, LIGHTS = [4, 1.25, 9];      // how many lights the dragon, the paper and the smoke are lit by (four held, four fading out); one holding a light ranks as this much brighter; a light fades in or out over this many steps
+  const NL = 8, LIGHTS = [4, 1.25, 9];      // how many lights the street is lit by (the lanterns, the crackers, the dragon, the paper and the smoke: four held, four fading out); one holding a light ranks as this much brighter; a light fades in or out over this many steps
   const LAMP = [1.6, 2.2];                  // a lit lantern's light (times how far over its ember it glows), and a flared one's
   const POP = [16, 0.6, 1.2, 2.3, 0.8];     // gold sparks on a syllable: this many at Firework rate 50, times this and up to this more, at this speed, lasting this long
   const POP_GATE = 0.3;                     // ... while the shape shows this much
@@ -198,7 +198,7 @@
   // ── The celebration ─────────────────────────────────────────────────────────
   const NONE = 0, BANG = 1, HOLD = 2, CLEAR = 3;
   const STAGE_NAMES = ['none', 'bang', 'hold', 'clear'];
-  const CELEB = { HOLD_AT: 5.6, CLEAR_AT: 8.6, CLEAR_S: 2.6, REHANG_AT: 1.6, ANSWER: [0.8, 3] };   // the chain is done by HOLD_AT; the coil holds until CLEAR_AT; the voice is answered again CLEAR_S later, easing in and out at these
+  const CELEB = { HOLD_AT: 5.6, CLEAR_AT: 8.6, CLEAR_S: 2.6, REHANG_AT: 1.6, ANSWER: [0.8, 3] };   // the chain is done by HOLD_AT; the coil holds until CLEAR_AT; the crackers are hung again from REHANG_AT after that, and the voice is answered again CLEAR_S after it, easing in and out at these
   const CONFETTI = [[3.0, -6.2, 7.0, 1.0, 60], [3.2, -2.8, 7.6, -0.8, 60], [3.4, 2.9, 7.5, -0.4, 60], [3.6, 6.4, 7.0, 1.2, 60], [3.8, 0, 0, 0, 80]];   // bursts: when, where (the last at the pearl), how many
   const SHOWER = [2.9, 0.35, 6, 34];        // confetti thrown over the street from above: from this long after the thump, every this long, this many times, this many pieces
   const REST = 10;                          // once the voice is answered again, a peak this soon is an accent; the first after it starts the next celebration
@@ -407,7 +407,7 @@
       room = Math.min(room, Math.abs(st.lx[s] - st.lx[n]) - R - drawnR(st, j, n, kS));
     }
     if (room === Infinity) return st.az[s];
-    const L = st.drop[s] + SHAPE_R[3] * R, reach = SWING[5] * Math.max(0, room);
+    const L = st.drop[s] + SHAPE_R[1] * R, reach = SWING[5] * Math.max(0, room);
     const most = reach >= L ? Math.PI / 2 : Math.max(1e-3, Math.asin(reach / L));
     return most * Math.tanh(st.az[s] / most);
   }
@@ -417,7 +417,7 @@
       if (st.grow[s] <= 0) continue;
       const j = Math.floor(s / LMAX);
       cordAt(st, j, st.lx[s], CP, 0);
-      const d = st.drop[s], m = d + SHAPE_R[1] * st.lr[s];
+      const d = st.drop[s], m = d + SHAPE_R[0] * st.lr[s];
       // swung about where it hangs on the cord, down along hangDir (to the side as sideOf draws it, ax away from the street)
       hangDir(st.ax[s], sideOf(st, s, 1), HDIR);
       const o = 3 * s;
@@ -516,7 +516,7 @@
     const dx = LB[0] - LA[0], dy = LB[1] - LA[1], dz = LB[2] - LA[2];
     return Math.max(0, -dz / (Math.hypot(dx, dy, dz) || 1));
   }
-  const TGT = new Float64Array(3), FW = new Float64Array(3);
+  const TGT = new Float64Array(3);
   // One step of the dragon: its speed and waves follow the level, it goes round its loop (or climbs its coil), its head follows as a spring
   // and lays its trail; it looks where it is going, turned toward the viewer and the brightest lantern; its jaw follows the syllables.
   function stepDragon(st, warm) {
@@ -1082,14 +1082,15 @@
   // How much larger things are drawn on a canvas `ch` high.
   function smallOf(ch) { return clamp(Math.sqrt(SMALL[0] / Math.max(ch, 1)), 1, SMALL[1]); }
   // The arrays and numbers dress() fills. The lanterns: a matrix each (as three.js keeps them, by columns), and its glow, flare, seed and
-  // growth; their halos (where, size; colour); the cords (each piece's ends and half-width, and its kind); the crackers' matrices; the
+  // growth; their halos (where, size; colour), and the middle of each lantern's paper as drawn, by its place (where its light is); the
+  // cords (each piece's ends and half-width, and its kind); the crackers' matrices; the
   // dragon's rings (middles, frames, radii), its body, fringe, crest and whiskers as points and normals, its head's and tail's matrices,
   // its jaw, its poles, its pearl; the paper's matrices and colours; the sparks' and the smoke's lists; the lights.
   function createSheet() {
     const vb = NR * (NS + 1), vw = 2 * WSEG * (WSIDES + 1);
     return {
       lanM: new Float32Array(16 * LMAX), lanG: new Float32Array(4 * LMAX), lanS: new Int16Array(LMAX).fill(-1), lanN: 0,
-      halo: new Float32Array(4 * (LMAX + 1)), haloC: new Float32Array(3 * (LMAX + 1)),
+      halo: new Float32Array(4 * (LMAX + 1)), haloC: new Float32Array(3 * (LMAX + 1)), lanMid: new Float64Array(3 * SLOTS),
       cA: new Float32Array(4 * CORDS), cB: new Float32Array(4 * CORDS), cordN: 0,
       crM: new Float32Array(16 * 2 * CRACK.N), crN: 0,
       rc: new Float64Array(3 * NR), rt: new Float64Array(3 * NR), ru: new Float64Array(3 * NR), rs: new Float64Array(3 * NR), rr: new Float64Array(NR),
@@ -1189,6 +1190,12 @@
   const RM = new Float64Array(9), PT = new Float64Array(3 * WSEG), DP = new Float64Array(3);
   const HOT = lin([255, 120, 40]), FLARE_C = lin([255, 186, 70]);
   const HALO = [0.3, 1.8, 1.4];             // a lantern's halo: this bright times its glow squared, this many radii across and this many more as it glows
+  // Piece c of cord into out: its ends, its half-width and its kind (0 a string, 1 a lantern's hanger, 2 a firecracker string). The next piece.
+  function cordInto(out, c, x0, y0, z0, x1, y1, z1, w, kind) {
+    const o = 4 * c;
+    out.cA[o] = x0; out.cA[o + 1] = y0; out.cA[o + 2] = z0; out.cA[o + 3] = w; out.cB[o] = x1; out.cB[o + 1] = y1; out.cB[o + 2] = z1; out.cB[o + 3] = kind;
+    return c + 1;
+  }
   // Everything that changes, into out, for a canvas `kS` times smaller than the usual (smallOf), drawn as far on as the street is ahead of
   // its steps (`left`) where things fly.
   function dress(out, st, kS) {
@@ -1196,15 +1203,11 @@
     out.kS = kS; out.alpha = st.lookAlpha; out.inner = st.lookInner; out.orbit = orbitAt(t, st.lookDrift);
     // the lanterns, their halos and their hangers; the strings
     let n = 0, c = 0;
-    const cord = (x0, y0, z0, x1, y1, z1, w, kind) => {
-      const o = 4 * c++;
-      out.cA[o] = x0; out.cA[o + 1] = y0; out.cA[o + 2] = z0; out.cA[o + 3] = w; out.cB[o] = x1; out.cB[o + 1] = y1; out.cB[o + 2] = z1; out.cB[o + 3] = kind;
-    };
     for (let j = 0; j < NSTR; j++) {
       const S = STRINGS[j];
       for (let q = 0; q < CORD_SEG; q++) {
         cordAt(st, j, -S.X + 2 * S.X * q / CORD_SEG, CP, 0); cordAt(st, j, -S.X + 2 * S.X * (q + 1) / CORD_SEG, DP, 0);
-        cord(CP[0], CP[1], CP[2], DP[0], DP[1], DP[2], CORD_W[0], 0);
+        c = cordInto(out, c, CP[0], CP[1], CP[2], DP[0], DP[1], DP[2], CORD_W[0], 0);
       }
     }
     for (let s = 0; s < SLOTS && n < LMAX; s++) {
@@ -1220,10 +1223,12 @@
       out.lanG[4 * n] = st.glow[s]; out.lanG[4 * n + 1] = fl; out.lanG[4 * n + 2] = st.ph[s] / TAU; out.lanG[4 * n + 3] = g;
       out.lanS[n] = s;
       // its halo, round the middle of its paper: warm as it glows, gold as it flares
-      const gl = Math.max(st.glow[s], fl) * g, hk = HALO[0] * gl * gl * (1 - 0.3 * fl), m = SHAPE_R[1] * R;
-      out.halo[4 * n] = tx + HDIR[0] * m; out.halo[4 * n + 1] = ty + HDIR[1] * m; out.halo[4 * n + 2] = tz + HDIR[2] * m; out.halo[4 * n + 3] = gl > 0.02 ? R * (HALO[1] + HALO[2] * gl) : 0;
+      const gl = Math.max(st.glow[s], fl) * g, hk = HALO[0] * gl * gl * (1 - 0.3 * fl), m = SHAPE_R[0] * R;
+      const mx = tx + HDIR[0] * m, my = ty + HDIR[1] * m, mz = tz + HDIR[2] * m;
+      out.halo[4 * n] = mx; out.halo[4 * n + 1] = my; out.halo[4 * n + 2] = mz; out.halo[4 * n + 3] = gl > 0.02 ? R * (HALO[1] + HALO[2] * gl) : 0;
       out.haloC[3 * n] = hk; out.haloC[3 * n + 1] = (0.3 * (1 - fl) + 0.5 * fl) * hk; out.haloC[3 * n + 2] = (0.1 * (1 - fl) + 0.12 * fl) * hk;
-      cord(CP[0], CP[1], CP[2], tx, ty, tz, CORD_W[1] * Math.max(g, 0.3), 1);
+      out.lanMid[3 * s] = mx; out.lanMid[3 * s + 1] = my; out.lanMid[3 * s + 2] = mz;
+      c = cordInto(out, c, CP[0], CP[1], CP[2], tx, ty, tz, CORD_W[1] * Math.max(g, 0.3), 1);
       n++;
     }
     for (let q = n; q < out.lanN; q++) { out.halo[4 * q + 3] = 0; out.lanS[q] = -1; }
@@ -1250,8 +1255,8 @@
       }
       const x0 = (side ? 1 : -1) * CRACK.X;
       cordAt(st, 2, x0, CP, 0);
-      if (low >= 0) { const p = 3 * (side * CRACK.N + low); cord(CP[0], CP[1], CP[2], st.cPos[p], st.cPos[p + 1], st.cPos[p + 2], CORD_W[2], 2); }
-      else cord(CP[0], CP[1], CP[2], CP[0], CP[1] - CRACK.LEAD, CP[2], CORD_W[2], 2);
+      if (low >= 0) { const p = 3 * (side * CRACK.N + low); c = cordInto(out, c, CP[0], CP[1], CP[2], st.cPos[p], st.cPos[p + 1], st.cPos[p + 2], CORD_W[2], 2); }
+      else c = cordInto(out, c, CP[0], CP[1], CP[2], CP[0], CP[1] - CRACK.LEAD, CP[2], CORD_W[2], 2);
     }
     out.crN = cn; out.cordN = c;
     // the dragon
@@ -1301,7 +1306,7 @@
         out.lc[o3] = st.fCol[3 * f]; out.lc[o3 + 1] = st.fCol[3 * f + 1]; out.lc[o3 + 2] = st.fCol[3 * f + 2];
       } else {
         const fl = st.flare[k], w = fl / (fl + Math.max(0, st.glow[k] - EMBER) + 1e-6);
-        out.lp[o4] = st.mid[3 * k]; out.lp[o4 + 1] = st.mid[3 * k + 1]; out.lp[o4 + 2] = st.mid[3 * k + 2]; out.lp[o4 + 3] = st.cLight[k] * fade;
+        out.lp[o4] = out.lanMid[3 * k]; out.lp[o4 + 1] = out.lanMid[3 * k + 1]; out.lp[o4 + 2] = out.lanMid[3 * k + 2]; out.lp[o4 + 3] = st.cLight[k] * fade;
         for (let a = 0; a < 3; a++) out.lc[o3 + a] = HOT[a] + (FLARE_C[a] - HOT[a]) * w;
       }
     }
@@ -1381,6 +1386,9 @@
   const EDGE_DARK = 0.42;                   // a spark's edge is its colour times this, so it reads on a light page as on a dark one
   const PALE_SEE = [0.15, 0.2, 0.45];       // a pale spark's dot leaves up to this much of the page showing (the fireworks' rule)
   const LINGER = 0.001;                     // the kit's afterglow fades the last frames' light by this many more seconds: none lingers
+  const WHOLE_MATS = ['body', 'head', 'pearl'], CUT_MATS = ['fringe', 'fin'], SMOKE_LISTS = ['position', 'aSize', 'aAlpha', 'aInfo'];   // the dragon's materials drawn whole and cut out; the smoke's lists
+  // An attribute sent to the GPU again: its first n items (one at least).
+  const range = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, a.itemSize * Math.max(1, n)); a.needsUpdate = true; };
   const LAMP_I = 9, LAMP_R = 7;             // a light's strength at 1 (three.js's point light: candela), and how far it reaches
   const SMOKE_C = [132, 126, 128], SMOKE_LIT = 0.5;   // the smoke's grey, and how much the flashes light it
   const KEY = [-0.35, 0.55, 0.76];          // the street's light comes from the lanterns above and in front
@@ -1708,9 +1716,9 @@
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: cutStubs };
     const how = { mic: false, idle: false, level: 0, flame: 0, beat: false, bands, count: 60, alpha: 1, inner: 0, rate: 1, drift: 1 };
     let THREE = null, HX = null, machine = null, camera = null, home = null, U = null, parts = null, lastNow = null, smokeWas = 0, paperWas = 0, sparkGeo = null, smokeGeo = null, cordGeo = null;
-    let lanPaper = null, lanGold = null, glowAttr = null, haloGeo = null, crackMesh = null, paperMesh = null, bodyGeo = null, fringeGeo = null, finGeo = null, whiskGeo = null;
+    let lanPaper = null, lanGold = null, glowAttr = null, haloGeo = null, crackMesh = null, paperMesh = null, bodyGeo = null, fringeGeo = null, finGeo = null, whiskGeo = null, liveGeos = [];
     let headMesh = null, jawGroup = null, tailMesh = null, poleMesh = null, pearlMesh = null, dragonMats = null, prepass = [], dragonColour = [];
-    const sparkAttrs = [], lamps = [], at = [null];
+    const sparkAttrs = [], lamps = [];
     let pearlLight = null;
     // What the checks read. level, flame, beat: the kit's this frame. clock: seconds the scene has been live. steps: steps taken this frame.
     // phase: the shatter machine's state; thumps, jostles, resets: what it has said. screen: the canvas's height as last drawn; framed: how
@@ -1885,7 +1893,6 @@
       readSettings(); lay(street); snapLooks(street, how); warmUp(street);
       const scene = k.scene, V3 = (c) => new THREE.Vector3(...lin(c));
       home = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-      at[0] = new THREE.Vector3();
       U = {
         uRes: { value: new THREE.Vector2(1728, 624) }, uHomePV: { value: new THREE.Matrix4() }, uAspect: { value: 1728 / 624 }, uMinR: { value: 0.004 }, uPx1: { value: 0.003 }, uPx: { value: 500 },
         uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -50, 0, 0)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
@@ -1917,7 +1924,7 @@
       { const p = pg.attributes.position, uv = pg.attributes.uv;
         for (let i = 0; i < p.count; i++) {
           const f = (uv.getX(i) * 12) % 1, bulge = 0.93 + 0.07 * Math.pow(Math.sin(Math.PI * f), 0.6);
-          p.setXYZ(i, p.getX(i) * bulge, p.getY(i) * 0.86 - SHAPE_R[1], p.getZ(i) * bulge);
+          p.setXYZ(i, p.getX(i) * bulge, p.getY(i) * 0.86 - SHAPE_R[0], p.getZ(i) * bulge);
         }
         pg.computeVertexNormals(); }
       const goldC = lin([214, 160, 58]), goldDark = lin([150, 96, 30]), knotRed = lin([180, 20, 18]);
@@ -1974,6 +1981,7 @@
       fringeGeo = live(k, sent.fringe, sent.fringeN, fr.uv, fr.idx); finGeo = live(k, sent.fin, sent.finN, fn.uv, fn.idx);
       const one = tubeIndex(WSEG, WSIDES);
       whiskGeo = live(k, sent.whisk, sent.whiskN, null, one.concat(one.map((v) => v + WSEG * (WSIDES + 1))), lin([242, 182, 56]));
+      liveGeos = [bodyGeo, fringeGeo, finGeo, whiskGeo];
       const hp = headParts();
       for (const g of [hp.head, hp.jaw, hp.tail]) k.keep(g);
       const body = new THREE.Mesh(bodyGeo, bodyMat), fringe = new THREE.Mesh(fringeGeo, fringeMat), fin = new THREE.Mesh(finGeo, finMat), whiskers = new THREE.Mesh(whiskGeo, headMat);
@@ -2031,7 +2039,6 @@
     // The street is dressed, and what was worked out is put on the scene.
     function show() {
       dress(sent, street, smallOf(s.screen || 624));
-      const range = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, a.itemSize * Math.max(1, n)); a.needsUpdate = true; };
       // the lanterns and their halos
       lanPaper.count = lanGold.count = sent.lanN;
       range(lanPaper.instanceMatrix, sent.lanN); range(glowAttr, sent.lanN);
@@ -2043,14 +2050,14 @@
       for (const m of dragonColour) m.visible = shown;
       parts.poles.visible = parts.flame.visible = shown;
       if (shown) {
-        for (const g of [bodyGeo, fringeGeo, finGeo, whiskGeo]) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
+        for (const g of liveGeos) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
         headMesh.matrix.fromArray(sent.head); headMesh.matrixWorldNeedsUpdate = true;
         jawGroup.rotation.z = sent.jaw;
         tailMesh.matrix.fromArray(sent.tail); tailMesh.matrixWorldNeedsUpdate = true;
         range(poleMesh.instanceMatrix, POLES + 1);
         pearlMesh.position.set(sent.pearl[0], sent.pearl[1], sent.pearl[2]); pearlMesh.rotation.y = sent.spin;
-        for (const key of ['body', 'head', 'pearl']) { const m = dragonMats[key]; m.opacity = A; m.depthWrite = true; }
-        for (const key of ['fringe', 'fin']) { const m = dragonMats[key]; m.opacity = A; m.alphaTest = Math.max(0.02, 0.5 * A); }
+        for (const key of WHOLE_MATS) { const m = dragonMats[key]; m.opacity = A; m.depthWrite = true; }
+        for (const key of CUT_MATS) { const m = dragonMats[key]; m.opacity = A; m.alphaTest = Math.max(0.02, 0.5 * A); }
         dragonMats.pole.opacity = 0.9 * A;
         dragonMats.body.emissiveIntensity = 0.1 + 0.3 * sent.inner; dragonMats.head.emissiveIntensity = 1 + 1.6 * sent.inner; dragonMats.pearl.emissiveIntensity = 0.9 + 0.8 * sent.inner;
       }
@@ -2067,7 +2074,7 @@
       sparkGeo.instanceCount = top;
       if (sent.smTop > 0 || smokeWas > 0) {
         const g = smokeGeo.attributes, m = Math.max(1, sent.smTop);
-        for (const name of ['position', 'aSize', 'aAlpha', 'aInfo']) range(g[name], m);
+        for (const name of SMOKE_LISTS) range(g[name], m);
         smokeGeo.setDrawRange(0, m);
       }
       smokeWas = sent.smTop;
@@ -2127,6 +2134,9 @@
 
       s.steps = s.live ? advance(street, dt, how) : 0;
       s.stepped += s.steps;
+      // The canvas's height is worked out as the frame is drawn (frameOf), after this; for the first frame it is read once from the canvas,
+      // so that the street is drawn at its size on a small page from the start.
+      if (!s.screen && typeof document !== 'undefined' && document.getElementById) { const c = document.getElementById('vizCanvas3D'), h = c ? c.clientHeight : 0; if (h > 0) s.screen = h; }
       show();
       s.orbit = k.orbit = sent.orbit;
     }
