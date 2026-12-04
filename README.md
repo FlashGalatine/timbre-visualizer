@@ -68,14 +68,15 @@ OBS Browser Source and
 
 ## The 52 effects
 
-27 canvas-2D + 25 WebGL (three.js, vendored — works offline). Includes spectrum bars,
+26 canvas-2D + 26 WebGL (three.js, vendored — works offline). Includes spectrum bars,
 waveforms, matrix rain with custom text, seasonal/holiday scenes, Pride flags, and
 floating 3D scenes that answer the voice (a rose that blooms, birds on a wire, a school
 of fish, a Christmas tree whose lights carry your voice, three jack-o'-lanterns whose candles
 burn with it, a cherry tree in blossom that your voice blows the petals off, a sunset sea whose
 swell answers your voice and which a thump turns into a great wave, a fairy ring of toadstools
 that rise and glow with your voice and duck into the leaves at a thump, fireworks over a lake at night
-that your voice sets off from eight sites along the shore and a thump turns into a finale). A Browser Source can also carry its own visualizer and look in its address, so one OBS scene can hold several different ones. The dock's **Copy source address** button makes the address (see docs/SETUP.md → "Several visualizers in one scene"). Add your own: drop a factory file in `overlay/factories/`, register it in
+that your voice sets off from eight sites along the shore and a thump turns into a finale, a Lunar New Year street whose
+lanterns your voice lights while a paper dragon chases its pearl through them, and a thump sets off the firecrackers). A Browser Source can also carry its own visualizer and look in its address, so one OBS scene can hold several different ones. The dock's **Copy source address** button makes the address (see docs/SETUP.md → "Several visualizers in one scene"). Add your own: drop a factory file in `overlay/factories/`, register it in
 `shared/viz-config.js`, add a `<script>` tag to the three overlay pages — see [docs/EFFECTS.md](docs/EFFECTS.md).
 
 ## Verification
