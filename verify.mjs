@@ -11357,8 +11357,9 @@ await import('./overlay/lunar.js');
     // Nothing solid reaches the band the canvas's own fade clears (its outer 1% at the sides, 1.5% at the top and foot): forty seconds of talking
     // with a celebration in it, at 60 and at 100 lanterns, drawn as on the 1920 page and as on a small one, on both page shapes, the camera
     // drifted as far as Camera drift 100 takes it either way. Each lantern where it is drawn (the middle of its paper, as its halo is), and
-    // its tassel down to 2.9 of its radii from where it is drawn hanging, along the way it hangs.
-    const reach = { u: 0, top: -9, foot: 9 }, worst = {};
+    // its tassel down to 2.9 of its radii from where it is drawn hanging, along the way it hangs; the head as a ball of radius 1.3 round its
+    // middle, and beside it the tips of the beards hanging from its jaw and the whiskers, as they are drawn.
+    const reach = { u: 0, top: -9, foot: 9 }, worst = {}, o3 = [0, 0, 0];
     const note = (name, x, y, z, r) => { for (const a of [WIDE, 2]) for (const orb of [-0.08, 0.08]) { K.project(pr, x, y, z, orb, a); const ru = r / pr[2] / (Math.tan(15 * RAD) * a), rv = r / pr[2] / Math.tan(15 * RAD);
       const u = Math.abs(pr[0]) + ru, top = pr[1] + rv, foot = pr[1] - rv; if (u > reach.u) { reach.u = u; worst.u = name; } if (top > reach.top) { reach.top = top; worst.top = name; } if (foot < reach.foot) { reach.foot = foot; worst.foot = name; } } };
     const v = speaking('low', 2400, { drift: 2 });
@@ -11372,6 +11373,11 @@ await import('./overlay/lunar.js');
         for (let c = 0; c < 120; c++) if (q.hung[c] > 0) note('a cracker', q.cPos[3 * c], q.cPos[3 * c + 1], q.cPos[3 * c + 2], 0.13 * Math.min(kS, 1.3));
         for (let r = 0; r < K.NR; r++) note('the body', sh.rc[3 * r], sh.rc[3 * r + 1], sh.rc[3 * r + 2], sh.rr[r] * 1.6);
         note('the head', sh.headP[0], sh.headP[1], sh.headP[2], 1.3);
+        // the beards on the jaw, at their tips, the jaw as open as it is drawn (hung from its place on the head and turned about it)
+        const c = Math.cos(sh.jaw), s = Math.sin(sh.jaw);
+        for (const bd of K.BEARDS) { const l = Math.hypot(bd.dir[0], bd.dir[1], bd.dir[2]), x = bd.at[0] + bd.dir[0] / l * bd.len, y = bd.at[1] + bd.dir[1] / l * bd.len;
+          K.through(sh.head, 0, K.JAW_AT[0] + c * x - s * y, K.JAW_AT[1] + s * x + c * y, bd.at[2] + bd.dir[2] / l * bd.len, o3, 0); note('a beard', o3[0], o3[1], o3[2], 0); }
+        for (let k = 0; k < sh.whisk.length; k += 3) note('a whisker', sh.whisk[k], sh.whisk[k + 1], sh.whisk[k + 2], 0);
         note('the pearl', q.pearl[0], q.pearl[1], q.pearl[2], 0.24);
       });
     }
@@ -11393,7 +11399,7 @@ await import('./overlay/lunar.js');
     ok(flat === 0 && back === 0 && near(most, 1 / 40, 1e-12), 'every setting moves with each step of its slider over its whole range: Lantern count by one lantern, Firework rate and Camera drift by a fiftieth, Dragon opacity by a sixtieth of the dragon below 60 and by a fortieth of its inner light above it (' + flat + ' steps that change nothing, ' + back + ' that go backward)');
     const bins = new Uint8Array(32); bins[2] = 51; bins[3] = 102; bins[4] = 153; bins[23] = 255; bins[24] = 255; bins[25] = 255; bins[5] = 30;
     ok(K.VOICES === 8 && K.loudness(null, 0, 1) === 0 && K.runOf(0).join() === '2,5' && K.runOf(7).join() === '23,26' && K.runOf(8) === null && K.runOf(-1) === null && K.runOf(1.5) === null && near(K.loudness(bins, 0, 1), 102 / 255) && near(K.loudness(bins, 1, 1), 10 / 255) && K.loudness(bins, 7, 1) === 1 && K.loudness(bins, 7, 0.5) === 0.5 && K.loudness(bins, 0, 9) === 1 && K.loudness(new Uint8Array(4).fill(255), 3, 1) === 0,
-      'the lanterns hear eight runs of three log bands (Summer\'s ear), the left-hand run log bands 2 to 4 (84 to 137 Hz) and the right-hand one 23 to 25 (2.7 to 4.4 kHz): their mean, times Gain, at most 1');
+      'the lanterns hear eight runs of three log bands (Summer\'s ear), the left-hand run log bands 2 to 4 (84 to 137 Hz) and the right-hand one 23 to 25 (2.7 to 4.4 kHz): their mean, times the gain it is handed, at most 1 (the scene hands it 1: a band is heard without Gain)');
     let drift = 0, half = 0, none = 0;
     for (let t = 0; t < 3000; t += 0.37) { drift = Math.max(drift, Math.abs(K.orbitAt(t, 2))); half = Math.max(half, Math.abs(K.orbitAt(t, 2) - 2 * K.orbitAt(t, 1))); none = Math.max(none, Math.abs(K.orbitAt(t, 0))); }
     ok(drift <= 0.08 + 1e-12 && drift > 0.07 && half < 1e-15 && none === 0, 'the camera drifts round the frame\'s middle on two slow waves, as far as ' + drift.toFixed(4) + ' radians at Camera drift 100 (no more than 0.08), twice as far as at 50, not at all at 0');
@@ -11625,18 +11631,27 @@ await import('./overlay/lunar.js');
     // climb goes the long way round). Each time the head goes round the coil's middle more than 1.1 times as it climbs (from when the coil
     // has half its pull until it is held), from under 3 to 3.9, and is reared on top by 0.6 at the end, facing the viewer all the while the
     // coil is held; held, most of the body is wound round the pearl, its rings 1.2 or more apart in height. (The climb turns the coil as far
-    // as brings the head to its end facing the street, 1.19 to 2.19 times round, so how far the head goes round differs with where it was.)
+    // as brings the head to its end facing the street, 1.19 to 2.19 times round, so how far the head goes round differs with where it was;
+    // where the coil goes the long way round the head goes round only as far as the short way would take it, cutting across.)
     const climbs = [], round = []; run({ frames: 1060, thumps: [], each: (q, f) => { if (f >= 600) round.push([Math.atan2((q.hp[2] - 3.9) / 0.9, q.hp[0]), f]); } });
     const furthest = round.reduce((a, b) => (b[0] > a[0] ? b : a))[1];
     for (let k = 0; k < 14; k++) {
-      const f0 = k < 13 ? 600 + 40 * k : furthest, c = { turns: 0, foot: 9, top: 0, reared: -9, rear: 0, face: 0, held: 0, rings: null }; let lastA = null, swept = 0;
+      const f0 = k < 13 ? 600 + 40 * k : furthest, c = { turns: 0, foot: 9, top: 0, reared: -9, rear: 0, face: 0, held: 0, rings: null, theta0: null, coil: null }; let lastA = null, swept = 0;
       run({ frames: f0 + 540, thumps: [f0], each: (q) => {
+        // how far the coil itself turns, from the thump until it is held
+        if (q.stage === K.BANG && c.theta0 === null) c.theta0 = q.theta;
+        if (q.stage === K.HOLD && c.coil === null) c.coil = (q.theta - c.theta0) / TAU;
         if (q.stage === K.BANG && q.coilW > 0.5) { const a = Math.atan2((q.hp[2] - 3.9) / 0.9, q.hp[0]); if (lastA !== null) { let d = a - lastA; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; swept += d; } lastA = a; c.foot = Math.min(c.foot, q.hp[1]); c.top = q.hp[1]; }
         if (q.stage === K.HOLD) { const hd = new Float64Array(3); K.headAt(q, hd); c.reared = Math.max(c.reared, hd[1]); c.rear = Math.max(c.rear, q.rear); c.face = Math.max(c.face, K.facingAngle(q)); c.held++;
           if (!c.rings && q.clock - q.at >= 7) { K.dress(sh, q, 1); let n = 0, lo = 9, hi = -9; for (let i = 0; i < 74; i++) { const x = sh.rc[3 * i], y = sh.rc[3 * i + 1], z = sh.rc[3 * i + 2]; if (Math.hypot(x, (z - 3.9) / 0.9) < 1.7) { n++; lo = Math.min(lo, y); hi = Math.max(hi, y); } } c.rings = { n, lo, hi }; } }
       } });
-      c.turns = Math.abs(swept) / TAU; climbs.push(c);
+      c.turns = Math.abs(swept) / TAU; c.signed = swept / TAU; climbs.push(c);
     }
+    // the head goes round the same way as the coil; where the coil goes the short way round (under 1.7 turns) the head goes round with it,
+    // within a sixth of a turn; where it goes the long way the head cuts across its first turn while the coil's pull is still small
+    const short = climbs.filter((c) => c.coil !== null && c.coil < 1.7), long = climbs.filter((c) => c.coil !== null && c.coil >= 1.7);
+    const withCoil = climbs.every((c) => c.coil !== null && c.coil > 0 && c.signed > 0) && short.length >= 12 && short.every((c) => Math.abs(c.turns - c.coil) < 1 / 6);
+    ok(withCoil, 'the head goes round the coil\'s middle the way the coil turns, and with it where it turns the short way round (' + short.length + ' thumps: the coil ' + short.map((c) => c.coil.toFixed(2)).join(' ') + ' times round, the head off by ' + Math.max(...short.map((c) => Math.abs(c.turns - c.coil))).toFixed(3) + ' of a turn at the most); where it turns the long way (' + long.map((c) => c.coil.toFixed(2) + ' times round, the head ' + c.turns.toFixed(2)).join('; ') + ') the head cuts across its first turn');
     const span = (f, d = 2) => { const lo = Math.min(...climbs.map(f)).toFixed(d), hi = Math.max(...climbs.map(f)).toFixed(d); return lo === hi ? lo : 'between ' + lo + ' and ' + hi; };
     ok(climbs.length === 14 && climbs.every((c) => c.turns > 1.1 && c.turns < 2.3 && c.foot < 3 && near(c.top, 3.9, 0.05) && c.reared > 4.4 && c.rear > 0.99 && c.face < 30 * RAD && c.held > 150 && c.rings && c.rings.n >= 40 && c.rings.hi - c.rings.lo >= 1.2),
       'the dragon climbs round its pearl and rears at the top with its face to the street, wherever round its loop the thump finds it (13 thumps 40 frames apart, and one ' + (furthest / 60).toFixed(2) + ' s in, where the head is furthest round toward the street): its head goes ' + span((c) => c.turns) + ' times round the coil\'s middle as it climbs from ' + span((c) => c.foot) + ' high to ' + span((c) => c.top) + ', its head reared to ' + span((c) => c.reared) + ', facing within ' + span((c) => c.face / RAD, 1) + ' degrees of the viewer all the while the coil is held; held, ' + span((c) => (c.rings ? c.rings.n : 0), 0) + ' of its 74 rings are wound round the pearl, the lowest and the highest ' + span((c) => (c.rings ? c.rings.hi - c.rings.lo : 0)) + ' apart in height');

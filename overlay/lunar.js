@@ -168,6 +168,13 @@
   const NECK = 80 * RAD;                    // the head turns this far at most from the way it is going
   const LOOK = [1, 0.55, 3, 2.5, 1.5, 0.4]; // it looks toward the viewer (this much) and the brightest lantern (this much); its look follows at this rate, the lantern's pull comes and goes at these; a lantern pulls once this bright
   const JAW = [0.12, 0.75, 0.6, 0.7, 10, 4, 3];   // its jaw: open this much, more for the syllables, more in the coil, more for a snap; followed up and down at these rates; a snap fades at this rate
+  // The jaw hangs from this point of the head (its own frame, before the head's size), and the beards on it, in the jaw's frame: where
+  // each grows from, the way it hangs, how long it is and how thick at its root, and whether it is cream (else white). Six down each side,
+  // and three under the chin, swept back so that with the jaw open they hang back under it.
+  const JAW_AT = [0.02, -0.12];
+  const BEARDS = [];
+  for (const z of [1, -1]) for (let b = 0; b < 6; b++) BEARDS.push({ at: [0.12 + b * 0.15, -0.08, (0.2 - b * 0.025) * z], dir: [-0.45, -1, 0.18 * z], len: 0.62 - b * 0.06, r: 0.05, cream: b % 2 === 1 });
+  for (let b = 0; b < 3; b++) BEARDS.push({ at: [0.96 - b * 0.05, -0.1, (b - 1) * 0.06], dir: [-0.6, -1, (b - 1) * 0.15], len: 0.7 - b * 0.08, r: 0.06, cream: true });
   const PEARL = [0.3, 0.75, 0.12, 4];       // the pearl leads the head round the loop by this (radians), this high over it, bobbing this much; it follows at this rate
   // The coil: its middle (x, z), radius (and its depth's share), the climb's foot and top (heights), how fast it turns, how long the climb
   // takes, where round the coil the head ends (radians, 0 the right, a quarter turn the front), how far the head rears up and toward the
@@ -1879,9 +1886,9 @@
         jp.push({ g: tube([[0.1, -0.02, 0.26 * z], [0.5, 0.0, 0.25 * z], [0.92, 0.0, 0.14 * z]], 0.028, 0.02, 10, 6), c: gold });   // the lip line
         for (let k = 0; k < 4; k++) jp.push({ g: cone(0.026, 0.08, [0.5 + k * 0.12, 0.02, (0.2 - k * 0.01) * z], [0, 1, 0], 6), c: white });
         jp.push({ g: cone(0.036, 0.13, [0.86, 0.03, 0.12 * z], [0.05, 1, 0], 7), c: white });   // the lower fangs
-        for (let b = 0; b < 6; b++) jp.push({ g: cone(0.05, 0.62 - b * 0.06, [0.12 + b * 0.15, -0.08, (0.2 - b * 0.025) * z], [-0.45, -1, 0.18 * z], 6), c: b % 2 ? cream : white });   // the beard
+        for (let b = 0; b < 6; b++) { const bd = BEARDS[(z > 0 ? 0 : 6) + b]; jp.push({ g: cone(bd.r, bd.len, bd.at, bd.dir, 6), c: bd.cream ? cream : white }); }   // the beard
       }
-      for (let b = 0; b < 3; b++) jp.push({ g: cone(0.06, 0.7 - b * 0.08, [0.96 - b * 0.05, -0.1, (b - 1) * 0.06], [-0.3, -1, (b - 1) * 0.15], 6), c: cream });   // the beard under the chin
+      for (let b = 12; b < BEARDS.length; b++) { const bd = BEARDS[b]; jp.push({ g: cone(bd.r, bd.len, bd.at, bd.dir, 6), c: bd.cream ? cream : white }); }   // the beard under the chin
       const tp = [];   // the tail: a fan of fur and fins
       for (let i = 0; i < 7; i++) { const a = -1.1 + 2.2 * i / 6; tp.push({ g: cone(0.09, 0.75 + 0.25 * Math.cos(a * 1.5), [0, 0, 0], [1, 0.9 * Math.sin(a) + 0.35, 0.35 * Math.cos(a * 3)], 7), c: i % 2 ? cream : gold }); }
       return { head: merge(hp), jaw: merge(jp), tail: merge(tp) };
@@ -1986,7 +1993,7 @@
       for (const g of [hp.head, hp.jaw, hp.tail]) k.keep(g);
       const body = new THREE.Mesh(bodyGeo, bodyMat), fringe = new THREE.Mesh(fringeGeo, fringeMat), fin = new THREE.Mesh(finGeo, finMat), whiskers = new THREE.Mesh(whiskGeo, headMat);
       headMesh = new THREE.Mesh(hp.head, headMat); headMesh.matrixAutoUpdate = false;
-      jawGroup = new THREE.Group(); jawGroup.position.set(0.02, -0.12, 0);
+      jawGroup = new THREE.Group(); jawGroup.position.set(JAW_AT[0], JAW_AT[1], 0);
       const jawMesh = new THREE.Mesh(hp.jaw, headMat);
       jawGroup.add(jawMesh); headMesh.add(jawGroup);
       tailMesh = new THREE.Mesh(hp.tail, headMat); tailMesh.matrixAutoUpdate = false;
@@ -2047,21 +2054,21 @@
       crackMesh.count = sent.crN; range(crackMesh.instanceMatrix, sent.crN);
       // the dragon, drawn while there is any of it; less than whole, only its nearest surface
       const A = sent.alpha, shown = A > 0.004, whole = A >= 0.999;
-      for (const m of dragonColour) m.visible = shown;
+      for (let i = 0; i < dragonColour.length; i++) dragonColour[i].visible = shown;
       parts.poles.visible = parts.flame.visible = shown;
       if (shown) {
-        for (const g of liveGeos) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
+        for (let i = 0; i < liveGeos.length; i++) { const g = liveGeos[i]; g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
         headMesh.matrix.fromArray(sent.head); headMesh.matrixWorldNeedsUpdate = true;
         jawGroup.rotation.z = sent.jaw;
         tailMesh.matrix.fromArray(sent.tail); tailMesh.matrixWorldNeedsUpdate = true;
         range(poleMesh.instanceMatrix, POLES + 1);
         pearlMesh.position.set(sent.pearl[0], sent.pearl[1], sent.pearl[2]); pearlMesh.rotation.y = sent.spin;
-        for (const key of WHOLE_MATS) { const m = dragonMats[key]; m.opacity = A; m.depthWrite = true; }
-        for (const key of CUT_MATS) { const m = dragonMats[key]; m.opacity = A; m.alphaTest = Math.max(0.02, 0.5 * A); }
+        for (let i = 0; i < WHOLE_MATS.length; i++) { const m = dragonMats[WHOLE_MATS[i]]; m.opacity = A; m.depthWrite = true; }
+        for (let i = 0; i < CUT_MATS.length; i++) { const m = dragonMats[CUT_MATS[i]]; m.opacity = A; m.alphaTest = Math.max(0.02, 0.5 * A); }
         dragonMats.pole.opacity = 0.9 * A;
         dragonMats.body.emissiveIntensity = 0.1 + 0.3 * sent.inner; dragonMats.head.emissiveIntensity = 1 + 1.6 * sent.inner; dragonMats.pearl.emissiveIntensity = 0.9 + 0.8 * sent.inner;
       }
-      for (const m of prepass) m.visible = shown && !whole;
+      for (let i = 0; i < prepass.length; i++) prepass[i].visible = shown && !whole;
       U.uPearl.value.set(sent.pearl[0], sent.pearl[1], sent.pearl[2], shown ? FLAME[0] * A : 0);
       U.uFlick.value.set(sent.flick[0], sent.flick[1], sent.flick[2], sent.flick[3]); U.uHeat.value = sent.heat * A * (1 + 0.6 * sent.inner);
       pearlLight.position.set(sent.pearl[0], sent.pearl[1], sent.pearl[2]); pearlLight.intensity = shown ? 3 * sent.heat * A : 0;
@@ -2070,11 +2077,11 @@
       if (sent.pN > 0 || paperWas > 0) { range(paperMesh.instanceMatrix, sent.pN); range(paperMesh.instanceColor, sent.pN); }
       paperWas = sent.pN;
       const top = Math.max(1, sent.top);
-      for (const a of sparkAttrs) range(a, top);
+      for (let i = 0; i < sparkAttrs.length; i++) range(sparkAttrs[i], top);
       sparkGeo.instanceCount = top;
       if (sent.smTop > 0 || smokeWas > 0) {
         const g = smokeGeo.attributes, m = Math.max(1, sent.smTop);
-        for (const name of SMOKE_LISTS) range(g[name], m);
+        for (let i = 0; i < SMOKE_LISTS.length; i++) range(g[SMOKE_LISTS[i]], m);
         smokeGeo.setDrawRange(0, m);
       }
       smokeWas = sent.smTop;
@@ -2173,7 +2180,7 @@
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, SIDE_FADE, CANVAS_FADE, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, WIND, GUST,
     STRINGS, NSTR, LMAX, SLOTS, LR, BIG, HANG, STAGGER, SHAPE_R, EMBER, GLOW_RATE, SHARE, SCORE, IDLE_SHARE, GROW_RATE, SWING, FLARE, STR_SWAY,
-    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, NECK, LOOK, JAW, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, CRACK,
+    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, NECK, LOOK, JAW, JAW_AT, BEARDS, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, CRACK,
     SPARKS, PAPERS, SMOKES, FLASHES, DEAD, GLITTER, SPARK, FLASH, SPARK_NAMES, RED_P, GOLD_P, SHRED, NL, LIGHTS, LAMP, POP, POP_GATE, IDLE_POP,
     NONE, BANG, HOLD, CLEAR, STAGE_NAMES, CELEB, CONFETTI, SHOWER, REST, ACCENT, MIC_REARM, DRIFTERS, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, SMOKE_DRAG, SMOKE_SPIN, CLEARING,
     GOLD, GOLD_PALE, FLASH_C, RED, RED2, GOLD_P1, GOLD_P2, HOT, FLARE_C,
