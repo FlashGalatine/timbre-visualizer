@@ -125,7 +125,7 @@
   // The strings, back to front: z, the height of its ends, its sag, where its ends are (off the picture), how far either way lanterns
   // hang, its share of the lanterns. The back string high and nearly straight, the front one lower in a deeper swag.
   const STRINGS = [
-    { z: -5.5, y: 11.4, sag: 0.9, X: 17, span: 11.6, share: 0.38 },
+    { z: -5.5, y: 10.8, sag: 0.7, X: 17, span: 11.6, share: 0.38 },
     { z: -1.8, y: 10.3, sag: 2.3, X: 15, span: 10.2, share: 0.34 },
     { z: 2.5, y: 9.6, sag: 3.6, X: 13, span: 7.8, share: 0.28 },
   ];
@@ -165,7 +165,7 @@
   // The coil: its middle (x, z), radius (and its depth's share), the climb's foot and top (heights), how fast it turns, how long the climb
   // takes, where round the coil the head ends (radians, 0 the right, a quarter turn the front), how far the head rears up and toward the
   // street at the top, the pearl over it, and how fast the coil comes and goes.
-  const COIL = { X: 0, Z: 3.9, R: 1.15, RZ: 0.9, LOW: 1.7, HIGH: 3.9, TURN: 3.8, RISE_T: 2.7, END: 1.05, UP: 0.6, FWD: 0.4, PEARL: 1.35, IN: 2.6, OUT: 0.9 };
+  const COIL = { X: 0, Z: 3.9, R: 1.15, RZ: 0.9, LOW: 2.2, HIGH: 3.9, TURN: 3.8, RISE_T: 2.7, END: 1.05, UP: 0.6, FWD: 0.4, PEARL: 1.35, IN: 2.6, OUT: 0.9 };
   const NECK_RINGS = 14;                    // the rearing is carried down this many rings of the neck
   const HIST = 2048, DS = 0.03;             // the head's trail: points kept, how far apart
   const POLES = 8;                          // the dancers' poles
@@ -834,7 +834,7 @@
   // The lights (the fireworks' rule): the LIGHTS[0] brightest sources each hold one of the NL lights, and keep it (one holding a light ranks
   // as LIGHTS[1] times as bright). A light whose source is no longer among them fades out over LIGHTS[2] steps before another may take it,
   // and a source taking a free light fades in over as long. A flash among them the step it is born has its light at full at once (it is
-  // new light anyway): it takes a free light, or if none is free the fading light that is giving the least, which goes out then.
+  // new light anyway), if a light is free (first of all); no light is ever taken from another in one step.
   function stepLights(st) {
     sourceLights(st);
     const held = st.lHeld, rank = st.lRank, C = SLOTS + FLASHES;
@@ -870,15 +870,6 @@
         const c = rank[q];
         if (c < 0 || held[c] >= 0 || (c >= SLOTS && bornOf(st, c) === st.clock ? 1 : 0) !== born) continue;
         let n = 0; while (n < NL && st.lK[n] >= 0) n++;
-        if (n === NL && born) {
-          let least = Infinity;
-          for (let m = 0; m < NL; m++) {
-            const j = st.lK[m];
-            let wanted = false; for (let r = 0; r < LIGHTS[0]; r++) if (rank[r] === j) wanted = true;
-            if (!wanted && st.cLight[j] * st.lStep[m] < least) { least = st.cLight[j] * st.lStep[m]; n = m; }
-          }
-          if (n < NL) held[st.lK[n]] = -1;
-        }
         if (n === NL) continue;
         st.lK[n] = c; st.lBorn[n] = bornOf(st, c); st.lStep[n] = born ? LIGHTS[2] : 1; held[c] = n;
       }
