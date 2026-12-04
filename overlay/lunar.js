@@ -237,7 +237,7 @@
       // flashes (their light)
       fOn: new Uint8Array(FLASHES), fPos: new Float64Array(3 * FLASHES), fCol: new Float64Array(3 * FLASHES), fBorn: new Float64Array(FLASHES), fLife: new Float64Array(FLASHES), fStr: new Float64Array(FLASHES), flashes: 0, flashesLost: 0,
       // the lights: which source each holds (a lantern's place, or SLOTS + a flash), when that source began, how far faded in
-      lK: new Int16Array(NL), lBorn: new Float64Array(NL), lStep: new Uint8Array(NL), cLight: new Float64Array(SLOTS + FLASHES), lRank: new Int16Array(LIGHTS[0]), lHeld: new Int16Array(SLOTS + FLASHES),
+      lK: new Int16Array(NL), lBorn: new Float64Array(NL), lStep: new Uint8Array(NL), lFlick: new Uint8Array(NL), cLight: new Float64Array(SLOTS + FLASHES), lRank: new Int16Array(LIGHTS[0]), lHeld: new Int16Array(SLOTS + FLASHES),
       // the celebration
       stage: NONE, at: -Infinity, stageAt: -Infinity, restUntil: -Infinity, answer: 1, cDone: new Uint8Array(CONFETTI.length), sDone: new Uint8Array(SHOWER[2]),
       celebrations: 0, resumes: 0, thumps: 0, accents: 0, accentsHeld: 0, lastAccent: -Infinity, accentsNow: 0, restarts: 0, flareKick: 0, rehung: 1, hungFor: -1, nextIdle: 0, most: new Float64Array(NSTR), rowBy: new Int8Array(NSTR),
@@ -270,7 +270,7 @@
     st.smLow = 0; st.smHi = 0; st.smokes = 0; st.smokeDropped = 0;
     for (const a of [st.fOn, st.fPos, st.fCol, st.fBorn, st.fLife, st.fStr]) a.fill(0);
     st.flashes = 0; st.flashesLost = 0;
-    st.lK.fill(-1); st.lBorn.fill(0); st.lStep.fill(0); st.cLight.fill(0); st.lRank.fill(-1); st.lHeld.fill(-1);
+    st.lK.fill(-1); st.lBorn.fill(0); st.lStep.fill(0); st.lFlick.fill(0); st.cLight.fill(0); st.lRank.fill(-1); st.lHeld.fill(-1);
     st.stage = NONE; st.at = -Infinity; st.stageAt = -Infinity; st.restUntil = -Infinity; st.answer = 1; st.cDone.fill(1); st.sDone.fill(1);
     st.celebrations = 0; st.resumes = 0; st.thumps = 0; st.accents = 0; st.accentsHeld = 0; st.lastAccent = -Infinity; st.accentsNow = 0; st.restarts = 0; st.flareKick = 0;
     st.rehung = 1; st.hungFor = -1; st.nextIdle = IDLE_POP[0]; st.most.fill(LR); st.rowBy.fill(1);
@@ -461,7 +461,7 @@
     }
     st.mark0 = mark;
     const fl = st.stage === BANG || st.stage === HOLD, since = t - st.at;
-    let lit = 0, best = -1, bestG = 0;
+    let lit = 0, best = -1, bestE = 0;
     for (let s = 0; s < SLOTS; s++) {
       if (st.grow[s] <= 0) continue;
       const j = Math.floor(s / LMAX), on = st.lOn[s];
@@ -480,12 +480,14 @@
       st.ax[s] += st.vax[s] * STEP; st.az[s] += st.vaz[s] * STEP;
       if (Math.abs(st.ax[s]) > SWING[4]) { st.ax[s] = Math.sign(st.ax[s]) * SWING[4]; st.vax[s] = 0; }
       if (Math.abs(st.az[s]) > SWING[4]) { st.az[s] = Math.sign(st.az[s]) * SWING[4]; st.vaz[s] = 0; }
-      const g = Math.max(st.glow[s], st.flare[s]);
       if (on && st.glow[s] > 0.5) lit++;
-      if (on && g > bestG + (s === st.brightest ? -0.12 : 0)) { bestG = g; best = s; }
+      // the brightest, which pulls the dragon's look: one glowing or flared over LOOK[5], the one pulling now ranked 0.12 brighter, so that
+      // the look does not flit between two alike
+      const g = Math.max(st.glow[s], st.flare[s]), e = on && g > LOOK[5] ? g + (s === st.brightest ? 0.12 : 0) : 0;
+      if (e > bestE) { bestE = e; best = s; }
     }
     st.lit = lit;
-    st.brightest = best >= 0 && bestG > LOOK[5] ? best : -1;
+    st.brightest = best;
     poseLanterns(st);
   }
 
@@ -529,7 +531,7 @@
     st.coilW = follow(st.coilW, st.coilOn, COIL.IN, COIL.OUT);
     if (st.coilW < 1e-3 && !st.coilOn) st.coilW = 0;
     if (st.coilW > 0) {
-      if (st.coilOn) { st.coilT += STEP; st.theta += COIL.TURN * st.turnK * STEP * (1 - sstep(COIL.RISE_T - 0.2, COIL.RISE_T + 0.4, st.coilT)); }
+      if (st.coilOn) { st.coilT += STEP; st.theta += st.turnK * (COIL.TURN * STEP * (1 - sstep(COIL.RISE_T - 0.2, COIL.RISE_T + 0.4, st.coilT))); }
       const cy = COIL.LOW + (COIL.HIGH - COIL.LOW) * ease(st.coilT / COIL.RISE_T);
       const w = ease(st.coilW), bx = COIL.X + COIL.R * Math.cos(st.theta), bz = COIL.Z + COIL.R * COIL.RZ * Math.sin(st.theta);
       TGT[0] += (bx - TGT[0]) * w; TGT[1] += (cy - TGT[1]) * w; TGT[2] += (bz - TGT[2]) * w;
@@ -866,10 +868,14 @@
   // When a source began: a flash's birth; a lantern is the same source for as long as it hangs (0).
   const bornOf = (st, c) => (c >= SLOTS ? st.fBorn[c - SLOTS] : 0);
   const sourceOn = (st, c) => (c >= SLOTS ? st.fOn[c - SLOTS] === 1 : st.grow[c] > 0);
+  // A flash is new light until the lights are next shared out: born in this step, or between the last step and this one (an accent's).
+  const fresh = (st, c) => c >= SLOTS && st.clock - st.fBorn[c - SLOTS] < 1.5 * STEP;
   // The lights (the fireworks' rule): the LIGHTS[0] brightest sources each hold one of the NL lights, and keep it (one holding a light ranks
   // as LIGHTS[1] times as bright). A light whose source is no longer among them fades out over LIGHTS[2] steps before another may take it,
-  // and a source taking a free light fades in over as long. A flash among them the step it is born has its light at full at once (it is
-  // new light anyway), if a light is free (first of all); no light is ever taken from another in one step.
+  // and a source taking a free light fades in over as long. A new flash among them has its light at full at once (it is new light anyway),
+  // if a light is free (first of all); a new flash not among them (a cracker's, while the flared lanterns hold the four) takes a light still
+  // free all the same, at full, and fades out from there: each bang flickers on what is near it (a light held so is not ranked brighter for
+  // it, unless its flash comes to be among them). No light is ever taken from another in one step.
   function stepLights(st) {
     sourceLights(st);
     const held = st.lHeld, rank = st.lRank, C = SLOTS + FLASHES;
@@ -877,7 +883,7 @@
     for (let n = 0; n < NL; n++) {
       const c = st.lK[n];
       if (c < 0) continue;
-      if (!sourceOn(st, c) || bornOf(st, c) !== st.lBorn[n]) { st.lK[n] = -1; st.lStep[n] = 0; continue; }
+      if (!sourceOn(st, c) || bornOf(st, c) !== st.lBorn[n]) { st.lK[n] = -1; st.lStep[n] = 0; st.lFlick[n] = 0; continue; }
       held[c] = n;
     }
     for (let m = 0; m < LIGHTS[0]; m++) {
@@ -887,7 +893,7 @@
         if (l <= 0.01) continue;
         let taken = false; for (let q = 0; q < m; q++) if (rank[q] === c) taken = true;
         if (taken) continue;
-        const w = l * (held[c] >= 0 ? LIGHTS[1] : 1);
+        const w = l * (held[c] >= 0 && !st.lFlick[held[c]] ? LIGHTS[1] : 1);
         if (w > most) { most = w; best = c; }
       }
       if (best < 0) break;
@@ -897,17 +903,23 @@
       const c = st.lK[n];
       if (c < 0) continue;
       let wanted = false; for (let q = 0; q < LIGHTS[0]; q++) if (rank[q] === c) wanted = true;
-      if (wanted) { if (st.lStep[n] < LIGHTS[2]) st.lStep[n]++; }
-      else if (--st.lStep[n] === 0) { st.lK[n] = -1; held[c] = -1; }
+      if (wanted) { st.lFlick[n] = 0; if (st.lStep[n] < LIGHTS[2]) st.lStep[n]++; }
+      else if (--st.lStep[n] === 0) { st.lK[n] = -1; st.lFlick[n] = 0; held[c] = -1; }
     }
     for (let born = 1; born >= 0; born--) {
       for (let q = 0; q < LIGHTS[0]; q++) {
         const c = rank[q];
-        if (c < 0 || held[c] >= 0 || (c >= SLOTS && bornOf(st, c) === st.clock ? 1 : 0) !== born) continue;
+        if (c < 0 || held[c] >= 0 || (fresh(st, c) ? 1 : 0) !== born) continue;
         let n = 0; while (n < NL && st.lK[n] >= 0) n++;
         if (n === NL) continue;
-        st.lK[n] = c; st.lBorn[n] = bornOf(st, c); st.lStep[n] = born ? LIGHTS[2] : 1; held[c] = n;
+        st.lK[n] = c; st.lBorn[n] = bornOf(st, c); st.lStep[n] = born ? LIGHTS[2] : 1; st.lFlick[n] = 0; held[c] = n;
       }
+    }
+    for (let c = SLOTS; c < C; c++) {
+      if (held[c] >= 0 || !st.fOn[c - SLOTS] || st.cLight[c] <= 0.01 || !fresh(st, c)) continue;
+      let n = 0; while (n < NL && st.lK[n] >= 0) n++;
+      if (n === NL) break;
+      st.lK[n] = c; st.lBorn[n] = bornOf(st, c); st.lStep[n] = LIGHTS[2]; st.lFlick[n] = 1; held[c] = n;
     }
   }
 
@@ -942,7 +954,9 @@
     st.cDone.fill(0); st.sDone.fill(0);
     // the dragon climbs round its pearl: it turns so that the climb ends with its head at END round the coil, facing the street
     st.coilOn = 1; st.coilT = 0; st.theta = Math.atan2((st.hp[2] - COIL.Z) / COIL.RZ, st.hp[0] - COIL.X);
-    const nominal = COIL.TURN * (COIL.RISE_T + 0.1);
+    // how far the climb turns it, step by step as stepDragon turns it (the turn eased off from RISE_T - 0.2 to RISE_T + 0.4)
+    let nominal = 0;
+    for (let t = STEP; t < COIL.RISE_T + 0.4 + STEP; t += STEP) nominal += COIL.TURN * STEP * (1 - sstep(COIL.RISE_T - 0.2, COIL.RISE_T + 0.4, t));
     let miss = (COIL.END - (st.theta + nominal)) % TAU;
     if (miss > Math.PI) miss -= TAU; else if (miss < -Math.PI) miss += TAU;
     st.turnK = (nominal + miss) / nominal;
@@ -1698,10 +1712,10 @@
     let headMesh = null, jawGroup = null, tailMesh = null, poleMesh = null, pearlMesh = null, dragonMats = null, prepass = [], dragonColour = [];
     const sparkAttrs = [], lamps = [], at = [null];
     let pearlLight = null;
-    // What the checks read. clock: seconds the scene has been live. steps: steps taken this frame. phase: the shatter machine's state;
-    // thumps, jostles, resets: what it has said. screen: the canvas's height as last drawn; framed: how many times the camera's numbers
-    // were worked out.
-    const s = { level: 0, flame: 0, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, framed: 0 };
+    // What the checks read. level, flame, beat: the kit's this frame. clock: seconds the scene has been live. steps: steps taken this frame.
+    // phase: the shatter machine's state; thumps, jostles, resets: what it has said. screen: the canvas's height as last drawn; framed: how
+    // many times the camera's numbers were worked out.
+    const s = { level: 0, flame: 0, beat: false, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, framed: 0 };
 
     function readSettings() {
       how.count = countOf(knob('lanternCount', 60)); how.alpha = alphaOf(knob('dragonOpacity', 60)); how.inner = innerOf(knob('dragonOpacity', 60));
@@ -2094,7 +2108,7 @@
       // level, which carries Gain, sets how many lanterns are lit); the kit's level, voice and syllables.
       const heardBands = micActive && typeof frequencies !== 'undefined' ? frequencies : null;
       for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heardBands, b, 1) : 0;
-      s.level = how.level = audio.level; s.flame = how.flame = audio.flame;
+      s.level = how.level = audio.level; s.flame = how.flame = audio.flame; s.beat = !!audio.beat;
       if (audio.beat) how.beat = true;
       how.mic = !!micActive; how.idle = !!cfgIdleAnim;
       readSettings();
