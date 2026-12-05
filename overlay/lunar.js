@@ -931,7 +931,8 @@
     if (fit < 1) for (let c = side * CRACK.N; c < (side + 1) * CRACK.N; c++) if (st.hung[c] >= 1) st.fireAt[c] = start + (st.fireAt[c] - start) * fit;
   }
   // How far string `side` may swing, into out: across the street and into it (radians), as CRACK.REACH has it for the string as long as
-  // it is to its lowest cracker (one being hung again counted in as it grows, so the room closes smoothly as the string is hung again).
+  // it is to its lowest cracker (one being hung again counted in as it grows): the room opens as the crackers go, and closes as the
+  // string is hung again, a little each step.
   function swingRoom(st, side, out, at) {
     let L = CRACK.LEAD;
     for (let k = 0; k < CRACK.N; k++) { const h = st.hung[side * CRACK.N + k]; if (h > 0) L = Math.max(L, CRACK.LEAD + (k - 1 + Math.min(1, h)) * CRACK.GAP); }

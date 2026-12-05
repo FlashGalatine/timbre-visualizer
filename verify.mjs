@@ -12184,15 +12184,16 @@ await import('./overlay/lunar.js');
   {
     // Paper: grown in over its grow time, shrunk away between 1.9 and 0.7 above the ground and over the last second of its life. It
     // flutters down at its own pace: confetti 0.35 to 1.2 a second (1.7 / 2.3 times 0.55 to 1.35, and 0.8 to 1.2 on a flutter), a shred
-    // 0.3 to 1.1 (1.7 / 2.6 the same).
+    // 0.3 to 1.1 (1.7 / 2.6 the same). One come down to the street (under 0.7) is taken away at once, its place in the pool freed.
     const st = mk(), j = K.paper(st, 0, 5, 0, 0, 0, 0, K.RED_P, 12, 0.3, false);
     const show = (age, y = 5) => { st.pAge[j] = age; st.pPos[3 * j + 1] = y; return K.paperShow(st, j); };
     const shown = [show(0.15), show(6), show(11), show(11.5), show(11.75), show(6, 1.3), show(6, 0.6)], shownWant = [0.5, 1, 1, 0.5, 0.15625, 0.5, 0];
     const fall = mk(), ids = []; for (let q = 0; q < 300; q++) ids.push([K.paper(fall, -9 + 0.06 * q, 9, 0, 0, 0, 0, q % 3 === 2 ? K.SHRED : q % 3 ? K.GOLD_P : K.RED_P, 30, 0.3, false), q % 3 === 2]);
+    const low = mk(), lj = K.paper(low, 0, 0.69, 0, 0, 0, 0, K.RED_P, 30, 0.3, false), p1 = low.papers; K.stepPaper(low); const gone = low.pOn[lj] === 0 && low.papers === p1 - 1;
     const y2 = new Map(); steps(fall, 240, how(), (q, i) => { if (i === 119) ids.forEach(([p]) => y2.set(p, q.pPos[3 * p + 1])); });
     const speed = (shred) => ids.filter(([, s]) => s === shred).map(([p]) => (y2.get(p) - fall.pPos[3 * p + 1]) / 2), cf = speed(false), sd = speed(true);
-    ok(shown.every((x, n) => near(x, shownWant[n], 1e-12)) && Math.min(...cf) >= 0.35 && Math.max(...cf) <= 1.2 && Math.min(...sd) >= 0.3 && Math.max(...sd) <= 1.1 && ids.every(([p]) => fall.pOn[p] === 1),
-      'a piece of paper grows in over its grow time and shrinks away near the ground and over the last second of its life; confetti flutters down at ' + Math.min(...cf).toFixed(2) + ' to ' + Math.max(...cf).toFixed(2) + ' a second, a shred at ' + Math.min(...sd).toFixed(2) + ' to ' + Math.max(...sd).toFixed(2));
+    ok(shown.every((x, n) => near(x, shownWant[n], 1e-12)) && Math.min(...cf) >= 0.35 && Math.max(...cf) <= 1.2 && Math.min(...sd) >= 0.3 && Math.max(...sd) <= 1.1 && ids.every(([p]) => fall.pOn[p] === 1) && gone,
+      'a piece of paper grows in over its grow time and shrinks away near the ground and over the last second of its life; confetti flutters down at ' + Math.min(...cf).toFixed(2) + ' to ' + Math.max(...cf).toFixed(2) + ' a second, a shred at ' + Math.min(...sd).toFixed(2) + ' to ' + Math.max(...sd).toFixed(2) + '; a piece come down to the street is taken away at once');
   }
   {
     // Smoke: a puff takes the wind's speed and its own rise (at 1.2 a second), its speed into the street dying away the same. One made
