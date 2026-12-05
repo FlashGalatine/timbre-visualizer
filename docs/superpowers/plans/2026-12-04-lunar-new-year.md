@@ -150,6 +150,9 @@ module loaded from the broken copy.
 - **The third review's**, 48 breaks of its own (one, the tail fan's, not visible) and a control,
   and all of these again, each against the section after its fix round: in the third review
   round's section below.
+- **The fourth review's**, 42 breaks of its own and a control, and 33 more of ours for its fix
+  round, with all of the earlier ones again, each against the section after that fix round: in the
+  fourth review round's section below.
 
 ## The first review round
 
@@ -252,9 +255,13 @@ plans no way in). The section has 101 checks (75 on 08be951).
   score, so one to three lanterns stayed at 0.60 for about 11 s and kept a light. The share now
   follows the talk (`TALK`: held 0.8 s through a gap, then let go at 5 a second), and its edge falls
   0.7 of a lantern below the share times the count, the mark going on past the brightest (`EDGE`).
-  Measured: every lantern back within 0.05 of its ember within 3.43 s, the brightest at 0.6 for
-  0.08 s at the most (on 08be951 never within 15 s, the brightest at 0.6 for 15.00 s); in a
-  celebration's clearing with talk going on, 0.200 (0.600).
+  Measured in the check's ten runs (1, 2, 10, 60 and 100 lanterns after half a minute of quiet and
+  loud talk by the 150 Hz talker, then a level of 0.02): every lantern back within 0.05 of its ember
+  3.43 s after the voice stops in the slowest, the brightest at 0.6 for 0.08 s in the longest (on
+  08be951 never within 15 s, the brightest at 0.6 for 15.00 s); in a celebration's clearing with
+  talk going on, 0.200 (0.600). Over the fourth review's 720 runs (six seeds, both voices quiet to
+  loud, music and a shout, silence at 0, 0.02 and 0.14, 1 to 100 lanterns), 3.53 s in the slowest
+  (a shout, 100 lanterns, silence at 0.14), on 02b61a8.
 - **One or two lanterns.** The same edge held a lone lantern at 0.60 whatever the voice. Now one
   lantern glows 0.47, 0.74 and 0.85 under quiet, normal and loud talk, fully lit for 0.65 of the
   loud talk, and two 0.85, 0.92 and 0.94, fully lit for 0.85 (0.60, 0.60, 0.60 and 0.60, 0.60, 0.66
@@ -275,18 +282,22 @@ plans no way in). The section has 101 checks (75 on 08be951).
   and its light as the share: 0.126 and 0.080 at 5, 0.283 and 0.400 at 25, 0.4 and 0.8 from 50 (0.4
   and 0.8 at every rate on 08be951); none at 0.
 - **Sizes on the small page as Lantern count moves.** The size a string allows is eased to, and held
-  while lanterns taken down still shrink: 1.7% a step at the most (15.2% on 08be951), and none drawn
-  larger on its way out from 100 to 0 (1.5 times).
+  while lanterns taken down still shrink: 1.7% a step at the most, Lantern count moved one at a time
+  (15.2% on 08be951), and none drawn larger on its way out from 100 to 0 (1.5 times). Moved further,
+  as the fourth review found, it still changed up to 50.5% in a step in one go and 30.6% dragged
+  (the fourth round, below).
 - **Lanterns through each other as the count moves.** Those staying wait for those going, and those
   coming wait for those staying (`MAKE_ROOM`): no step with two touching (499 on 08be951).
 - **The dragon's body through itself, the pearl's pole through the body, the head's step.** The coil
   is rebuilt: at the loop's middle, wound the way the loop goes round it, the way in planned
   (`planIn`) and the way out round the coil to the loop's back, so that the dragon never crosses its
   own body; it climbs 1.15 a turn; the head on its spring is told how fast its target goes; the
-  poles stop just over the body. Over 24 thumps round the loop, 15 s each: no two rings 8 or more
-  apart nearer than their two radii, by 0.101 at the least (-0.753 on 08be951); the pearl's pole
-  clear of the body by 0.031, the dancers' by 0.025 (-0.440 and -0.461); the head's largest step
-  0.1546 (0.2062). The miss and its wrap (break 186) are gone with the old fit.
+  poles stop just over the body. Over 24 thumps round the loop under the 150 Hz voice, 15 s each:
+  no two rings 8 or more apart nearer than their two radii, by 0.101 at the least (-0.753 on
+  08be951); the pearl's pole clear of the body by 0.031, the dancers' by 0.025 (-0.440 and -0.461);
+  the head's largest step 0.1546 (0.2062). Over 48 thumps the fourth review measured, on 02b61a8,
+  0.091 under the voice and 0.042 in silence for the rings, and the head's largest step 0.1591 and
+  the pearl's 0.1836 under the voice. The miss and its wrap (break 186) are gone with the old fit.
 - **The dragon in the lanterns.** The front string is lower and nearly straight (8.25 high, a sag of
   0.8), never more than 18 lanterns, and drawn no more than 1.25 times larger on a small page; the
   middle string's swag is shallower (1.8); the loop is lower (3.8, 0.9 lower at the front) and
@@ -369,27 +380,192 @@ plans no way in). The section has 101 checks (75 on 08be951).
   lanterns. The lanterns now hang together in the top band of the picture, the dragon's loop below
   them. While it turns, the face may be about 100 degrees from the way it is going as the look
   catches up (it settles at 80.000). The uncoil, out round the coil to the loop's back, is longer
-  than the old one: the dragon is still uncoiling when the voice is answered again at 11.22 s, and
-  takes up its loop 10.4 to 10.5 s after the thump in talk and 14.9 s in quiet. The pearl's flame
-  (drawn as a glow, not the solid pearl) overlaps a lantern in 189 of 9600 moments, by 0.180 at the
-  most (820 and 0.844 on 08be951). Four breaks slip on the final code. The review's 45 (the paper
-  pool's top never trimmed) changes nothing to be seen, only how far each step looks through the
-  pool. Our 55 (the share's cap taken off) changes nothing: the share comes to 0.835 at the most,
-  under its cap. Our 173 (the climb's turns fitted from where the dragon gets in, not from where it
-  would be at RISE_T) changes nothing in silence at 48 places round the loop; talking, at a few of
-  them, the climb ends sooner, 1.97 s after the thump at the soonest against 2.27 s, still within
-  half a turn of RISE_T, so no check sees it. Our 193 (a cracker being hung again counted in at
-  once) makes a string's room close a little faster as it is hung again: 0.0147 radians a step at
-  the most against 0.0136.
+  than the old one: talking, the dragon takes up its loop 10.4 to 10.5 s after the thump, before the
+  voice is answered again at 11.22 s; in quiet it is still uncoiling then, and takes up its loop
+  14.9 s after the thump. The pearl's flame (drawn as a glow, not the solid pearl) overlaps a
+  lantern in 189 of 9600 moments, by 0.180 at the most (820 and 0.844 on 08be951). Four breaks slip
+  on the final code. The review's 45 (the paper pool's top never trimmed) changes nothing to be
+  seen, only how far each step looks through the pool. Our 55 (the share's cap taken off) changes
+  nothing: the share comes to 0.835 at the most, under its cap. Our 173 (the climb's turns fitted
+  from where the dragon gets in, not from where it would be at RISE_T) changes nothing in silence at
+  48 places round the loop; talking, at a few of them, the climb ends sooner, 1.97 s after the thump
+  at the soonest against 2.27 s, still within half a turn of RISE_T, so no check sees it. Our 193 (a
+  cracker being hung again counted in at once) makes a string's room close a little faster as it is
+  hung again: 0.0147 radians a step at the most against 0.0136.
+
+## The fourth review round, and its fix round
+
+A fourth independent review (given the code at 02b61a8, the checks, the documents and the logs)
+confirmed 17 findings and disputed none; the owner ruled on what each should come to. Each was
+reproduced on 02b61a8 before it was fixed, and each new check was run there first: the section has
+111 checks (101 on 02b61a8), and on 02b61a8 100 pass and 11 fail, those of the behaviour found wrong
+(c0 to c7) and the check that pins the design's numbers. The checks for c8, c9 and c10 hold what
+02b61a8 already did and were written for the review's breaks that slipped, which they catch; three
+more, and a wider check of the join, were written for breaks that slipped in this round's tally
+(below).
+
+- **c0, sizes on a small page as Lantern count moves far.** The size a string allows was eased in a
+  measure the clamp on the drawn size hid, so the whole change seen came in two steps once the
+  lanterns going had shrunk. Now how much larger each lantern may be drawn (`wideFor`) is itself
+  followed, a critically damped spring at 4 a second (`SIZE_RATE`), and the size drawn is taken from
+  it (`drawnR`); places along the string are a spring at 6 (`LOOK_RATE`). Lantern count moved
+  between each two of 12 counts from 0 to 100, in one go and a step a frame, drawn up to 1.5 and
+  1.32 times larger (the check): a lantern hung all the while changes its drawn size 1.20% in a step
+  at the most, 64 to 12 in one go (50.47% and 32.41% on 02b61a8); between each two of 58 counts
+  (every even count, and 1, 3, 5, 7, 9, 65 and 99), the same ways and sizes, 1.56% at the most (70
+  to 8, in one go and dragged alike); dragged from 100 to 20 the review measured 30.6% on 02b61a8
+  and 15.2% on 08be951. A lantern hung all the while slides 0.687 along its string in a step at the
+  most (1.744 on 02b61a8, 12 to 100 in one go; after a drag the review measured 0.706 on 08be951);
+  the first step of a move from 20 to 90 takes those still hung 1.00% of the way along the street
+  (9.52% on 02b61a8). No step with two lanterns of a string touching.
+- **c1, two to five lanterns.** The edge (0.12 wide) was much narrower than two lanterns' scores lie
+  apart, so one was full and the other at its ember until a share of about 0.65. The edge is now as
+  wide as the scores lie apart where the mark falls (`gapAt`: the mean gap to the next score each
+  side, followed between the two lanterns the mark falls between), and the mark goes on past the
+  brightest that much further. With two lanterns under quiet, normal and loud talk, the other glows
+  0.243, 0.317 and 0.382 on the mean (0.216, 0.226 and 0.227 on 02b61a8) and the brighter 0.67, 0.80
+  and 0.86; under a steady voice at a level of 0.15 to 0.65 the other glows 0.233, 0.267, 0.312,
+  0.381, 0.433 and 0.493 (0.200, 0.201, 0.203, 0.244, 0.236 and 0.283); with three, four and five,
+  the second brightest 0.303 to 0.625, 0.452 to 0.830 and 0.615 to 0.868 from quiet to loud (0.220
+  to 0.695, 0.385 to 0.851 and 0.641 to 0.888); none of two to five held at 0.6 longer than 0.20 s
+  (0.17 s). One lantern is as it was: 0.47, 0.74 and 0.85.
+- **c2, the head as it uncoils.** The coil's neck (as far round as the face must turn to meet the
+  viewer) held through the uncoil, so the head looked back at the viewer as it went away and its
+  neck ran across its face: the snout and jaw 0.390 inside the neck (8 thumps round the loop, silent
+  and talking). Now the neck closes back to 80 degrees over the uncoil's first 1.2 radians
+  (`WIDEN`), and the face is held to the neck as its look follows: 0.000 inside the neck. The face
+  is up to 89 degrees from the way it goes while uncoiling (16 thumps, silent and talking). Within
+  60 degrees of the viewer over a minute of each sound: silence 95.6%, the voices 91.4%, 92.0%,
+  90.9% and 91.4%, music 92.0% (96.8%, 94.0%, 94.6%, 93.3%, 93.3% and 93.9% on 02b61a8).
+- **c3, the way in to the climb.** The climb's foot could be as low as 1.6, so the head came in low
+  and near the viewer. The foot now comes no lower than 2.45 (`FLOOR`; 1.7 where the thump finds the
+  head at the loop's very back, eased between the two). For 200 thumps spread over a lap, silent and
+  talking, each watched 4.5 s, every point of the head on both page shapes at the camera's drift and
+  at both ends of drift 100: its lowest point 0.878 and 0.898 of the half-height below the middle,
+  none reaching the band the canvas's fade clears (from 0.91 and 0.93); on 02b61a8 1.148 and 1.265,
+  with 61 silent and 127 talking climbs reaching the band. The climbs are shorter for it: over 14
+  thumps a second apart the head goes 0.64 to 1.59 times round the coil (1.03 to 1.94), climbing
+  from 2.38 to 3.30 high (1.85 to 2.79), with 21 to 57 of its rings wound round the pearl (45 to
+  74).
+- **c4, the join to the loop.** The feed-forward was cut in the step the uncoil joined the loop, and
+  the head all but stopped: its least speed in the 1.2 s after against its mean in the 0.3 s before
+  0.215, its speed changing 0.940 a second in a step (8 thumps, silent and talking). Now the uncoil
+  gets going over 0.8 s (`GO`), the step that reaches the join is carried on round the loop, and the
+  head's way of following (it aims a step behind its target) eases off with the coil: 0.791 and
+  0.030. Over 16 thumps silent and 16 talking, the largest step-to-step change of speed near the
+  join 0.032 a second (talking; 0.008 silent), and anywhere in the uncoil 0.216 (talking; 0.055
+  silent), at its start as it gets going.
+- **c5, the crease.** The sharpest bend of the spine, as its radius over the ring's drawn height:
+  0.117 on 02b61a8 (uncoiling, talking), 1.087 now (8 thumps, silent and talking); over 16 thumps
+  each way, 1.071 at the least. The head no longer overshoots the climb's stop and creeps back (it
+  aims a step behind its target), and coming in it turns no more sharply than a radius of 0.7
+  (`BEND`).
+- **c6, the pearl's pole and the head.** The pole now stops just over the head's and the jaw's solid
+  balls as they are drawn (`overHead`), is not drawn while it hangs from inside one, and is let down
+  over 0.6 as the head passes clear (`POLE_EASE`). Into the head at the most: 0.319 on 02b61a8,
+  0.000 now in the check and in 24 thumps silent and 24 talking, each watched 22 s, every frame. It
+  still clears the body by 0.041 (the dancers' 0.022).
+- **c7, a mic opened while the page drew nothing.** The capture says each time it opens the mic, at
+  once, even while the page draws nothing; each is counted (`micOpening`) and the next frame drawn
+  restarts the mic's 0.4 s. A thump 0, 1, 12 or 23 frames after the page draws again, after a stall
+  of 1.2 or 5 s, before the first celebration and after one: none heard and one 25 frames after
+  heard (on 02b61a8 each of the four started a celebration); with the mic on throughout, a thump 0,
+  1, 6 or 23 frames after a stall still starts one every time.
+- **c8, c9, c10, the checks.** The dancers' poles are held to their whole 2.4 on the loop and over
+  0.15 in the coil (0.188 at the shortest, uncoiling; 0.386 on 02b61a8); the second brightest of two
+  to five lanterns is held to follow the voice, which needs the mark's interpolation; the rear is
+  held both early and late (a tenth reared 0.45 s before the climb stops at the most, the head then
+  0.24 below the top; nine tenths 0.83 s after it reaches the top). Each catches the breaks it was
+  written for: the review's 33, 34 and 35, 10 and 29, and our 208, 226 and 227.
+- **c11 to c16, the words.** Each figure is now a measurement with its scenario, and the documents
+  agree. The head's and pearl's largest steps: 0.115 and 0.118 through 30 s of the 150 Hz voice with
+  one thump; over 48 thumps spread over 15 s, 0.153 and 0.184 under the voice, 0.138 and 0.179 to
+  music, 0.132 and 0.172 in silence (the review measured 0.1591 and 0.1836 on 02b61a8). The cost
+  from this round's full render run (below). The lanterns back at their embers: the check's ten runs
+  2.52 to 3.42 s, and over 1584 more runs 3.52 s in the slowest (a shout, 100 lanterns, silence at
+  0.14), 6 of them over 3.5 s. The body's rings: 0.194 at the least over the check's 24 thumps under
+  the voice; over 48 thumps 0.194 under the voice and to music and 0.171 in silence, and over 96 in
+  silence looked at every step 0.151 (the review measured 0.091 and 0.042 on 02b61a8). Talking, the
+  dragon takes up its loop 10.98 to 11.00 s after the thump, before the voice is answered again at
+  11.22 s; in silence it is still uncoiling then, back on its loop 15.28 to 15.30 s or 17.85 to
+  17.87 s after. The pops: in the 35 s run, 34 before the thump, none until the voice is answered
+  again, 8 in the 2.12 s after, 18 in the 5 s after and 47 to the end; in the 13.33 s run, 8 in the
+  2.13 s after.
+- **Breaking it on purpose.** Every break was run again on 3bccf62 against the section then (108
+  checks), and those that slipped were run again against the final section (111 checks). The
+  review's 42 and its control: on 3bccf62 38 and the control caught; its 13 and 14 (a beat held a
+  whole second, or never let go: a click pops when the voice comes up to a second later, or however
+  late), 19 (a string with none left given the most room) and 25 (the uncoiling without its extra
+  turn) slipped; against 02b61a8 in the review's own run 13, 14 and 25 slipped too, and 19 was
+  caught by the small page's sizes, which jumped there. The third review's 48 and its control: 46
+  and the control caught on 3bccf62; its 45 slipped as before, and its 21 (the body's waves run
+  toward the head), caught before only by the head's jumps through the celebrations, which this
+  round took away. Our 227 (33 new for this round): 220 caught; 55 and 193 slipped as before, and
+  203, 206, 209, 215 (the pearl's pole let down whole as soon as it is beside the head) and 219 (the
+  head not let get going as it uncoils). For those that change what is seen the section now holds
+  that the body's waves run from the head toward the tail (4 rings in 0.4 s in silence, 8 to 9 under
+  each voice); that a beat the voice does not follow is let go after its quarter second (a click,
+  and the voice 0.2 s later pops once, 0.3 s to 5 s later not at all); that the pearl's pole is let
+  down over the head as the head passes, never all at once (how far it may reach over the head and
+  the jaw changes 1.093 in a step at the most, over the 24 thumps talking of the body's check; 2.390
+  with our 215); and, in the join's check, that the head's speed changes smoothly as the uncoil gets
+  going (0.213 a second in a step at the most; 3.880 with our 219, and 0.958 on 02b61a8). Against
+  the final section the review's 13 and 14, the third review's 21 and our 215 and 219 are caught,
+  and the rest slip. Of those, the review's 19 and 25 and our 203 change nothing: every lantern's
+  drawn size and place the same at every step over 48 count moves at both small sizes (19 and 203),
+  the least clearance between two lanterns of a string the same over 960 (203), and the uncoil
+  always starting 3.671 radians short of the loop's back over 200 thumps silent and 200 talking, so
+  the turn is never added (25). Our 206 and 209 move the mean glows of one to five lanterns by 0.02
+  at the most. So on the final code: of the review's 42, 40 and the control caught; of the third
+  review's 48, 47 and the control; of our 227, 222.
+- **Found in this round, not by the review.** Checking the pearl's pole every frame (c6) showed the
+  pearl itself, a ball of 0.24 led 0.3 radians ahead of the head and 0.75 over it, passing into the
+  head's snout and nose as the head turns toward the viewer: over 24 thumps round the loop, each
+  watched 22 s, its surface goes into the head 0.159 at the most on the plain loop in silence and
+  0.251 talking, in 6.4% and 13.5% of the time there, and up to 0.252 in 15.4% and 12.0% of the time
+  after the dragon takes up its loop again; never in the coil. On 02b61a8 the same (0.256 at the
+  most; 6.4% and 12.5% on the loop). Its pole is not drawn then, as it hangs from inside the head.
+  Not changed: it is not among the findings, and how the pearl should lead the head is the owner's
+  to rule (in the spec's known items).
+- **The poles, also found in this round.** A pole changes its length at once as the body passes it:
+  each ring is a cap the pole stops over, coming down at its rim to the ring's middle, and past the
+  rim the pole hangs whole. Over 16 thumps round the loop, silent and talking, each watched until 2
+  s after the dragon takes up its loop again, and a minute of the plain loop each way, every step: a
+  dancer's pole changes its length by more than 1.0 in a step 129 times, 1.911 at the most
+  (uncoiling), and the pearl's 8 times, 1.203 at the most (after the dragon takes up its loop
+  again); on 02b61a8 134 and 16 times, 1.768 and 1.837 at the most. Over the head (c6) the pearl's
+  pole is let down over 0.6, yet as the head comes in fast how far it may reach there changes 1.093
+  in a step (above). Letting a pole down past a ring's rim over 0.6 further out was tried: the
+  largest change in a step came to 0.505 and 0.636, but the dancers' poles on the loop were cut to
+  2.253 by rings 11 or more along that come that near, against the c8 ruling, so it was not taken.
+  Whether a pole should be let down over time or over how near the body is is the owner's to rule
+  (in the spec's known items).
+- **Left as they are.** Coming in and climbing, the head faces the viewer while its body goes round
+  the coil, and its snout, mouth and jaw come into its neck: over 16 thumps round the loop each way,
+  0.398 and 0.394 at the most coming in and 0.399 and 0.406 climbing (silent and talking), over a
+  tenth for 1.67 and 2.00 s and for 6.43 and 5.70 s in all (0.396, 0.386, 0.400 and 0.396 on
+  02b61a8, for 2.20, 2.60, 9.07 and 8.80 s, the climbs being longer); the ruling for c2 is the
+  uncoil's. After the dragon takes up its loop again, talking, its jaw comes 0.279 into the ring
+  behind its head at the most, over a tenth for 0.60 s in the 16 (0.339 and 1.62 s on 02b61a8). The
+  antlers and the mane still reach over the neck as the head turns (0.325 in the climb, 0.359
+  uncoiling, 0.412 on the loop; in the spec). The climbs are shorter (c3). The dancers' poles are
+  shorter in the coil than before, 0.188 at the shortest against 0.386, as the coil is lower. Over
+  48 thumps the pearl's largest step, 0.184, is over the 0.15 the one-thump check allows (as it
+  rises over the coil, 0.32 s after a thump); the check keeps its one thump, and the documents give
+  both. The head's speed changes most as the uncoil gets going (0.216 a second in a step, talking).
+  The face meets the viewer a little less of the time (c2).
 
 ## Final figures
 
-- `npm run verify`: 1894/1894 passed. `npm run verify:render`: 1324/1324 passed. The lanterns'
-  section of `verify.mjs` alone: 101/101 passed (75 before the third review).
-- The cost, with every setting at its heaviest (100 lanterns), the better of two passes (script and
-  whole frame talking, then script mean, 99th percentile and whole frame through the celebration, in
-  ms): the lanterns 0.77/1.91, then 0.94/1.30/2.06; beside them the fireworks 0.90/2.12, then
-  0.66/1.10/0.94.
-- Breaking it on purpose: the review's 49 (48 breaks and a control), 48 caught, its 45 slipped (not
-  visible); our 190 and four of the strings' room, 191 of the 194 caught, 55, 173 and 193 slipped
-  (above).
+- On 2af6907, the code and the checks as they stand after the fourth review's fix round: `npm run
+  verify` 1904/1904 passed, and `npm run verify:render` 1324/1324 passed. The lanterns' section
+  of `verify.mjs` alone: 111/111 passed (101 before the fourth review, 75 before the third).
+- The cost, from that full render run on 2af6907, with every setting at its heaviest (100 lanterns),
+  the better of two passes (script and whole frame talking, then script mean, 99th percentile and
+  whole frame through the celebration, in ms): the lanterns 0.88/2.03, then 1.01/1.50/2.22; beside
+  them the fireworks 0.91/2.17, then 0.66/1.10/0.89.
+- Breaking it on purpose, on the final code: the fourth review's 42 breaks and its control, 40 and
+  the control caught, its 19 and 25 slipped (they change nothing); the third review's 48 and its
+  control, 47 and the control caught, its 45 slipped (not visible); our 227, 222 caught, and 55 and
+  203 (they change nothing), 193 (a string's room closing 0.0147 radians a step at the most against
+  0.0136) and 206 and 209 (0.02 at the most in the lanterns' mean glows) slipped (above).

@@ -2885,11 +2885,15 @@ It follows the New Year fireworks closely. It offers:
   the next in its row as both may be moved together. Measured under Node at every Lantern count: 157
   lanterns held to that size, on 60 strings in two rows and 237 in one. Moved, Lantern count takes
   lanterns down or hangs more at once, each growing out or in at 4 a second (`GROW_RATE`: measured,
-  0.0645 of a lantern a step at the most), and those still hung move to their new places as a look
-  does (6 a second), never at once. None passes through another on the way (`MAKE_ROOM`): those
-  staying on a string hold their places until every one taken down from it has shrunk to a tenth of
-  its size, and those hung wait to grow in until every one staying is within 0.05 of its new place.
-  Measured under Node, Lantern count moved between 100, 60, 30 and 20, in one go and a step a frame,
+  0.0645 of a lantern a step at the most), and those still hung move to their new places along the
+  string and to their new sizes each as a spring, critically damped, at 6 and 4 a second (`spring`,
+  `LOOK_RATE`, `SIZE_RATE`), so that none starts or stops at once, and down as a look does
+  (measured under Node, Lantern count moved from 20 to 90: the first step takes the 20 still hung
+  1.00% of the way along the street at the most). None passes through another on the way
+  (`MAKE_ROOM`): those staying on a string hold their places until every one taken down from it has
+  shrunk to a tenth of its size, and those hung wait to grow in until every one staying is within
+  0.05 of its new place and of the size it will be drawn (below, What is drawn). Measured under
+  Node, Lantern count moved between 100, 60, 30 and 20, in one go and a step a frame,
   drawn as on the 1920 page and 1.5 times larger: no step with two lanterns of a string touching.
 - **Which are lit.** `stepLanterns(st, how)`: how many are lit is the level's and the syllables': a
   share of 0.035, and 0.55 of the level and 0.25 of the syllables, so 0.835 at the most (`SHARE`:
@@ -2901,28 +2905,43 @@ It follows the New Year fireworks closely. It offers:
   lanterns the voice holds alike), a slow wander of 0.4 (0.09 radians a second, so that over a
   minute or so the lanterns take turns) and 0.22 more while it is lit (`SCORE`). The share sets a
   mark among the scores, 0.7 of a lantern below the share times the count, counted from the
-  brightest (`EDGE`), and a lantern within 0.12 of it is part lit; past the brightest the mark goes
-  on up 0.6 a lantern, so that a share under a tenth of a lantern lights none, and a lone lantern
-  goes from unlit at a share of 0.1 to fully lit at 0.5. Its glow follows 0.2 (its ember: `EMBER`)
-  and 0.8 of how lit it is asked to be, at 11 a second up and 1.5 down (`GLOW_RATE`). With the mic
-  off and Idle animation on, 0.3 of them are lit (`IDLE_SHARE`), their scores a wave going along the
-  strings. Measured under Node: the lanterns over the mark the share times the count and 0.7 more,
-  1.00 of a lantern off that at the most in 1066 steps of a voice; a shout lights 0.835 of them, the
-  share's 0.035 and all the level's and the syllables' (50 of 60); of the lanterns the voice lights,
-  0.091 are only part lit (asked to be between 0.1 and 0.9 lit) under 50 s of talk; with one lantern
-  it glows 0.47, 0.74 and 0.85 on the mean under quiet, normal and loud talk, fully lit for 0.65 of
-  the loud talk, and with two 0.85, 0.92 and 0.94, fully lit for 0.85 of it; in silence after half a
-  minute of talk every lantern is back within 0.05 of its ember 2.52 s after loud talk with one
-  lantern, 3.03 s with 10, 3.37 s with 60 and 3.43 s with 100, the brightest held at 0.6 for 0.08 s
-  at the most on the way; the left-hand lanterns (those over the lowest band) glow 0.691 and 0.689
-  on the mean under two runs of the 150 Hz voice and 0.469 and 0.470 under the 220 Hz one, which has
-  little below its pitch, and those hanging in the left quarter of each string 0.761 and 0.763
-  against 0.587 and 0.581 (in the right quarter, 0.771 and 0.778 against 0.816 and 0.826); over ten
-  minutes every one of the 60 lanterns is lit at times, each for 0.119 to 0.445 of the time under a
-  quiet 150 Hz voice, 0.008 to 0.524 under a quiet 220 Hz one and 0.479 to 0.690 under music, and
-  which are lit follows the voice more than each lantern's mark (by rank, the share of the time each
-  is lit follows its band's row by 0.89, 0.89 and 0.87, its mark by 0.37, 0.26 and 0.44); and the
-  share lit (glowing over half) over the five seconds of talking up to 10 s, 1, 3 and 10 minutes:
+  brightest (`EDGE`), and a lantern within the edge's width of it is part lit: 0.12, or as wide as
+  the scores lie apart there if that is wider (the mean gap from a lantern's score to the next each
+  side, followed between the two lanterns the mark falls between: `gapAt`), so that with few
+  lanterns, their scores far apart, the next starts to light as the one before fills, and each of
+  them follows the voice. Past the brightest the mark goes on up 0.6 a lantern for an edge of 0.12,
+  and as much more as the edge is wider, so that a share under a tenth of a lantern lights none, and
+  a lone lantern goes from unlit at a share of 0.1 to fully lit at 0.5. Its glow follows 0.2 (its
+  ember: `EMBER`) and 0.8 of how lit it is asked to be, at 11 a second up and 1.5 down
+  (`GLOW_RATE`). With the mic off and Idle animation on, 0.3 of them are lit (`IDLE_SHARE`), their
+  scores a wave going along the strings. Measured under Node: the lanterns over the mark the share
+  times the count and 0.7 more, 1.00 of a lantern off that at the most in 1066 steps of a voice; a
+  shout lights 0.835 of them, the share's 0.035 and all the level's and the syllables' (50 of 60);
+  of the lanterns the voice lights, 0.092 are only part lit (asked to be between 0.1 and 0.9 lit)
+  under 50 s of talk; with one lantern it glows 0.47, 0.74 and 0.85 on the mean under quiet, normal
+  and loud talk, fully lit for 0.65 of the loud talk; with two, the brighter glows 0.67, 0.80 and
+  0.86 (fully lit for 0.60 of the loud talk) and the other 0.243, 0.317 and 0.382 while talking, and
+  under a steady voice at a level of 0.15, 0.25, 0.35, 0.45, 0.55 and 0.65 the other glows 0.233,
+  0.267, 0.312, 0.381, 0.433 and 0.493; with three, four and five, the second brightest glows 0.303
+  to 0.625, 0.452 to 0.830 and 0.615 to 0.868 from quiet to loud talk, and how lit they are in all
+  (each one's glow over its ember, over the most it can be over it, added up) is 0.92 to 1.49, 1.27
+  to 2.10 and 1.58 to 2.61 (with two, 0.64 to 1.06); no lantern of two to five is held at 0.6 longer
+  than 0.20 s. In silence (a level of 0.02) after half a minute of the 150 Hz talker, every lantern
+  is back within 0.05 of its ember 2.52 s after loud talk with one lantern, 2.65 s with two, 3.00 s
+  with 10, 3.33 s with 60 and 3.42 s with 100, the brightest held at 0.6 for 0.08 s in the longest
+  of these ten runs; over 1584 runs more (1, 2, 10, 30, 60 and 100 lanterns, six seeds, both voices
+  quiet, normal and loud, two other talkers, a shout, music and singing, then silence at a level of
+  0, 0.02, 0.08 or 0.14), 3.52 s in the slowest (a shout, 100 lanterns, silence at 0.14), 6 runs
+  over 3.5 s, the brightest held at 0.6 for 0.17 s in the longest; the left-hand lanterns (those
+  over the lowest band) glow 0.691 and 0.689 on the mean under two runs of the 150 Hz voice and
+  0.469 and 0.470 under the 220 Hz one, which has little below its pitch, and those hanging in the
+  left quarter of each string 0.761 and 0.763 against 0.587 and 0.581 (in the right quarter, 0.771
+  and 0.778 against 0.816 and 0.826); over ten minutes every one of the 60 lanterns is lit at times,
+  each for 0.119 to 0.445 of the time under a quiet 150 Hz voice, 0.008 to 0.523 under a quiet 220
+  Hz one and 0.479 to 0.690 under music, and which are lit follows the voice more than each
+  lantern's mark (by rank, the share of the time each is lit follows its band's row by 0.89, 0.89
+  and 0.87, its mark by 0.37, 0.26 and 0.43); and the share lit (glowing over half) over the five
+  seconds of talking up to 10 s, 1, 3 and 10 minutes:
 
   | Sound | 10 s | 1 minute | 3 minutes | 10 minutes |
   |---|---|---|---|---|
@@ -2978,37 +2997,61 @@ It follows the New Year fireworks closely. It offers:
   where it is going as a spring (`SPRING`, 7) and lays a trail the body follows: 74 rings of 16
   sides (`NR`, `NS`), 11.4 long and 0.4 round, narrowing to the tail. Its waves are 0.1 high in
   silence and 0.5 more for the level, 4.8 long, 0.3 a second and 0.5 more for the level (`WAVE`),
-  gone in the coil. It looks toward the viewer (weight 1) and toward the brightest lantern (0.55,
-  its pull coming in at 2.5 a second and going at 1.5); what it would look at is turned no further
-  than 80 degrees from the way it is going (`NECK`), and its look follows that at 3 a second
-  (`LOOK`), so that as it turns its face may be further round for a moment. Its jaw is open 0.12,
-  and 0.75 more for the syllables, 0.6 more in the coil, 0.7 more for an accent's snap (fading at 3
-  a second), at most 1, followed at 10 a second up and 4 down (`JAW`). The pearl leads the head
-  round the loop by 0.3 radians, 0.75 over it, bobbing 0.12, following at 4 a second (`PEARL`). The
-  dancers' poles hang 2.4 from under the body (`POLE_LEN`), and the pearl's from under the pearl,
-  each reaching down no further than just over the body under it (0.08 clear of it: `poleReach`,
-  `POLE_CLEAR`), a dancer's own ring and its ten neighbours either way left out (`NEAR`). Measured
-  under Node: in silence it goes round at 1.15 a second, its waves 0.1 high and its jaw 0.12 open;
-  talking, 3.83 a second, its waves 0.48 high on the mean, its jaw open up to 0.54; round its loop
-  0.017 of its speed off at the most in a minute; the pearl ahead of the head, the way it is going,
-  in all 1500 steps looked at, by 0.33 at the least. Where the viewer is further round than the neck
-  allows, its look settles 80.000 degrees from the way it is going (six places round the loop). A
-  second of its look with the front string's left-hand or right-hand lantern the brightest leaves it
-  26.1 and 15.3 degrees from it, where with none it is 44.6 and 43.7. The head faces within 60
-  degrees of the viewer, over a minute of each sound: silence 96.8% of the time (2 laps), the 150 Hz
-  voice 94.0% and 94.6% (8 laps each), the 220 Hz voice 93.3% and 93.3% (8), music 93.9% (7); the
-  dragon goes more than 120 degrees away from the viewer, its tail to the street, 9.1% of the time
-  in silence, 11.6% and 11.6% under the 150 Hz voice, 11.6% and 11.1% under the 220 Hz one and 11.1%
-  to music. At every Lantern count from 1 to 100, drawn as on the 1920 page and 1.5 times larger,
-  round its loop and in a celebration (25600 and 22400 moments looked at), neither the dragon nor
-  its pearl ever meets a lantern: its head comes within 0.192 of one at the nearest (the tassel of
-  one on the middle string, at 70 lanterns). Nor does the dragon meet a firecracker: over a minute
-  each of silence, the 220 Hz voice with two thumps and music (3540 moments looked at), no part of
-  it, nor a pole, comes nearer a cracker or a string's cord than 0.039 (its whiskers, in silence,
-  the part of it that reaches furthest across as it turns at the loop's ends). The poles never pass
-  through the body: the pearl's clears every ring by 0.031 at the least, the dancers' every ring but
-  their own and its ten neighbours either way by 0.025. Through talking, a celebration and the
-  street after it, the head moves 0.124 at the most from one step to the next, and the pearl 0.118.
+  gone in the coil (dying away at 3 a second as the coil comes in, and coming back at 2). It looks
+  toward the viewer (weight 1) and toward the brightest lantern (0.55, its pull coming in at 2.5 a
+  second and going at 1.5); what it would look at is turned no further than 80 degrees from the way
+  it is going (`NECK`), and its look follows that at 3 a second (`LOOK`), itself held to the neck as
+  it follows: as the way it goes turns faster than its look can follow, the face is turned with it,
+  never further round than the neck. Its jaw is open 0.12, and 0.75 more for the syllables, 0.6 more
+  in the coil, 0.7 more for an accent's snap (fading at 3 a second), at most 1, followed at 10 a
+  second up and 4 down (`JAW`). The pearl leads the head round the loop by 0.3 radians, 0.75 over
+  it, bobbing 0.12, following at 4 a second (`PEARL`). The dancers' poles hang 2.4 from under the
+  body (`POLE_LEN`), and the pearl's from under the pearl, each reaching down no further than just
+  over the body under it (0.08 clear of it: `poleReach`, `POLE_CLEAR`), a dancer's own ring and its
+  ten neighbours either way left out (`NEAR`); the pearl's no further than just over the head and
+  the jaw as they are drawn either (`overHead`: each of their solid balls, `HEAD_SOLID` and
+  `JAW_SOLID`, taken as a cap as the rings are, 0.08 larger), not drawn while it hangs from inside
+  one (a hundredth), and let down to its whole length over 0.6 as the head passes clear of its side
+  or rises wholly above where it hangs (`POLE_EASE`, in the street's units), not all at once: over
+  24 thumps talking, each watched 15 s, how far it may reach over the head and the jaw changes 1.093
+  in a step at the most, as the head comes in fast (the head itself moving 0.139 a step at the most
+  in the same runs), so the pole's foot moves faster than the head then. Over the body a pole is not
+  eased: as a ring passes from under it, it is let down to its whole length at once, and taken up at
+  once as one comes under it (a probe over 16 thumps round the loop, silent and talking, each
+  watched until 2 s after the dragon takes up its loop again, and a minute of the plain loop each
+  way, every step: a dancer's pole changes its length by more than 1.0 in a step 129 times, 1.911 at
+  the most, uncoiling; the pearl's 8 times, 1.203 at the most, after it takes up its loop; in the
+  spec's known items). Measured under Node: in silence it goes round at 1.15 a second, its waves 0.1
+  high and running from the head toward the tail (4 rings in 0.4 s), its jaw 0.12 open; talking,
+  3.83 a second, its waves 0.48 high on the mean and running 8 to 9 rings toward the tail in 0.4 s,
+  its jaw open up to 0.54; round its loop 0.017 of its speed off at the most in a minute; the pearl
+  ahead of the head, the way it is going, in all 1500 steps looked at, by 0.33 at the least. Where
+  the viewer is further round than the neck allows, its look settles 80.000 degrees from the way it
+  is going (six places round the loop). A second of its look with the front string's left-hand or
+  right-hand lantern the brightest leaves it 26.8 and 14.6 degrees from it, where with none it is
+  45.2 and 43.3. The head faces within 60 degrees of the viewer, over a minute of each sound:
+  silence 95.6% of the time (2 laps), the 150 Hz voice 91.4% and 92.0% (8 laps each), the 220 Hz
+  voice 90.9% and 91.4% (8), music 92.0% (7); the dragon goes more than 120 degrees away from the
+  viewer, its tail to the street, 9.1% of the time in silence, 11.6% and 11.6% under the 150 Hz
+  voice, 11.6% and 11.1% under the 220 Hz one and 11.1% to music. At every Lantern count from 1 to
+  100, drawn as on the 1920 page and 1.5 times larger, round its loop and in a celebration (25600
+  and 22400 moments looked at), neither the dragon nor its pearl ever meets a lantern: its head
+  comes within 0.191 of one at the nearest (the tassel of one on the middle string, at 70 lanterns).
+  Nor does the dragon meet a firecracker: over a minute each of silence, the 220 Hz voice with two
+  thumps and music (3540 moments looked at), no part of it, nor a pole, comes nearer a cracker or a
+  string's cord than 0.039 (its whiskers, in silence, the part of it that reaches furthest across as
+  it turns at the loop's ends). The poles never pass through the body: over 24 thumps spread round
+  its loop, each watched for 15 s under the 150 Hz voice, the pearl's clears every ring by 0.041 at
+  the least, the dancers' every ring but their own and its ten neighbours either way by 0.022; over
+  8 thumps round its loop in silence and 8 talking, each watched until 2 s after it takes up its
+  loop again, the pearl's pole as drawn goes 0.000 into the head and the jaw (and 0.000 over 24
+  thumps silent and 24 talking, each watched 22 s and looked at every step), and the dancers' poles
+  are drawn their whole 2.4 on the loop and 0.188 long at the shortest in the coil (uncoiling in
+  silence). How far the head and the pearl move from one step to the next, as drawn on the 1920
+  page: through 30 s of the 150 Hz voice with one thump 10 s in, 0.115 and 0.118 in the largest
+  step; over 48 thumps spread over 15 s, each watched 15 s, 0.153 and 0.184 under the 150 Hz voice
+  (the head 0.13 s and the pearl 0.32 s after a thump, as the pearl rises over the coil), 0.138 and
+  0.179 to music and 0.132 and 0.172 in silence.
 - **The head.** Carved and painted: a skull and cheeks, a long snout with a gold ridge and a gold
   lip line, a bulbous gold nose with flared nostrils, heavy carved brows over small amber eyes (slit
   pupils, a gold rim, a lid slanting down to the snout), a forehead plate with a jewel, antlers with
@@ -3023,34 +3066,60 @@ It follows the New Year fireworks closely. It offers:
   (clockwise seen from above, the street to the front). At the thump it goes on round its loop while
   it comes down (or up) to the climb's foot, at 5 a second at the most (`VY`), and from 0.85 of the
   way there (`LAND`) in to the coil, at 4.5 a second at the most (`VIN`), going round no faster than
-  1.3 over its distance from the middle (`CAP`); in the coil its head is told how fast its target
-  goes, so that it keeps to the coil. It climbs 1.15 a turn (`PITCH`: more than the body is thick,
-  so that no turn touches the one below) to 3.9 high, at 3.8 radians a second, slowing to a stop
-  over its last 0.5 radians (`STOP`) 2.1 radians round the coil from its right (`END`), going toward
-  the street. Where it gets in is planned at the thump (`planIn`: twice, with the climb's foot at
-  its usual height and then at the one that gives), and the climb ends at the place 2.1 radians
-  round nearest to where turning at 3.8 radians a second from there would take it 2.7 s after the
-  thump (`RISE_T`), at least 0.9 of a turn from where it gets in (`MIN`). Over the last 1.5 radians
-  of the climb (`REAR`), once it is wholly in, it rears 0.3 up and 0.4 toward the street, carried
-  down 14 rings of its neck; the pearl hangs 1.35 over the top. The coil comes in at 2.6 a second
-  and goes at 0.9, and in it the head may turn as far as it must to face the viewer. As the smoke
-  clears it uncoils: on round the way it climbed, at its own speed, out past its turns to the loop's
-  depth over 1.2 radians (`WIDEN`), then up to the loop's back, half way round the loop, where it
-  takes up its loop again; the coil's look (its stillness, its jaw, the pearl and the neck) eases
-  off from then. Measured under Node, for 14 thumps a second apart round its loop: the coil turns
-  1.00 to 1.88 times from when its pull is half on to its end, and the head goes round the coil's
-  middle 1.03 to 1.94 times, always the way the coil turns and within 0.056 of a turn of it, as it
-  climbs from 1.85 to 2.79 high to 3.90; it rears to 4.20, nine tenths reared 0.85 s after its head
-  reaches the top, and faces within 0.0 degrees of the viewer all the while the coil is held; held,
-  45 to 74 of its 74 rings are wound round the pearl, the lowest and the highest 1.41 to 2.25 apart
-  in height; the climb ends 4.4e-16 radians off at the most, from six places round the loop. For 24
-  thumps spread round its loop, each watched for 15 s through the climb, the held coil and the
-  uncoiling, the body never passes through itself (each ring's middle is further from every ring 8
-  or more along it than their two radii, by 0.101 at the least), and the head moves 0.1546 at the
-  most in a step. Uncoiling, it takes up its loop 0.004 from where its head was making for (three
-  thumps); talking, it is back on its loop 10.43 to 10.53 s after the thump and the coil's pull is
-  under a tenth 13.00 to 13.10 s after it (24 thumps round the loop); in silence, 14.88 to 14.90 s
-  and 17.45 to 17.47 s.
+  1.3 over its distance from the middle (`CAP`), and turning no more sharply than a radius of 0.7
+  (`BEND`), so that the body it lays there is never creased. In the coil its head is told how its
+  target goes and aims a step behind it, so that once on it, it keeps to it exactly, a step late,
+  however it turns or brakes. It climbs 1.15 a turn (`PITCH`: more than the body is thick, so that
+  no turn touches the one below) to 3.9 high, at 3.8 radians a second, slowing to a stop over its
+  last 0.5 radians (`STOP`) 2.1 radians round the coil from its right (`END`), going toward the
+  street. Where it gets in is planned at the thump (`planIn`: twice, with the climb's foot at its
+  usual height and then at the one that gives), and from there it climbs to the place 2.1 radians
+  round as far round as it can without its foot coming lower than 2.45 high, within a turn of the
+  most it may (`FLOOR[0]`: a climb from lower comes in low and near enough to the viewer for its
+  beards to reach the foot of the picture); where the thump finds the head at the loop's very back,
+  1.7 (`FLOOR[1]`, eased between the two a little way round), so that there it climbs nine tenths of
+  a turn or more and its tail is off the way in before its head comes back by to join the loop. Over
+  the last 1.5 radians of the climb (`REAR`), once it is wholly in, it rears 0.3 up and 0.4 toward
+  the street, carried down 14 rings of its neck; the pearl rises 0.5 over the first 2.7 s (`RISE_T`)
+  to hang 1.35 over the top. The coil comes in at 2.6 a second and goes at 0.9, and in it the head
+  may turn as far as it must to face the viewer. As the smoke clears it uncoils: on round the way it
+  climbed, getting going over 0.8 s (`GO`) and then at its own speed, out past its turns to the
+  loop's depth over 1.2 radians (`WIDEN`), then up to the loop's back, half way round the loop,
+  where it takes up its loop again, the rest of the step that gets it there taken on round the loop;
+  over the same 1.2 radians the neck closes back to its 80 degrees, so that it looks where it is
+  going again as it goes; the coil's look (its stillness, its jaw, the pearl and the neck) and its
+  way of following its target ease off from when it takes up its loop. Measured under Node, for 14
+  thumps a second apart round its loop: the coil turns 0.62 to 1.56 times from when its pull is half
+  on to its end, and the head goes round the coil's middle 0.64 to 1.59 times, always the way the
+  coil turns and within 0.053 of a turn of it, as it climbs from 2.38 to 3.30 high to 3.90 (from
+  2.60 at the lowest where the thump finds it anywhere but the loop's back; at its very back, 1.48
+  turns); it rears to 4.20, nine tenths reared 0.83 s after its head reaches the top, and faces
+  within 0.0 degrees of the viewer all the while the coil is held; held, 21 to 57 of its 74 rings
+  are wound round the pearl, the lowest and the highest 0.80 to 1.74 apart in height; the climb ends
+  1.3e-15 radians off at the most, from six places round the loop. For 200 thumps spread over a lap,
+  silent and talking, each watched 4.5 s as it comes in and climbs, every point of the head (its
+  solid parts, jaw, beards, antlers, mane and whiskers) through the camera on both page shapes, at
+  the drift the sheet has and at drift 100's two ends: its lowest point 0.878 (silent) and 0.898
+  (talking) of the half-height below the middle, its highest 0.463 and 0.526 above, its widest 0.882
+  and 0.818 of the half-width out, none reaching the band the canvas's fade clears (0.91 and 0.93).
+  For 24 thumps spread round its loop, each watched for 15 s under the 150 Hz voice through the
+  climb, the held coil, the uncoiling and after, the body never passes through itself (each ring's
+  middle is further from every ring 8 or more along it than their two radii, by 0.194 at the least,
+  after it takes up its loop), and the head moves 0.1389 in its largest step; for 48 thumps spread
+  over 15 s (30 s in silence), each watched 21 s, 0.194 at the least under the 150 Hz voice and to
+  music, and 0.171 in silence (uncoiling; 0.151 for 96 thumps in silence looked at every step). For
+  8 thumps round its loop in silence and 8 talking, each watched until 2 s after it takes up its
+  loop again: as it uncoils, its snout, nose, mouth and jaw come 0.000 inside its neck (its first 14
+  rings); the sharpest bend of its spine is 1.087 times the ring's drawn height in radius
+  (uncoiling, in silence); it takes up its loop without slowing, its least speed in the 1.2 s after
+  against its mean in the 0.3 s before 0.791 at the least, and its speed changes 0.030 a second from
+  one step to the next at the most from 1 s before to 2 s after (talking). Uncoiling, it takes up
+  its loop 0.014 from where its head was making for, 0.28 of a step taken on round it (three
+  thumps). Through the scene's `update()` at 60 frames a second, syllables of 0.2 s each 0.3 s at a
+  level of 0.8 (24 thumps round the loop), it is back on its loop 10.98 to 11.00 s after the thump,
+  a quarter of a second before the voice is answered again (11.22 s), and the coil's pull is under a
+  tenth 13.55 to 13.57 s after it; in silence, still uncoiling when the voice is answered again,
+  15.28 to 15.30 s and 17.85 to 17.87 s.
 - **The firecrackers.** A string at each side (`CRACK`), hung from the front string 8.5 either side
   of the middle (out past where the dragon's whiskers reach as it turns at the loop's ends) on a
   lead of 0.6: 60 crackers 0.072 apart in a herringbone. At the thump each goes off from the bottom
@@ -3074,18 +3143,20 @@ It follows the New Year fireworks closely. It offers:
   or more (`POP_GATE`) and no celebration is on, gold sparks pop under the lanterns of the band that
   leads, on a string at random: 16 times Firework rate's share times 0.6 to 1.8 (`POP`), flickering
   glitter, with a small flash. The kit's beat comes as a syllable starts, a few steps before the
-  voice's shape shows, so a beat waits up to 0.25 s for it (`POP_HOLD`), and the first syllable of a
-  phrase pops as the rest do. Below Firework rate 50 the flash shrinks with the sparks, its size as
-  the square root of the share (its area as the sparks) and its light as the share; from 50 up it is
-  as at 50. With the mic off and Idle animation on, a pop every 1.6 to 3.4 s (`IDLE_POP`) in place
-  of the syllables. Measured under Node: 0, 9.5, 18.5, 29.0 and 39.6 sparks a syllable at Firework
-  rate 0, 25, 50, 75 and 100; a pop's flash of size 0.126 and light 0.080 at Firework rate 5, 0.283
-  and 0.400 at 25, and 0.400 and 0.800 at 50 and at 100; every syllable pops, under quiet and normal
-  talk alike (635 pops for 635 syllables, 82 of the 82 that start a phrase), and through the scene's
-  `update()` the same 90 s of talk pops 175 times at 30, 60 and 144 frames a second; with the second
-  voice from the left leading, and the second from the right, each of 40 pops is within 0.121 of a
-  string's span of the middle of its voice's lanterns; with the mic off and Idle animation on, a pop
-  every 1.73 to 3.40 s (22 in a minute).
+  voice's shape shows, so a beat waits up to 0.25 s for it (`POP_HOLD`) and is then let go (measured
+  under Node: a click, and the voice with no beats of its own 0.2 s later pops once, 0.3 s to 5 s
+  later not at all), and the first syllable of a phrase pops as the rest do. Below Firework rate 50
+  the flash shrinks with the sparks, its size as the square root of the share (its area as the
+  sparks) and its light as the share; from 50 up it is as at 50. With the mic off and Idle animation
+  on, a pop every 1.6 to 3.4 s (`IDLE_POP`) in place of the syllables. Measured under Node: 0, 9.5,
+  18.5, 29.0 and 39.6 sparks a syllable at Firework rate 0, 25, 50, 75 and 100; a pop's flash of
+  size 0.126 and light 0.080 at Firework rate 5, 0.283 and 0.400 at 25, and 0.400 and 0.800 at 50
+  and at 100; every syllable pops, under quiet and normal talk alike (635 pops for 635 syllables, 82
+  of the 82 that start a phrase), and through the scene's `update()` the same 90 s of talk pops 175
+  times at 30, 60 and 144 frames a second; with the second voice from the left leading, and the
+  second from the right, each of 40 pops is within 0.121 of a string's span of the middle of its
+  voice's lanterns; with the mic off and Idle animation on, a pop every 1.73 to 3.40 s (22 in a
+  minute).
 - **How a spark burns.** `stepSparks(st)`: a spark stays where it is born for that step and flies
   from the next; it slows by its drag (3.2 a second) toward 0.3 of the wind and falls toward its own
   fall speed, worked out exactly over the step, and goes the step its age reaches its life. A flash
@@ -3138,8 +3209,8 @@ It follows the New Year fireworks closely. It offers:
   from above six times, 34 pieces each, from 2.9 s, 0.35 s apart (`SHOWER`). The stages (`CELEB`):
   the bang, until the chain is done; from 5.6 s the hold; at 8.6 s the clearing (the smoke clears,
   the dragon uncoils, and from 1.6 s later the crackers are hung again); 2.6 s later the voice is
-  answered again, the lanterns easing back in (`answer`, at 0.8 a second, and out at 3), and the
-  10 s after that is the rest (`REST`). No syllable pops through the bang, the held coil or the
+  answered again, the lanterns easing back in (`answer`, at 0.8 a second, and out at 3), and the 10
+  s after that is the rest (`REST`). No syllable pops through the bang, the held coil or the
   clearing. With the mic turned off mid-way and Idle animation on, the celebration plays out as it
   would have. With Idle animation off as well, the street stops where it is, as every kit scene does
   with the mic and Idle animation both off (each takes no step then), and plays out from there once
@@ -3147,41 +3218,49 @@ It follows the New Year fireworks closely. It offers:
   `accent(st)`: the dragon snaps its jaw and the pearl throws 24 gold sparks, 30 pieces of confetti
   and a flash (and while the crackers go and the coil holds, the lanterns flare 0.3 more), at most
   one each 1.5 s and six for a celebration and its rest (`ACCENT`); it never makes the celebration
-  longer. Any other peak starts a celebration, however long since the last.
-  `heedMachine(st, machine, ask)` steps the real shatter machine as the scene does and hands every
-  peak it hears to `celebrate(st)`: it hears a peak by DNA's rule (the raw input at or over the
-  threshold with the mic on, one each 0.6 s at most); its pieces are never let come home, so whether
-  it calls a peak a shatter or a jostle decides nothing. DNA's other rule, no peak heard until the
-  mic has been on 0.4 s, the machine keeps only while it is whole, so the scene keeps it
-  (`MIC_REARM`): until the mic has been on 0.4 s since it last came on, or since the page loaded,
-  `heedMachine` shows the machine no peak, so a pop as the mic comes back starts nothing and adds
-  nothing, after a celebration as before the first. `heedGap(st, reset)` counts the machine starting
-  again after the page has stopped drawing. A page that stalled is not the mic coming on: when the
-  machine starts again whole after a stall with the mic on, it is told its own wait is past and
-  shown the frame's peak again, so a thump as the page draws again, or just after, is heard.
-  Measured under Node: a thump while talking at 10.00 s: the crackers done and the coil held from
-  5.60 s after it, the smoke clearing from 8.60 s, the voice answered again from 11.22 s (10 or more
-  lanterns lit again 11.60 s after the thump); confetti 720 pieces in the air 4 s after the thump,
-  866 at the most; talking all the while, no syllable popped from the thump until the voice was
-  answered again, and 8 after. The mic turned off 2 s after a thump while talking, for 10 s: with
-  Idle animation on, the celebration played out and the voice was answered again 11.22 s after the
-  thump, as with the mic on; with it off, the street stood still from 2.00 s after the thump (in its
-  bang, 43 crackers gone off, 129 puffs and 134 pieces of paper in the air, the coil's pull 0.994)
-  until the mic was back, and then played out, the voice answered again 11.22 s after the thump by
-  the street's own time. A pop as the mic comes back on (off 0.1, 0.5 or 2 s, Idle animation off and
-  on, before any celebration, during one, in its rest and after it) is heard in none of the runs,
-  and a thump 0.5 s after it is heard in all, 12 times a celebration and 12 times an accent as the
-  street stood; at page load the same. With the mic on throughout, a thump 0, 1, 6 or 23 frames
-  after the page stalled for 1.2 or 5 s starts a celebration every time; with the mic turned off and
-  on again, a thump 0, 12 or 23 frames after it comes on is not heard and one 25 frames after is,
-  with or without a stall then. Measured too through the scene's own `build()` and `update()`
-  (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second: a pop as the
-  mic opens is not heard; talking lights 42 lanterns and pops on 20 syllables at each rate; a thump
-  6 s in is the one celebration, played out by 19 s. And through them, nothing calls `Math.random`,
-  `Date.now` or `performance.now`; the page's `slices` and `micBands` set to nonsense change nothing
-  in the street, to the last digit; the shatter machine is stepped once a frame (540 steps in 540
-  frames), always told its pieces never come home (`reconnectS` Infinity), and shown no peak until
-  the mic has been on 0.4 s.
+  longer. Any other peak starts a celebration, however long since the last. `heedMachine(st,
+  machine, ask)` steps the real shatter machine as the scene does and hands every peak it hears to
+  `celebrate(st)`: it hears a peak by DNA's rule (the raw input at or over the threshold with the
+  mic on, one each 0.6 s at most); its pieces are never let come home, so whether it calls a peak a
+  shatter or a jostle decides nothing. DNA's other rule, no peak heard until the mic has been on 0.4
+  s, the machine keeps only while it is whole, so the scene keeps it (`MIC_REARM`): until the mic
+  has been on 0.4 s since it last came on, or since the page loaded, `heedMachine` shows the machine
+  no peak, so a pop as the mic comes back starts nothing and adds nothing, after a celebration as
+  before the first. `heedGap(st, reset)` counts the machine starting again after the page has
+  stopped drawing. A page that stalled is not the mic coming on: when the machine starts again whole
+  after a stall with the mic on, it is told its own wait is past and shown the frame's peak again,
+  so a thump as the page draws again, or just after, is heard. A mic opened anew while the page drew
+  nothing is still the mic coming on: the page's capture says each time it opens the mic (a
+  `timbre:mic` event, 'acquiring'), at once, even while the page draws nothing (a hidden source);
+  each is counted (`micOpening`), and the first frame drawn after it starts the mic's 0.4 s again,
+  so a pop as it opened is not heard, a stall or not. Measured under Node: a thump while talking at
+  10.00 s: the crackers done and the coil held from 5.60 s after it, the smoke clearing from 8.60 s,
+  the voice answered again from 11.22 s (10 or more lanterns lit again 11.60 s after the thump);
+  confetti 720 pieces in the air 4 s after the thump, 866 at the most; talking all the while for 35
+  s, 34 syllables popped before the thump, none from it until the voice was answered again, 8 in the
+  2.12 s after that, 18 in the 5 s after and 47 to the end of the run (and in a run of the
+  celebration and 13.33 s of talk, none until the voice was answered again and 8 in the 2.13 s
+  after). The mic turned off 2 s after a thump while talking, for 10 s: with Idle animation on, the
+  celebration played out and the voice was answered again 11.22 s after the thump, as with the mic
+  on; with it off, the street stood still from 2.00 s after the thump (in its bang, 43 crackers gone
+  off, 129 puffs and 134 pieces of paper in the air, the coil's pull 0.994) until the mic was back,
+  and then played out, the voice answered again 11.22 s after the thump by the street's own time. A
+  pop as the mic comes back on (off 0.1, 0.5 or 2 s, Idle animation off and on, before any
+  celebration, during one, in its rest and after it) is heard in none of the runs, and a thump 0.5 s
+  after it is heard in all, 12 times a celebration and 12 times an accent as the street stood; at
+  page load the same. With the mic on throughout, a thump 0, 1, 6 or 23 frames after the page
+  stalled for 1.2 or 5 s starts a celebration every time; with the mic turned off and on again, a
+  thump 0, 1, 12 or 23 frames after it comes on is not heard and one 25 frames after is, with or
+  without a stall then; and with the mic opened anew while the page drew nothing for 1.2 or 5 s, a
+  thump 0, 1, 12 or 23 frames after the page draws again is not heard and one 25 frames after is,
+  before the first celebration and after one. Measured too through the scene's own `build()` and
+  `update()` (three.js, the canvas and the page stood in for) at 30, 60 and 144 frames a second: a
+  pop as the mic opens is not heard; talking lights 42 lanterns and pops on 20 syllables at each
+  rate; a thump 6 s in is the one celebration, played out by 19 s. And through them, nothing calls
+  `Math.random`, `Date.now` or `performance.now`; the page's `slices` and `micBands` set to nonsense
+  change nothing in the street, to the last digit; the shatter machine is stepped once a frame (540
+  steps in 540 frames), always told its pieces never come home (`reconnectS` Infinity), and shown no
+  peak until the mic has been on 0.4 s.
 
 Peaks, measured under Node for four minutes each, thumps at a steady pace (talking under the
 threshold between them) and a loud voice peaking every 0.6 s:
@@ -3197,8 +3276,9 @@ threshold between them) and a loud voice peaking every 0.6 s:
 None was ever stuck in a celebration. A peak each 0.67 s for 17 s after a thump: a celebration, then
 six accents 2.00 s apart at the least, then nothing.
 
-- **In silence.** With the mic on, the lanterns go back to their embers (within 3.43 s at the most,
-  above) and sway in the wind, the dragon idles round its loop, and a few pieces of paper drift
+- **In silence.** With the mic on, the lanterns go back to their embers (in the runs measured above,
+  3.42 s after the voice stops in the slowest of the check's ten and 3.52 s in the slowest of 1584
+  more) and sway in the wind, the dragon idles round its loop, and a few pieces of paper drift
   down. Measured under Node, a minute of silence after talking: every lantern back at its ember,
   none lit and none holding a light, none of the sparks left, the dragon at 1.15 a second, and 6
   pieces of paper drifting down (7 at the most). With the mic off and Idle animation on, 0.3 of the
@@ -3220,21 +3300,29 @@ six accents 2.00 s apart at the least, then nothing.
   street is ahead of its steps. On a canvas under 520 high (`SMALL`, `smallOf`), a lantern is drawn
   as much as 1.5 times larger (the square root of how much smaller), as far as its neighbours leave
   room on a string hung in one row (on a staggered string, none), and on the front string no more
-  than 1.25 times (`big`); the crackers up to 1.3 times and the paper up to 1.4. How much larger a
-  string's lanterns may be is eased to as Lantern count changes (as a look is, 6 a second, and held
-  while lanterns taken down are still shrinking), so that no lantern changes size at once. The
-  canvas's height is measured as each frame is drawn and used for the next; on the first frame,
-  before the canvas has been drawn, it is read from the canvas itself, so a small page is drawn at
-  its size from the start (measured through `update()`: 1.3166 times larger on the first frame at
-  300 high, 1.5 at 220). Measured under Node: of 60 lanterns on a small page, 22 of the 22 on the
-  back string are drawn larger (1.07 to 1.37 times), 21 of the 21 on the middle one (1.05 to 1.31)
-  and 16 of the 17 on the front one (1.00 to 1.23); of 100, 16 of the 18 on the front string (1.00
-  to 1.15), the back and middle strings being staggered; Lantern count moved a step at a time, a
-  lantern's drawn size changes 1.7% in a step at the most, and moved from 100 to 0 in one go, none
-  is drawn larger on its way out; every lantern drawn has its gold caps (60 and 60; at Lantern count
-  10, 10 and 10). Measured in the render suite on the 300x220 page: on a canvas 130 high, a lantern
-  may be drawn 1.50 times larger, its radius 3.4, 3.6 and 4.1 pixels (the least, the median and
-  the most).
+  than 1.25 times (`big`); the crackers up to 1.3 times and the paper up to 1.4. How much larger
+  each lantern may be drawn (`wideFor`: as large as its neighbours allow, up to the string's own
+  most) is followed by a spring, critically damped, at 4 a second (`SIZE_RATE`), held while lanterns
+  taken down from its string are still shrinking, and the size it is drawn at is taken from that
+  (`drawnR`), so that as Lantern count changes no lantern's drawn size changes at once. The canvas's
+  height is measured as each frame is drawn and used for the next; on the first frame, before the
+  canvas has been drawn, it is read from the canvas itself, so a small page is drawn at its size
+  from the start (measured through `update()`: 1.3166 times larger on the first frame at 300 high,
+  1.5 at 220). Measured under Node: of 60 lanterns on a small page, 22 of the 22 on the back string
+  are drawn larger (1.07 to 1.37 times), 21 of the 21 on the middle one (1.05 to 1.31) and 16 of the
+  17 on the front one (1.00 to 1.23); of 100, 16 of the 18 on the front string (1.00 to 1.15), the
+  back and middle strings being staggered; Lantern count moved between each two of 12 counts from 0
+  to 100, in one go and a step a frame, silent, drawn up to 1.5 and up to 1.32 times larger, a
+  lantern hung all the while changes its drawn size 1.20% in a step at the most (64 to 12 in one go,
+  at both), any lantern its size apart from its growing 1.20%, and one hung all the while slides
+  0.687 along its string in a step at the most (12 to 100 in one go); between each two of 58 counts
+  (every even count from 0 to 100, and 1, 3, 5, 7, 9, 65 and 99), the same two ways and at the same
+  two sizes, 1.56% in a step at the most (70 to 8, in one go and a step a frame alike, a lantern on
+  the front string), the slide the same 0.687, and no step with two lanterns of a string touching;
+  moved from 100 to 0 in one go, none is drawn larger on its way out; every lantern drawn has its
+  gold caps (60 and 60; at Lantern count 10, 10 and 10). Measured in the render suite on the 300x220
+  page: on a canvas 130 high, a lantern may be drawn 1.50 times larger, its radius 3.4, 3.6 and 4.1
+  pixels (the least, the median and the most).
 - **The step.** `stepStreet(st, how)` is one step of 1/60 s: the ear, the looks, the level and the
   wind, the celebration, the lanterns, the dragon, its jaw, the crackers, the syllables' sparks, the
   sparks, the paper, the smoke and the lights. `advance(st, dt, how)` takes the steps that are due,
@@ -3276,10 +3364,11 @@ Worth knowing:
 - The dragon's scales (1024x256), its fringe (256x64) and crest (512x64), the poles' fade (4x64) and
   the puffs (512x512) are painted once, into canvas textures; the scene makes five GL textures in
   all as it starts and deletes every one when it stops (measured by the render suite).
-- The cost, measured in the render suite with every setting at its heaviest (100 lanterns), the
-  better of two passes, in ms (script and whole frame finished by the GPU talking, then script mean,
-  its 99th percentile and whole frame through the celebration): the lanterns
-  0.77/1.91/0.94/1.30/2.06, the fireworks beside them 0.90/2.12/0.66/1.10/0.94.
+- The cost, measured in the full render suite run on 2af6907 (the code as it stands after the
+  fourth review's fix round) with every setting at its heaviest (100 lanterns), the better of two
+  passes, in ms (script and whole frame finished by the GPU talking, then script mean, its 99th
+  percentile and whole frame through the celebration): the lanterns 0.88/2.03, then 1.01/1.50/2.22;
+  the fireworks beside them in the same run 0.91/2.17, then 0.66/1.10/0.89.
 
 ## When Streamer.bot is away (the `offline` class)
 
