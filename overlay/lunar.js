@@ -205,7 +205,8 @@
   const HEAD_SOLID = [[-0.08, 0.12, 0, 0.5, 0.4, 0.42], [0.1, -0.02, 0.26, 0.3, 0.22, 0.2], [0.1, -0.02, -0.26, 0.3, 0.22, 0.2], [0.52, 0.04, 0, 0.56, 0.2, 0.3, 0, 0, 0.07],
     [0.62, 0.23, 0, 0.32, 0.07, 0.12, 0, 0, -0.22], [0.99, 0.14, 0, 0.17, 0.16, 0.27], [0.1, 0.43, 0, 0.3, 0.1, 0.22, 0, 0, 0.35], [0.48, -0.08, 0, 0.42, 0.13, 0.24]];
   const JAW_SOLID = [[0.46, -0.04, 0, 0.5, 0.085, 0.27], [0.92, -0.03, 0, 0.14, 0.09, 0.2]];
-  const PEARL = [0.5, 0.75, 0.12, 4];     // the pearl leads the head round the loop by this (radians), this high over it, bobbing this much; it follows at this rate
+  const PEARL = [2.6, 0.75, 0.12, 4];     // the pearl leads the head along the loop by this (units), this high over it, bobbing this much; it follows at this rate
+  const PEARL_WAY = [0.35, 3];            // coming in, the pearl sets off across to the coil once the coil's pull is this far in; uncoiling, it leaves the coil over this many seconds
   // The coil, at the loop's middle (so the dragon coming in never crosses its own body, which lies along the loop, and the loop never
   // comes into the coil): its radius (and its depth's share), how much higher each turn climbs (more than the body is thick, so no turn
   // touches the one below), the climb's top, how fast it turns, how long the pearl takes to rise over it, where round the coil the head
@@ -231,7 +232,7 @@
   // cracker growing in over this long. A string swings no further than takes its foot (its lowest cracker) REACH[0] across the street
   // and REACH[1] into it from where it would hang straight down, and never past 0.3 and 0.25 radians: so a long string swings less far
   // than a short one, and its crackers stay off the canvas's edge.
-  const CRACK = { X: 8.5, LEAD: 0.6, N: 60, GAP: 0.072, FIRST: 0.12, EACH: 0.066, RUN: [4, 6], PAUSE: [0.12, 0.16], END: 5.3, REHANG: 2.4, HANG_IN: 0.45, REACH: [0.4, 0.2] };
+  const CRACK = { X: 8.7, LEAD: 0.6, N: 60, GAP: 0.072, FIRST: 0.12, EACH: 0.066, RUN: [4, 6], PAUSE: [0.12, 0.16], END: 5.3, REHANG: 2.4, HANG_IN: 0.45, REACH: [0.4, 0.2] };
 
   // ── The pools ───────────────────────────────────────────────────────────────
   const SPARKS = 4096, PAPERS = 1600, SMOKES = 900, FLASHES = 48;
@@ -269,7 +270,7 @@
       top: new Float64Array(3 * SLOTS), mid: new Float64Array(3 * SLOTS), score: new Float64Array(SLOTS), ranked: new Float64Array(LMAX), lanterns: 0, lit: 0, share: 0, mark0: 0, edgeW: SCORE[4], brightest: -1,
       // the dragon
       phi: 0, hp: new Float64Array(3), hv: new Float64Array(3), tvel: new Float64Array(3), wT: 0, unAt: 0, speed: SPEED[0], wave: 0, amp: WAVE[0], inY: 0, inR: 0, coilOn: 0, coilW: 0, coilT: 0, theta: 0, part: 0, thetaEnd: 0, angL: 0, uncoil: 0, exit0: 0, thetaJ: 0, tgt: new Float64Array(3), rear: 0, jaw: JAW[0], jawKick: 0,
-      look: new Float64Array([1, 0, 0]), lookW: 0, face: new Float64Array([1, 0, 0]), pearl: new Float64Array(3), hx: new Float64Array(HIST), hy: new Float64Array(HIST), hz: new Float64Array(HIST), hHead: -1, hCount: 0,
+      look: new Float64Array([1, 0, 0]), lookW: 0, face: new Float64Array([1, 0, 0]), pearl: new Float64Array(3), pv: new Float64Array(3), pw: 1, lw: 0, lup: 0, pearlPushes: 0, hx: new Float64Array(HIST), hy: new Float64Array(HIST), hz: new Float64Array(HIST), hHead: -1, hCount: 0,
       poleL: new Float64Array(POLES + 1),   // how far each pole is let down (the dancers', then the pearl's)
       // the firecrackers: when each goes (Infinity: not yet), how far it is hung (0 gone, 1 hung), and where; each string's swing
       fireAt: new Float64Array(2 * CRACK.N), hung: new Float64Array(2 * CRACK.N), cPos: new Float64Array(6 * CRACK.N), swing: new Float64Array(8), rehangAt: new Float64Array(2 * CRACK.N), fired: 0,
@@ -312,6 +313,7 @@
     st.lanterns = 0; st.lit = 0; st.share = 0; st.mark0 = 0; st.edgeW = SCORE[4]; st.brightest = -1;
     st.phi = -1.6; st.hv.fill(0); st.tvel.fill(0); st.wT = 0; st.unAt = 0; st.speed = SPEED[0]; st.wave = 0; st.amp = WAVE[0]; st.inY = 0; st.inR = 0; st.coilOn = 0; st.coilW = 0; st.coilT = 0; st.theta = 0; st.part = 0; st.thetaEnd = 0; st.angL = 0; st.uncoil = 0; st.exit0 = 0; st.thetaJ = 0; st.rear = 0; st.jaw = JAW[0]; st.jawKick = 0;
     st.look.set([1, 0, 0]); st.lookW = 0; st.face.set([1, 0, 0]); st.hHead = -1; st.hCount = 0; st.hx.fill(0); st.hy.fill(0); st.hz.fill(0); st.poleL.fill(POLE_LEN);
+    st.pv.fill(0); st.pw = 1; st.lw = 0; st.lup = 0; st.pearlPushes = 0;
     loopAt(st.phi, st.hp); pearlOn(st, st.pearl);
     st.fireAt.fill(Infinity); st.hung.fill(1); st.cPos.fill(0); st.swing.fill(0); st.rehangAt.fill(Infinity); st.fired = 0;
     for (const a of [st.kind, st.age, st.life, st.pos, st.vel, st.drag, st.fall, st.rad, st.bright, st.col, st.flick, st.seedf, st.born]) a.fill(0);
@@ -595,12 +597,30 @@
   function pushHist(st, x, y, z) {
     st.hHead = (st.hHead + 1) % HIST; st.hx[st.hHead] = x; st.hy[st.hHead] = y; st.hz[st.hHead] = z; st.hCount = Math.min(HIST, st.hCount + 1);
   }
-  // Where the pearl wants to be, into out: ahead of the head on the loop and over it; over the coil while the dragon coils.
+  // How far along the loop each of LOOP_N + 1 places round it is from phi 0 (the loop as loopAt has it, in straight pieces), so that a place
+  // can be found by how far along the loop it is: sOf(phi), and phiAt(how far) back.
+  const LOOP_N = 720, LOOP_S = new Float64Array(LOOP_N + 1);
+  { const A = new Float64Array(3), B = new Float64Array(3); loopAt(0, A);
+    for (let i = 1; i <= LOOP_N; i++) { loopAt(TAU * i / LOOP_N, B); LOOP_S[i] = LOOP_S[i - 1] + Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]); A.set(B); } }
+  function sOf(phi) { const u = (((phi % TAU) + TAU) % TAU) / TAU * LOOP_N, i = Math.min(LOOP_N - 1, Math.floor(u)); return LOOP_S[i] + (LOOP_S[i + 1] - LOOP_S[i]) * (u - i); }
+  function phiAt(len) {
+    const L = LOOP_S[LOOP_N]; len = ((len % L) + L) % L;
+    let lo = 0, hi = LOOP_N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LOOP_S[m] <= len) lo = m; else hi = m; }
+    return TAU * (lo + (len - LOOP_S[lo]) / (LOOP_S[lo + 1] - LOOP_S[lo])) / LOOP_N;
+  }
+  // Where the pearl wants to be, into out: ahead of the head along the loop and over it, PEARL[0] ahead and as far again as it lags behind
+  // where it wants to be at the head's speed (following at PEARL[3], it keeps PEARL[0] ahead however fast the head goes, round the loop's
+  // tight ends as well as along it); over the coil while the dragon coils: rising toward the coil's top as the coil's pull comes in, and
+  // setting off across to it once the pull is PEARL_WAY[0] in (so that a pearl round the loop's end from the head as the thump comes waits
+  // for the head to turn in before it crosses its way); as the dragon uncoils, leaving the coil over PEARL_WAY[1] seconds for where it will
+  // lead the head from the loop's back, where the dragon takes up its loop again.
   function pearlOn(st, out) {
-    loopAt(st.phi + PEARL[0], LA);
-    const w = ease(st.coilW), t = st.clock;
+    const ph = st.uncoil === 1 ? Math.PI : st.phi, v = st.speed * (1 + SPEED[3] * awayAt(ph));
+    loopAt(phiAt(sOf(ph) + PEARL[0] + v / PEARL[3]), LA);
+    const w = st.uncoil ? Math.min(ease(st.pw), ease(st.coilW)) : ease(st.coilW), t = st.clock;
+    const across = st.uncoil ? w : ease(clamp((st.coilW - PEARL_WAY[0]) / (1 - PEARL_WAY[0]), 0, 1));
     const cy = COIL.HIGH + COIL.PEARL - 0.5 * (1 - ease(st.coilT / COIL.RISE_T)) + 0.08 * Math.sin(3 * t);
-    out[0] = LA[0] + (COIL.X - LA[0]) * w; out[1] = LA[1] + PEARL[1] + PEARL[2] * Math.sin(2.1 * t) + (cy - LA[1] - PEARL[1]) * w; out[2] = LA[2] + 0.1 + (COIL.Z - LA[2] - 0.1) * w;
+    out[0] = LA[0] + (COIL.X - LA[0]) * across; out[1] = LA[1] + PEARL[1] + PEARL[2] * Math.sin(2.1 * t) + (cy - LA[1] - PEARL[1]) * w; out[2] = LA[2] + 0.1 + (COIL.Z - LA[2] - 0.1) * across;
     return out;
   }
   // How far the head is running away from the street (0 to 1) at phi.
@@ -774,7 +794,9 @@
     turnToward(st.face, WANT, LOOK_TURN[1] * STEP, st.face);
   }
   // The parts of the head that reach furthest from it, as headParts makes them, in its own measure (ahead, up, to the side, radius): its
-  // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end.
+  // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end; and the jaw's (JAW_SOLID, its lower jaw and chin, and
+  // each beard from its root to its tip, as thick as its root: those on the near side and down the middle, in the jaw's own measure).
+  const BEARD_ENDS = BEARDS.filter((b) => b.at[2] >= 0).map((b) => { const n = Math.hypot(...b.dir); return [...b.at, ...b.at.map((x, i) => x + b.dir[i] / n * b.len), b.r]; });
   const HEAD_FAR = [[0.99, 0.14, 0, 0.18], [-1.05, 1.0, 0.33, 0.05], [-0.82, 1.05, 0.35, 0.06], [-0.42, 1.27, 0.38, 0.045], [-0.08, 0.12, 0, 0.42], [0.1, -0.02, 0.26, 0.2], [0.42, 0.04, 0, 0.27], [0.72, 0.06, 0, 0.22]];
   const HEAD_CLEAR = [0.15, 75 * RAD];   // the head is kept this far from a string of firecrackers, its face raised or lowered as far as this for it
   const CT = new Float64Array(3);
@@ -785,9 +807,13 @@
     const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
     let ux = -fx * fy, uy = 1 - fy * fy, uz = -fz * fy;
     const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
-    const fo = fx * ox + fz * oz, uo = ux * ox + uz * oz, so = Math.abs((fy * uz - fz * uy) * ox + (fx * uy - fy * ux) * oz);
+    const fo = fx * ox + fz * oz, uo = ux * ox + uz * oz, zo = (fy * uz - fz * uy) * ox + (fx * uy - fy * ux) * oz, so = Math.abs(zo);
     let r = -Infinity;
     for (const [px, py, pz, pr] of HEAD_FAR) r = Math.max(r, px * fo + py * uo + pz * so + pr);
+    // the jaw's, the way out turned into its own measure
+    const ja = jawOf(st), jc = Math.cos(ja), js = Math.sin(ja), jf = jc * fo + js * uo, ju = jc * uo - js * fo, j0 = JAW_AT[0] * fo + JAW_AT[1] * uo;
+    for (const [x, y, z, sx, sy, sz] of JAW_SOLID) r = Math.max(r, j0 + x * jf + y * ju + z * so + Math.hypot(sx * jf, sy * ju, sz * so));
+    for (const [ax, ay, az, bx, by, bz, br] of BEARD_ENDS) r = Math.max(r, j0 + Math.max(ax * jf + ay * ju + az * so, bx * jf + by * ju + bz * so) + br);
     return HEAD_AT[0] * fo + HS * r;
   }
   // Where the face is to turn, f, raised or lowered as little as it must, no further than HEAD_CLEAR[1], for the head as drawn to be
@@ -1272,7 +1298,9 @@
   // The page's capture says 'acquiring' (a 'timbre:mic' event) each time it opens the mic anew, at once, even while the page draws nothing
   // (a hidden source): each is counted (micOpening), and a machine that has not seen the latest counts its mic as coming on at the frame
   // that first sees it (that frame's time not counted). So a mic closed and opened again while no frame saw it off still waits its
-  // MIC_REARM of scene time from the first frame drawn after, a stall or not.
+  // MIC_REARM of scene time from the first frame drawn after, a stall or not. A frame that sees the mic off is kept as such (-1), and the
+  // first frame after it that sees it on is likewise not counted: the mic may have come on at the very end of that frame's time (as much
+  // as 0.1 s after a stall), so it too waits its MIC_REARM from the frame it is first seen on.
   let micOpens = 0;
   const micSeen = new WeakMap();
   function micOpening() { micOpens++; }
@@ -1282,7 +1310,7 @@
     ask.reconnectS = Infinity;
     const anew = micSeen.has(machine) && micSeen.get(machine) !== micOpens;
     micSeen.set(machine, micOpens);
-    const on = ask.live && !anew ? (micOnFor.get(machine) || 0) + ask.dt : 0;
+    const was = micOnFor.get(machine), on = !ask.live ? -1 : anew || was < 0 ? 0 : (was || 0) + ask.dt;
     micOnFor.set(machine, on);
     const peak = ask.peak;
     if (on < MIC_REARM) ask.peak = 0;
@@ -1370,7 +1398,7 @@
   function warmUp(st) {
     for (let i = 0; i < 900; i++) { st.clock += STEP; stepDragon(st, true); stepPearl(st, true); }
     goingOf(st, st.look); st.face.set(st.look);
-    nowHead(st); clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[0]); stepPoles(st, true);
+    nowHead(st); clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP); stepPoles(st, true);
     for (let c = 0; c < 2 * CRACK.N; c++) crackerAt(st, c >= CRACK.N ? 1 : 0, c % CRACK.N, st.cPos, 3 * c);
     for (let i = 0; i < 16; i++) drifter(st, true);
     st.clock = 0;
@@ -1785,16 +1813,56 @@
   // ── The pearl and the poles, once the head has looked and its jaw moved ─
   // The rings, the head and the jaw as they are drawn after this step (dress draws them the same), for the step.
   const NOW = { rc: new Float64Array(3 * NR), rt: new Float64Array(3 * NR), ru: new Float64Array(3 * NR), rs: new Float64Array(3 * NR), rr: new Float64Array(NR), head: new Float64Array(16), headP: new Float64Array(3), jaw: 0 };
-  const PEARL_GAP = [0.04, 0.3];            // the pearl keeps at least this far clear of the head's solid balls, and wants to be this far clear
+  const PEARL_GAP = 0.04;                   // a last resort: the pearl is pushed out of the head's solid balls to this clear of them (counted)
+  const PEARL_LIFT = [0.1, 1.5, 0.6, 0.4, 8]; // coming in, the pearl is raised over the head where it will come within this of it across the street (wholly within the first), looking this far ahead (seconds), to clear it by this; eased in and out at this rate
   const POLE_RATE = [20, 4];                // a pole is taken up this fast at most (units a second), and let down this fast
-  const POLE_AHEAD = 16;                     // the pearl's pole is taken up for the head this many steps ahead, at its speed now
-  // The pearl: on toward where it wants to be (pearlOn), that steered round the head (PEARL_GAP[1] clear of it), and never in the head:
-  // pushed out of it (to PEARL_GAP[0] clear of it) as the head comes at it.
+  const POLE_AHEAD = 16;                     // the pearl's pole is taken up for the head this many steps ahead, at its speed against the pearl's
+  // The head and the jaw as drawn, every part of them (the solid balls, the fangs and teeth, the tongue, the beards, the brows and eyes, the
+  // antlers, the mane and the whiskers waving), within balls: each whether it is the jaw's, its middle (head-local, before HS; the jaw's
+  // about JAW_AT) and its radius; those off the middle on both sides.
+  const HEAD_KEEP = [[0, -0.08, 0.12, 0, 0.56], [0, 0.45, 0.04, 0, 0.42], [0, 0.85, 0.08, 0, 0.36], [0, 0.3, 0.45, 0, 0.2], [0, -0.7, 0.2, 0, 0.95],
+    [0, -0.2, 0.72, 0.24, 0.14], [0, -0.55, 0.98, 0.33, 0.14], [0, -0.95, 1.02, 0.34, 0.14], [0, -0.38, 1.1, 0.35, 0.14], [0, -0.42, 1.22, 0.37, 0.08],
+    [0, 0.7, 0, 0.35, 0.15], [0, 0.25, -0.1, 0.55, 0.16], [0, -0.2, -0.17, 0.72, 0.2], [0, -0.52, -0.24, 0.86, 0.25], [0, 0.97, 0.27, 0.3, 0.1],
+    [0, 0.36, 0.42, 0.3, 0.18], [0, 0.2, 0.56, 0.24, 0.1], [0, 0.46, 0.28, 0.36, 0.1], [0, 0.1, 0.7, 0.36, 0.12], [0, 0.9, -0.2, 0.17, 0.1], [0, 0.3, -0.1, 0.32, 0.1],
+    [1, -0.02, -0.04, 0, 0.14], [1, 0.1, -0.02, 0.22, 0.1], [1, 0.3, -0.04, 0, 0.32], [1, 0.75, -0.02, 0, 0.3], [1, 0.55, -0.05, 0.2, 0.12], [1, 0.95, -0.04, 0, 0.14],
+    [1, 0.05, -0.4, 0.12, 0.26], [1, 0.45, -0.4, 0, 0.3], [1, 0.75, -0.42, 0, 0.3], [1, -0.1, -0.58, 0.25, 0.12], [1, 0.6, -0.62, 0, 0.16]]
+    .flatMap((b) => (b[3] ? [b, [b[0], b[1], b[2], -b[3], b[4]]] : [b]));
+  const PV = new Float64Array(3), PF = new Float64Array(3);
+  // The pearl: on toward where it wants to be (pearlOn), at PEARL[3] a second. Coming in, where the head as it will be over the next
+  // PEARL_LIFT[2] seconds (at its velocity against the pearl's) comes within PEARL_LIFT[1] of it across the street, where it wants to be is
+  // raised over the head as drawn (HEAD_KEEP), by as much as it must to clear its tops by PEARL_LIFT[3] where the head comes within
+  // PEARL_LIFT[0] of it, and less the further off (that lift eased in and out at PEARL_LIFT[4] a second, so that its speed changes
+  // smoothly); so it is led clear of the head, and is never caught by it. As a last resort it is pushed out of the head's solid balls
+  // (PEARL_GAP clear of them), which the way it is led keeps from happening: each step it is, counted (pearlPushes). Its velocity is kept
+  // (pv), for its lift and its pole.
   function stepPearl(st, warm) {
+    st.pw = st.uncoil ? Math.max(0, st.pw - STEP / PEARL_WAY[1]) : 1;
     pearlOn(st, LA);
-    if (!warm) { nowHead(st); clearOfHead(LA, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[1]); }
-    for (let a = 0; a < 3; a++) st.pearl[a] = follow(st.pearl[a], LA[a], PEARL[3], PEARL[3]);
-    if (!warm) clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[0]);
+    if (!warm) {
+      nowHead(st);
+      st.lw = follow(st.lw, st.coilOn && !st.uncoil && st.inR < 1 ? 1 : 0, PEARL_LIFT[4], PEARL_LIFT[4]);
+      const m = NOW.head, hs = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]), c = Math.cos(NOW.jaw), sn = Math.sin(NOW.jaw);
+      const rx = st.pv[0] - st.hv[0], rz = st.pv[2] - st.hv[2], ahead = Math.round(PEARL_LIFT[2] / STEP);
+      let up = 0;
+      for (const [jaw, x0, y0, z0, r] of HEAD_KEEP) {
+        const x = jaw ? JAW_AT[0] + c * x0 - sn * y0 : x0, y = jaw ? JAW_AT[1] + sn * x0 + c * y0 : y0;
+        const bx = m[12] + m[0] * x + m[4] * y + m[8] * z0, by = m[13] + m[1] * x + m[5] * y + m[9] * z0, bz = m[14] + m[2] * x + m[6] * y + m[10] * z0;
+        const need = by + r * hs + PEARL_R + PEARL_LIFT[3] - LA[1];
+        if (need <= up) continue;
+        // how near it comes across the street, the head and the pearl going on as they go now
+        let near = Infinity;
+        for (let k = 0; k <= ahead; k += 4) near = Math.min(near, Math.hypot(st.pearl[0] - bx + rx * k * STEP, st.pearl[2] - bz + rz * k * STEP));
+        up = Math.max(up, need * (1 - sstep(PEARL_LIFT[0], PEARL_LIFT[1], near - r * hs - PEARL_R)));
+      }
+      st.lup = follow(st.lup, up * st.lw, PEARL_LIFT[4], PEARL_LIFT[4]);
+      LA[1] += st.lup;
+    }
+    for (let a = 0; a < 3; a++) { PV[a] = st.pearl[a]; st.pearl[a] = PF[a] = follow(st.pearl[a], LA[a], PEARL[3], PEARL[3]); }
+    if (!warm) {
+      clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP);
+      if (st.pearl[0] !== PF[0] || st.pearl[1] !== PF[1] || st.pearl[2] !== PF[2]) st.pearlPushes++;
+    }
+    for (let a = 0; a < 3; a++) st.pv[a] = warm ? 0 : (st.pearl[a] - PV[a]) / STEP;
   }
   function nowHead(st) { headInto(st, NOW.head, NOW.headP); NOW.jaw = jawOf(st); }
   // The poles: each let down or taken up toward how far it may reach over the body and the head as they are now (poleReach), no faster
@@ -1804,8 +1872,9 @@
     for (let p = 0; p <= POLES; p++) {
       const own = poleAt(NOW, st, p, PP), L = st.poleL[p];
       let want = poleReach(NOW, PP[0], PP[1], PP[2], own);
-      // the pearl's, over the head as it will be POLE_AHEAD steps on at its speed now as well, so that it is taken up before the head is under it
-      if (own < 0 && !snap) for (let k = 2; k <= POLE_AHEAD; k += 2) want = Math.min(want, overHead(NOW, PP[0] - st.hv[0] * k * STEP, PP[1] - st.hv[1] * k * STEP, PP[2] - st.hv[2] * k * STEP));
+      // the pearl's, over the head as it will be against the pearl POLE_AHEAD steps on, the two going on as they go now, as well, so that it
+      // is taken up before the head is under it (and not for a head that the pearl, going on, will have left behind)
+      if (own < 0 && !snap) for (let k = 2; k <= POLE_AHEAD; k += 2) want = Math.min(want, overHead(NOW, PP[0] - (st.hv[0] - st.pv[0]) * k * STEP, PP[1] - (st.hv[1] - st.pv[1]) * k * STEP, PP[2] - (st.hv[2] - st.pv[2]) * k * STEP));
       st.poleL[p] = snap ? want : L + clamp(want - L, -POLE_RATE[0] * STEP, POLE_RATE[1] * STEP);
     }
   }
@@ -2598,14 +2667,15 @@
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, SIDE_FADE, CANVAS_FADE, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, WIND, GUST,
     STRINGS, NSTR, LMAX, SLOTS, LR, BIG, HANG, STAGGER, SHAPE_R, EMBER, GLOW_RATE, SHARE, SCORE, EDGE, IDLE_SHARE, GROW_RATE, MAKE_ROOM, SIZE_RATE, SWING, FLARE, STR_SWAY,
-    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, BEND, NECK, LOOK, JAW, JAW_AT, BEARDS, HEAD_SOLID, JAW_SOLID, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, POLE_EASE, POLE_RATE, POLE_AHEAD, PEARL_GAP, LOOK_TURN, NECK_LEVEL, NECK_SIDE, HEAD_CLEAR, CRACK,
+    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, BEND, NECK, LOOK, JAW, JAW_AT, BEARDS, HEAD_SOLID, JAW_SOLID, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, POLE_EASE, POLE_RATE, POLE_AHEAD, PEARL_GAP, PEARL_WAY, PEARL_LIFT, HEAD_KEEP, LOOK_TURN, NECK_LEVEL, NECK_SIDE, HEAD_CLEAR, CRACK,
     SPARKS, PAPERS, SMOKES, FLASHES, DEAD, GLITTER, SPARK, FLASH, SPARK_NAMES, RED_P, GOLD_P, SHRED, NL, LIGHTS, LAMP, POP, POP_GATE, POP_HOLD, IDLE_POP,
     NONE, BANG, HOLD, CLEAR, STAGE_NAMES, CELEB, CONFETTI, SHOWER, REST, ACCENT, MIC_REARM, DRIFTERS, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, SMOKE_DRAG, SMOKE_SPIN, CLEARING,
     GOLD, GOLD_PALE, FLASH_C, RED, RED2, GOLD_P1, GOLD_P2, HOT, FLARE_C,
     CORD_SEG, CORDS, CORD_W, CORD_PX, WSEG, WSIDES, SMALL, HEAD_AT, HEAD_TILT, EDGE_DARK, PALE_SEE, LINGER, LAMP_I, LAMP_R, SMOKE_C, SMOKE_LIT, KEY, PAPER_C, LIT_IN, FLARE_IN, PEARL_R, FLAME, HALO, CORD_C,
     project, orbitAt, countOf, alphaOf, innerOf, rateOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt, lin,
     createStreet, lay, rand, hear, looks, snapLooks, levels, perString, cordY, hang, cordAt, hangDir, wideFor, drawnR, sideOf, poseLanterns, rowAt, stepLanterns,
-    wrapPi, loopAt, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, clearOfHead, stepPearl, stepPoles, poleAt, headInto, jawOf, stepDragon, goingOf, headAt, lookStep, turnToward, neckToward, facingAngle, stepJaw,
+    wrapPi, loopAt, sOf, phiAt, LOOP_S, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, clearOfHead, stepPearl, stepPoles, poleAt, headInto, jawOf, stepDragon, goingOf, headAt, lookStep, turnToward, neckToward, facingAngle, stepJaw,
+    headClear: (st, f) => { headAt(st, HD); return headClear(st, f); },
     spawn, kill, sparks, flash, flashLight, lookOf, stepSparks, paper, confettiBurst, confettiShower, drifter, paperShow, stepPaper, puff, stepSmoke, puffLook,
     crackerAt, swingRoom, chain, stepCrackers, rehang, sourceLights, stepLights, popStep, celebrate, accent, heedGap, micOpening, heedMachine, celebStep, stepStreet, advance, warmUp,
     smallOf, createSheet, setMatrix, lanternTurn, eulerXYZ, axisTurn, through, tubeInto, waveAt, spineOf, dress, dressDragon,
