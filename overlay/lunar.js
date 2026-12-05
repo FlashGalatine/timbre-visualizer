@@ -205,7 +205,7 @@
   const HEAD_SOLID = [[-0.08, 0.12, 0, 0.5, 0.4, 0.42], [0.1, -0.02, 0.26, 0.3, 0.22, 0.2], [0.1, -0.02, -0.26, 0.3, 0.22, 0.2], [0.52, 0.04, 0, 0.56, 0.2, 0.3, 0, 0, 0.07],
     [0.62, 0.23, 0, 0.32, 0.07, 0.12, 0, 0, -0.22], [0.99, 0.14, 0, 0.17, 0.16, 0.27], [0.1, 0.43, 0, 0.3, 0.1, 0.22, 0, 0, 0.35], [0.48, -0.08, 0, 0.42, 0.13, 0.24]];
   const JAW_SOLID = [[0.46, -0.04, 0, 0.5, 0.085, 0.27], [0.92, -0.03, 0, 0.14, 0.09, 0.2]];
-  const PEARL = [0.3, 0.75, 0.12, 4];       // the pearl leads the head round the loop by this (radians), this high over it, bobbing this much; it follows at this rate
+  const PEARL = [0.5, 0.75, 0.12, 4];     // the pearl leads the head round the loop by this (radians), this high over it, bobbing this much; it follows at this rate
   // The coil, at the loop's middle (so the dragon coming in never crosses its own body, which lies along the loop, and the loop never
   // comes into the coil): its radius (and its depth's share), how much higher each turn climbs (more than the body is thick, so no turn
   // touches the one below), the climb's top, how fast it turns, how long the pearl takes to rise over it, where round the coil the head
@@ -270,6 +270,7 @@
       // the dragon
       phi: 0, hp: new Float64Array(3), hv: new Float64Array(3), tvel: new Float64Array(3), wT: 0, unAt: 0, speed: SPEED[0], wave: 0, amp: WAVE[0], inY: 0, inR: 0, coilOn: 0, coilW: 0, coilT: 0, theta: 0, part: 0, thetaEnd: 0, angL: 0, uncoil: 0, exit0: 0, thetaJ: 0, tgt: new Float64Array(3), rear: 0, jaw: JAW[0], jawKick: 0,
       look: new Float64Array([1, 0, 0]), lookW: 0, face: new Float64Array([1, 0, 0]), pearl: new Float64Array(3), hx: new Float64Array(HIST), hy: new Float64Array(HIST), hz: new Float64Array(HIST), hHead: -1, hCount: 0,
+      poleL: new Float64Array(POLES + 1),   // how far each pole is let down (the dancers', then the pearl's)
       // the firecrackers: when each goes (Infinity: not yet), how far it is hung (0 gone, 1 hung), and where; each string's swing
       fireAt: new Float64Array(2 * CRACK.N), hung: new Float64Array(2 * CRACK.N), cPos: new Float64Array(6 * CRACK.N), swing: new Float64Array(8), rehangAt: new Float64Array(2 * CRACK.N), fired: 0,
       // sparks
@@ -310,7 +311,7 @@
     }
     st.lanterns = 0; st.lit = 0; st.share = 0; st.mark0 = 0; st.edgeW = SCORE[4]; st.brightest = -1;
     st.phi = -1.6; st.hv.fill(0); st.tvel.fill(0); st.wT = 0; st.unAt = 0; st.speed = SPEED[0]; st.wave = 0; st.amp = WAVE[0]; st.inY = 0; st.inR = 0; st.coilOn = 0; st.coilW = 0; st.coilT = 0; st.theta = 0; st.part = 0; st.thetaEnd = 0; st.angL = 0; st.uncoil = 0; st.exit0 = 0; st.thetaJ = 0; st.rear = 0; st.jaw = JAW[0]; st.jawKick = 0;
-    st.look.set([1, 0, 0]); st.lookW = 0; st.face.set([1, 0, 0]); st.hHead = -1; st.hCount = 0; st.hx.fill(0); st.hy.fill(0); st.hz.fill(0);
+    st.look.set([1, 0, 0]); st.lookW = 0; st.face.set([1, 0, 0]); st.hHead = -1; st.hCount = 0; st.hx.fill(0); st.hy.fill(0); st.hz.fill(0); st.poleL.fill(POLE_LEN);
     loopAt(st.phi, st.hp); pearlOn(st, st.pearl);
     st.fireAt.fill(Infinity); st.hung.fill(1); st.cPos.fill(0); st.swing.fill(0); st.rehangAt.fill(Infinity); st.fired = 0;
     for (const a of [st.kind, st.age, st.life, st.pos, st.vel, st.drag, st.fall, st.rad, st.bright, st.col, st.flick, st.seedf, st.born]) a.fill(0);
@@ -650,7 +651,7 @@
       let rr, y, wY;
       if (st.uncoil === 1) {
         // uncoiling: on round the way it climbed, out past its turns, then up to the loop's back, at the dragon's speed; there it goes
-        // on round the loop, and the coil's look (its stillness, jaw, pearl and neck) eases off from then
+        // on round the loop, and the coil's look (its stillness, jaw and pearl) eases off from then
         // (getting going over GO); what is left of the step that joins the loop is taken on round it
         const wide = COIL.R + COIL.WIDE * sstep(0, COIL.WIDEN, st.exit0 - st.theta), go = sstep(0, COIL.GO, st.clock - st.unAt);
         const dth = go * st.speed * STEP / (wide * Math.hypot(Math.sin(st.theta), COIL.RZ * Math.cos(st.theta))), over = Math.max(0, st.thetaJ - (st.theta - dth));
@@ -712,8 +713,6 @@
     st.amp = follow(st.amp, (WAVE[0] + WAVE[1] * lvl) * (1 - st.coilW), 2, st.coilOn ? 3 : 0.8);
     st.wave = (st.wave + TAU * (WAVE[3] + WAVE[4] * lvl) * STEP) % (TAU * 1000);
     st.rear = follow(st.rear, st.coilOn && !st.uncoil && st.inR >= 1 && st.theta - st.thetaEnd < COIL.REAR ? 1 : 0, 2, 1.2);
-    pearlOn(st, LA);
-    for (let a = 0; a < 3; a++) st.pearl[a] = follow(st.pearl[a], LA[a], PEARL[3], PEARL[3]);
     if (!warm) lookStep(st);
   }
   // Which way the head is going: from a point of its trail about a ring behind, into out.
@@ -748,17 +747,67 @@
     // the look, as wanted: the viewer, and the lantern as far as its pull has come in
     wx = LOOK[0] * cx + (wx - LOOK[0] * cx) * st.lookW; wy = LOOK[0] * cy + (wy - LOOK[0] * cy) * st.lookW; wz = LOOK[0] * cz + (wz - LOOK[0] * cz) * st.lookW;
     const wl = Math.hypot(wx, wy, wz) || 1; WANT[0] = wx / wl; WANT[1] = wy / wl; WANT[2] = wz / wl;
-    // no further round than NECK from the way it is going (in the coil, wherever the viewer is; uncoiling, it looks where it is going again
-    // as it goes on round, the first WIDEN of the way)
-    const neck = NECK + (Math.PI - NECK) * ease(st.coilW) * (st.uncoil ? 1 - sstep(0, COIL.WIDEN, st.exit0 - st.theta) : 1);
-    turnToward(GO, WANT, neck, WANT);
-    for (let a = 0; a < 3; a++) st.look[a] = follow(st.look[a], WANT[a], LOOK[2], LOOK[2]);
-    // and the look itself, following, is held to the neck too: as the way it goes turns faster than its look can follow, it is turned with it
+    // no further round than NECK from the way it is going, wherever it is: in the coil too, so that coming in, climbing and uncoiling it
+    // looks where it goes as it travels (held at the top, the viewer is well within NECK of the way it was going, and it faces them)
+    neckToward(GO, WANT, NECK, WANT);
+    // the look follows that; where what it wants is round behind the look (as the viewer passes behind the head from one side to the other
+    // at the loop's right end), toward the way it is going as well, as much as the two are more than square, so that the look, followed
+    // straight across, comes round by the head's front (followed straight across from one side of the neck to the other alone, it shrinks
+    // to what little of it is not across, its rise over the way it goes, and the face goes up after it, over the head)
+    const lb = Math.hypot(st.look[0], st.look[1], st.look[2]) || 1, back = Math.max(0, -(st.look[0] * WANT[0] + st.look[1] * WANT[1] + st.look[2] * WANT[2]) / lb);
+    for (let a = 0; a < 3; a++) st.look[a] = follow(st.look[a], WANT[a] + back * GO[a], LOOK[2], LOOK[2]);
+    // the face turns to the look no faster than LOOK_TURN (so that where what it wants goes round behind the head from one side to the
+    // other, and the look, followed straight across, swings through its middle, the head comes round by its front at a pace)
     const ll = Math.hypot(st.look[0], st.look[1], st.look[2]) || 1;
-    for (let a = 0; a < 3; a++) st.face[a] = st.look[a] / ll;
-    turnToward(GO, st.face, neck, st.face);
+    for (let a = 0; a < 3; a++) WANT[a] = st.look[a] / ll;
+    turnToward(st.face, WANT, LOOK_TURN * STEP, st.face);
+    // and the look itself, following, is held to the neck too: as the way it goes turns faster than its look can follow, it is turned with it
+    neckToward(GO, st.face, NECK, st.face);
+    // and, at the loop's ends, raised or lowered as far as it must to keep the head clear of the string of firecrackers there
+    headClear(st);
     for (let a = 0; a < 3; a++) st.look[a] = st.face[a] * ll;
   }
+  // The parts of the head that reach furthest from it, as headParts makes them, in its own measure (ahead, up, to the side, radius): its
+  // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end.
+  const HEAD_FAR = [[0.99, 0.14, 0, 0.18], [-1.05, 1.0, 0.33, 0.05], [-0.82, 1.05, 0.35, 0.06], [-0.42, 1.27, 0.38, 0.045], [-0.08, 0.12, 0, 0.42], [0.1, -0.02, 0.26, 0.2], [0.42, 0.04, 0, 0.27], [0.72, 0.06, 0, 0.22]];
+  const HEAD_CLEAR = [0.15, 75 * RAD];   // the head is kept this far from a string of firecrackers, its face raised or lowered as far as this for it
+  const CT = new Float64Array(3);
+  // How far toward (ox, 0, oz) (level, of length one) the head as drawn (headInto) reaches beyond where it is, facing f.
+  function reachTo(st, f, ox, oz) {
+    const lift = HEAD_TILT[0] + HEAD_TILT[1] * ease(st.rear);
+    let fx = f[0], fy = f[1] + lift, fz = f[2];
+    const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+    let ux = -fx * fy, uy = 1 - fy * fy, uz = -fz * fy;
+    const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const fo = fx * ox + fz * oz, uo = ux * ox + uz * oz, so = Math.abs((fy * uz - fz * uy) * ox + (fx * uy - fy * ux) * oz);
+    let r = -Infinity;
+    for (const [px, py, pz, pr] of HEAD_FAR) r = Math.max(r, px * fo + py * uo + pz * so + pr);
+    return HEAD_AT[0] * fo + HS * r;
+  }
+  // The face raised (facing out toward the string on its side) or lowered (facing in, its antlers out), as little as it must, no further
+  // than HEAD_CLEAR[1], for the head as drawn to be HEAD_CLEAR[0] clear of the string (the cord from the front string down to its lowest
+  // cracker hung, at the head's height, less a cracker's half-length and radius).
+  function headClear(st) {
+    const side = HD[0] < 0 ? -1 : 1, f = st.face;
+    if (side * HD[0] < CRACK.X - 4) return f;
+    cordAt(st, 2, side * CRACK.X, CT, 0);
+    const s0 = side > 0 ? CRACK.N : 0;
+    let low = -1; for (let k = 0; k < CRACK.N; k++) if (st.hung[s0 + k] > 0) low = k;
+    const q = 3 * (s0 + low), bx = low >= 0 ? st.cPos[q] : CT[0], by = low >= 0 ? st.cPos[q + 1] : CT[1] - CRACK.LEAD, bz = low >= 0 ? st.cPos[q + 2] : CT[2];
+    const u = by < CT[1] ? clamp((CT[1] - HD[1]) / (CT[1] - by), 0, 1) : 1;
+    let ox = CT[0] + (bx - CT[0]) * u - HD[0], oz = CT[2] + (bz - CT[2]) * u - HD[2];
+    const D = Math.hypot(ox, oz) || 1; ox /= D; oz /= D;
+    const room = D - 0.134 - HEAD_CLEAR[0];
+    if (reachTo(st, f, ox, oz) <= room) return f;
+    const h = Math.hypot(f[0], f[2]) || 1e-9, hx = f[0] / h, hz = f[2] / h, e0 = Math.atan2(f[1], h);
+    const set = (e) => { const c = Math.cos(e); f[0] = hx * c; f[1] = Math.sin(e); f[2] = hz * c; };
+    let a = e0, b = hx * ox + hz * oz > 0 ? Math.max(e0, HEAD_CLEAR[1]) : Math.min(e0, -HEAD_CLEAR[1]);
+    set(b); if (reachTo(st, f, ox, oz) > room) return f;
+    for (let i = 0; i < 24; i++) { const m = 0.5 * (a + b); set(m); if (reachTo(st, f, ox, oz) > room) a = m; else b = m; }
+    set(b);
+    return f;
+  }
+  const LOOK_TURN = 7;                      // the face turns no faster than this (radians a second) to its look
   // The direction `from` turned toward `to` by at most `most` radians, into out (both unit).
   function turnToward(from, to, most, out) {
     const c = clamp(from[0] * to[0] + from[1] * to[1] + from[2] * to[2], -1, 1), a = Math.acos(c);
@@ -770,6 +819,23 @@
     const cm = Math.cos(most), sm = Math.sin(most);
     const x = from[0] * cm + px * sm, y = from[1] * cm + py * sm, z = from[2] * cm + pz * sm;
     out[0] = x; out[1] = y; out[2] = z;
+    return out;
+  }
+  // The way `go` turned toward `to` by at most `most` radians, as the head turns on its neck, into out (all unit). Where `to` is further
+  // round than that, its rise or fall square to `go` is let go as it is further round (all of it NECK_LEVEL further), so that looking back
+  // past its neck the head turns round to the side, level, never up over its back (where its open jaw would come down into its neck); and
+  // where `to` is then less than NECK_SIDE to the side (straight behind), it is turned that much less far, so that as `to` goes round
+  // behind it from one side to the other the head comes round by its front.
+  const NECK_LEVEL = 20 * RAD, NECK_SIDE = 0.25;
+  function neckToward(go, to, most, out) {
+    const c = clamp(go[0] * to[0] + go[1] * to[1] + go[2] * to[2], -1, 1), ang = Math.acos(c), sl = Math.hypot(go[0], go[2]);
+    if (ang <= most || sl < 1e-6) return turnToward(go, to, most, out);
+    // the side (level, square to go) and the up square to both; to's part square to go along each, its rise let go further round
+    const sx = -go[2] / sl, sz = go[0] / sl, ux = -sz * go[1], uy = sz * go[0] - sx * go[2], uz = sx * go[1];
+    const a = to[0] * sx + to[2] * sz, b = (to[0] * ux + to[1] * uy + to[2] * uz) * (1 - sstep(most, most + NECK_LEVEL, ang));
+    const k = Math.sin(most) / Math.max(Math.hypot(a, b), NECK_SIDE), cm = Math.cos(most);
+    const x = go[0] * cm + (a * sx + b * ux) * k, y = go[1] * cm + b * uy * k, z = go[2] * cm + (a * sz + b * uz) * k, l = Math.hypot(x, y, z);
+    out[0] = x / l; out[1] = y / l; out[2] = z / l;
     return out;
   }
   // How far (radians) the head faces from the viewer: the angle between its look and the way to the camera.
@@ -1266,6 +1332,8 @@
     stepLanterns(st, how);
     stepDragon(st, false);
     stepJaw(st, how);
+    stepPearl(st, false);
+    stepPoles(st, false);
     stepCrackers(st);
     popStep(st, how);
     how.beat = false;
@@ -1284,8 +1352,9 @@
   }
   // The street as the scene starts: the dragon has been going round its loop for a while, and a few pieces of paper are drifting down.
   function warmUp(st) {
-    for (let i = 0; i < 900; i++) { st.clock += STEP; stepDragon(st, true); }
+    for (let i = 0; i < 900; i++) { st.clock += STEP; stepDragon(st, true); stepPearl(st, true); }
     goingOf(st, st.look); st.face.set(st.look);
+    nowHead(st); clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[0]); stepPoles(st, true);
     for (let c = 0; c < 2 * CRACK.N; c++) crackerAt(st, c >= CRACK.N ? 1 : 0, c % CRACK.N, st.cPos, 3 * c);
     for (let i = 0; i < 16; i++) drifter(st, true);
     st.clock = 0;
@@ -1565,18 +1634,8 @@
       for (let e = 0; e < 6; e += 3) { out.finN[q + e] = rs[o]; out.finN[q + e + 1] = rs[o + 1]; out.finN[q + e + 2] = rs[o + 2]; }
     }
     // the head: where it is (reared), on the waves, turned to its look with the snout raised a little
-    headAt(st, HD);
-    const lift = HEAD_TILT[0] + HEAD_TILT[1] * ease(st.rear);
-    let fx = st.face[0], fy = st.face[1] + lift, fz = st.face[2];
-    const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
-    let ux = -fx * fy, uy = 1 - fy * fy, uz = -fz * fy;
-    const ul = Math.hypot(ux, uy, uz);
-    if (ul < 1e-6) { ux = 1; uy = 0; uz = 0; } else { ux /= ul; uy /= ul; uz /= ul; }
-    RM[0] = fx; RM[3] = fy; RM[6] = fz; RM[1] = ux; RM[4] = uy; RM[7] = uz; RM[2] = fy * uz - fz * uy; RM[5] = fz * ux - fx * uz; RM[8] = fx * uy - fy * ux;
-    const hx = HD[0] + fx * HEAD_AT[0], hy = HD[1] + waveAt(st, 0) + HEAD_AT[1], hz = HD[2] + fz * HEAD_AT[0];
-    setMatrix(out.head, 0, RM, HS, HS, HS, hx, hy, hz);
-    out.headP[0] = hx; out.headP[1] = hy; out.headP[2] = hz;
-    out.jaw = -(0.08 + 0.55 * st.jaw);
+    headInto(st, out.head, out.headP);
+    out.jaw = jawOf(st);
     // the whiskers: two long barbels from the nose, waving, faster as the voice is louder
     const sw = 1 + 2 * st.sea;
     for (let side = 0; side < 2; side++) {
@@ -1592,18 +1651,41 @@
     RM[0] = -rt[e]; RM[3] = -rt[e + 1]; RM[6] = -rt[e + 2]; RM[1] = ru[e]; RM[4] = ru[e + 1]; RM[7] = ru[e + 2];
     RM[2] = RM[3] * RM[7] - RM[6] * RM[4]; RM[5] = RM[6] * RM[1] - RM[0] * RM[7]; RM[8] = RM[0] * RM[4] - RM[3] * RM[1];
     setMatrix(out.tail, 0, RM, 1, 1, 1, rc[e], rc[e + 1], rc[e + 2]);
-    // the dancers' poles, under the body, and the pearl's; each reaching down no further than just over the body under it
+    // the dancers' poles, under the body, and the pearl's; each as long as stepPoles has let it down
     RM.fill(0); RM[0] = 1; RM[4] = 1; RM[8] = 1;
-    for (let p = 0; p < POLES; p++) {
-      const i = Math.round((0.06 + 0.86 * p / (POLES - 1)) * (NR - 1)), o = 3 * i, d = rr[i] * 0.8, x = rc[o] - ru[o] * d, y = rc[o + 1] - ru[o + 1] * d, z = rc[o + 2] - ru[o + 2] * d;
-      setMatrix(out.poles, 16 * p, RM, 1, poleReach(out, x, y, z, i) / POLE_LEN, 1, x, y, z);
-    }
-    setMatrix(out.poles, 16 * POLES, RM, 1, poleReach(out, st.pearl[0], st.pearl[1] - 0.24, st.pearl[2], -1) / POLE_LEN, 1, st.pearl[0], st.pearl[1] - 0.24, st.pearl[2]);
+    for (let p = 0; p <= POLES; p++) { poleAt(out, st, p, PP); setMatrix(out.poles, 16 * p, RM, 1, st.poleL[p] / POLE_LEN, 1, PP[0], PP[1], PP[2]); }
+  }
+  // The head as it is drawn, into m (its matrix, as three.js keeps one) and P (where it is): on its trail (reared), on the waves, turned to
+  // its look with the snout raised a little. And the jaw's angle as it is drawn.
+  function headInto(st, m, P) {
+    headAt(st, HD);
+    const lift = HEAD_TILT[0] + HEAD_TILT[1] * ease(st.rear);
+    let fx = st.face[0], fy = st.face[1] + lift, fz = st.face[2];
+    const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+    let ux = -fx * fy, uy = 1 - fy * fy, uz = -fz * fy;
+    const ul = Math.hypot(ux, uy, uz);
+    if (ul < 1e-6) { ux = 1; uy = 0; uz = 0; } else { ux /= ul; uy /= ul; uz /= ul; }
+    RM[0] = fx; RM[3] = fy; RM[6] = fz; RM[1] = ux; RM[4] = uy; RM[7] = uz; RM[2] = fy * uz - fz * uy; RM[5] = fz * ux - fx * uz; RM[8] = fx * uy - fy * ux;
+    const hx = HD[0] + fx * HEAD_AT[0], hy = HD[1] + waveAt(st, 0) + HEAD_AT[1], hz = HD[2] + fz * HEAD_AT[0];
+    setMatrix(m, 0, RM, HS, HS, HS, hx, hy, hz);
+    P[0] = hx; P[1] = hy; P[2] = hz;
+  }
+  const jawOf = (st) => -(0.08 + 0.55 * st.jaw);
+  // Where pole p hangs from, into P: a dancer's from under its ring (the rings in out), the pearl's (the last) from under the pearl. Its
+  // own ring (-1, the pearl's).
+  const PP = new Float64Array(3);
+  function poleAt(out, st, p, P) {
+    if (p === POLES) { P[0] = st.pearl[0]; P[1] = st.pearl[1] - 0.24; P[2] = st.pearl[2]; return -1; }
+    const i = Math.round((0.06 + 0.86 * p / (POLES - 1)) * (NR - 1)), o = 3 * i, d = out.rr[i] * 0.8;
+    P[0] = out.rc[o] - out.ru[o] * d; P[1] = out.rc[o + 1] - out.ru[o + 1] * d; P[2] = out.rc[o + 2] - out.ru[o + 2] * d;
+    return i;
   }
 
-  // How far a pole hanging from (x, y, z) reaches: POLE_LEN, or less, to just over the body under it (each ring taken as a cap a little
-  // wider and higher than the ring, smooth, so the pole's end moves smoothly as the body passes under), its own ring's neighbours (NEAR
-  // each way) left out (none, for -1).
+  // How far a pole hanging from (x, y, z) may reach: POLE_LEN, or less, to just over the body under it, its own ring's neighbours (NEAR
+  // each way) left out (none, for -1), and the pearl's over the head too (overHead). Each ring is taken as a cap POLE_CLEAR higher than
+  // the ring and 1.6 times as wide, coming down to the ring's middle at its rim; past its rim a pole may reach its whole length, so this
+  // changes all at once as a ring's rim passes under a pole. The poles are not drawn to it as it is: stepPoles lets each down or takes it
+  // up toward it, no faster than POLE_RATE.
   const POLE_LEN = 2.4, POLE_CLEAR = 0.08, NEAR = 10, POLE_EASE = 0.6;
   function poleReach(out, x, y, z, own) {
     const rc = out.rc, rr = out.rr;
@@ -1617,15 +1699,14 @@
     if (own < 0) reach = Math.min(reach, overHead(out, x, y, z));
     return Math.max(0.01, reach);
   }
-  // The head's and the jaw's solid balls as poleReach takes them: each its middle, its turn (by rows) and one over each half-size, the
-  // half-sizes POLE_CLEAR larger (in the head's own measure).
+  // The head's and the jaw's solid balls as poleReach and clearOfHead take them: each its middle, its turn (by rows), its half-sizes, and
+  // one over each half-size made POLE_CLEAR larger (in the head's own measure).
   const SOLIDS = [HEAD_SOLID, JAW_SOLID].map((list) => list.map(([x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0]) => ({
-    c: [x, y, z], R: eulerXYZ(rx, ry, rz, new Float64Array(9)), k: [sx, sy, sz].map((s) => 1 / (s + POLE_CLEAR / HS)) })));
-  // How far the pearl's pole, hanging from (x, y, z), reaches over the head and the jaw as they are drawn (the sheet's head and jaw): each
-  // solid ball taken as a cap as the rings are, in its own measure, wider and higher than the ball and as deep below its middle as above;
-  // where the pole hangs from inside a cap, it is not drawn (a hundredth); it is let down smoothly to its whole length over POLE_EASE (in
-  // the street's own units, so as fast as the head moves and no faster) as the ball passes clear of its side and as the ball rises
-  // wholly above where it hangs.
+    c: [x, y, z], R: eulerXYZ(rx, ry, rz, new Float64Array(9)), h: [sx, sy, sz], k: [sx, sy, sz].map((s) => 1 / (s + POLE_CLEAR / HS)) })));
+  // How far the pearl's pole, hanging from (x, y, z), may reach over the head and the jaw as they are drawn (the sheet's head and jaw):
+  // each solid ball taken as a cap as the rings are, in its own measure, wider and higher than the ball and as deep below its middle as
+  // above; where the pole hangs from inside a cap, a hundredth; let out to its whole length over POLE_EASE of the street's units as the
+  // ball passes clear of its side or rises wholly above where it hangs, so that it is not let out whole the moment the head is beside it.
   function overHead(out, x, y, z) {
     const m = out.head, s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], hs = Math.sqrt(s2), dx = x - m[12], dy = y - m[13], dz = z - m[14];
     // where it hangs from and the way down, in the head's own measure
@@ -1652,6 +1733,65 @@
       }
     }
     return reach;
+  }
+  // Pushes the point P out of the head's and the jaw's solid balls (as the head's matrix m and the jaw's angle have them), each ball taken
+  // `grow` larger all round (in the street's units): out the way the ball's surface faces, to its larger surface (Newton's way, three steps:
+  // the least way out, near enough); the balls in turn, until it is in none (three times round at most).
+  function clearOfHead(P, m, jaw, grow) {
+    const s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], g = grow / Math.sqrt(s2), c = Math.cos(jaw), s = Math.sin(jaw);
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (let w = 0; w < 2; w++) for (const b of SOLIDS[w]) {
+        // into the head's own measure (and the jaw's), and the ball's own frame; its larger half-sizes
+        const dx = P[0] - m[12], dy = P[1] - m[13], dz = P[2] - m[14];
+        let lx = (m[0] * dx + m[1] * dy + m[2] * dz) / s2, ly = (m[4] * dx + m[5] * dy + m[6] * dz) / s2;
+        const lz = (m[8] * dx + m[9] * dy + m[10] * dz) / s2;
+        if (w) { const ux = lx - JAW_AT[0], uy = ly - JAW_AT[1]; lx = c * ux + s * uy; ly = c * uy - s * ux; }
+        const R = b.R, ex = lx - b.c[0], ey = ly - b.c[1], ez = lz - b.c[2], k0 = 1 / (b.h[0] + g), k1 = 1 / (b.h[1] + g), k2 = 1 / (b.h[2] + g);
+        let e0 = R[0] * ex + R[3] * ey + R[6] * ez, e1 = R[1] * ex + R[4] * ey + R[7] * ez, e2 = R[2] * ex + R[5] * ey + R[8] * ez, rho = Math.hypot(e0 * k0, e1 * k1, e2 * k2);
+        if (rho >= 1) continue;
+        // out to its surface the way it faces (each step along how its measure grows), and back: the ball's turn, the jaw's, the head's
+        for (let it = 0; it < 3 && rho < 1; it++) {
+          const g0 = k0 * k0 * e0 / Math.max(rho, 1e-6), g1 = k1 * k1 * e1 / Math.max(rho, 1e-6), g2 = k2 * k2 * e2 / Math.max(rho, 1e-6), gg = g0 * g0 + g1 * g1 + g2 * g2 || 1, t = (1 + 1e-6 - rho) / gg;
+          e0 += g0 * t; e1 += g1 * t; e2 += g2 * t; rho = Math.hypot(e0 * k0, e1 * k1, e2 * k2);
+        }
+        if (rho < 1) { const f = 1 / Math.max(rho, 1e-6); e0 *= f; e1 *= f; e2 *= f; }
+        let qx = b.c[0] + R[0] * e0 + R[1] * e1 + R[2] * e2, qy = b.c[1] + R[3] * e0 + R[4] * e1 + R[5] * e2;
+        const qz = b.c[2] + R[6] * e0 + R[7] * e1 + R[8] * e2;
+        if (w) { const vx = c * qx - s * qy, vy = s * qx + c * qy; qx = vx + JAW_AT[0]; qy = vy + JAW_AT[1]; }
+        P[0] = m[12] + m[0] * qx + m[4] * qy + m[8] * qz; P[1] = m[13] + m[1] * qx + m[5] * qy + m[9] * qz; P[2] = m[14] + m[2] * qx + m[6] * qy + m[10] * qz;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+
+  // ── The pearl and the poles, once the head has looked and its jaw moved ─
+  // The rings, the head and the jaw as they are drawn after this step (dress draws them the same), for the step.
+  const NOW = { rc: new Float64Array(3 * NR), rt: new Float64Array(3 * NR), ru: new Float64Array(3 * NR), rs: new Float64Array(3 * NR), rr: new Float64Array(NR), head: new Float64Array(16), headP: new Float64Array(3), jaw: 0 };
+  const PEARL_GAP = [0.04, 0.3];            // the pearl keeps at least this far clear of the head's solid balls, and wants to be this far clear
+  const POLE_RATE = [20, 4];                // a pole is taken up this fast at most (units a second), and let down this fast
+  const POLE_AHEAD = 16;                     // the pearl's pole is taken up for the head this many steps ahead, at its speed now
+  // The pearl: on toward where it wants to be (pearlOn), that steered round the head (PEARL_GAP[1] clear of it), and never in the head:
+  // pushed out of it (to PEARL_GAP[0] clear of it) as the head comes at it.
+  function stepPearl(st, warm) {
+    pearlOn(st, LA);
+    if (!warm) { nowHead(st); clearOfHead(LA, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[1]); }
+    for (let a = 0; a < 3; a++) st.pearl[a] = follow(st.pearl[a], LA[a], PEARL[3], PEARL[3]);
+    if (!warm) clearOfHead(st.pearl, NOW.head, NOW.jaw, PEARL_R + PEARL_GAP[0]);
+  }
+  function nowHead(st) { headInto(st, NOW.head, NOW.headP); NOW.jaw = jawOf(st); }
+  // The poles: each let down or taken up toward how far it may reach over the body and the head as they are now (poleReach), no faster
+  // than POLE_RATE, so that none changes its length all at once as the body passes under it; or set to it (`snap`).
+  function stepPoles(st, snap) {
+    spineOf(NOW, st); nowHead(st);
+    for (let p = 0; p <= POLES; p++) {
+      const own = poleAt(NOW, st, p, PP), L = st.poleL[p];
+      let want = poleReach(NOW, PP[0], PP[1], PP[2], own);
+      // the pearl's, over the head as it will be POLE_AHEAD steps on at its speed now as well, so that it is taken up before the head is under it
+      if (own < 0 && !snap) for (let k = 2; k <= POLE_AHEAD; k += 2) want = Math.min(want, overHead(NOW, PP[0] - st.hv[0] * k * STEP, PP[1] - st.hv[1] * k * STEP, PP[2] - st.hv[2] * k * STEP));
+      st.poleL[p] = snap ? want : L + clamp(want - L, -POLE_RATE[0] * STEP, POLE_RATE[1] * STEP);
+    }
   }
 
   // ── The look of things ──────────────────────────────────────────────────────
@@ -2442,14 +2582,14 @@
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, SIDE_FADE, CANVAS_FADE, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, WIND, GUST,
     STRINGS, NSTR, LMAX, SLOTS, LR, BIG, HANG, STAGGER, SHAPE_R, EMBER, GLOW_RATE, SHARE, SCORE, EDGE, IDLE_SHARE, GROW_RATE, MAKE_ROOM, SIZE_RATE, SWING, FLARE, STR_SWAY,
-    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, BEND, NECK, LOOK, JAW, JAW_AT, BEARDS, HEAD_SOLID, JAW_SOLID, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, POLE_EASE, CRACK,
+    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, BEND, NECK, LOOK, JAW, JAW_AT, BEARDS, HEAD_SOLID, JAW_SOLID, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, POLE_EASE, POLE_RATE, POLE_AHEAD, PEARL_GAP, LOOK_TURN, NECK_LEVEL, NECK_SIDE, HEAD_CLEAR, CRACK,
     SPARKS, PAPERS, SMOKES, FLASHES, DEAD, GLITTER, SPARK, FLASH, SPARK_NAMES, RED_P, GOLD_P, SHRED, NL, LIGHTS, LAMP, POP, POP_GATE, POP_HOLD, IDLE_POP,
     NONE, BANG, HOLD, CLEAR, STAGE_NAMES, CELEB, CONFETTI, SHOWER, REST, ACCENT, MIC_REARM, DRIFTERS, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, SMOKE_DRAG, SMOKE_SPIN, CLEARING,
     GOLD, GOLD_PALE, FLASH_C, RED, RED2, GOLD_P1, GOLD_P2, HOT, FLARE_C,
     CORD_SEG, CORDS, CORD_W, CORD_PX, WSEG, WSIDES, SMALL, HEAD_AT, HEAD_TILT, EDGE_DARK, PALE_SEE, LINGER, LAMP_I, LAMP_R, SMOKE_C, SMOKE_LIT, KEY, PAPER_C, LIT_IN, FLARE_IN, PEARL_R, FLAME, HALO, CORD_C,
     project, orbitAt, countOf, alphaOf, innerOf, rateOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt, lin,
     createStreet, lay, rand, hear, looks, snapLooks, levels, perString, cordY, hang, cordAt, hangDir, wideFor, drawnR, sideOf, poseLanterns, rowAt, stepLanterns,
-    wrapPi, loopAt, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, stepDragon, goingOf, headAt, lookStep, turnToward, facingAngle, stepJaw,
+    wrapPi, loopAt, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, clearOfHead, stepPearl, stepPoles, poleAt, headInto, jawOf, stepDragon, goingOf, headAt, lookStep, turnToward, neckToward, facingAngle, stepJaw,
     spawn, kill, sparks, flash, flashLight, lookOf, stepSparks, paper, confettiBurst, confettiShower, drifter, paperShow, stepPaper, puff, stepSmoke, puffLook,
     crackerAt, swingRoom, chain, stepCrackers, rehang, sourceLights, stepLights, popStep, celebrate, accent, heedGap, micOpening, heedMachine, celebStep, stepStreet, advance, warmUp,
     smallOf, createSheet, setMatrix, lanternTurn, eulerXYZ, axisTurn, through, tubeInto, waveAt, spineOf, dress, dressDragon,
