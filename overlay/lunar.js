@@ -167,6 +167,9 @@
   // While the count changes no lantern passes through another: those staying on a string hold their places while any taken down is
   // still drawn over this much of its growth, and those hung hold off growing in while any staying is further than this from its place.
   const MAKE_ROOM = [0.1, 0.05];
+  // On a small canvas how much larger a lantern may be drawn (wideFor) is followed by a spring at this rate a second, critically damped, so
+  // a lantern's drawn size starts to change gently and stops gently, however far the count moves.
+  const SIZE_RATE = 4;
   // A lantern's swing: its natural rate, its damping, the wind's push, the push when it lights (away from the street 0.6 of it); it never
   // swings further than this (radians), stopping there; and to the side it is drawn swung no further than takes any part of it this share
   // of the way to its neighbours in its row (sideOf), so that lanterns never touch.
@@ -185,6 +188,7 @@
   const SPEED = [1.15, 3.0, 0.8, 0.9];      // the head's speed: in silence, more for the level, more for the syllables (units a second); and this share faster the more it runs away from the street
   const WAVE = [0.1, 0.5, 4.8, 0.3, 0.5];   // its waves: height in silence, more for the level, wavelength, waves a second, more for the level
   const SPRING = 7;                         // how tightly the head follows where it is going
+  const BEND = 0.7;                         // coming in to the coil, the head turns no more sharply than this radius (units)
   const NECK = 80 * RAD;                    // the head turns this far at most from the way it is going
   const LOOK = [1, 0.55, 3, 2.5, 1.5, 0.4]; // it looks toward the viewer (this much) and the brightest lantern (this much); its look follows at this rate, the lantern's pull comes and goes at these; a lantern pulls once this bright
   const JAW = [0.12, 0.75, 0.6, 0.7, 10, 4, 3];   // its jaw: open this much, more for the syllables, more in the coil, more for a snap; followed up and down at these rates; a snap fades at this rate
@@ -195,18 +199,25 @@
   const BEARDS = [];
   for (const z of [1, -1]) for (let b = 0; b < 6; b++) BEARDS.push({ at: [0.12 + b * 0.15, -0.08, (0.2 - b * 0.025) * z], dir: [-0.45, -1, 0.18 * z], len: 0.62 - b * 0.06, r: 0.05, cream: b % 2 === 1 });
   for (let b = 0; b < 3; b++) BEARDS.push({ at: [0.96 - b * 0.05, -0.1, (b - 1) * 0.06], dir: [-0.6, -1, (b - 1) * 0.15], len: 0.7 - b * 0.08, r: 0.06, cream: true });
+  // The head's solid balls and the jaw's, as headParts carves them (head-local, before HS; the jaw's about JAW_AT): each its middle, its
+  // half-sizes and how it is turned (x, y, z, as three.js turns). The skull, the cheeks, the snout, the ridge up it, the nose, the forehead
+  // plate, the inside of the mouth; the lower jaw and the chin. The pearl's pole keeps clear of them (poleReach).
+  const HEAD_SOLID = [[-0.08, 0.12, 0, 0.5, 0.4, 0.42], [0.1, -0.02, 0.26, 0.3, 0.22, 0.2], [0.1, -0.02, -0.26, 0.3, 0.22, 0.2], [0.52, 0.04, 0, 0.56, 0.2, 0.3, 0, 0, 0.07],
+    [0.62, 0.23, 0, 0.32, 0.07, 0.12, 0, 0, -0.22], [0.99, 0.14, 0, 0.17, 0.16, 0.27], [0.1, 0.43, 0, 0.3, 0.1, 0.22, 0, 0, 0.35], [0.48, -0.08, 0, 0.42, 0.13, 0.24]];
+  const JAW_SOLID = [[0.46, -0.04, 0, 0.5, 0.085, 0.27], [0.92, -0.03, 0, 0.14, 0.09, 0.2]];
   const PEARL = [0.3, 0.75, 0.12, 4];       // the pearl leads the head round the loop by this (radians), this high over it, bobbing this much; it follows at this rate
   // The coil, at the loop's middle (so the dragon coming in never crosses its own body, which lies along the loop, and the loop never
   // comes into the coil): its radius (and its depth's share), how much higher each turn climbs (more than the body is thick, so no turn
-  // touches the one below), the climb's top, how fast it turns, how long the climb takes, where round the coil the head ends (radians, 0
-  // the right, a quarter turn the front; the coil is wound the way the loop goes round its middle, clockwise seen from above with the
-  // street to the front, so the head there is going toward the street), over how much of its last turn (radians) it slows to a stop
-  // there and rears, the least it climbs (turns), how far the head rears up and toward the street at the top, the pearl over it, how
-  // fast the coil comes and goes; uncoiling, over how much of a turn (radians) it widens before it rises; coming in,
+  // touches the one below), the climb's top, how fast it turns, how long the pearl takes to rise over it, where round the coil the head
+  // ends (radians, 0 the right, a quarter turn the front; the coil is wound the way the loop goes round its middle, clockwise seen from
+  // above with the street to the front, so the head there is going toward the street), over how much of its last turn (radians) it slows
+  // to a stop there and rears, how low the climb may start (where the thump finds the head anywhere but the loop's very back, and there),
+  // how long the head takes to get going as it uncoils (s), how far the head rears up and toward the street at the top, the pearl over it,
+  // how fast the coil comes and goes; uncoiling, over how much of a turn (radians) it widens before it rises; coming in,
   // how far (a share) it has come down or up to the climb's bottom before it comes in, how fast it comes down and in (units a second),
   // and how fast it may go round as it comes in (radians a second times this over its distance from the middle, at most the climb's
   // own rate). Uncoiling, it goes out to the loop's back (past its turns by more than the body and the head are thick) and joins it.
-  const COIL = { X: 0, R: 1.0, RZ: 0.9, PITCH: 1.15, HIGH: 3.9, TURN: 3.8, RISE_T: 2.7, END: 2.1, STOP: 0.5, REAR: 1.5, MIN: 0.9, UP: 0.3, FWD: 0.4, PEARL: 1.35, IN: 2.6, OUT: 0.9, WIDEN: 1.2, LAND: 0.85, VY: 5, VIN: 4.5, CAP: 1.3 };
+  const COIL = { X: 0, R: 1.0, RZ: 0.9, PITCH: 1.15, HIGH: 3.9, TURN: 3.8, RISE_T: 2.7, END: 2.1, STOP: 0.5, REAR: 1.5, FLOOR: [2.45, 1.7], GO: 0.8, UP: 0.3, FWD: 0.4, PEARL: 1.35, IN: 2.6, OUT: 0.9, WIDEN: 1.2, LAND: 0.85, VY: 5, VIN: 4.5, CAP: 1.3 };
   COIL.Z = LOOP.Z0; COIL.WIDE = LOOP.AZ / COIL.RZ - COIL.R;
   const NECK_RINGS = 14;                    // the rearing is carried down this many rings of the neck
   const HIST = 2048, DS = 0.03;             // the head's trail: points kept, how far apart
@@ -253,11 +264,11 @@
       sea: 0, lift: 0, wind: 0, gust: 0, gustAim: 0, lookAlpha: 1, lookInner: 0, lookRate: 1, lookDrift: 1, count: 0,
       // the lanterns, one place for each string's LMAX
       lOn: new Uint8Array(SLOTS), grow: new Float64Array(SLOTS), lx: new Float64Array(SLOTS), tx: new Float64Array(SLOTS), drop: new Float64Array(SLOTS), tdrop: new Float64Array(SLOTS),
-      lr: new Float64Array(SLOTS), tr: new Float64Array(SLOTS), bp: new Float64Array(SLOTS), mark: new Float64Array(SLOTS), ph: new Float64Array(SLOTS), push: new Float64Array(SLOTS), yaw: new Float64Array(SLOTS),
+      lr: new Float64Array(SLOTS), tr: new Float64Array(SLOTS), wide: new Float64Array(SLOTS), vlx: new Float64Array(SLOTS), vlr: new Float64Array(SLOTS), vWide: new Float64Array(SLOTS), bp: new Float64Array(SLOTS), mark: new Float64Array(SLOTS), ph: new Float64Array(SLOTS), push: new Float64Array(SLOTS), yaw: new Float64Array(SLOTS),
       glow: new Float64Array(SLOTS), want: new Float64Array(SLOTS), flare: new Float64Array(SLOTS), ax: new Float64Array(SLOTS), az: new Float64Array(SLOTS), vax: new Float64Array(SLOTS), vaz: new Float64Array(SLOTS),
-      top: new Float64Array(3 * SLOTS), mid: new Float64Array(3 * SLOTS), score: new Float64Array(SLOTS), ranked: new Float64Array(LMAX), lanterns: 0, lit: 0, share: 0, mark0: 0, brightest: -1,
+      top: new Float64Array(3 * SLOTS), mid: new Float64Array(3 * SLOTS), score: new Float64Array(SLOTS), ranked: new Float64Array(LMAX), lanterns: 0, lit: 0, share: 0, mark0: 0, edgeW: SCORE[4], brightest: -1,
       // the dragon
-      phi: 0, hp: new Float64Array(3), hv: new Float64Array(3), speed: SPEED[0], wave: 0, amp: WAVE[0], inY: 0, inR: 0, coilOn: 0, coilW: 0, coilT: 0, theta: 0, part: 0, thetaEnd: 0, angL: 0, uncoil: 0, exit0: 0, thetaJ: 0, tgt: new Float64Array(3), rear: 0, jaw: JAW[0], jawKick: 0,
+      phi: 0, hp: new Float64Array(3), hv: new Float64Array(3), tvel: new Float64Array(3), wT: 0, unAt: 0, speed: SPEED[0], wave: 0, amp: WAVE[0], inY: 0, inR: 0, coilOn: 0, coilW: 0, coilT: 0, theta: 0, part: 0, thetaEnd: 0, angL: 0, uncoil: 0, exit0: 0, thetaJ: 0, tgt: new Float64Array(3), rear: 0, jaw: JAW[0], jawKick: 0,
       look: new Float64Array([1, 0, 0]), lookW: 0, face: new Float64Array([1, 0, 0]), pearl: new Float64Array(3), hx: new Float64Array(HIST), hy: new Float64Array(HIST), hz: new Float64Array(HIST), hHead: -1, hCount: 0,
       // the firecrackers: when each goes (Infinity: not yet), how far it is hung (0 gone, 1 hung), and where; each string's swing
       fireAt: new Float64Array(2 * CRACK.N), hung: new Float64Array(2 * CRACK.N), cPos: new Float64Array(6 * CRACK.N), swing: new Float64Array(8), rehangAt: new Float64Array(2 * CRACK.N), fired: 0,
@@ -279,7 +290,7 @@
       lK: new Int16Array(NL), lBorn: new Float64Array(NL), lStep: new Uint8Array(NL), lFlick: new Uint8Array(NL), cLight: new Float64Array(SLOTS + FLASHES), lRank: new Int16Array(LIGHTS[0]), lHeld: new Int16Array(SLOTS + FLASHES),
       // the celebration
       stage: NONE, at: -Infinity, stageAt: -Infinity, restUntil: -Infinity, answer: 1, cDone: new Uint8Array(CONFETTI.length), sDone: new Uint8Array(SHOWER[2]),
-      celebrations: 0, resumes: 0, thumps: 0, accents: 0, accentsHeld: 0, lastAccent: -Infinity, accentsNow: 0, restarts: 0, flareKick: 0, rehung: 1, hungFor: -1, nextIdle: 0, most: new Float64Array(NSTR), mostE: new Float64Array(NSTR), going: new Uint8Array(NSTR), away: new Float64Array(NSTR), rowBy: new Int8Array(NSTR),
+      celebrations: 0, resumes: 0, thumps: 0, accents: 0, accentsHeld: 0, lastAccent: -Infinity, accentsNow: 0, restarts: 0, flareKick: 0, rehung: 1, hungFor: -1, nextIdle: 0, most: new Float64Array(NSTR), going: new Uint8Array(NSTR), away: new Float64Array(NSTR), rowBy: new Int8Array(NSTR),
     };
     lay(st);
     return st;
@@ -289,15 +300,16 @@
     st.rand = (st.seed * 2654435761) >>> 0; st.clock = 0; st.left = 0; st.n = 0;
     st.avg.fill(EAR0[0]); st.spread.fill(EAR0[1]); st.size = EAR0[2]; st.gate = 0; st.voice = 0; st.talk = 0; st.hush = 0; st.tone.fill(0); st.rows.fill(0); st.z.fill(0);
     st.sea = 0; st.lift = 0; st.wind = windAt(0); st.gust = 0; st.gustAim = 0; st.lookAlpha = 1; st.lookInner = 0; st.lookRate = 1; st.lookDrift = 1; st.count = 0;
-    for (const a of [st.lOn, st.grow, st.lx, st.tx, st.drop, st.tdrop, st.lr, st.tr, st.bp, st.glow, st.want, st.flare, st.ax, st.az, st.vax, st.vaz, st.top, st.mid, st.score, st.ranked]) a.fill(0);
+    st.wide.fill(1);
+    for (const a of [st.lOn, st.grow, st.lx, st.tx, st.drop, st.tdrop, st.lr, st.tr, st.vlx, st.vlr, st.vWide, st.bp, st.glow, st.want, st.flare, st.ax, st.az, st.vax, st.vaz, st.top, st.mid, st.score, st.ranked]) a.fill(0);
     // what is fixed about each place: its mark, its phase, which way it is pushed, how it is turned
     for (let s = 0; s < SLOTS; s++) {
       const j = Math.floor(s / LMAX), q = s % LMAX;
       st.mark[s] = hash01(j * 7919 + 11, q * 3 + 1); st.ph[s] = TAU * hash01(j * 7919 + 13, q * 3 + 2); st.push[s] = hash01(j * 7919 + 17, q) < 0.5 ? -1 : 1; st.yaw[s] = (Math.PI / 6) * hash01(j * 7919 + 19, q);
       st.glow[s] = EMBER;
     }
-    st.lanterns = 0; st.lit = 0; st.share = 0; st.mark0 = 0; st.brightest = -1;
-    st.phi = -1.6; st.hv.fill(0); st.speed = SPEED[0]; st.wave = 0; st.amp = WAVE[0]; st.inY = 0; st.inR = 0; st.coilOn = 0; st.coilW = 0; st.coilT = 0; st.theta = 0; st.part = 0; st.thetaEnd = 0; st.angL = 0; st.uncoil = 0; st.exit0 = 0; st.thetaJ = 0; st.rear = 0; st.jaw = JAW[0]; st.jawKick = 0;
+    st.lanterns = 0; st.lit = 0; st.share = 0; st.mark0 = 0; st.edgeW = SCORE[4]; st.brightest = -1;
+    st.phi = -1.6; st.hv.fill(0); st.tvel.fill(0); st.wT = 0; st.unAt = 0; st.speed = SPEED[0]; st.wave = 0; st.amp = WAVE[0]; st.inY = 0; st.inR = 0; st.coilOn = 0; st.coilW = 0; st.coilT = 0; st.theta = 0; st.part = 0; st.thetaEnd = 0; st.angL = 0; st.uncoil = 0; st.exit0 = 0; st.thetaJ = 0; st.rear = 0; st.jaw = JAW[0]; st.jawKick = 0;
     st.look.set([1, 0, 0]); st.lookW = 0; st.face.set([1, 0, 0]); st.hHead = -1; st.hCount = 0; st.hx.fill(0); st.hy.fill(0); st.hz.fill(0);
     loopAt(st.phi, st.hp); pearlOn(st, st.pearl);
     st.fireAt.fill(Infinity); st.hung.fill(1); st.cPos.fill(0); st.swing.fill(0); st.rehangAt.fill(Infinity); st.fired = 0;
@@ -312,7 +324,7 @@
     st.lK.fill(-1); st.lBorn.fill(0); st.lStep.fill(0); st.lFlick.fill(0); st.cLight.fill(0); st.lRank.fill(-1); st.lHeld.fill(-1);
     st.stage = NONE; st.at = -Infinity; st.stageAt = -Infinity; st.restUntil = -Infinity; st.answer = 1; st.cDone.fill(1); st.sDone.fill(1);
     st.celebrations = 0; st.resumes = 0; st.thumps = 0; st.accents = 0; st.accentsHeld = 0; st.lastAccent = -Infinity; st.accentsNow = 0; st.restarts = 0; st.flareKick = 0;
-    st.rehung = 1; st.hungFor = -1; st.nextIdle = IDLE_POP[0]; st.most.fill(LR); st.mostE.fill(LR); st.rowBy.fill(1);
+    st.rehung = 1; st.hungFor = -1; st.nextIdle = IDLE_POP[0]; st.most.fill(LR); st.rowBy.fill(1);
   }
   // The street's own generator: 0 to 1, its state kept as a number in the street.
   function rand(st) {
@@ -330,6 +342,12 @@
   }
   // A look eased toward its setting, one step: put on it once within a ten-thousandth.
   const toward = (cur, want, k) => (Math.abs(cur + (want - cur) * k - want) < 1e-4 ? want : cur + (want - cur) * k);
+  // x[i] followed toward `want` by a spring at w a second, critically damped (so it starts and stops gently, and never passes it from
+  // still), its speed in v[i], one step: put on it once within a ten-thousandth and all but still.
+  function spring(x, v, i, want, w) {
+    v[i] += (w * w * (want - x[i]) - 2 * w * v[i]) * STEP; x[i] += v[i] * STEP;
+    if (Math.abs(x[i] - want) < 1e-4 && Math.abs(v[i]) < 1e-3) { x[i] = want; v[i] = 0; }
+  }
 
   // One step of the ear: each voice's z, the voice's shape and colour, and each voice's row.
   function hear(st, how) {
@@ -369,8 +387,7 @@
   function snapLooks(st, how) {
     st.lookAlpha = how.alpha; st.lookInner = how.inner; st.lookRate = how.rate; st.lookDrift = how.drift; st.count = clamp(Math.round(how.count), 0, LMAX);
     hang(st); st.hungFor = st.count;
-    for (let s = 0; s < SLOTS; s++) if (st.lOn[s]) { st.grow[s] = 1; st.lx[s] = st.tx[s]; st.drop[s] = st.tdrop[s]; st.lr[s] = st.tr[s]; }
-    st.mostE.set(st.most);
+    for (let s = 0; s < SLOTS; s++) if (st.lOn[s]) { st.grow[s] = 1; st.lx[s] = st.tx[s]; st.drop[s] = st.tdrop[s]; st.lr[s] = st.tr[s]; st.wide[s] = wideFor(st, Math.floor(s / LMAX), s); st.vlx[s] = 0; st.vlr[s] = 0; st.vWide[s] = 0; }
     poseLanterns(st);
   }
   // One step of the level, the syllables and the wind.
@@ -405,8 +422,8 @@
       // keep STAGGER[2] from it
       const row = (staggered ? 2 : 1) * gap - STAGGER[3] * gap, most = 0.5 * (row - STAGGER[2]);
       // how large a lantern may be drawn on a small canvas: as large as keeps it clear of its neighbours, on a string that is not staggered
-      // (on one that is, no larger than the least a lantern is, so each is drawn at its own size); eased to as the count changes, and a
-      // string with none left keeps its last, for those growing out
+      // (on one that is, no larger than the least a lantern is, so each is drawn at its own size); each lantern's own share of it is
+      // followed by a spring as the count changes (wideFor, stepLanterns), and a string with none left keeps its last
       if (m > 0) st.most[j] = staggered ? 0.92 * LR : most;
       st.rowBy[j] = staggered ? 2 : 1;   // a lantern's neighbours in its row: the next but one on a staggered string
       for (let q = 0; q < LMAX; q++) {
@@ -417,6 +434,7 @@
         const x = -S.span + gap * (q + 0.5) + (h1 - 0.5) * STAGGER[3] * gap;
         if (!st.lOn[s]) { st.lOn[s] = 1; if (st.grow[s] <= 0) { st.lx[s] = x; st.lr[s] = R; } }
         st.tx[s] = x; st.tr[s] = R;
+        if (st.grow[s] <= 0) { st.wide[s] = wideFor(st, j, s); st.vlx[s] = 0; st.vlr[s] = 0; st.vWide[s] = 0; }
         st.tdrop[s] = HANG[0] + (q % 2) * HANG[1] + HANG[2] * h2 + (big ? HANG[3] : 0) + (staggered && q % 2 ? STAGGER[1] * LR : 0);
         st.bp[s] = clamp((x / S.span * 0.5 + 0.5) * VOICES - 0.5, 0, VOICES - 1);
         if (st.grow[s] <= 0) st.drop[s] = st.tdrop[s];
@@ -437,9 +455,11 @@
     out[0] = Math.sin(az); out[1] = -Math.cos(az) * Math.cos(ax); out[2] = -Math.cos(az) * Math.sin(ax);
     return out;
   }
-  // How large lantern s of string j is drawn on a canvas kS smaller than the usual (as large as its neighbours allow, up to kS, and up
-  // to the string's own most).
-  const drawnR = (st, j, s, kS) => st.lr[s] * Math.min(kS, STRINGS[j].big || kS, Math.max(1, st.mostE[j] / st.lr[s])) * ease(st.grow[s]);
+  // How much larger lantern s of string j may be drawn on a small canvas: as large as its neighbours allow (the string's most), up to the
+  // most any canvas draws it (SMALL) and the string's own most. Followed by st.wide.
+  const wideFor = (st, j, s) => Math.min(SMALL[1], STRINGS[j].big || SMALL[1], Math.max(1, st.most[j] / st.lr[s]));
+  // How large lantern s of string j is drawn on a canvas kS smaller than the usual: up to kS times larger, as far as st.wide allows.
+  const drawnR = (st, j, s, kS) => st.lr[s] * Math.min(kS, st.wide[s]) * ease(st.grow[s]);
   // How far lantern s is drawn swung to the side on a canvas kS smaller: its own swing, eased off so that no part of it (down to the foot
   // of its tassel) goes more than SWING[5] of the way to either neighbour in its row, as they are drawn there. Only to the side do two
   // lanterns of a string come together; away from the street they keep their distance.
@@ -470,6 +490,11 @@
       st.mid[o] = CP[0] + HDIR[0] * m; st.mid[o + 1] = CP[1] + HDIR[1] * m; st.mid[o + 2] = CP[2] + HDIR[2] * m;
     }
   }
+  // The mean gap between the score of the lantern i places from the dimmest and its neighbours' each side (n of them, sorted, n over 1).
+  function gapAt(sorted, n, i) {
+    const lo = Math.max(0, i - 1), hi = Math.min(n - 1, i + 1);
+    return (sorted[hi] - sorted[lo]) / (hi - lo);
+  }
   // A lantern's band's row, between the two bands it sits between.
   function rowAt(st, bp) {
     const b0 = Math.floor(bp), f = bp - b0, b1 = Math.min(VOICES - 1, b0 + 1);
@@ -481,14 +506,15 @@
     if (st.count !== st.hungFor) { hang(st); st.hungFor = st.count; }
     const k = 1 - Math.exp(-LOOK_RATE * STEP), kg = 1 - Math.exp(-GROW_RATE * STEP), t = st.clock;
     let n = 0;
-    // on each string: whether a lantern taken down is still drawn (MAKE_ROOM[0]), and how far the furthest staying is from its place
+    // on each string: whether a lantern taken down is still drawn (MAKE_ROOM[0]), and how far the furthest staying is from its place, or
+    // drawn larger (on the smallest canvas) than it will be
     st.going.fill(0); st.away.fill(0);
     for (let s = 0; s < SLOTS; s++) {
       if (st.grow[s] <= 0) continue;
       const j = Math.floor(s / LMAX);
-      if (!st.lOn[s]) { if (st.grow[s] > MAKE_ROOM[0]) st.going[j] = 1; } else st.away[j] = Math.max(st.away[j], Math.abs(st.lx[s] - st.tx[s]));
+      if (!st.lOn[s]) { if (st.grow[s] > MAKE_ROOM[0]) st.going[j] = 1; }
+      else st.away[j] = Math.max(st.away[j], Math.abs(st.lx[s] - st.tx[s]), st.lr[s] * (st.wide[s] - wideFor(st, j, s)));
     }
-    for (let j = 0; j < NSTR; j++) if (!st.going[j]) st.mostE[j] = toward(st.mostE[j], st.most[j], k);
     for (let s = 0; s < SLOTS; s++) {
       const on = st.lOn[s], j = Math.floor(s / LMAX);
       if (!on && st.grow[s] <= 0) continue;
@@ -496,7 +522,12 @@
       if (!on || st.away[j] <= MAKE_ROOM[1]) st.grow[s] += (on - st.grow[s]) * kg;
       if (Math.abs(on - st.grow[s]) < 1e-4) st.grow[s] = on;
       if (st.grow[s] <= 0) { st.glow[s] = EMBER; st.flare[s] = 0; st.ax[s] = 0; st.az[s] = 0; st.vax[s] = 0; st.vaz[s] = 0; continue; }
-      if (on && !st.going[j]) { st.lx[s] = toward(st.lx[s], st.tx[s], k); st.drop[s] = toward(st.drop[s], st.tdrop[s], k); st.lr[s] = toward(st.lr[s], st.tr[s], k); }
+      // to its place and its size, each by a spring (so none starts or stops at once), and how much larger it may be drawn on a small
+      // canvas toward what its neighbours allow
+      if (on && !st.going[j]) {
+        spring(st.lx, st.vlx, s, st.tx[s], LOOK_RATE); st.drop[s] = toward(st.drop[s], st.tdrop[s], k); spring(st.lr, st.vlr, s, st.tr[s], SIZE_RATE);
+        spring(st.wide, st.vWide, s, wideFor(st, j, s), SIZE_RATE);
+      } else { st.vlx[s] = 0; st.vlr[s] = 0; st.vWide[s] = 0; }
       // its score: its band's row, its own mark, its wander, and more while it is lit
       st.score[s] = rowAt(st, st.bp[s]) + SCORE[0] * st.mark[s] + SCORE[1] * Math.sin(SCORE[2] * t + st.ph[s]) + (st.want[s] > 0.5 ? SCORE[3] : 0);
       if (!how.mic) st.score[s] = Math.sin(0.9 * t - st.bp[s] * 0.8) + SCORE[0] * st.mark[s];
@@ -506,23 +537,27 @@
     // the share lit, and the mark it sets: the score the share's lantern has (those over it lit)
     const q = how.mic ? st.answer * st.talk * clamp(SHARE[0] + SHARE[1] * st.sea + SHARE[2] * st.lift, 0, SHARE[3]) : how.idle ? IDLE_SHARE * st.answer : 0;
     st.share = q;
-    let mark = Infinity;
+    let mark = Infinity, w = SCORE[4];
     if (n > 0 && q > 0) {
       const sorted = st.ranked;
       sorted.fill(Infinity, n); sorted.sort();   // the places past the last lantern sort to the end, so no new list is made each step
       // where the share's edge falls among the lanterns, counted from the dimmest: about q times n of them are over it
       const at = n - q * n - EDGE[0];
-      if (at <= 0) mark = sorted[0] + at * EDGE[1];
-      else if (at >= n - 1) mark = sorted[n - 1] + (at - n + 1) * EDGE[1];
+      // how wide the edge is: SCORE[4], or as wide as the scores lie apart there if that is wider (each lantern's mean gap to the next
+      // each side, followed between two lanterns), so with few lanterns, far apart, the next lantern starts to light as the one before
+      // fills, and every one of them follows the voice; past the ends, the mark goes on by as many edges a place as SCORE[4]'s EDGE[1]
+      if (n > 1) { const a = clamp(at, 0, n - 1), i0 = Math.min(n - 2, Math.floor(a)), f = a - i0; w = Math.max(SCORE[4], gapAt(sorted, n, i0) * (1 - f) + gapAt(sorted, n, i0 + 1) * f); }
+      if (at <= 0) mark = sorted[0] + at * EDGE[1] * w / SCORE[4];
+      else if (at >= n - 1) mark = sorted[n - 1] + (at - n + 1) * EDGE[1] * w / SCORE[4];
       else { const i0 = Math.floor(at), f = at - i0; mark = sorted[i0] * (1 - f) + sorted[i0 + 1] * f; }
     }
-    st.mark0 = mark;
+    st.mark0 = mark; st.edgeW = w;
     const fl = st.stage === BANG || st.stage === HOLD, since = t - st.at;
     let lit = 0, best = -1, bestE = 0;
     for (let s = 0; s < SLOTS; s++) {
       if (st.grow[s] <= 0) continue;
       const j = Math.floor(s / LMAX), on = st.lOn[s];
-      st.want[s] = on && mark < Infinity ? sstep(mark - SCORE[4], mark + SCORE[4], st.score[s]) : 0;
+      st.want[s] = on && mark < Infinity ? sstep(mark - w, mark + w, st.score[s]) : 0;
       const before = st.glow[s];
       st.glow[s] = follow(st.glow[s], EMBER + (1 - EMBER) * st.want[s], GLOW_RATE[0], GLOW_RATE[1]);
       // the celebration's flare, rippling out from the middle (an accent's kick is put on it as it is drawn: dress)
@@ -573,7 +608,7 @@
     const dx = LB[0] - LA[0], dy = LB[1] - LA[1], dz = LB[2] - LA[2];
     return Math.max(0, -dz / (Math.hypot(dx, dy, dz) || 1));
   }
-  const TGT = new Float64Array(3);
+  const TGT = new Float64Array(3), VO = new Float64Array(3), VN = new Float64Array(3);
   // Where the dragon gets in to the coil (half-way in), coming in from where the loop has the target now as stepDragon brings it (at the
   // dragon's speed now, the climb's bottom at yB): how long after now, and at what angle about the coil's middle; into PLAN.
   const PLAN = new Float64Array(2);
@@ -616,13 +651,19 @@
       if (st.uncoil === 1) {
         // uncoiling: on round the way it climbed, out past its turns, then up to the loop's back, at the dragon's speed; there it goes
         // on round the loop, and the coil's look (its stillness, jaw, pearl and neck) eases off from then
-        const wide = COIL.R + COIL.WIDE * sstep(0, COIL.WIDEN, st.exit0 - st.theta);
-        st.theta = Math.max(st.thetaJ, st.theta - st.speed * STEP / (wide * Math.hypot(Math.sin(st.theta), COIL.RZ * Math.cos(st.theta))));
+        // (getting going over GO); what is left of the step that joins the loop is taken on round it
+        const wide = COIL.R + COIL.WIDE * sstep(0, COIL.WIDEN, st.exit0 - st.theta), go = sstep(0, COIL.GO, st.clock - st.unAt);
+        const dth = go * st.speed * STEP / (wide * Math.hypot(Math.sin(st.theta), COIL.RZ * Math.cos(st.theta))), over = Math.max(0, st.thetaJ - (st.theta - dth));
+        st.theta = Math.max(st.thetaJ, st.theta - dth);
         rr = COIL.R + COIL.WIDE * sstep(0, COIL.WIDEN, st.exit0 - st.theta);
         loopAt(Math.PI, LB);
         y = COIL.HIGH + (LB[1] - COIL.HIGH) * ease((st.exit0 - st.theta - COIL.WIDEN) / (st.exit0 - st.thetaJ - COIL.WIDEN));
         wT = 1; wY = 1;
-        if (st.theta === st.thetaJ) { st.uncoil = 2; st.coilOn = 0; st.phi = Math.PI; }
+        if (st.theta === st.thetaJ) {
+          loopAt(Math.PI - 0.005, LA); loopAt(Math.PI + 0.005, LB);
+          const dlJ = Math.hypot(LB[0] - LA[0], LB[1] - LA[1], LB[2] - LA[2]) / 0.01;
+          st.uncoil = 2; st.coilOn = 0; st.phi = Math.PI + (dth > 0 ? over / dth : 0) * st.speed * (1 + SPEED[3] * awayAt(Math.PI)) / Math.max(0.5, dlJ) * STEP;
+        }
       } else {
         // coming in and climbing: on round the loop while it comes down (or up) to the climb's bottom, at VY at most; then in to the
         // coil at VIN at most, going round no faster than CAP over its distance from the middle allows; round at TURN, slowing to a stop
@@ -638,18 +679,37 @@
         y = COIL.HIGH - COIL.PITCH * clamp(st.theta - st.thetaEnd, 0, st.part) / TAU;
         rr = rL + (COIL.R - rL) * ease(st.inR); wY = ease(st.inY); wT = wY;
       }
-      if (st.uncoil === 2) { loopAt(st.phi, TGT); wT = 0; } else {
+      if (st.uncoil === 2) loopAt(st.phi, TGT); else {
         TGT[0] = COIL.X + rr * Math.cos(st.theta); TGT[1] += (y - TGT[1]) * wY; TGT[2] = COIL.Z + COIL.RZ * rr * Math.sin(st.theta);
       }
     }
-    // the head follows, as a spring, and lays its trail; in the coil it is told how fast its target goes, so it keeps to the coil
-    const k2 = SPRING * SPRING, k1 = 2 * SPRING, p = st.hp, v = st.hv, tg = st.tgt, first = st.hCount === 0;
-    for (let a = 0; a < 3; a++) { const tv = first ? 0 : (TGT[a] - tg[a]) / STEP; v[a] += (k2 * (TGT[a] - p[a]) + k1 * (wT * tv - v[a])) * STEP; p[a] += v[a] * STEP; tg[a] = TGT[a]; }
+    // back on its loop, the coil's way of following eases off with the coil's look
+    if (st.uncoil === 2) wT = ease(st.coilW);
+    // the head follows, as a spring, and lays its trail; in the coil it is told how its target goes (wT of it) and aims a step behind it,
+    // so that once on it, it keeps to it exactly, a step late, however it turns or brakes: it never runs past where the climb stops nor
+    // creeps back; as wT eases off it falls behind only as it eases
+    const k2 = SPRING * SPRING, k1 = 2 * SPRING, p = st.hp, v = st.hv, tg = st.tgt, tvl = st.tvel, first = st.hCount === 0;
+    VO[0] = v[0]; VO[1] = v[1]; VO[2] = v[2];
+    for (let a = 0; a < 3; a++) {
+      const tv = first ? 0 : (TGT[a] - tg[a]) / STEP;
+      let u = v[a] - wT * tvl[a];
+      u += (k2 * (TGT[a] - wT * tv * STEP - p[a]) - k1 * u) * STEP;
+      v[a] = u + wT * tv; tg[a] = TGT[a]; tvl[a] = tv;
+    }
+    st.wT = wT;
+    // coming in to the coil (where it never stops) it turns no more sharply than BEND, so the body it lays there is never creased
+    const sn = Math.hypot(v[0], v[1], v[2]), so = Math.hypot(VO[0], VO[1], VO[2]);
+    if (st.coilOn && !st.uncoil && st.inR < 1 && sn > 1e-6 && so > 1e-6 && (v[0] * VO[0] + v[1] * VO[1] + v[2] * VO[2]) / (sn * so) < Math.cos(Math.min(Math.PI, sn * STEP / BEND))) {
+      for (let a = 0; a < 3; a++) { VO[a] /= so; VN[a] = v[a] / sn; }
+      turnToward(VO, VN, sn * STEP / BEND, VN);
+      for (let a = 0; a < 3; a++) v[a] = VN[a] * sn;
+    }
+    for (let a = 0; a < 3; a++) p[a] += v[a] * STEP;
     if (st.hCount === 0) pushHist(st, p[0], p[1], p[2]);
     let gx = p[0] - st.hx[st.hHead], gy = p[1] - st.hy[st.hHead], gz = p[2] - st.hz[st.hHead], gl = Math.hypot(gx, gy, gz);
     while (gl >= DS) { const f = DS / gl; pushHist(st, st.hx[st.hHead] + gx * f, st.hy[st.hHead] + gy * f, st.hz[st.hHead] + gz * f); gx = p[0] - st.hx[st.hHead]; gy = p[1] - st.hy[st.hHead]; gz = p[2] - st.hz[st.hHead]; gl = Math.hypot(gx, gy, gz); }
     // the waves along the body
-    st.amp = follow(st.amp, (WAVE[0] + WAVE[1] * lvl) * (1 - st.coilW), 2, 0.8);
+    st.amp = follow(st.amp, (WAVE[0] + WAVE[1] * lvl) * (1 - st.coilW), 2, st.coilOn ? 3 : 0.8);
     st.wave = (st.wave + TAU * (WAVE[3] + WAVE[4] * lvl) * STEP) % (TAU * 1000);
     st.rear = follow(st.rear, st.coilOn && !st.uncoil && st.inR >= 1 && st.theta - st.thetaEnd < COIL.REAR ? 1 : 0, 2, 1.2);
     pearlOn(st, LA);
@@ -688,12 +748,16 @@
     // the look, as wanted: the viewer, and the lantern as far as its pull has come in
     wx = LOOK[0] * cx + (wx - LOOK[0] * cx) * st.lookW; wy = LOOK[0] * cy + (wy - LOOK[0] * cy) * st.lookW; wz = LOOK[0] * cz + (wz - LOOK[0] * cz) * st.lookW;
     const wl = Math.hypot(wx, wy, wz) || 1; WANT[0] = wx / wl; WANT[1] = wy / wl; WANT[2] = wz / wl;
-    // no further round than NECK from the way it is going (in the coil, wherever the viewer is)
-    const neck = NECK + (Math.PI - NECK) * ease(st.coilW);
+    // no further round than NECK from the way it is going (in the coil, wherever the viewer is; uncoiling, it looks where it is going again
+    // as it goes on round, the first WIDEN of the way)
+    const neck = NECK + (Math.PI - NECK) * ease(st.coilW) * (st.uncoil ? 1 - sstep(0, COIL.WIDEN, st.exit0 - st.theta) : 1);
     turnToward(GO, WANT, neck, WANT);
     for (let a = 0; a < 3; a++) st.look[a] = follow(st.look[a], WANT[a], LOOK[2], LOOK[2]);
+    // and the look itself, following, is held to the neck too: as the way it goes turns faster than its look can follow, it is turned with it
     const ll = Math.hypot(st.look[0], st.look[1], st.look[2]) || 1;
     for (let a = 0; a < 3; a++) st.face[a] = st.look[a] / ll;
+    turnToward(GO, st.face, neck, st.face);
+    for (let a = 0; a < 3; a++) st.look[a] = st.face[a] * ll;
   }
   // The direction `from` turned toward `to` by at most `most` radians, into out (both unit).
   function turnToward(from, to, most, out) {
@@ -1077,17 +1141,21 @@
     st.cDone.fill(0); st.sDone.fill(0);
     // the dragon climbs round its pearl, at the loop's middle, the way the loop goes round it: on round the loop while it comes down (or
     // up) to the climb's bottom, then in, then up the coil at TURN to END, facing the street. Where it gets in is planned (twice: with the
-    // climb's bottom at its usual height, then at the one that gives); from there it climbs to END about as far as it turns at TURN until
-    // RISE_T after the thump, at least MIN turns; the way in is kept at the climb's bottom.
+    // climb's bottom at its usual height, then at the one that gives); from there it climbs to END as far round as it can without its
+    // bottom coming lower than the floor below (within a turn of the most it may); the way in is kept at the climb's bottom.
     st.coilOn = 1; st.uncoil = 0; st.coilT = 0; st.inY = 0; st.inR = 0;
     loopAt(st.phi, LB);
     st.theta = st.angL = Math.atan2((LB[2] - COIL.Z) / COIL.RZ, LB[0] - COIL.X);
-    let yB = COIL.HIGH - 1.4 * COIL.PITCH;
+    // how low the climb may start: FLOOR[1] where the thump finds the head at the loop's very back (there it climbs nine tenths of a turn
+    // or more, so its tail is off the way in before its head comes back by to join the loop), FLOOR[0] everywhere else (a climb from lower
+    // comes in low and near enough to the viewer for its beards to reach the foot of the picture), eased between a little way round
+    const fr = sstep(-0.95, -0.8, Math.cos(st.phi + 0.2)), floor = COIL.FLOOR[1] + (COIL.FLOOR[0] - COIL.FLOOR[1]) * fr;
+    const most = (COIL.HIGH - floor) / COIL.PITCH * TAU, least = most - TAU;
+    let yB = COIL.HIGH - COIL.PITCH * (most - 0.5 * TAU) / TAU;
     for (let pass = 0; pass < 2; pass++) {
       planIn(st, yB);
-      const near = PLAN[1] - COIL.TURN * Math.max(0, COIL.RISE_T - PLAN[0]);
-      st.thetaEnd = near + wrapPi(COIL.END - near);
-      while (PLAN[1] - st.thetaEnd < COIL.MIN * TAU) st.thetaEnd -= TAU;
+      const x = PLAN[1] - least - COIL.END;
+      st.thetaEnd = PLAN[1] - least - (x % TAU + TAU) % TAU;
       st.part = PLAN[1] - st.thetaEnd; yB = COIL.HIGH - COIL.PITCH * st.part / TAU;
     }
     return true;
@@ -1115,13 +1183,24 @@
   // until the mic has been on 0.4 s) holds only while it is whole, so it is kept here: until the mic has been on MIC_REARM since it last came
   // on (or since this machine was made, as at page load), the machine is shown no peak. A pop as the mic opens starts nothing and adds
   // nothing, after a celebration as before the first. (How long the mic has been on is kept for each machine, not in the street.) The
-  // machine starts again, whole, if the page stopped drawing for a second while it was in pieces (counted); the mic has not come on anew
-  // (that is kept here), so the machine is then told its own wait is past and shown the frame's peak again: a thump as the page draws
-  // again, or just after, is heard. Says what the machine said (a thump on the frame of the stall: 'shatter').
+  // machine starts again, whole, if the page stopped drawing for a second while it was in pieces (counted); if the mic has been on 0.4 s
+  // all the same (kept here, from the frames that saw it off and the capture's word that it opened anew: micOpening), the machine is then
+  // told its own wait is past and shown the frame's peak again: a thump as the page draws again, or just after, is heard; if it opened
+  // anew in the stall, a pop as it opened is not. Says what the machine said (a thump on the frame of the stall: 'shatter').
+  // The page's capture says 'acquiring' (a 'timbre:mic' event) each time it opens the mic anew, at once, even while the page draws nothing
+  // (a hidden source): each is counted (micOpening), and a machine that has not seen the latest counts its mic as coming on at the frame
+  // that first sees it (that frame's time not counted). So a mic closed and opened again while no frame saw it off still waits its
+  // MIC_REARM of scene time from the first frame drawn after, a stall or not.
+  let micOpens = 0;
+  const micSeen = new WeakMap();
+  function micOpening() { micOpens++; }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('timbre:mic', (e) => { if (e && e.detail && e.detail.state === 'acquiring') micOpening(); });
   const micOnFor = new WeakMap();
   function heedMachine(st, machine, ask) {
     ask.reconnectS = Infinity;
-    const on = ask.live ? (micOnFor.get(machine) || 0) + ask.dt : 0;
+    const anew = micSeen.has(machine) && micSeen.get(machine) !== micOpens;
+    micSeen.set(machine, micOpens);
+    const on = ask.live && !anew ? (micOnFor.get(machine) || 0) + ask.dt : 0;
     micOnFor.set(machine, on);
     const peak = ask.peak;
     if (on < MIC_REARM) ask.peak = 0;
@@ -1163,7 +1242,7 @@
         // the smoke clears, the dragon uncoils (on round the coil, out past its turns, up to the loop's back) and the crackers are hung again
         st.stage = CLEAR; st.stageAt = t; st.rehung = 0;
         for (let j = 0; j < st.smHi; j++) if (st.smOn[j]) st.smDoom[j] = t + CLEARING[0] * rand(st);
-        st.uncoil = 1; st.exit0 = st.theta;
+        st.uncoil = 1; st.exit0 = st.theta; st.unAt = t;
         let gap = ((st.theta + 0.5 * Math.PI) % TAU + TAU) % TAU;   // on to the coil's back, next round (time to widen first): the loop's back
         if (gap < COIL.WIDEN + 1) gap += TAU;
         st.thetaJ = st.theta - gap;
@@ -1525,7 +1604,7 @@
   // How far a pole hanging from (x, y, z) reaches: POLE_LEN, or less, to just over the body under it (each ring taken as a cap a little
   // wider and higher than the ring, smooth, so the pole's end moves smoothly as the body passes under), its own ring's neighbours (NEAR
   // each way) left out (none, for -1).
-  const POLE_LEN = 2.4, POLE_CLEAR = 0.08, NEAR = 10;
+  const POLE_LEN = 2.4, POLE_CLEAR = 0.08, NEAR = 10, POLE_EASE = 0.6;
   function poleReach(out, x, y, z, own) {
     const rc = out.rc, rr = out.rr;
     let reach = POLE_LEN;
@@ -1535,7 +1614,44 @@
       if (h2 >= w * w || rc[o + 1] - r >= y) continue;
       reach = Math.min(reach, y - (rc[o + 1] + r - h2 / (2.56 * r)));
     }
+    if (own < 0) reach = Math.min(reach, overHead(out, x, y, z));
     return Math.max(0.01, reach);
+  }
+  // The head's and the jaw's solid balls as poleReach takes them: each its middle, its turn (by rows) and one over each half-size, the
+  // half-sizes POLE_CLEAR larger (in the head's own measure).
+  const SOLIDS = [HEAD_SOLID, JAW_SOLID].map((list) => list.map(([x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0]) => ({
+    c: [x, y, z], R: eulerXYZ(rx, ry, rz, new Float64Array(9)), k: [sx, sy, sz].map((s) => 1 / (s + POLE_CLEAR / HS)) })));
+  // How far the pearl's pole, hanging from (x, y, z), reaches over the head and the jaw as they are drawn (the sheet's head and jaw): each
+  // solid ball taken as a cap as the rings are, in its own measure, wider and higher than the ball and as deep below its middle as above;
+  // where the pole hangs from inside a cap, it is not drawn (a hundredth); it is let down smoothly to its whole length over POLE_EASE (in
+  // the street's own units, so as fast as the head moves and no faster) as the ball passes clear of its side and as the ball rises
+  // wholly above where it hangs.
+  function overHead(out, x, y, z) {
+    const m = out.head, s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], hs = Math.sqrt(s2), dx = x - m[12], dy = y - m[13], dz = z - m[14];
+    // where it hangs from and the way down, in the head's own measure
+    const ax = (m[0] * dx + m[1] * dy + m[2] * dz) / s2, ay = (m[4] * dx + m[5] * dy + m[6] * dz) / s2, az = (m[8] * dx + m[9] * dy + m[10] * dz) / s2;
+    const bx = -m[1] / s2, by = -m[5] / s2, bz = -m[9] / s2;
+    let reach = POLE_LEN;
+    for (let w = 0; w < 2; w++) {
+      let px = ax, py = ay, qx = bx, qy = by;
+      if (w) { const c = Math.cos(out.jaw), s = Math.sin(out.jaw), ux = ax - JAW_AT[0], uy = ay - JAW_AT[1]; px = c * ux + s * uy; py = c * uy - s * ux; qx = c * bx + s * by; qy = c * by - s * bx; }
+      for (const b of SOLIDS[w]) {
+        // into the ball's own frame, over its half-sizes: the pole is a + s b there, s its length down
+        const R = b.R, ex = px - b.c[0], ey = py - b.c[1], ez = az - b.c[2];
+        const a0 = (R[0] * ex + R[3] * ey + R[6] * ez) * b.k[0], a1 = (R[1] * ex + R[4] * ey + R[7] * ez) * b.k[1], a2 = (R[2] * ex + R[5] * ey + R[8] * ez) * b.k[2];
+        const b0 = (R[0] * qx + R[3] * qy + R[6] * bz) * b.k[0], b1 = (R[1] * qx + R[4] * qy + R[7] * bz) * b.k[1], b2 = (R[2] * qx + R[5] * qy + R[8] * bz) * b.k[2];
+        const bb = b0 * b0 + b1 * b1 + b2 * b2, ab = a0 * b0 + a1 * b1 + a2 * b2, bl = Math.sqrt(bb), at = -ab / bb, rho = Math.sqrt(Math.max(0, a0 * a0 + a1 * a1 + a2 * a2 - ab * ab / bb));
+        // in the street's units: how far the pole passes clear of the ball's side (along the way out from its middle), and how far the
+        // ball's lowest point is above where the pole hangs from
+        const k0 = b.k[0] * b.k[0], k1 = b.k[1] * b.k[1], k2 = b.k[2] * b.k[2], q0 = (a0 + at * b0) / b.k[0], q1 = (a1 + at * b1) / b.k[1], q2 = (a2 + at * b2) / b.k[2];
+        const side = rho > 1 ? (1 - 1 / rho) * hs * Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2) : 0;
+        const over = ((a0 * b0 / k0 + a1 * b1 / k1 + a2 * b2 / k2) - Math.sqrt(b0 * b0 / (k0 * k0) + b1 * b1 / (k1 * k1) + b2 * b2 / (k2 * k2))) * s2;
+        if (side >= POLE_EASE || over >= POLE_EASE) continue;
+        const half = Math.max(0, 1 - rho * rho / 2.56) / bl, top = Math.max(0.01, at - half);
+        reach = Math.min(reach, top + (POLE_LEN - top) * Math.max(sstep(0, POLE_EASE, side), sstep(0, POLE_EASE, over)));
+      }
+    }
+    return reach;
   }
 
   // ── The look of things ──────────────────────────────────────────────────────
@@ -1984,14 +2100,10 @@
       const red = lin([200, 26, 28]), redDeep = lin([120, 12, 16]), gold = lin([242, 182, 56]), goldDeep = lin([196, 124, 32]), cream = lin([250, 238, 210]), white = lin([252, 250, 244]);
       const black = lin([12, 8, 10]), mouth = lin([66, 8, 12]), amber = lin([255, 168, 24]), green = lin([40, 150, 80]);
       const hp = [];
-      hp.push({ ...ball(1, -0.08, 0.12, 0, 0.5, 0.4, 0.42), c: red });                  // the skull
-      for (const z of [1, -1]) hp.push({ ...ball(1, 0.1, -0.02, 0.26 * z, 0.3, 0.22, 0.2), c: red });   // the cheeks
-      hp.push({ ...ball(1, 0.52, 0.04, 0, 0.56, 0.2, 0.3, 0, 0, 0.07), c: red });       // the snout
-      hp.push({ ...ball(1, 0.62, 0.23, 0, 0.32, 0.07, 0.12, 0, 0, -0.22), c: gold });   // the ridge up the snout
-      hp.push({ ...ball(1, 0.99, 0.14, 0, 0.17, 0.16, 0.27), c: gold });                // the nose
-      hp.push({ ...ball(1, 0.1, 0.43, 0, 0.3, 0.1, 0.22, 0, 0, 0.35), c: gold });      // the forehead plate
+      // the skull, the cheeks, the snout, the ridge up it, the nose and the forehead plate (HEAD_SOLID)
+      [red, red, red, red, gold, gold, gold].forEach((c, i) => hp.push({ ...ball(1, ...HEAD_SOLID[i]), c }));
       hp.push({ ...ball(0.075, 0.2, 0.52, 0, 1, 1, 1, 0, 0, 0, 12), c: green });        // a jewel on it
-      hp.push({ ...ball(1, 0.48, -0.08, 0, 0.42, 0.13, 0.24), c: mouth });              // the inside of the mouth
+      hp.push({ ...ball(1, ...HEAD_SOLID[7]), c: mouth });                               // the inside of the mouth
       for (const z of [1, -1]) {
         // flared nostrils: a rim turned out and up, a dark hole, and a curl of gold flaring back from each
         hp.push({ g: ring(0.07, 0.03, 1.07, 0.21, 0.12 * z, [0.7, 0.5, 0.5 * z]), c: redDeep });
@@ -2028,8 +2140,8 @@
         hp.push({ g: cone(0.07, 0.42, [-0.25, 0.14 + 0.22 * cy, 0.25 * cz], [-0.8, 1.2 * cy, 1.2 * cz], 7), c: i % 2 ? red : cream });
       }
       const jp = [];
-      jp.push({ ...ball(1, 0.46, -0.04, 0, 0.5, 0.085, 0.27), c: red });                // the lower jaw
-      jp.push({ ...ball(1, 0.92, -0.03, 0, 0.14, 0.09, 0.2), c: gold });                // the chin
+      jp.push({ ...ball(1, ...JAW_SOLID[0]), c: red });                                  // the lower jaw
+      jp.push({ ...ball(1, ...JAW_SOLID[1]), c: gold });                                 // the chin
       jp.push({ ...ball(1, 0.44, 0.04, 0, 0.36, 0.035, 0.13), c: lin([226, 70, 96]) }); // the tongue, its tip curled
       jp.push({ ...ball(1, 0.86, 0.1, 0, 0.13, 0.03, 0.08, 0, 0, 0.6), c: lin([226, 70, 96]) });
       for (const z of [1, -1]) {
@@ -2329,17 +2441,17 @@
   globalThis.TimbreLunar = {
     FOV, TILT, FRAME, DIST, CAM0, TAN_V, ASPECTS, SWAY, ORBIT_MOST, SIDE_FADE, CANVAS_FADE, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, WIND, GUST,
-    STRINGS, NSTR, LMAX, SLOTS, LR, BIG, HANG, STAGGER, SHAPE_R, EMBER, GLOW_RATE, SHARE, SCORE, EDGE, IDLE_SHARE, GROW_RATE, MAKE_ROOM, SWING, FLARE, STR_SWAY,
-    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, NECK, LOOK, JAW, JAW_AT, BEARDS, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, CRACK,
+    STRINGS, NSTR, LMAX, SLOTS, LR, BIG, HANG, STAGGER, SHAPE_R, EMBER, GLOW_RATE, SHARE, SCORE, EDGE, IDLE_SHARE, GROW_RATE, MAKE_ROOM, SIZE_RATE, SWING, FLARE, STR_SWAY,
+    LOOP, NR, NS, BODY_LEN, BODY_R, S0, HS, SPEED, WAVE, SPRING, BEND, NECK, LOOK, JAW, JAW_AT, BEARDS, HEAD_SOLID, JAW_SOLID, PEARL, COIL, NECK_RINGS, HIST, DS, POLES, POLE_LEN, POLE_CLEAR, NEAR, POLE_EASE, CRACK,
     SPARKS, PAPERS, SMOKES, FLASHES, DEAD, GLITTER, SPARK, FLASH, SPARK_NAMES, RED_P, GOLD_P, SHRED, NL, LIGHTS, LAMP, POP, POP_GATE, POP_HOLD, IDLE_POP,
     NONE, BANG, HOLD, CLEAR, STAGE_NAMES, CELEB, CONFETTI, SHOWER, REST, ACCENT, MIC_REARM, DRIFTERS, SMOKE_IN, SMOKE_OUT, SMOKE_WEAR, SMOKE_DRAG, SMOKE_SPIN, CLEARING,
     GOLD, GOLD_PALE, FLASH_C, RED, RED2, GOLD_P1, GOLD_P2, HOT, FLARE_C,
     CORD_SEG, CORDS, CORD_W, CORD_PX, WSEG, WSIDES, SMALL, HEAD_AT, HEAD_TILT, EDGE_DARK, PALE_SEE, LINGER, LAMP_I, LAMP_R, SMOKE_C, SMOKE_LIT, KEY, PAPER_C, LIT_IN, FLARE_IN, PEARL_R, FLAME, HALO, CORD_C,
     project, orbitAt, countOf, alphaOf, innerOf, rateOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt, lin,
-    createStreet, lay, rand, hear, looks, snapLooks, levels, perString, cordY, hang, cordAt, hangDir, drawnR, sideOf, poseLanterns, rowAt, stepLanterns,
-    wrapPi, loopAt, pearlOn, awayAt, planIn, PLAN, poleReach, stepDragon, goingOf, headAt, lookStep, turnToward, facingAngle, stepJaw,
+    createStreet, lay, rand, hear, looks, snapLooks, levels, perString, cordY, hang, cordAt, hangDir, wideFor, drawnR, sideOf, poseLanterns, rowAt, stepLanterns,
+    wrapPi, loopAt, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, stepDragon, goingOf, headAt, lookStep, turnToward, facingAngle, stepJaw,
     spawn, kill, sparks, flash, flashLight, lookOf, stepSparks, paper, confettiBurst, confettiShower, drifter, paperShow, stepPaper, puff, stepSmoke, puffLook,
-    crackerAt, swingRoom, chain, stepCrackers, rehang, sourceLights, stepLights, popStep, celebrate, accent, heedGap, heedMachine, celebStep, stepStreet, advance, warmUp,
+    crackerAt, swingRoom, chain, stepCrackers, rehang, sourceLights, stepLights, popStep, celebrate, accent, heedGap, micOpening, heedMachine, celebStep, stepStreet, advance, warmUp,
     smallOf, createSheet, setMatrix, lanternTurn, eulerXYZ, axisTurn, through, tubeInto, waveAt, spineOf, dress, dressDragon,
     paintScales, paintFringe, paintFin, paintPoleFade, paintPuffs, definition,
   };

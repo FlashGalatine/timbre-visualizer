@@ -11576,16 +11576,19 @@ await import('./overlay/lunar.js');
   // `gaps` (frame: ms) where the page stopped drawing; the machine stepped first and its word heeded as the scene does it (heedMachine), the
   // threshold Celebration sensitivity `sens`'s; then the street advanced by the frame. Each peak the machine heard is logged: whether it came
   // with no celebration on and the rest over (out), and whether it started one or was an accent. The mic is on but where `mic(f)` says it is
-  // off: then the machine is told so, and no time passes for it or the street unless Idle animation is on (`idle`).
-  const run = ({ frames = 2400, thumps = [600], gaps = {}, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50, mic = null, idle = false, h0 = {} } = {}) => {
+  // off: then the machine is told so, and no time passes for it or the street unless Idle animation is on (`idle`). At the frames `opens`
+  // names, the page's capture says it has opened the mic anew (micOpening) before the frame is drawn.
+  const run = ({ frames = 2400, thumps = [600], gaps = {}, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50, mic = null, idle = false, h0 = {}, opens = [] } = {}) => {
     const st = mk(how(h0), seed), mach = HXl.createShatter({ random: HXl.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', 3600);
-    const thumpAt = new Set(thumps), ask = { now: 0, dt: 1 / 60, live: true, peak: 0, threshold: HXl.threshold(sens), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs };
+    const thumpAt = new Set(thumps), opensAt = new Set(opens), ask = { now: 0, dt: 1 / 60, live: true, peak: 0, threshold: HXl.threshold(sens), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs };
     let now = 100000, last = st.stage; const events = [], peaks = [], stages = [];
     for (let f = 0; f < frames; f++) {
       const gap = gaps[f] || 0; now += 1000 / 60 + gap;
       const on = mic ? mic(f) : true, live = on || idle;
       ask.now = now; ask.live = on; ask.dt = live ? 1 / 60 : 0; ask.peak = thumpAt.has(f) ? 1 : peak ? peak(f) : 0.05;
       const out = st.stage === K.NONE && st.clock >= st.restUntil, c0 = st.celebrations, a0 = st.accents;
+      // (the page's capture saying it has opened the mic anew, while nothing is drawn, before this frame)
+      if (opensAt.has(f) && K.micOpening) K.micOpening();
       const ev = K.heedMachine(st, mach, ask);
       if (ev === 'shatter' || ev === 'jostle') peaks.push({ f, t: st.clock, out, started: st.celebrations > c0, accent: st.accents > a0 });
       if (ev) events.push([ev, f, st.clock]);
@@ -11635,12 +11638,14 @@ await import('./overlay/lunar.js');
     // Improvement 3: a real rising coil, wherever round its loop the thump finds the dragon: fourteen thumps a second apart (about a lap of
     // the 150 Hz voice's). Each time the dragon comes in to the coil round the pearl at the loop's middle (its depth RZ of its width) and
     // climbs it the way the loop goes round it, clockwise seen from above, the head going round the coil's middle as far as the coil turns
-    // (from when the coil has half its pull until it is held), from under 2.9 to 3.9, and rears on top, facing the viewer all the while the
-    // coil is held; held, the body's turns are wound round the pearl, the lowest and the highest of them more than a turn's rise apart.
+    // (from when the coil has half its pull until it is held), from no lower than 2.4 (where the thump finds it anywhere but the loop's
+    // back; at its very back the coil turns nine tenths of a turn or more) to 3.9, and rears on top, facing the viewer all the while the
+    // coil is held; held, the body's turns are wound round the pearl, the lowest and the highest of them apart in height.
     const climbs = [], CX = K.COIL.X, CZ = K.COIL.Z, RZ = K.COIL.RZ, ang = (x, z) => Math.atan2((z - CZ) / RZ, x - CX);
     for (let k = 0; k < 14; k++) {
       const f0 = 600 + 60 * k, c = { turns: 0, foot: 9, top: 0, reared: -9, rear: 0, face: 0, held: 0, rings: null, theta0: null, coil: null }; let lastA = null, swept = 0;
-      run({ frames: f0 + 540, thumps: [f0], each: (q) => {
+      run({ frames: f0 + 540, thumps: [f0], each: (q, f) => {
+        if (f === f0 - 1) c.at = Math.cos(q.phi + 0.2);
         if (q.stage === K.BANG && q.coilW > 0.5) { if (c.theta0 === null) c.theta0 = q.theta; const a = ang(q.hp[0], q.hp[2]); if (lastA !== null) { let d = a - lastA; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; swept += d; } lastA = a; c.foot = Math.min(c.foot, q.hp[1]); c.top = q.hp[1]; }
         if (q.stage === K.HOLD && c.coil === null) c.coil = (q.theta - c.theta0) / TAU;
         if (q.stage === K.HOLD) { const hd = new Float64Array(3); K.headAt(q, hd); c.reared = Math.max(c.reared, hd[1]); c.rear = Math.max(c.rear, q.rear); c.face = Math.max(c.face, K.facingAngle(q)); c.held++;
@@ -11652,8 +11657,10 @@ await import('./overlay/lunar.js');
     const withCoil = climbs.every((c) => c.coil !== null && c.coil < 0 && c.signed < 0 && Math.abs(c.turns + c.coil) < 1 / 6);
     ok(withCoil, 'the head goes round the coil\'s middle clockwise (seen from above), as the coil turns, and as far (14 thumps: the coil ' + climbs.map((c) => (c.coil === null ? '?' : (-c.coil).toFixed(2))).join(' ') + ' times round, the head off by ' + Math.max(...climbs.map((c) => Math.abs(c.turns + (c.coil || 0)))).toFixed(3) + ' of a turn at the most)');
     const span = (f, d = 2) => { const lo = Math.min(...climbs.map(f)).toFixed(d), hi = Math.max(...climbs.map(f)).toFixed(d); return lo === hi ? lo : 'between ' + lo + ' and ' + hi; };
-    ok(climbs.length === 14 && climbs.every((c) => c.turns > 0.95 && c.turns < 2.1 && c.foot < 2.9 && near(c.top, 3.9, 0.05) && c.reared > 4.1 && c.rear > 0.99 && c.face < 30 * RAD && c.held > 150 && c.rings && c.rings.n >= 40 && c.rings.hi - c.rings.lo >= 1.3),
-      'the dragon climbs round its pearl and rears at the top with its face to the street, wherever round its loop the thump finds it (14 thumps a second apart): its head goes ' + span((c) => c.turns) + ' times round the coil\'s middle as it climbs from ' + span((c) => c.foot) + ' high to ' + span((c) => c.top) + ', its head reared to ' + span((c) => c.reared) + ', facing within ' + span((c) => c.face / RAD, 1) + ' degrees of the viewer all the while the coil is held; held, ' + span((c) => (c.rings ? c.rings.n : 0), 0) + ' of its 74 rings are wound round the pearl, the lowest and the highest ' + span((c) => (c.rings ? c.rings.hi - c.rings.lo : 0)) + ' apart in height');
+    // (its climb starts no lower than 2.45 unless the thump finds it at the loop's very back, where it climbs nine tenths of a turn or more)
+    const back = climbs.filter((c) => c.at < -0.95), front = climbs.filter((c) => c.at >= -0.8), low = (list, f) => (list.length ? Math.min(...list.map(f)).toFixed(2) : '-');
+    ok(climbs.length === 14 && climbs.every((c) => c.turns > 0.45 && c.turns < 2.1 && c.foot > 1.65 && (c.at < -0.8 || c.foot > 2.4) && near(c.top, 3.9, 0.05) && c.reared > 4.1 && c.rear > 0.99 && c.face < 30 * RAD && c.held > 150 && c.rings && c.rings.n >= 15 && c.rings.hi - c.rings.lo >= 0.4) && back.every((c) => -c.coil >= 0.9),
+      'the dragon climbs round its pearl and rears at the top with its face to the street, wherever round its loop the thump finds it (14 thumps a second apart): its head goes ' + span((c) => c.turns) + ' times round the coil\'s middle as it climbs from ' + span((c) => c.foot) + ' high (from ' + low(front, (c) => c.foot) + ' at the lowest where the thump finds it anywhere but the loop\'s back; at its very back, ' + back.length + ' thumps, the coil turns ' + low(back, (c) => -c.coil) + ' times at the least) to ' + span((c) => c.top) + ', its head reared to ' + span((c) => c.reared) + ', facing within ' + span((c) => c.face / RAD, 1) + ' degrees of the viewer all the while the coil is held; held, ' + span((c) => (c.rings ? c.rings.n : 0), 0) + ' of its 74 rings are wound round the pearl, the lowest and the highest ' + span((c) => (c.rings ? c.rings.hi - c.rings.lo : 0)) + ' apart in height');
     ok(papersAt4 > 500 && papersMost <= 1600 && smokeMost > 200 && smokeGone > 0 && smokeGone <= 3.6 + 0.02 && uncoiled > 8.6 && uncoiled < 13.6 && hungBack > 12.9 && hungBack < 8.6 + 1.6 + 2.4 + 0.5,
       'confetti bursts over the street and is thrown over it from above (' + papersAt4 + ' pieces in the air 4 s after the thump, ' + papersMost + ' at the most); the crackers\' smoke (' + smokeMost + ' puffs at the most) is gone ' + smokeGone.toFixed(2) + ' s after it starts to clear (within 1.2 s and over 2.4 s each); the coil\'s pull on the dragon is under a tenth ' + uncoiled.toFixed(2) + ' s after the thump; the crackers are hung again, top first, all of them by ' + hungBack.toFixed(2) + ' s');
     const top = rehangAt.slice().sort((a, b) => a[1] - b[1]).map((e) => e[0]);
@@ -11908,7 +11915,7 @@ await import('./overlay/lunar.js');
       for (let c = 0; c < 120; c++) if (q.hung[c] > 0) move('c' + c, 'cracker', q.cPos[3 * c], q.cPos[3 * c + 1], q.cPos[3 * c + 2]); else was.delete('c' + c);
     } });
     ok(most.head < 0.15 && most.pearl < 0.15 && most.ring < 0.2 && most.lantern < 0.03 && most.cracker < 0.05,
-      'nothing jumps: through talking, a celebration and the street after it, from one step to the next the head moves ' + most.head.toFixed(3) + ' at the most, the pearl ' + most.pearl.toFixed(3) + ', a ring of the body ' + most.ring.toFixed(3) + ', a lantern\'s paper ' + most.lantern.toFixed(3) + ', a cracker ' + most.cracker.toFixed(3));
+      'nothing jumps: through 30 s of the 150 Hz talker with one thump 10 s in (a celebration and the street after it), from one step to the next the head moves ' + most.head.toFixed(3) + ' in its largest step, the pearl ' + most.pearl.toFixed(3) + ', a ring of the body ' + most.ring.toFixed(3) + ', a lantern\'s paper ' + most.lantern.toFixed(3) + ', a cracker ' + most.cracker.toFixed(3));
     // The pools: a spark, a piece of paper or a puff takes the lowest free place; one that goes frees its place; a full pool takes none and
     // counts it.
     const st = mk(); K.lay(st);
@@ -12068,12 +12075,20 @@ await import('./overlay/lunar.js');
     const loud = mk(); steps(loud, 600, how({ level: 1, flame: 1, bands: [0.6, 0.7, 0.5, 0.6, 0.6, 0.5, 0.4, 0.4] }));
     ok(scoreOff < 1e-12 && idleOff < 1e-12 && heldUp > 1000 && glowOff < 1e-12 && up > 50 && down > 50 && midOff < 1e-5 && near(loud.share, 0.835, 1e-6) && loud.lit <= 52,
       'a lantern\'s score is its band\'s row, 0.1 of its mark, a wander of 0.4, and 0.22 more while it is lit (with the mic off, a wave along the strings and its mark); its glow follows 0.2 and 0.8 of what it is asked at 11 a second up and 1.5 down (' + up + ' steps asked up, ' + down + ' down, by over 0.3); the middle of its paper, where its light is, is where its halo is drawn; a shout lights 0.835 of them, the share\'s floor and all the level\'s and the syllables\' (' + loud.lit + ' of 60)');
-    // Lantern count moved, the lanterns still hung go to their new places as a look does, 1 - exp(-6/60) of the way each step.
+    // Lantern count moved, the lanterns still hung go to their new places: along the street and in size each as a spring, critically damped
+    // (at 6 and 4 a second, so that each starts and stops gently), and down as a look does, 1 - exp(-6/60) of the way each step; step by
+    // step for a second, and the first step a hundredth of the way along the street or less.
     const mv = mk(how({ count: 20 })); steps(mv, 60, how({ count: 20 }));
-    const was = { lx: Array.from(mv.lx), drop: Array.from(mv.drop), lr: Array.from(mv.lr), on: Array.from(mv.lOn) }; K.stepStreet(mv, how({ count: 90 }));
-    let moveOff = 0, moved = 0; const kk = 1 - Math.exp(-6 / 60), ease1 = (a, b) => (Math.abs(a + (b - a) * kk - b) < 1e-4 ? b : a + (b - a) * kk);
-    for (let s = 0; s < 300; s++) if (was.on[s] && mv.lOn[s]) { if (Math.abs(mv.tx[s] - was.lx[s]) > 0.05) moved++; moveOff = Math.max(moveOff, Math.abs(mv.lx[s] - ease1(was.lx[s], mv.tx[s])), Math.abs(mv.drop[s] - ease1(was.drop[s], mv.tdrop[s])), Math.abs(mv.lr[s] - ease1(was.lr[s], mv.tr[s]))); }
-    ok(moveOff < 1e-12 && moved >= 15, 'Lantern count moved from 20 to 90, the ' + moved + ' lanterns still hung that have somewhere else to go move there as a look does, 1 - exp(-6/60) of the way each step, never at once');
+    const on0 = Array.from(mv.lOn), sp = (x, v, want, w) => { v += (w * w * (want - x) - 2 * w * v) / 60; x += v / 60; return Math.abs(x - want) < 1e-4 && Math.abs(v) < 1e-3 ? [want, 0] : [x, v]; };
+    let moveOff = 0, moved = 0, first = 0; const kk = 1 - Math.exp(-6 / 60), ease1 = (a, b) => (Math.abs(a + (b - a) * kk - b) < 1e-4 ? b : a + (b - a) * kk);
+    for (let i = 0; i < 60; i++) {
+      const was = { lx: Array.from(mv.lx), vlx: Array.from(mv.lx, (z, s) => (mv.vlx ? mv.vlx[s] : 0)), drop: Array.from(mv.drop), lr: Array.from(mv.lr), vlr: Array.from(mv.lr, (z, s) => (mv.vlr ? mv.vlr[s] : 0)) }; K.stepStreet(mv, how({ count: 90 }));
+      for (let s = 0; s < 300; s++) if (on0[s] && mv.lOn[s]) {
+        if (i === 0 && Math.abs(mv.tx[s] - was.lx[s]) > 0.05) { moved++; first = Math.max(first, Math.abs(mv.lx[s] - was.lx[s]) / Math.abs(mv.tx[s] - was.lx[s])); }
+        moveOff = Math.max(moveOff, Math.abs(mv.lx[s] - sp(was.lx[s], was.vlx[s], mv.tx[s], 6)[0]), Math.abs(mv.drop[s] - ease1(was.drop[s], mv.tdrop[s])), Math.abs(mv.lr[s] - sp(was.lr[s], was.vlr[s], mv.tr[s], 4)[0]));
+      }
+    }
+    ok(moveOff < 1e-12 && moved >= 15 && first <= 0.0101 && K.LOOK_RATE === 6 && K.SIZE_RATE === 4, 'Lantern count moved from 20 to 90, the ' + moved + ' lanterns still hung that have somewhere else to go move there along the street and in size as springs (at 6 and 4 a second, critically damped) and down as a look does, step by step for a second; never at once: the first step takes them ' + (100 * first).toFixed(2) + '% of the way along the street at the most');
   }
   {
     // A lantern's swing, step by step through talking and a celebration: a pendulum (4 a second squared back toward hanging straight, 0.6
@@ -12133,7 +12148,8 @@ await import('./overlay/lunar.js');
     ok(off < 0.03 && awayMost > 0.8 && endOff < 1e-9 && K.COIL.END === 2.1, 'round its loop the dragon goes its speed a second, and 0.9 of that faster for all the loop runs away from the street (up to ' + awayMost.toFixed(2) + ' of the way; ' + off.toFixed(3) + ' of its speed off at the most, in a minute); its coil ends with its head 2.1 radians round it wherever round the loop the thump found it (' + endOff.toExponential(1) + ' off at the most, six places)');
     // Its look follows what it wants at 3 a second; outside the coil it is never let turn further than 80 degrees from the way it is going;
     // in the coil as far as it likes, so that it comes round to the viewer even where the climb takes it away from the street.
-    const lk = mk(); steps(lk, 300, how()); lk.look.set([0, 1, 0]); lk.brightest = -1;
+    // (the look started on the way the head is going, so that it follows from within its neck)
+    const lk = mk(); steps(lk, 300, how()); lk.brightest = -1; { const g = new Float64Array(3); K.goingOf(lk, g); lk.look.set(g); }
     const l0 = Array.from(lk.look); K.lookStep(lk); const l1 = Array.from(lk.look); K.lookStep(lk); const l2 = Array.from(lk.look);
     const ratio = [0, 1, 2].filter((a) => Math.abs(l1[a] - l0[a]) > 1e-3).map((a) => (l2[a] - l1[a]) / (l1[a] - l0[a]));
     const o = new Float64Array(3), c80 = Math.cos(80 * RAD), s80 = Math.sin(80 * RAD);
@@ -12145,8 +12161,9 @@ await import('./overlay/lunar.js');
       for (let i = 0; i < 2400 && settled.length < 6; i++) { K.stepStreet(nk, how()); if (i % 47) continue; K.goingOf(nk, ng); K.headAt(nk, nh); const w = [K.CAM0[0] - nh[0], K.CAM0[1] - nh[1], K.CAM0[2] - nh[2]];
         if (Math.acos((ng[0] * w[0] + ng[1] * w[1] + ng[2] * w[2]) / Math.hypot(...w)) < 95 * RAD) continue;
         const c = structuredClone(nk); c.brightest = -1; for (let k = 0; k < 900; k++) K.lookStep(c); K.goingOf(c, ng); settled.push(Math.acos(Math.max(-1, Math.min(1, ng[0] * c.face[0] + ng[1] * c.face[1] + ng[2] * c.face[2])))); } }
-    const cs = mk(); K.celebrate(cs); const go = new Float64Array(3), hd = new Float64Array(3), cam = camOf(0, 24 / 8.7).cam; let away = null, awayBy = 0;
-    for (let i = 0; i < 300 && !away; i++) { K.stepStreet(cs, how()); if (cs.coilW < 0.95) continue; K.goingOf(cs, go); K.headAt(cs, hd); const w = [cam[0] - hd[0], cam[1] - hd[1], cam[2] - hd[2]], a = Math.acos((go[0] * w[0] + go[1] * w[1] + go[2] * w[2]) / Math.hypot(...w)); if (a > 120 * RAD) { away = structuredClone(cs); awayBy = a; } }
+    // (the thump finding the dragon at its loop's back, where it climbs most)
+    const cs = mk(); for (let i = 0; i < 3000 && Math.cos(cs.phi) > -0.5; i++) K.stepStreet(cs, how()); K.celebrate(cs); const go = new Float64Array(3), hd = new Float64Array(3), cam = camOf(0, 24 / 8.7).cam; let away = null, awayBy = 0;
+    for (let i = 0; i < 600 && !away; i++) { K.stepStreet(cs, how()); if (cs.coilW < 0.95) continue; K.goingOf(cs, go); K.headAt(cs, hd); const w = [cam[0] - hd[0], cam[1] - hd[1], cam[2] - hd[2]], a = Math.acos((go[0] * w[0] + go[1] * w[1] + go[2] * w[2]) / Math.hypot(...w)); if (a > 120 * RAD) { away = structuredClone(cs); awayBy = a; } }
     let faced = null; if (away) { for (let i = 0; i < 600; i++) K.lookStep(away); faced = K.facingAngle(away); }
     ok(ratio.length >= 2 && ratio.every((r) => near(r, Math.exp(-3 / 60), 1e-9)) && turned && settled.length === 6 && settled.every((a) => near(a, 80 * RAD, 1e-6)) && away && faced < 1e-6,
       'the head\'s look follows what it wants at 3 a second (each step exp(-3/60) as far from it as the last); outside the coil it is turned no further than 80 degrees from the way it is going (where the viewer is further round, the look settles ' + settled.map((a) => (a / RAD).toFixed(3)).join(', ') + ' degrees from it, six places round the loop); in the coil, going ' + (awayBy / RAD).toFixed(0) + ' degrees from the viewer as it climbs, it comes round to face the viewer (' + (faced === null ? '?' : (faced / RAD).toExponential(1)) + ' degrees off)');
@@ -12317,10 +12334,10 @@ await import('./overlay/lunar.js');
     // loop's back, and there goes on round its loop (from half way round it); where its head was making for then is the loop's back.
     const picks = [], back = K.loopAt(Math.PI, new Float64Array(3));
     for (const w of [0, 50, 120]) { const c = mk(); steps(c, w, how()); K.celebrate(c);
-      for (let i = 0; i < 1200; i++) { const tg = Array.from(c.tgt), was = c.uncoil; K.stepStreet(c, how()); if (was !== 2 && c.uncoil === 2) { picks.push([c.phi - Math.PI, Math.hypot(tg[0] - back[0], tg[1] - back[1], tg[2] - back[2])]); break; } } }
+      for (let i = 0; i < 1200; i++) { const tg = Array.from(c.tgt), was = c.uncoil; K.stepStreet(c, how()); if (was !== 2 && c.uncoil === 2) { const d = c.phi - Math.PI; K.stepStreet(c, how()); picks.push([d, Math.hypot(tg[0] - back[0], tg[1] - back[1], tg[2] - back[2]), c.phi - Math.PI - d]); break; } } }
     ok(threw.join() === '30,25' && k0 === 1 && near(k1, Math.exp(-3 / 60), 1e-12) && near(k60, Math.exp(-3), 1e-9) && kc === 0 && kr === 0
-      && showers.length === 6 && showers.every(([at, n], k) => n === 34 && Math.abs(at - showerWant[k]) <= 1) && picks.length === 3 && picks.every(([d, gap]) => Math.abs(d) < 1e-12 && gap < 0.03),
-      'an accent throws 30 pieces of confetti and 24 gold sparks and a flash from the pearl, and while the crackers go or the coil holds flares the lanterns 0.3 more, fading at 3 a second (not in the clearing or the rest); confetti is thrown over the street from above six times, 34 pieces each, from 2.9 s 0.35 s apart (' + showers.map(([at, n]) => n + ' at ' + (at / 60).toFixed(2)).join(', ') + '); as the smoke clears the dragon uncoils and takes up its loop again at its back, half way round it, where its head was making for (' + picks.map(([, gap]) => gap.toFixed(3)).join(', ') + ' from it, for three thumps)');
+      && showers.length === 6 && showers.every(([at, n], k) => n === 34 && Math.abs(at - showerWant[k]) <= 1) && picks.length === 3 && picks.every(([d, gap, adv]) => d >= 0 && d <= adv && gap < 0.03),
+      'an accent throws 30 pieces of confetti and 24 gold sparks and a flash from the pearl, and while the crackers go or the coil holds flares the lanterns 0.3 more, fading at 3 a second (not in the clearing or the rest); confetti is thrown over the street from above six times, 34 pieces each, from 2.9 s 0.35 s apart (' + showers.map(([at, n]) => n + ' at ' + (at / 60).toFixed(2)).join(', ') + '); as the smoke clears the dragon uncoils and takes up its loop again at its back, half way round it, where its head was making for (' + picks.map(([, gap]) => gap.toFixed(3)).join(', ') + ' from it, for three thumps), what was left of the step that joined it taken on round the loop (' + picks.map(([d, , adv]) => (d / adv).toFixed(2)).join(', ') + ' of a step there)');
   }
   {
     // What is drawn: a lantern's halo is its radius times 1.8 and 1.4 more as it glows or flares; on a small page crackers are drawn up to
@@ -12437,7 +12454,7 @@ await import('./overlay/lunar.js');
       let cel = 0, flEnd = 0; run({ frames: 1600, thumps: [300], each: (q) => { if (q.stage !== K.CLEAR) return; const a = q.clock - q.stageAt; if (a > 1) cel = Math.max(cel, topGlow(q));
         if (a > K.CELEB.CLEAR_S - 0.6) for (let s = 0; s < K.SLOTS; s++) if (q.lOn[s]) flEnd = Math.max(flEnd, q.flare[s]); } });
       ok(worst <= 4 && held < 0.2 && cel <= K.EMBER + 0.05 && flEnd < 0.3,
-        'in silence after half a minute of talk the lanterns are back within 0.05 of their embers within ' + worst.toFixed(2) + ' s at the most (1, 2, 10, 60 and 100 lanterns, quiet and loud talk; after loud talk ' + rows.join(', ') + '), the brightest never held at 0.6 on the way (' + held.toFixed(2) + ' s at the most); through a celebration with talk going on, the brightest from 1 s into its clearing glows ' + cel.toFixed(3) + ', and the flare is down to ' + flEnd.toFixed(3) + ' at the most in the clearing\'s last 0.6 s');
+        'in silence (a level of 0.02) after half a minute of the 150 Hz talker (seed 11), with 1, 2, 10, 60 and 100 lanterns after quiet and loud talk, every lantern is back within 0.05 of its ember ' + worst.toFixed(2) + ' s after the voice stops in the slowest of these ten runs (after loud talk ' + rows.join(', ') + '), the brightest never held at 0.6 on the way (' + held.toFixed(2) + ' s in the longest);through a celebration with talk going on, the brightest from 1 s into its clearing glows ' + cel.toFixed(3) + ', and the flare is down to ' + flEnd.toFixed(3) + ' at the most in the clearing\'s last 0.6 s');
     });
 
     // Lit or not: of the lanterns the voice lights, few are only part lit (wanted between 0.1 and 0.9), so that the street has contrast.
@@ -12458,6 +12475,31 @@ await import('./overlay/lunar.js');
         res.push({ count, per }); }
       ok(res.every((r) => r.per.quiet.mean < r.per.normal.mean && r.per.normal.mean < r.per.loud.mean && r.per.loud.full >= 0.5 && r.per.loud.top > 0.98),
         'with one or two lanterns the lantern follows the voice through its whole range: ' + res.map((r) => r.count + ' lantern' + (r.count > 1 ? 's' : '') + ', glowing ' + ['quiet', 'normal', 'loud'].map((pk) => r.per[pk].mean.toFixed(2)).join(', ') + ' on the mean under quiet, normal and loud talk, fully lit for ' + r.per.loud.full.toFixed(2) + ' of the loud talk').join('; '));
+    });
+
+    // With two to five lanterns every lantern follows the voice, not only the brightest: under quiet, normal and loud talk (a minute each)
+    // the second brightest glows more the louder the talk (at two, 0.04 more at each), and so does the street's lit total (each lantern's
+    // glow over its ember, as a share of the way to full, summed); at two under a steady voice from 0.15 to 0.65 the second glows more at
+    // every 0.1 and 0.15 more in all; and no lantern is held at 0.6 (within 0.01) for half a second or more, at 2 to 5 lanterns.
+    guard('two to five lanterns follow the voice', () => {
+      const rows = [], second = (st) => { const g = []; for (let s = 0; s < K.SLOTS; s++) if (st.lOn[s]) g.push(st.glow[s]); return g.sort((a, b) => b - a); };
+      let held = 0, heldAt = '';
+      for (const count of [2, 3, 4, 5]) { const per = {};
+        for (const pk of ['quiet', 'normal', 'loud']) { const st = mk(how({ count })), at06 = new Float64Array(K.SLOTS); let n = 0, two = 0, lit = 0;
+          for (const h of talker('low', 3600, PEAKS[pk], 12, { count })) { K.stepStreet(st, h);
+            for (let s = 0; s < K.SLOTS; s++) if (st.lOn[s]) { if (Math.abs(st.glow[s] - 0.6) <= 0.01) { at06[s] += 1 / 60; if (at06[s] > held) { held = at06[s]; heldAt = count + ' lanterns, ' + pk + ' talk'; } } else at06[s] = 0; }
+            if (!h.talking) continue;
+            const g = second(st); n++; two += g[1]; for (const x of g) lit += (x - K.EMBER) / (1 - K.EMBER); }
+          per[pk] = { two: two / n, lit: lit / n }; }
+        rows.push({ count, per }); }
+      const st = mk(how({ count: 2 })), r = lcg(1234), steady = [];
+      for (let L = 0.15; L <= 0.651; L += 0.1) { let sum = 0, n = 0;
+        for (let i = 0; i < 1800; i++) { const lv = L + (r() - 0.5) * 0.06; K.stepStreet(st, how({ count: 2, level: lv, flame: 0.6, bands: VOICES.low[0].map((v) => Math.max(0, Math.min(1, v * (0.5 + 0.6 * lv) + (r() - 0.5) * 0.08))) }));
+          if (i >= 600) { sum += second(st)[1]; n++; } }
+        steady.push(sum / n); }
+      const p2 = rows[0].per, up = (r, f) => f(r.per.quiet) < f(r.per.normal) && f(r.per.normal) < f(r.per.loud);
+      ok(rows.every((r) => up(r, (p) => p.two) && up(r, (p) => p.lit)) && p2.normal.two - p2.quiet.two >= 0.04 && p2.loud.two - p2.normal.two >= 0.04 && steady.every((x, i) => i === 0 || x > steady[i - 1]) && steady[5] - steady[0] >= 0.15 && held < 0.5,
+        'with two to five lanterns each follows the voice, not only the brightest: under quiet, normal and loud talk the second brightest glows ' + rows.map((r) => ['quiet', 'normal', 'loud'].map((pk) => r.per[pk].two.toFixed(3)).join(', ') + ' (' + r.count + ' lanterns, lit in all ' + ['quiet', 'normal', 'loud'].map((pk) => r.per[pk].lit.toFixed(2)).join(', ') + ')').join('; ') + ' on the mean while talking; at two under a steady voice from 0.15 to 0.65 the second glows ' + steady.map((x) => x.toFixed(3)).join(', ') + '; no lantern held at 0.6 longer than ' + held.toFixed(2) + ' s (' + heldAt + ')');
     });
 
     // Over ten minutes of quiet talk, with either voice, and of music, every lantern is lit at times, and which are lit follows the voice
@@ -12508,22 +12550,35 @@ await import('./overlay/lunar.js');
         'a pop\'s flash shrinks with its sparks below Firework rate 50 and is whole above it: ' + got.map((g) => 'at ' + g.rate * 50 + ', ' + (g.pops ? 'size ' + (g.rad === null ? '?' : g.rad.toFixed(3)) + ' and light ' + (g.str === null ? '?' : g.str.toFixed(3)) : 'no pop')).join('; '));
     });
 
-    // On a small page a lantern's size eases when Lantern count moves: one step of the slider either way, at every count, changes no lantern's
-    // drawn size (apart from its growing in or out) by more than 3% in a step; set from 100 to 0 in one go, none is drawn larger on its way out.
+    // On a small page a lantern's size eases when Lantern count moves, however far and however it moves: silent, from each of 12 counts
+    // between 0 and 100 to each other, in one go and dragged a step a frame (and 4 s after), no lantern hung all the while and grown changes
+    // its drawn size by 2% or more in a step, nor any lantern its size apart from its growing in or out, drawn 1.5 or 1.32 times larger; and
+    // none slides 0.75 or more along its string in a step. Set from 100 to 0 in one go, none is drawn larger on its way out.
     guard('sizes ease on a small page', () => {
-      const res = [];
-      for (const kS of [1.5, 1.32]) { let worst = 0, where = '', swell = 0;
-        const Z = (st, s) => (st.grow[s] > 0.05 ? K.drawnR(st, Math.floor(s / K.LMAX), s, kS) / (st.grow[s] * st.grow[s] * (3 - 2 * st.grow[s])) : 0);
-        for (let c = 0; c < 100; c++) for (const [a, b] of [[c, c + 1], [c + 1, c]]) {
-          const st = mk(how({ count: a })); steps(st, 150, how({ count: a }));
-          const before = new Float64Array(K.SLOTS); for (let s = 0; s < K.SLOTS; s++) before[s] = Z(st, s);
-          for (let i = 0; i < 90; i++) { K.stepStreet(st, how({ count: b }));
-            for (let s = 0; s < K.SLOTS; s++) { const r = Z(st, s); if (before[s] > 0.05 && r > 0.05) { const ch = Math.abs(r / before[s] - 1); if (ch > worst) { worst = ch; where = a + ' to ' + b; } } before[s] = r; } } }
-        const st = mk(how({ count: 100 })); steps(st, 150, how({ count: 100 })); const r0 = new Float64Array(K.SLOTS); for (let s = 0; s < K.SLOTS; s++) r0[s] = Z(st, s);
-        for (let i = 0; i < 60; i++) { K.stepStreet(st, how({ count: 0 })); for (let s = 0; s < K.SLOTS; s++) if (r0[s] > 0) swell = Math.max(swell, Z(st, s) / r0[s]); }
-        res.push({ kS, worst, where, swell }); }
-      ok(res.every((r) => r.worst <= 0.03 && r.swell <= 1 + 1e-9),
-        'on a small page a lantern\'s size eases as Lantern count moves: ' + res.map((r) => 'drawn ' + r.kS + ' times larger at most, ' + (100 * r.worst).toFixed(1) + '% in a step at the most (' + r.where + '), and from 100 to 0 in one go none larger on its way out (' + r.swell.toFixed(3) + ' of its size)').join('; '));
+      const C = [0, 1, 2, 3, 7, 12, 20, 35, 64, 65, 88, 100], KS = [1.5, 1.32], H = (count) => how({ mic: false, count }), ease = (t) => t * t * (3 - 2 * t);
+      const settled = new Map(); for (const c of C) { const st = mk(H(c)); steps(st, 150, H(c)); settled.set(c, st); }
+      const W = KS.map((kS) => ({ kS, size: 0, sizeAt: '', stay: 0, stayAt: '', swell: 0 })); let slide = 0, slideAt = '';
+      for (const a of C) for (const b of C) for (const drag of [false, true]) {
+        if (a === b) continue;
+        const st = structuredClone(settled.get(a)), how2 = drag ? ' dragged' : ' in one go', stay = Uint8Array.from({ length: K.SLOTS }, (_, s) => (st.lOn[s] && st.grow[s] === 1 ? 1 : 0));
+        const D = (kS, s) => K.drawnR(st, Math.floor(s / K.LMAX), s, kS), pd = KS.map((kS) => Float64Array.from({ length: K.SLOTS }, (_, s) => D(kS, s))), px = Float64Array.from(st.lx), pg = Float64Array.from(st.grow);
+        for (let i = 0, c = a, n = (drag ? Math.abs(b - a) : 0) + 240; i < n; i++) {
+          c = drag ? c + Math.sign(b - c) : b; K.stepStreet(st, H(c));
+          for (let s = 0; s < K.SLOTS; s++) {
+            const still = stay[s] && st.lOn[s] && st.grow[s] === 1; if (!still) stay[s] = 0;
+            for (let m = 0; m < KS.length; m++) { const d = D(KS[m], s), w = W[m];
+              if (pg[s] > 0.05 && st.grow[s] > 0.05) { const ch = Math.abs((d / ease(st.grow[s])) / (pd[m][s] / ease(pg[s])) - 1); if (ch > w.size) { w.size = ch; w.sizeAt = a + ' to ' + b + how2; } }
+              if (still) { const ch = Math.abs(d / pd[m][s] - 1); if (ch > w.stay) { w.stay = ch; w.stayAt = a + ' to ' + b + how2; } }
+              pd[m][s] = d; }
+            if (still && Math.abs(st.lx[s] - px[s]) > slide) { slide = Math.abs(st.lx[s] - px[s]); slideAt = a + ' to ' + b + how2; }
+            px[s] = st.lx[s]; pg[s] = st.grow[s];
+          }
+        }
+      }
+      const out = structuredClone(settled.get(100)), r0 = KS.map((kS) => Float64Array.from({ length: K.SLOTS }, (_, s) => (out.grow[s] > 0.05 ? K.drawnR(out, Math.floor(s / K.LMAX), s, kS) / ease(out.grow[s]) : 0)));
+      for (let i = 0; i < 60; i++) { K.stepStreet(out, H(0)); for (let s = 0; s < K.SLOTS; s++) if (out.grow[s] > 0.05) KS.forEach((kS, m) => { if (r0[m][s] > 0) W[m].swell = Math.max(W[m].swell, K.drawnR(out, Math.floor(s / K.LMAX), s, kS) / ease(out.grow[s]) / r0[m][s]); }); }
+      ok(W.every((w) => w.stay < 0.02 && w.size < 0.02 && w.swell <= 1 + 1e-9) && slide < 0.75,
+        'on a small page a lantern\'s size eases as Lantern count moves, between each two of 12 counts from 0 to 100, in one go and dragged: ' + W.map((w) => 'drawn ' + w.kS + ' times larger at most, a lantern hung all the while changes its drawn size ' + (100 * w.stay).toFixed(2) + '% in a step at the most (' + w.stayAt + '), any lantern its size apart from its growing ' + (100 * w.size).toFixed(2) + '% (' + w.sizeAt + '), and from 100 to 0 in one go none is larger on its way out (' + w.swell.toFixed(3) + ' of its size)').join('; ') + '; a lantern hung all the while slides ' + slide.toFixed(3) + ' along its string in a step at the most (' + slideAt + ')');
     });
 
     // While Lantern count changes (in one go, or dragged a step a frame) no two lanterns of a string pass through each other: their papers
@@ -12542,14 +12597,18 @@ await import('./overlay/lunar.js');
       ok(all === 0, 'while Lantern count changes no two lanterns of a string pass through each other, in one go or dragged a step a frame, drawn as on the 1920 page or 1.5 times larger (steps with two touching: ' + all + '; on a small page ' + out.join(', ') + ')');
     });
 
-    // A page that stopped drawing for a while is not the mic coming on: with the mic on throughout, a thump just after a stall of 1.2 or 5 s
-    // starts a celebration; the 0.4 s the mic must be on holds only when it really came on (with or without a stall as it does).
+    // A page that stopped drawing for a while is not the mic coming on, and the mic opened anew is, whether or not a frame saw it off: with
+    // the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration; the 0.4 s the mic must
+    // be on holds when it really came on: turned off and on again (frames seeing it off for 6.7 s, with or without a stall as it comes on),
+    // or opened anew while the page drew nothing for 1.2 or 5 s (the capture saying so), before the first celebration and after one, a
+    // thump 0, 1, 12 or 23 frames after the first frame back is not heard and one 25 frames after is.
     guard('a stall is not the mic', () => {
-      const ks = [0, 1, 6, 23], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations;
+      const ks = [0, 1, 6, 23], kk = [0, 1, 12, 23, 25], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations;
       const stalled = [1200, 5000].map((gap) => ks.map((k) => c({ thumps: [300, 2400 + k], gaps: { 2400: gap } })));
-      const micOn = [{}, { gaps: { 2400: 1200 } }].map((o) => [0, 12, 23, 25].map((k) => c(Object.assign({ thumps: [300, 2400 + k], mic: (f) => f < 2000 || f >= 2400 }, o))));
-      ok(stalled.every((r) => r.every((n) => n === 2)) && micOn.every((r) => r.join() === '1,1,1,2'),
-        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, a thump 0, 12 or 23 frames after it comes on is not heard and one 25 frames after is, with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ')');
+      const micOn = [{}, { gaps: { 2400: 1200 } }].map((o) => kk.map((k) => c(Object.assign({ thumps: [300, 2400 + k], mic: (f) => f < 2000 || f >= 2400 }, o))));
+      const opened = []; for (const first of [true, false]) for (const gap of [1200, 5000]) opened.push(kk.map((k) => c({ thumps: first ? [2400 + k] : [300, 2400 + k], gaps: { 2400: gap }, opens: [2400] }) - (first ? 0 : 1)));
+      ok(stalled.every((r) => r.every((n) => n === 2)) && micOn.every((r) => r.join() === '1,1,1,1,2') && opened.every((r) => r.join() === '0,0,0,0,1'),
+        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, a thump 0, 1, 12 or 23 frames after it comes on is not heard and one 25 frames after is, with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ' celebrations, one before); opened anew while the page drew nothing for 1.2 or 5 s, the same, before the first celebration and after one (' + opened.map((r) => r.join(' ')).join('; ') + ' started)');
     });
 
     // The dragon's body never passes through itself and the pearl's pole never through the body, wherever round the loop a thump finds it:
@@ -12668,7 +12727,7 @@ await import('./overlay/lunar.js');
     guard('no pops in a celebration', () => {
       const c = mk(); K.celebrate(c); const v = speaking('low', 900); let during = 0, seen = new Set(), p0 = c.pops;
       steps(c, 800, along(v), (q) => { if (q.stage !== K.NONE) { seen.add(q.stage); during += q.pops - p0; } p0 = q.pops; });
-      ok(during === 0 && seen.size === 3 && c.pops > 0, 'no syllable pops while a celebration is on, through its bang, its held coil and its clearing, talking all the while (' + during + ' pops then; ' + c.pops + ' once the voice is answered again)');
+      ok(during === 0 && seen.size === 3 && c.pops > 0, 'no syllable pops while a celebration is on, through its bang, its held coil and its clearing, talking all the while (' + during + ' pops then; ' + c.pops + ' in the ' + (800 / 60 - c.stageAt).toFixed(2) + ' s from when the voice is answered again to the end of this 13.33 s run)');
     });
 
     // The smoke's places are used again: six celebrations 30 s apart each have their full smoke.
@@ -12753,22 +12812,141 @@ await import('./overlay/lunar.js');
       ok(liveMost > 60 && fired === 120 && thrown === 6 * fired && longest <= 0.22 + 1e-9 && riseLeast >= 0.1 - 1e-9 && riseMost <= 0.18 + 1e-9 && near(size(3), wantSize(3), 1e-9) && s4 - s2 < s2 - s0 && looked > 20 && turned === looked && drift <= 7,
         'the celebration as it is drawn: each cracker throws its six sparks as it goes off (' + thrown + ' for ' + fired + ' bangs; ' + liveMost + ' sparks of every kind in the air at the most in the bang) and a flash of light 0.22 s long at most (' + longest.toFixed(2) + ' s); each puff rises 0.1 to 0.18 a second (' + riseLeast.toFixed(3) + ' to ' + riseMost.toFixed(3) + ') and grows more slowly as it ages (' + (s2 - s0).toFixed(3) + ' in its first 2 s, ' + (s4 - s2).toFixed(3) + ' in the next); the confetti turns as it falls (' + turned + ' of ' + looked + ' pieces turned in 0.1 s); and in a quiet street, once its first pieces have fallen, ' + drift + ' pieces of paper drift down at the most in three minutes');
     });
+    // The dragon rears as it comes to the top of its climb, neither early nor late: 8 thumps spread over a lap, silent and talking; its rear
+    // passes a tenth no more than 0.8 s before its climb stops, its head by then within 0.4 of the top, and it is nine tenths reared no more
+    // than 1.5 s after its head first reaches the top.
     guard('the dragon rears at the top', () => {
-      let reachedTop = null, reared = null;
-      run({ frames: 1400, thumps: [600], each: (q) => { if (q.celebrations && reachedTop === null && q.stage === K.BANG && q.coilW > 0.9 && Math.abs(q.hp[1] - K.COIL.HIGH) < 0.05) reachedTop = q.clock; if (reachedTop !== null && reared === null && q.rear > 0.9) reared = q.clock; } });
-      const late = reachedTop !== null && reared !== null ? reared - reachedTop : Infinity;
-      ok(late <= 1.5, 'the dragon rears as it comes to the top of its climb: nine tenths reared ' + late.toFixed(2) + ' s after its head reaches the top');
+      const res = [];
+      for (const [name, voice, lap] of [['silent', [how()], 1488], ['talking', speaking('low', 3600), 535]]) for (let k = 0; k < 8; k++) {
+        const f0 = 300 + Math.round(k * lap / 8); let started = null, startY = null, stopped = null, top = null, nine = null;
+        run({ frames: f0 + 600, thumps: [f0], voice, each: (q) => {
+          if (!q.celebrations) return;
+          if (started === null && q.rear > 0.1) { started = q.clock; startY = q.hp[1]; }
+          if (stopped === null && q.coilOn && q.inR >= 1 && q.theta <= q.thetaEnd + 1e-9 && q.stage !== K.NONE) stopped = q.clock;
+          if (top === null && q.stage === K.BANG && q.coilW > 0.9 && Math.abs(q.hp[1] - K.COIL.HIGH) < 0.05) top = q.clock;
+          if (top !== null && nine === null && q.rear > 0.9) nine = q.clock;
+        } });
+        res.push({ name, early: started !== null && stopped !== null ? stopped - started : Infinity, below: startY === null ? Infinity : K.COIL.HIGH - startY, late: top !== null && nine !== null ? nine - top : Infinity });
+      }
+      const most = (f) => Math.max(...res.map(f)).toFixed(2);
+      ok(res.every((r) => r.early <= 0.8 && r.below <= 0.4 && r.late <= 1.5), 'the dragon rears as it comes to the top of its climb, neither early nor late (8 thumps round its loop, silent and talking): its rear passes a tenth ' + most((r) => r.early) + ' s before its climb stops at the most, its head then ' + most((r) => r.below) + ' below the top at the most; nine tenths reared ' + most((r) => r.late) + ' s after its head first reaches the top at the most');
+    });
+
+    // The head as headParts builds it, its numbers copied here: its solid balls and the jaw's (each its name, middle, half-sizes and turn
+    // about x, y and z), the beards (the dragon's own), the antlers and their tines, the mane's spikes and the whiskers as drawn. points()
+    // gives points on all of it (or on the parts named) in world space from a dressed sheet; inside() how deep a point is in its solid balls
+    // (in units, as their least half-size), or not over 0 outside them.
+    const HEADM = (() => {
+      const ball = ([name, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0]) => { const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);
+        return { name, c: [x, y, z], s: [sx, sy, sz], R: [c * e, -c * f, d, a * f + b * e * d, a * e - b * f * d, -b * c, b * f - a * e * d, b * e + a * f * d, a * c] }; };
+      const HB = [['skull', -0.08, 0.12, 0, 0.5, 0.4, 0.42], ['cheek', 0.1, -0.02, 0.26, 0.3, 0.22, 0.2], ['cheek', 0.1, -0.02, -0.26, 0.3, 0.22, 0.2], ['snout', 0.52, 0.04, 0, 0.56, 0.2, 0.3, 0, 0, 0.07],
+        ['ridge', 0.62, 0.23, 0, 0.32, 0.07, 0.12, 0, 0, -0.22], ['nose', 0.99, 0.14, 0, 0.17, 0.16, 0.27], ['forehead', 0.1, 0.43, 0, 0.3, 0.1, 0.22, 0, 0, 0.35], ['mouth', 0.48, -0.08, 0, 0.42, 0.13, 0.24]].map(ball);
+      const JB = [['jaw', 0.46, -0.04, 0, 0.5, 0.085, 0.27], ['chin', 0.92, -0.03, 0, 0.14, 0.09, 0.2]].map(ball), HINGE = [0.02, -0.12];
+      const HORN = [[-0.05, 0.42, 0.15], [-0.2, 0.72, 0.24], [-0.48, 0.96, 0.32], [-0.82, 1.05, 0.35], [-1.05, 1.0, 0.33], [-0.38, 0.9, 0.29], [-0.34, 1.1, 0.35], [-0.42, 1.27, 0.38]], MANE = [];
+      const tip = (at, dir, len) => { const n = Math.hypot(...dir); return at.map((x, i) => x + dir[i] / n * len); };
+      for (let i = 0; i < 17; i++) { const a = -2.0 + 4.0 * i / 16; MANE.push(tip([-0.38, 0.12 + 0.3 * Math.cos(a), 0.33 * Math.sin(a)], [-1, 0.95 * Math.cos(a), 1.05 * Math.sin(a)], 0.62 + 0.2 * Math.cos(a * 2.3) + (i % 2 ? 0.1 : 0))); }
+      for (let i = 0; i < 9; i++) { const a = -1.6 + 3.2 * i / 8; MANE.push(tip([-0.25, 0.14 + 0.22 * Math.cos(a), 0.25 * Math.sin(a)], [-0.8, 1.2 * Math.cos(a), 1.2 * Math.sin(a)], 0.42)); }
+      const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const th = Math.PI * (i + 0.5) / 6, ph = TAU * j / 12; DIRS.push([Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]); }
+      const world = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+      const fromJaw = (ang, p) => { const c = Math.cos(ang), s = Math.sin(ang); return [HINGE[0] + c * p[0] - s * p[1], HINGE[1] + s * p[0] + c * p[1], p[2]]; };
+      const onBall = (b, d) => { const R = b.R, l = [d[0] * b.s[0], d[1] * b.s[1], d[2] * b.s[2]]; return [b.c[0] + R[0] * l[0] + R[1] * l[1] + R[2] * l[2], b.c[1] + R[3] * l[0] + R[4] * l[1] + R[5] * l[2], b.c[2] + R[6] * l[0] + R[7] * l[1] + R[8] * l[2]]; };
+      const points = (sh, which = null) => { const m = sh.head, out = [], want = (n) => !which || which.includes(n);
+        for (const b of HB) if (want(b.name)) for (const d of DIRS) out.push([...world(m, onBall(b, d)), b.name]);
+        for (const b of JB) if (want(b.name)) for (const d of DIRS) out.push([...world(m, fromJaw(sh.jaw, onBall(b, d))), b.name]);
+        if (want('beard')) for (const bd of K.BEARDS) for (const f of [0.5, 1]) out.push([...world(m, fromJaw(sh.jaw, tip(bd.at, bd.dir, bd.len * f))), 'beard']);
+        if (want('antler')) for (const z of [1, -1]) for (const p of HORN) out.push([...world(m, [p[0], p[1], p[2] * z]), 'antler']);
+        if (want('mane')) for (const p of MANE) out.push([...world(m, p), 'mane']);
+        if (want('whisker')) for (let k = 0; k < sh.whisk.length; k += 21) out.push([sh.whisk[k], sh.whisk[k + 1], sh.whisk[k + 2], 'whisker']);
+        return out; };
+      const inside = (sh, P) => { const m = sh.head, s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], d = [P[0] - m[12], P[1] - m[13], P[2] - m[14]];
+        const L = [(m[0] * d[0] + m[1] * d[1] + m[2] * d[2]) / s2, (m[4] * d[0] + m[5] * d[1] + m[6] * d[2]) / s2, (m[8] * d[0] + m[9] * d[1] + m[10] * d[2]) / s2];
+        const c = Math.cos(sh.jaw), s = Math.sin(sh.jaw), x = L[0] - HINGE[0], y = L[1] - HINGE[1], J = [c * x + s * y, -s * x + c * y, L[2]];
+        let best = -Infinity;
+        for (const [list, p] of [[HB, L], [JB, J]]) for (const b of list) { const R = b.R, e = [p[0] - b.c[0], p[1] - b.c[1], p[2] - b.c[2]];
+          const q = [R[0] * e[0] + R[3] * e[1] + R[6] * e[2], R[1] * e[0] + R[4] * e[1] + R[7] * e[2], R[2] * e[0] + R[5] * e[1] + R[8] * e[2]];
+          best = Math.max(best, (1 - Math.hypot(q[0] / b.s[0], q[1] / b.s[1], q[2] / b.s[2])) * Math.min(...b.s) * Math.sqrt(s2)); }
+        return best; };
+      return { points, inside };
+    })();
+
+    // The head never reaches the canvas's edges or the band its fade clears as the dragon comes in and climbs, wherever round its loop a
+    // thump finds it: a copy of the street at 200 moments spread over a lap, silent and talking, each celebrating and watched 4.5 s; every
+    // point of the head (its solid balls, jaw, beards, antlers, mane and whiskers) through the camera on both page shapes (the 1920 page's
+    // 1728 by 624, and 2 by 1 for the 1440 page and the 300 by 220 one), at the drift the sheet has and at drift 100's two ends: none
+    // further down or up than 0.91 of the half-height nor out to the side than 0.93 of the half-width.
+    guard('the head in the picture as it climbs', () => {
+      const res = [], pr = new Float64Array(3), sh = K.createSheet(), SHAPES = [1728 / 624, 2];
+      for (const [name, voice, lap] of [['silent', [how()], 1488], ['talking', speaking('low', 3600), 535]]) {
+        const at = (i) => voice[i % voice.length], st0 = mk(); steps(st0, 300, at); const copies = [];
+        for (let i = 0; i < lap; i++) { if (i === Math.floor(copies.length * lap / 200) && copies.length < 200) copies.push([300 + i, structuredClone(st0)]); K.stepStreet(st0, at(300 + i)); }
+        const w = { name, n: copies.length, foot: 9, top: -9, side: 0, out: 0 };
+        for (const [i0, st] of copies) { K.celebrate(st); let out = false;
+          for (let f = 0; f < 270; f++) { K.stepStreet(st, at(i0 + f)); K.dress(sh, st, 1);
+            let near = false; for (const a of SHAPES) { K.project(pr, sh.headP[0], sh.headP[1], sh.headP[2], sh.orbit, a); if (Math.abs(pr[1]) > 0.35 || Math.abs(pr[0]) > 0.5) near = true; }
+            if (!near) continue;
+            for (const q of HEADM.points(sh)) for (const a of SHAPES) for (const o of [sh.orbit, -0.08, 0.08]) { K.project(pr, q[0], q[1], q[2], o, a);
+              w.foot = Math.min(w.foot, pr[1]); w.top = Math.max(w.top, pr[1]); w.side = Math.max(w.side, Math.abs(pr[0])); if (pr[1] < -0.91 || pr[1] > 0.91 || Math.abs(pr[0]) > 0.93) out = true; } }
+          if (out) w.out++; }
+        res.push(w); }
+      ok(res.every((r) => r.n === 200 && r.out === 0), 'the head stays in the picture as the dragon comes in and climbs, wherever round its loop a thump finds it (200 places, silent and talking, both page shapes, at the camera\'s drift and both ends of drift 100): ' + res.map((r) => r.name + ', its lowest point ' + (-r.foot).toFixed(3) + ' of the half-height below the middle, its highest ' + r.top.toFixed(3) + ' above, its widest ' + r.side.toFixed(3) + ' of the half-width out, ' + r.out + ' climbs reaching the fade').join('; '));
+    });
+
+    // The dragon through celebrations, 8 thumps spread over a lap, silent and talking, each watched until 2 s after it takes up its loop
+    // again: as it uncoils its snout, nose, mouth and jaw never come inside its neck (its first 14 rings, the first only behind it, where
+    // the neck is); it takes up its loop without slowing (its least speed in the 1.2 s after against its mean in the 0.3 s before), its
+    // speed changing smoothly (the most in a step from 1 s before to 2 s after); its body never folds (the sharpest bend of its spine, as
+    // the radius over the ring's drawn height); the pearl's pole as drawn never goes into the head; and the dancers' poles are drawn their
+    // whole 2.4 on the loop and over 0.15 in the coil.
+    guard('the dragon through celebrations', () => {
+      const FACE = ['snout', 'nose', 'ridge', 'mouth', 'jaw', 'chin'], sh = K.createSheet();
+      const phaseOf = (q) => (q.coilW <= 0 && !q.coilOn ? 'loop' : q.uncoil === 1 ? 'uncoil' : q.uncoil === 2 ? 'joined' : q.inR < 1 ? 'in' : q.theta > q.thetaEnd + 1e-9 ? 'climb' : 'hold');
+      const ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b) || 1))));
+      const W = { neck: 0, neckAt: '', slow: 9, dv: 0, dvAt: '', bend: 9, bendAt: '', pole: 0, poleAt: '', onLoop: 9, inCoil: 9, coilAt: '', joins: 0, thumps: 0 };
+      for (const [name, voice, lap, watch] of [['silent', [how()], 1488, 1080], ['talking', speaking('low', 3600), 535, 840]]) for (let k = 0; k < 8; k++) {
+        const f0 = 300 + Math.round(k * lap / 8), sp = []; let joinAt = null; W.thumps++;
+        run({ frames: f0 + watch, thumps: [f0], voice, each: (q, f) => {
+          if (f < f0 - 120) return;
+          const phase = phaseOf(q), t = ((f - f0) / 60).toFixed(2) + ' s after thump ' + (k + 1) + ', ' + name;
+          sp.push(Math.hypot(q.hv[0], q.hv[1], q.hv[2])); if (joinAt === null && q.uncoil === 2) joinAt = sp.length - 1;
+          if (f % 2) return;
+          K.dress(sh, q, 1);
+          const rc = sh.rc, rr = sh.rr, PM = sh.poles;
+          if (phase === 'uncoil') for (const p of HEADM.points(sh, FACE)) for (let i = 0; i < 14; i++) {
+            const o = 3 * i, d = [p[0] - rc[o], p[1] - rc[o + 1], p[2] - rc[o + 2]], a = d[0] * sh.rt[o] + d[1] * sh.rt[o + 1] + d[2] * sh.rt[o + 2];
+            if (a < -0.08 || a > (i === 0 ? 0 : 0.08)) continue;
+            const e = Math.hypot((d[0] * sh.ru[o] + d[1] * sh.ru[o + 1] + d[2] * sh.ru[o + 2]) / (1.06 * rr[i]), (d[0] * sh.rs[o] + d[1] * sh.rs[o + 1] + d[2] * sh.rs[o + 2]) / rr[i]);
+            if (e < 1 && rr[i] * (1 - e) > W.neck) { W.neck = rr[i] * (1 - e); W.neckAt = 'its ' + p[3] + ' in ring ' + i + ', ' + t; } }
+          if (f >= f0) for (let i = 1; i < K.NR - 1; i++) { const o = 3 * i, a = [rc[o] - rc[o - 3], rc[o + 1] - rc[o - 2], rc[o + 2] - rc[o - 1]], b = [rc[o + 3] - rc[o], rc[o + 4] - rc[o + 1], rc[o + 5] - rc[o + 2]], th = ang(a, b);
+            if (th < 1e-6) continue; const r = 0.5 * (Math.hypot(...a) + Math.hypot(...b)) / th / (1.06 * rr[i]); if (r < W.bend) { W.bend = r; W.bendAt = phase + ', ' + t; } }
+          const m = 16 * K.POLES, top = [PM[m + 12], PM[m + 13], PM[m + 14]], y = [PM[m + 4], PM[m + 5], PM[m + 6]], L = Math.hypot(...y) * K.POLE_LEN;
+          for (let u = 0.03; u <= L; u += 0.03) { const v = HEADM.inside(sh, [top[0] - y[0] / Math.hypot(...y) * u, top[1] - y[1] / Math.hypot(...y) * u, top[2] - y[2] / Math.hypot(...y) * u]); if (v > W.pole) { W.pole = v; W.poleAt = phase + ', ' + t; } }
+          for (let p = 0; p < K.POLES; p++) { const len = PM[16 * p + 5] * K.POLE_LEN;
+            if (phase === 'loop') W.onLoop = Math.min(W.onLoop, len); else if (phase !== 'joined' && len < W.inCoil) { W.inCoil = len; W.coilAt = phase + ', ' + t; } }
+        } });
+        if (joinAt === null) continue;
+        W.joins++;
+        const before = sp.slice(joinAt - 18, joinAt), after = sp.slice(joinAt, joinAt + 72);
+        W.slow = Math.min(W.slow, Math.min(...after) / (before.reduce((x, y) => x + y, 0) / before.length));
+        for (let i = joinAt - 60; i < Math.min(sp.length, joinAt + 120); i++) { const d = Math.abs(sp[i] - sp[i - 1]); if (d > W.dv) { W.dv = d; W.dvAt = ((i - joinAt) / 60).toFixed(2) + ' s from the join, thump ' + (k + 1) + ', ' + name; } }
+      }
+      ok(W.joins === W.thumps && W.neck <= 0.02, 'as the dragon uncoils (8 thumps round its loop, silent and talking) its head looks where it is going: its snout, nose, mouth and jaw come ' + W.neck.toFixed(3) + ' inside its neck at the most' + (W.neckAt ? ' (' + W.neckAt + ')' : ''));
+      ok(W.joins === W.thumps && W.slow >= 0.6 && W.dv <= 0.1, 'the dragon takes up its loop again without slowing: its least speed in the 1.2 s after against its mean in the 0.3 s before is ' + W.slow.toFixed(3) + ' at the least, and its speed changes ' + W.dv.toFixed(3) + ' a second in a step at the most from 1 s before to 2 s after (' + W.dvAt + ')');
+      ok(W.bend >= 0.8, 'the dragon\'s body never folds through its celebrations: the sharpest bend of its spine is ' + W.bend.toFixed(3) + ' times the ring\'s drawn height in radius (' + W.bendAt + ')');
+      ok(W.pole <= 0.02, 'the pearl\'s pole, as drawn, never goes into the head: ' + W.pole.toFixed(3) + ' into it at the most' + (W.poleAt ? ' (' + W.poleAt + ')' : ''));
+      ok(near(W.onLoop, K.POLE_LEN, 1e-6) && W.inCoil >= 0.15, 'the dancers\' poles are drawn their whole ' + W.onLoop.toFixed(3) + ' on the loop, and ' + W.inCoil.toFixed(3) + ' at the shortest in the coil (' + W.coilAt + ')');
     });
   }
 
   // THE DESIGN'S NUMBERS
   ok(JSON.stringify([K.STRINGS, K.LMAX, K.LR, K.BIG, K.HANG, K.STAGGER, K.SHAPE_R, K.EMBER, K.GLOW_RATE, K.SHARE, K.SCORE, K.IDLE_SHARE, K.GROW_RATE, K.SWING, K.FLARE, K.STR_SWAY]) === '[[{"z":-5.5,"y":10.8,"sag":0.7,"X":17,"span":11.6,"share":0.38},{"z":-1.8,"y":10.3,"sag":1.8,"X":15,"span":10.2,"share":0.34},{"z":2.5,"y":8.25,"sag":0.8,"X":13,"span":7.8,"share":0.28,"most":18,"big":1.25}],100,0.3,[0.12,1.22],[0.12,0.16,0.08,0.1],[2.8,4.4,0.1,0.15],[0.98,2.9],0.2,[11,1.5],[0.035,0.55,0.25,0.85],[0.1,0.4,0.09,0.22,0.12],0.3,4,[2,0.6,0.03,0.3,0.16,0.45],[7,0.7,0.45,0.3],[0.04,0.16,0.06,1.5]]'
-    && JSON.stringify([K.LOOP, K.NR, K.BODY_LEN, K.BODY_R, K.SPEED, K.WAVE, K.SPRING, K.LOOK, K.JAW, K.PEARL, K.COIL, K.CRACK]) === '[{"AXF":6.4,"AXB":7.6,"Z0":2.35,"AZ":2.05,"Y0":3.8,"BY":0.9,"AY":0.25},74,11.4,0.4,[1.15,3,0.8,0.9],[0.1,0.5,4.8,0.3,0.5],7,[1,0.55,3,2.5,1.5,0.4],[0.12,0.75,0.6,0.7,10,4,3],[0.3,0.75,0.12,4],{"X":0,"R":1,"RZ":0.9,"PITCH":1.15,"HIGH":3.9,"TURN":3.8,"RISE_T":2.7,"END":2.1,"STOP":0.5,"REAR":1.5,"MIN":0.9,"UP":0.3,"FWD":0.4,"PEARL":1.35,"IN":2.6,"OUT":0.9,"WIDEN":1.2,"LAND":0.85,"VY":5,"VIN":4.5,"CAP":1.3,"Z":2.35,"WIDE":1.2777777777777777},{"X":8.5,"LEAD":0.6,"N":60,"GAP":0.072,"FIRST":0.12,"EACH":0.066,"RUN":[4,6],"PAUSE":[0.12,0.16],"END":5.3,"REHANG":2.4,"HANG_IN":0.45,"REACH":[0.4,0.2]}]'
+    && JSON.stringify([K.LOOP, K.NR, K.BODY_LEN, K.BODY_R, K.SPEED, K.WAVE, K.SPRING, K.LOOK, K.JAW, K.PEARL, K.COIL, K.CRACK]) === '[{"AXF":6.4,"AXB":7.6,"Z0":2.35,"AZ":2.05,"Y0":3.8,"BY":0.9,"AY":0.25},74,11.4,0.4,[1.15,3,0.8,0.9],[0.1,0.5,4.8,0.3,0.5],7,[1,0.55,3,2.5,1.5,0.4],[0.12,0.75,0.6,0.7,10,4,3],[0.3,0.75,0.12,4],{"X":0,"R":1,"RZ":0.9,"PITCH":1.15,"HIGH":3.9,"TURN":3.8,"RISE_T":2.7,"END":2.1,"STOP":0.5,"REAR":1.5,"FLOOR":[2.45,1.7],"GO":0.8,"UP":0.3,"FWD":0.4,"PEARL":1.35,"IN":2.6,"OUT":0.9,"WIDEN":1.2,"LAND":0.85,"VY":5,"VIN":4.5,"CAP":1.3,"Z":2.35,"WIDE":1.2777777777777777},{"X":8.5,"LEAD":0.6,"N":60,"GAP":0.072,"FIRST":0.12,"EACH":0.066,"RUN":[4,6],"PAUSE":[0.12,0.16],"END":5.3,"REHANG":2.4,"HANG_IN":0.45,"REACH":[0.4,0.2]}]'
     && JSON.stringify([K.SPARKS, K.PAPERS, K.SMOKES, K.FLASHES, K.NL, K.LIGHTS, K.LAMP, K.POP, K.POP_GATE, K.IDLE_POP, K.CELEB, K.SHOWER, K.REST, K.ACCENT, K.MIC_REARM, K.DRIFTERS, K.CLEARING, K.SMALL, K.LIT_IN, K.FLARE_IN, K.PEARL_R, K.FLAME, K.HALO]) === '[4096,1600,900,48,8,[4,1.25,9],[1.6,2.2],[16,0.6,1.2,2.3,0.8],0.3,[1.6,1.8],{"HOLD_AT":5.6,"CLEAR_AT":8.6,"CLEAR_S":2.6,"REHANG_AT":1.6,"ANSWER":[0.8,3]},[2.9,0.35,6,34],10,[1.5,6],0.4,[7,0.02],[1.2,2.4],[520,1.5],[0.1,2,1.5],1.9,0.24,[0.8,1.1],[0.3,1.8,1.4]]'
     && JSON.stringify([K.JAW_AT, K.BEARDS.map((b) => [...b.at, ...b.dir, b.len, b.r, b.cream ? 1 : 0].map((x) => +x.toFixed(4)))]) === '[[0.02,-0.12],[[0.12,-0.08,0.2,-0.45,-1,0.18,0.62,0.05,0],[0.27,-0.08,0.175,-0.45,-1,0.18,0.56,0.05,1],[0.42,-0.08,0.15,-0.45,-1,0.18,0.5,0.05,0],[0.57,-0.08,0.125,-0.45,-1,0.18,0.44,0.05,1],[0.72,-0.08,0.1,-0.45,-1,0.18,0.38,0.05,0],[0.87,-0.08,0.075,-0.45,-1,0.18,0.32,0.05,1],[0.12,-0.08,-0.2,-0.45,-1,-0.18,0.62,0.05,0],[0.27,-0.08,-0.175,-0.45,-1,-0.18,0.56,0.05,1],[0.42,-0.08,-0.15,-0.45,-1,-0.18,0.5,0.05,0],[0.57,-0.08,-0.125,-0.45,-1,-0.18,0.44,0.05,1],[0.72,-0.08,-0.1,-0.45,-1,-0.18,0.38,0.05,0],[0.87,-0.08,-0.075,-0.45,-1,-0.18,0.32,0.05,1],[0.96,-0.1,-0.06,-0.6,-1,-0.15,0.7,0.06,1],[0.91,-0.1,0,-0.6,-1,0,0.62,0.06,1],[0.86,-0.1,0.06,-0.6,-1,0.15,0.54,0.06,1]]]'
     && JSON.stringify([K.EDGE, K.TALK, K.MAKE_ROOM, K.POP_HOLD, K.POLES, K.POLE_LEN, K.POLE_CLEAR, K.NEAR, K.NECK_RINGS]) === '[[0.7,0.6],[0.8,5],[0.1,0.05],0.25,8,2.4,0.08,10,14]' && near(K.NECK, 80 * RAD, 1e-12)
+    && JSON.stringify([K.SIZE_RATE, K.BEND, K.POLE_EASE, K.HEAD_SOLID, K.JAW_SOLID]) === '[4,0.7,0.6,[[-0.08,0.12,0,0.5,0.4,0.42],[0.1,-0.02,0.26,0.3,0.22,0.2],[0.1,-0.02,-0.26,0.3,0.22,0.2],[0.52,0.04,0,0.56,0.2,0.3,0,0,0.07],[0.62,0.23,0,0.32,0.07,0.12,0,0,-0.22],[0.99,0.14,0,0.17,0.16,0.27],[0.1,0.43,0,0.3,0.1,0.22,0,0,0.35],[0.48,-0.08,0,0.42,0.13,0.24]],[[0.46,-0.04,0,0.5,0.085,0.27],[0.92,-0.03,0,0.14,0.09,0.2]]]'
     && K.MIC_REARM === HXl.REARM_S && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && K.SEED === 20260217,
-    'the numbers the design gives: the strings, the lanterns (their size, hanging, staggering, glow, share lit and its edge, how long talk is held, score, making room, swing and flare); the dragon (its loop, body, speed, waves, look and neck, jaw and its hinge, beards, pearl, coil and poles); the firecrackers; the pools and the lights; the syllables\' sparks (and how long a beat is held); the celebration (its stages, confetti, rest and accents, and the first 0.4 s the mic is on, as DNA has it); the small canvas; the lanterns\' and the pearl\'s look; the fade at the canvas\'s own edges');
+    'the numbers the design gives: the strings, the lanterns (their size, hanging, staggering, glow, share lit and its edge, how long talk is held, score, making room and how fast a size follows, swing and flare); the dragon (its loop, body, speed, waves, how sharply it turns coming in, look and neck, jaw and its hinge, beards, the solid parts of its head and jaw, pearl, coil and poles); the firecrackers; the pools and the lights; the syllables\' sparks (and how long a beat is held); the celebration (its stages, confetti, rest and accents, and the first 0.4 s the mic is on, as DNA has it); the small canvas; the lanterns\' and the pearl\'s look; the fade at the canvas\'s own edges');
 }
 
 // ── 27. The transport by itself (a stand-in socket and a clock the test turns) ─
