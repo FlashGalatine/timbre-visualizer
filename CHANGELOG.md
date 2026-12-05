@@ -42,27 +42,28 @@ re-paste into Streamer.bot.
   seldom shows its tail to the street (measured under Node over a minute of each sound: its head
   within 60 degrees of facing you 89.9% to 95.1% of the time). It looks where it is going as it
   comes in to its coil and climbs, so its snout never runs into its own neck; its pearl leads it
-  round its loop and never passes into its head; and its poles are drawn shorter and longer smoothly
-  as its body passes over them, never all at once. Gold sparks pop on your syllables,
-  the first of a phrase as well as the rest. A thump of the mic is the celebration: a long string of
-  firecrackers at each side goes off from the bottom up in a rattling chain with smoke and red
-  shreds, every lantern flares gold from the middle outward, the dragon climbs round its pearl in a
-  rising coil and rears with its face to the street, and confetti bursts over the street and is
-  thrown over it from above; then the smoke clears, the dragon uncoils, the crackers are hung again,
-  and the street answers your voice again 11.2 s after the thump. A peak during the celebration, or
-  in the 10 s after the voice is answered again, is an accent (the dragon snaps its jaw and the
-  pearl throws gold glitter; at most one each 1.5 s and six in all) instead of another celebration,
-  and the first peak heard after that starts the next (one under 0.6 s after a peak heard is not
-  heard, as in DNA; nor is a peak in the first 0.4 s the mic is on, such as a pop as it opens, even
-  when it opened while the source was hidden). In silence the lanterns go back to a dim glow in
-  three and a half seconds or so (measured under Node over 1594 runs of voices, music, a shout and
-  singing, from one lantern to 100: 3.52 s in the slowest) and sway, and the dragon idles round its
-  loop. Nothing ever reaches the edge of the source, a lit lantern stands out from an unlit one over
-  a bright backdrop as well as a dark one, and on the 300x220 page the lanterns are drawn larger so
-  they read; at 100 lanterns a crowded string hangs every other one lower, and no two ever touch,
-  even as Lantern count is moved, nor does a lantern change size at once. The scene keeps its own
-  colours (the palette never applied to the 2D effect either). The effect's name and id are
-  unchanged.
+  round its loop, moving smoothly, and is kept clear of its head, jaw, fangs, beards and whiskers by
+  where it is led (held at the top of its coil, its antlers and mane pass behind the pearl); and its
+  poles are drawn shorter and longer smoothly as its body passes over them, never all at once. Gold
+  sparks pop on your syllables, the first of a phrase as well as the rest. A thump of the mic is the
+  celebration: a long string of firecrackers at each side goes off from the bottom up in a rattling
+  chain with smoke and red shreds, every lantern flares gold from the middle outward, the dragon
+  climbs round its pearl in a rising coil and rears with its face to the street, and confetti bursts
+  over the street and is thrown over it from above; then the smoke clears, the dragon uncoils, the
+  crackers are hung again, and the street answers your voice again 11.2 s after the thump. A peak
+  during the celebration, or in the 10 s after the voice is answered again, is an accent (the dragon
+  snaps its jaw and the pearl throws gold glitter; at most one each 1.5 s and six in all) instead of
+  another celebration, and the first peak heard after that starts the next (one under 0.6 s after a
+  peak heard is not heard, as in DNA; nor is a peak in the first 0.4 s the mic is on, such as a pop
+  as it opens, even when it opened while the source was hidden or the page stalled as it came on).
+  In silence the lanterns go back to a dim glow in three and a half seconds or so (measured under
+  Node over 1594 runs of voices, music, a shout and singing, from one lantern to 100: 3.52 s in the
+  slowest) and sway, and the dragon idles round its loop. Nothing ever reaches the edge of the
+  source, a lit lantern stands out from an unlit one over a bright backdrop as well as a dark one,
+  and on the 300x220 page the lanterns are drawn larger so they read; at 100 lanterns a crowded
+  string hangs every other one lower, and no two ever touch, even as Lantern count is moved, nor
+  does a lantern change size at once. The scene keeps its own colours (the palette never applied to
+  the 2D effect either). The effect's name and id are unchanged.
 - **The Lunar New Year's settings, for saved profiles**: `lanternCount`, `dragonOpacity` and
   `fireworkRate` stay, with their dock labels, any saved values and their defaults (60, 60 and 50),
   but what they do has changed. Lantern count is now how many lanterns hang, one for each step, none
