@@ -554,17 +554,142 @@ more, and a wider check of the join, were written for breaks that slipped in thi
   rises over the coil, 0.32 s after a thump); the check keeps its one thump, and the documents give
   both. The head's speed changes most as the uncoil gets going (0.216 a second in a step, talking).
   The face meets the viewer a little less of the time (c2).
+- **The count in 2af6907's message.** Its message says four checks were written for the breaks that
+  slipped. There were three new checks (the body's waves, a beat let go after its quarter second,
+  the pearl's pole over the head) and the join's check widened to the uncoil's getting going: the
+  section went from 108 checks to 111. The message stays as it is (no history is rewritten).
+
+## Fix round 3: the owner's rulings on the poles, the pearl and the neck
+
+The owner ruled on the two things the fourth review's fix round left for a ruling (the pearl in the
+snout, the poles changing their length at once) and on the face coming into the neck before the
+uncoil, and let three things stand. Each check was written first and run on 6fcf9cc: the section
+has 112 checks (111 on 6fcf9cc), and on 6fcf9cc 107 pass and 5 fail: the look (in the coil, its
+face 169.634 degrees from the way it is going), the neck (0.406, its chin in ring 10, climbing,
+1.00 s after thump 15, talking), the pearl (0.253 into the head, its snout, on the loop, 54.37 s
+into a minute of the plain loop, silent), the poles (a pole's length changing 1.911 in a step, pole
+1, uncoiling, 12.18 s after thump 9, silent) and the check that pins the design's numbers. The
+check that the poles never pass through the body is folded into the poles' new check, which
+measures how deep and how long a pole is drawn into a ring. The three new checks run 16 thumps
+round the loop silent and 16 talking, each watched every step from 2 s before to 22 s after, and
+a minute of the plain loop each way (53280 steps); the figures below are theirs unless a probe is
+named.
+
+- **The poles (ruling 1).** Each pole's length as drawn now follows how far the body lets it reach
+  (`stepPoles`), taken up no faster than 20 a second and let down no faster than 4 (`POLE_RATE`;
+  0.333 and 0.067 a step), and the pearl's is taken up for the head as it will be up to 16 steps
+  on at its speed then as well (`POLE_AHEAD`). A pole's length changes 0.333 in a step at the most
+  (the pearl's, taken up, after the dragon takes up its loop, talking; 1.911 on 6fcf9cc); a pole
+  drawn into a ring as it eases goes 0.059 into it at the deepest and stays 3 steps (0.05 s) at the
+  longest (a dancer's, uncoiling, talking); by a probe over 48 thumps spread over 15 s under the
+  150 Hz voice, each watched 15 s, every step, 0.121 at the deepest and 3 steps at the longest, in
+  100 of 43200 steps. The dancers' poles hang their whole 2.400 on the loop (c8's check as it was)
+  and 0.188 at the shortest in the coil. The pearl's pole goes 0.000 into the head. With the
+  pearl's taken up at 12 a second it went into the head 0.241 without looking ahead, and 0.187,
+  0.134 and 0.134 looking 8, 16 and 24 steps ahead; at 16 a second and 16 ahead 0.056, at 20 and 8
+  ahead 0.056, at 20 and 16 ahead 0.000, as at 30 and 8 (a probe over the same runs as the checks).
+  20 and 16 were taken. The comment on `poleReach` now says what the code does: how far a pole may
+  reach changes at once as a ring's rim passes under it, and `stepPoles` eases the pole toward it.
+- **The pearl (ruling 2).** The pearl leads the head by 0.5 radians (0.3 before). Where it would be
+  is steered 0.3 clear of the head's and the jaw's solid balls as they are drawn, and the pearl is
+  pushed out of them to 0.04 clear (`PEARL_GAP`, `clearOfHead`), the pearl and the poles stepped
+  after the head has looked and its jaw moved, so that both meet the head as it is drawn. The solid
+  pearl now comes 0.000 into the head on the loop, coming in, climbing, held, uncoiling and after
+  the join, silent and talking; on 6fcf9cc, by a probe over the same runs, 0.253 and 0.251 on the
+  loop (silent and talking), 0.214 and 0.241 coming in, and 0.198 and 0.252 after the join. It
+  leads the head, the way it is going, in all 1500 steps of the check by 0.79 at the least (0.33).
+  After the join it comes down from over the coil and its middle is behind the head's, the way the
+  head goes, until 2.18 s after the join at the latest (2.28 s on 6fcf9cc; a probe over the same
+  runs; in the spec's known items). Its largest step is larger (below).
+- **The neck (ruling 3).** The face is held to 80 degrees from the way the head is going in every
+  stage, the coil too, so coming in and climbing it looks where it goes, as it did uncoiling; held
+  at the top of the climb, it is going toward the street, and faces it (within 0.0 degrees once the
+  coil is held, the check; within 2.37 degrees from when it stops climbing, a probe over the same
+  runs). Past the neck the face turns to the side, level, its rise let go over 20 degrees
+  (`NECK_LEVEL`), not up over its back where its open jaw would come down into its neck; the look
+  is drawn round by the way it is going where it would otherwise swing across behind the head
+  (`NECK_SIDE`, and the look's own following), so the head comes round by its front; and the face
+  turns to the look no faster than 7 radians a second (`LOOK_TURN`). The snout, nose, ridge, mouth,
+  jaw and chin now come 0.000 into the neck in every stage, silent and talking; on 6fcf9cc, by a
+  probe over the same runs, 0.398 and 0.394 coming in (silent and talking), 0.399 and 0.406
+  climbing, and 0.279 after the join, talking. Within 60 degrees of the viewer over a minute of each
+  sound: silence 95.3%, the voices 90.8%, 90.9%, 90.8% and 91.8%, music 91.8% (95.6%, 91.4%,
+  92.0%, 90.9%, 91.4% and 92.0% on 6fcf9cc); none under 88%. With the head at the loop's right end
+  and the front string's right-hand lantern straight over it, a second of its look leaves it 75.2
+  degrees from the lantern, 93.9 with none (14.6 and 43.3 on 6fcf9cc, where it looked up over its
+  back); the left-hand lantern 31.0 and 39.0 (26.8 and 45.2).
+- **Found in this round: the head in the firecrackers.** With this look and nothing more, the head
+  came 0.189 into the right-hand string of firecrackers at the loop's end in a minute of silence
+  (the firecracker check failed); on 6fcf9cc it kept 0.218 off. At the loop's ends the face is now
+  raised (facing out) or lowered (facing in) as little as it must, no further than 75 degrees, for
+  the head as drawn to keep 0.15 clear of the string (`headClear`, `HEAD_FAR`, `HEAD_CLEAR`): the
+  head comes within 0.107 of a cracker at the nearest (a probe over a minute of silence, every
+  step), and the check's whiskers within 0.040. By a probe over the checks' runs the face is raised
+  up to 6.4 degrees and lowered up to 40.7, in 0.3% of the steps on the loop and 0.3% coming in,
+  and never as far as its 75. Three other ways were tried and not taken: the face jumped, or other
+  checks failed, or the head came no further off. This way snaps the face too, found only by the
+  tally (below): the raising is kept in the look, so at the loop's right end in silence the face is
+  raised step by step to 51 degrees (25 without it), and as it swings across behind the head it is
+  lowered to 9 in one step, a turn of 42.8 degrees (5.8 at the most on the loop on 6fcf9cc). Not
+  fixed in this round (in the spec's known items).
+- **Left as they are (ruling 4).** The antlers and the mane over the neck: by a probe over 48
+  thumps round the loop under the 150 Hz voice, each watched 15 s, every step, 0.315 into the rings
+  12 or more behind the head in the climb and 0.414 after the join, clear of them held (0.568) and
+  uncoiling (0.270); on 6fcf9cc 0.325, 0.359 uncoiling and 0.412. The shorter climbs: the head goes
+  0.64 to 1.59 times round the coil, as before. The pearl's step: the owner let 0.184 stand, with
+  both figures given; this round's pearl moves further, as it is kept clear of the head coming in
+  at it. On the 1920 page, through 30 s of the 150 Hz voice with one thump, 0.140 (the check allows
+  0.15; 0.118 on 6fcf9cc); over 48 thumps spread over 15 s, each watched 15 s, 0.247 under the 150
+  Hz voice, 0.248 to music and 0.171 in silence (0.184, 0.179 and 0.172 on 6fcf9cc). Of the pearl's
+  leads tried, 0.5 gave the smallest (0.300 at 0.3, 0.288 at 0.4, 0.267 at 0.45). The head's own
+  largest step in those 48 thumps is 0.167, 0.153 and 0.147 (0.153, 0.138 and 0.132).
+- **The tally, on fbc1167.** Each break on a copy of `lunar.js` against the final section (112
+  checks). Our 58: those that touch the dragon, the poles and the pearl (69 to 86, 143, 168, 173,
+  179, 185 to 190 and 213 to 227; 82 and 223 put on this round's text, breaking the same thing) and
+  this round's 15 (228 to 242: the poles' ease, the pearl kept out of the head and steered round
+  it, the look drawn round by the front, the face's turn, the neck in the coil, `NECK_SIDE`, the
+  head kept off the firecrackers, the pearl's pole taken up ahead): 54 caught. 81 (the neck no freer
+  in the coil) is now the design and breaks nothing. 214 (the pearl's pole kept off the head but
+  not the jaw) slipped, caught on 2af6907: with it the pearl's pole is drawn up to 1.600 longer, in
+  1482 of the 53280 steps of the dragon's guard, yet comes 0.000 into the head and the jaw as the
+  check measures them, the pearl now led further and steered clear of the jaw. 235 (the pearl moved
+  before the jaw) slipped: the pearl goes up to 0.120 elsewhere, in 9559 of those steps, and still
+  0.000 into the head. 237 (the face turned to its look as fast as it likes) slipped: no check
+  holds how far the face turns in a step; with it the face turns more than 8 degrees in a step in
+  841 of those steps (14 on fbc1167), and looking at why showed the face's snap at the loop's right
+  end (above). The third review's dragon, facing, coil, rear and head breaks (19 to 30; 28 and 30
+  put on this round's text) and its control: all 12 and the control caught. The fourth review's
+  coil and pole breaks (23 to 36; 34 and 36 put on this round's text) and its control: 13 and the
+  control caught; its 25 (the uncoiling leaves without its extra turn of room) slipped as before and
+  changes nothing: every pole, the pearl, the face, the head, the jaw and the rings the same at
+  every one of the guard's 53280 steps.
+- **The stills, on fbc1167.** The whole set again, with this round's close ones: the pearl ahead of
+  the snout on the loop (three), the head coming in, climbing and held (six), the poles taken up
+  and let down as the body passes and the pearl's over the head (five), and the pearl after the
+  join (four), each looked at. Coming in and climbing the head looks where it goes, its snout clear
+  of its neck; held, it faces the street; no pole is seen through a ring; the pearl is in front of
+  the snout on the loop and, 0.3 s after the join, still above and behind the head, coming down,
+  and ahead of it 1 s after the join (by the probe, 2.18 s after it at the latest: in the spec's
+  known items).
 
 ## Final figures
 
-- On 2af6907, the code and the checks as they stand after the fourth review's fix round: `npm run
-  verify` 1904/1904 passed, and `npm run verify:render` 1324/1324 passed. The lanterns' section
-  of `verify.mjs` alone: 111/111 passed (101 before the fourth review, 75 before the third).
-- The cost, from that full render run on 2af6907, with every setting at its heaviest (100 lanterns),
-  the better of two passes (script and whole frame talking, then script mean, 99th percentile and
-  whole frame through the celebration, in ms): the lanterns 0.88/2.03, then 1.01/1.50/2.22; beside
-  them the fireworks 0.91/2.17, then 0.66/1.10/0.89.
-- Breaking it on purpose, on the final code: the fourth review's 42 breaks and its control, 40 and
+- On fbc1167, the code and the checks as they stand after fix round 3: `npm run verify` 1905/1905
+  passed, and `npm run verify:render` 1324/1324 passed. The lanterns' section of `verify.mjs` alone:
+  112/112 passed (107/112 on 6fcf9cc; 111 on 2af6907, 101 before the fourth review, 75 before the
+  third). On 2af6907, after the fourth review's fix round: `npm run verify` 1904/1904 and `npm run
+  verify:render` 1324/1324.
+- The cost, from that full render run on fbc1167, with every setting at its heaviest (100
+  lanterns), the better of two passes (script and whole frame talking, then script mean, 99th
+  percentile and whole frame through the celebration, in ms): the lanterns 0.88/2.02, then
+  1.05/1.50/2.20; beside them the fireworks 0.95/2.12, then 0.67/1.20/0.92 (on 2af6907 the lanterns
+  0.88/2.03, then 1.01/1.50/2.22, and the fireworks 0.91/2.17, then 0.66/1.10/0.89).
+- Breaking it on purpose, on fbc1167, the breaks that touch the dragon, the poles and the pearl:
+  our 58, 54 caught, 81 now breaking nothing, and 214, 235 (with either the pearl and its pole come
+  0.000 into the head) and 237 (no check holds the face's turn in a step) slipped; the third
+  review's 12 and its control, all caught; the fourth review's 14 and its control, 13 and the
+  control caught, its 25 slipped (it changes nothing) (above).
+- Breaking it on purpose, on 2af6907: the fourth review's 42 breaks and its control, 40 and
   the control caught, its 19 and 25 slipped (they change nothing); the third review's 48 and its
   control, 47 and the control caught, its 45 slipped (not visible); our 227, 222 caught, and 55 and
   203 (they change nothing), 193 (a string's room closing 0.0147 radians a step at the most against

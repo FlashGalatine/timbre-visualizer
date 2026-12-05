@@ -40,7 +40,10 @@ re-paste into Streamer.bot.
   from unlit to fully lit, and with two to five lanterns each of them follows it. The dragon's
   speed, waves and jaw follow your voice; it looks toward you and toward the brightest lantern and
   seldom shows its tail to the street (measured under Node over a minute of each sound: its head
-  within 60 degrees of facing you 90.9% to 95.6% of the time). Gold sparks pop on your syllables,
+  within 60 degrees of facing you 90.8% to 95.3% of the time). It looks where it is going as it
+  comes in to its coil and climbs, so its snout never runs into its own neck; its pearl leads it
+  round its loop and never passes into its head; and its poles are drawn shorter and longer smoothly
+  as its body passes over them, never all at once. Gold sparks pop on your syllables,
   the first of a phrase as well as the rest. A thump of the mic is the celebration: a long string of
   firecrackers at each side goes off from the bottom up in a rattling chain with smoke and red
   shreds, every lantern flares gold from the middle outward, the dragon climbs round its pearl in a
