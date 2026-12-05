@@ -135,16 +135,21 @@ module loaded from the broken copy.
   the settings' fallbacks driven through `update()`. That found the three things above.
 - **Second round**, 176 (six more for those three fixes) against the 74 checks of the rewritten
   section: 176 caught.
-- **The first review round's**, ten more (below): eight caught; two slipped, and neither changes
-  anything a check could see: testing the coil's miss against 0 rather than half a turn before it is
-  wrapped changes nothing at all (the miss is never positive there), and never wrapping a miss below
-  half a turn back only turns the long way round into the short one, the head going round 1.18 times
-  either way (the spec's "Left alone").
+- **The first review round's**, ten more (below): eight caught; two slipped. Testing the coil's miss
+  against 0 rather than half a turn before it is wrapped changes nothing at all (the miss is never
+  positive there). Never wrapping a miss below half a turn back was said here to change nothing a
+  check could see, only turning the long way round into the short one; that was wrong. It changed
+  what the street did: the climb never went the long way round, which it did for about 1 thump in
+  10, and no check saw it (the third review found it). The miss and its wrap are gone now, with the
+  coil rebuilt in the third review's fix round (below).
 - **The second review round's**, four more (below): all four caught, the chin's beard hung straight
   down and the jaw hung lower by the edge check, the coil turned the wrong way and the head pulled
   to it half as hard by the check that holds the head to the coil.
-- **Final**, all 190 again against the 75 checks of the final section: 188 caught, two slipped (the
-  two above).
+- **Final** (before the third review), all 190 again against the 75 checks of the section then: 188
+  caught, two slipped (the two above).
+- **The third review's**, 48 breaks of its own (one, the tail fan's, not visible) and a control,
+  and all of these again, each against the section after its fix round: in the third review
+  round's section below.
 
 ## The first review round
 
@@ -232,12 +237,159 @@ review was given what had been done about it, and found it short.
   lights (four at each size); the heading share is taken with the module's own `goingOf` and
   `facingAngle`.
 
+## The third review round, and its fix round
+
+A third independent review (given the code, the checks, the documents and the logs) confirmed 27
+findings and disputed none; the owner ruled on what each should come to. Each was reproduced on
+08be951 first, and each new check was run there before the fix: 13 of the 24 new checks failed on
+08be951, those of the behaviour found wrong; the other 11 hold what 08be951 already did and were
+written for the breaks that slipped, which they catch (below). Two more came later in the round: the
+strings held as far as they swing (it fails on 08be951 too, a cracker 1.085 of the way out), and the
+dragon's waves, way in and slowing, for our own breaks that slipped (it cannot run on 08be951, which
+plans no way in). The section has 101 checks (75 on 08be951).
+
+- **The lanterns after the voice stops.** With a share under one lantern the mark sat on the top
+  score, so one to three lanterns stayed at 0.60 for about 11 s and kept a light. The share now
+  follows the talk (`TALK`: held 0.8 s through a gap, then let go at 5 a second), and its edge falls
+  0.7 of a lantern below the share times the count, the mark going on past the brightest (`EDGE`).
+  Measured: every lantern back within 0.05 of its ember within 3.43 s, the brightest at 0.6 for
+  0.08 s at the most (on 08be951 never within 15 s, the brightest at 0.6 for 15.00 s); in a
+  celebration's clearing with talk going on, 0.200 (0.600).
+- **One or two lanterns.** The same edge held a lone lantern at 0.60 whatever the voice. Now one
+  lantern glows 0.47, 0.74 and 0.85 under quiet, normal and loud talk, fully lit for 0.65 of the
+  loud talk, and two 0.85, 0.92 and 0.94, fully lit for 0.85 (0.60, 0.60, 0.60 and 0.60, 0.60, 0.66
+  on 08be951, fully lit 0.00 and 0.01).
+- **Which lanterns light over minutes.** Each lantern's fixed mark (0.5 of its score) outweighed the
+  voice. The mark is now 0.1, the wander 0.4, and the share's floor 0.035, so that the share lit
+  stays about as it was. Over ten minutes, the least and the most lit lantern: quiet 150 Hz, 0.119
+  and 0.445 (0.007 and 0.729 on 08be951); quiet 220 Hz, 0.008 and 0.524 (0.000 and 0.750); music,
+  0.479 and 0.690 (0.358 and 0.835); by rank, the time each is lit follows its band's row by 0.89,
+  0.89 and 0.87 and its mark by 0.37, 0.26 and 0.44 (the row 0.41, 0.53 and 0.48 and the mark 0.88,
+  0.81 and 0.88). The share lit up to 10 minutes moved by 0.035 at the most (the table in EFFECTS).
+- **The syllables after a pause.** The kit's beat comes before the voice's shape shows, and a beat
+  not taken was lost. A beat is now held 0.25 s (`POP_HOLD`): 635 pops for 635 syllables under quiet
+  and normal talk, 82 of the 82 that start a phrase (18 and 319 pops, none of the 82, on 08be951);
+  through `update()`, 175 pops at 30, 60 and 144 frames a second, quiet and normal (21, 8 and 12;
+  88, 92 and 107).
+- **The pop's flash at a low Firework rate.** Below 50 its size goes as the root of the rate's share
+  and its light as the share: 0.126 and 0.080 at 5, 0.283 and 0.400 at 25, 0.4 and 0.8 from 50 (0.4
+  and 0.8 at every rate on 08be951); none at 0.
+- **Sizes on the small page as Lantern count moves.** The size a string allows is eased to, and held
+  while lanterns taken down still shrink: 1.7% a step at the most (15.2% on 08be951), and none drawn
+  larger on its way out from 100 to 0 (1.5 times).
+- **Lanterns through each other as the count moves.** Those staying wait for those going, and those
+  coming wait for those staying (`MAKE_ROOM`): no step with two touching (499 on 08be951).
+- **The dragon's body through itself, the pearl's pole through the body, the head's step.** The coil
+  is rebuilt: at the loop's middle, wound the way the loop goes round it, the way in planned
+  (`planIn`) and the way out round the coil to the loop's back, so that the dragon never crosses its
+  own body; it climbs 1.15 a turn; the head on its spring is told how fast its target goes; the
+  poles stop just over the body. Over 24 thumps round the loop, 15 s each: no two rings 8 or more
+  apart nearer than their two radii, by 0.101 at the least (-0.753 on 08be951); the pearl's pole
+  clear of the body by 0.031, the dancers' by 0.025 (-0.440 and -0.461); the head's largest step
+  0.1546 (0.2062). The miss and its wrap (break 186) are gone with the old fit.
+- **The dragon in the lanterns.** The front string is lower and nearly straight (8.25 high, a sag of
+  0.8), never more than 18 lanterns, and drawn no more than 1.25 times larger on a small page; the
+  middle string's swag is shallower (1.8); the loop is lower (3.8, 0.9 lower at the front) and
+  further forward (its middle 2.35 in front). At every count from 1 to 100, at both sizes, on the
+  loop and in a celebration: no moment with the dragon or its pearl in a lantern, the head 0.192
+  from one at the nearest (20354 and 12137 moments met on 08be951, -0.699; the pearl was taken into
+  the check in this round, the solid pearl having met lanterns on 08be951 too). The face, within 60
+  degrees of the viewer: silence 96.8% of a minute, the voices 94.0%, 94.6%, 93.3% and 93.3%, music
+  93.9% (96.6%, 96.0%, 95.4%, 95.5%, 95.4% and 93.8% on 08be951); away, its tail to the street, 9.1%
+  to 11.6% (9.2% to 11.3%).
+- **A stall is not the mic coming on.** When the machine starts again whole after a stall with the
+  mic on, it is told its own wait is past: a thump 0, 1, 6 or 23 frames after a stall of 1.2 or 5 s
+  starts a celebration every time (none of them on 08be951); the mic really coming on still keeps
+  the 0.4 s.
+- **The whiskers and the crackers (found in this round, not by the review).** With the loop's ends
+  brought forward to the crackers' depth, the whiskers, the part of the dragon that reaches furthest
+  across as it turns there, passed through the bottom of a string: a new check (a minute each of
+  silence, the 220 Hz voice with two thumps and music; every cracker as drawn, its tube, and the
+  cords) found 29 of 3540 moments with a cracker met, by 0.029 at the most (6 and 0.021 on 08be951,
+  where the loop's ends were further back). The strings now hang 8.5 either side of the middle, not
+  8 (`CRACK.X`): none met, the whiskers 0.039 from a cracker at the nearest, in silence. The check
+  of the canvas's edge now notes each cracker's tube at its two ends (it took a ball of 0.13 round
+  its place). That check passed at 8.5 (0.933 of the way across), but a reviewer's break that only
+  changed the random stream took a cracker to 0.989: over 100 celebrations, each with its own
+  stream, the crackers came 1.038 of the way across at the most and in 19 of them reached the band
+  from 0.98 (0.979 at the most and none with the strings at 8, so 08be951 had all but no margin), a
+  string of 60 swinging its foot up to 1.22 across the street and 0.99 into it. A string now swings
+  no further than takes its foot 0.4 across and 0.2 into the street (`CRACK.REACH`, `swingRoom`),
+  and a bang makes a long string jump that much less: over the same 100, 0.930 at the most and none
+  at the band; held as far as they go every way, 60 crackers hung down to 1, 0.947 at the most
+  (1.141 before, 1.085 on 08be951; a new check); the edge check's own figure 0.903. Over 40
+  celebrations a string is at the end of its swing 0.2% of the time across and 0.0% into the street
+  (0.7% and 0.5% before). The whiskers still 0.039 from a cracker at the nearest. Confetti at the
+  most 866 pieces (864).
+- **The checks.** No pops through the hold and the clearing as well as the bang; the smoke's places
+  used again over six celebrations (360, 359, 360, 359, 360 and 359 puffs at the most); the neck's
+  80 degrees read from where the look settles (80.000 at six places), not handed to `turnToward` by
+  the check; the left-hand lanterns chosen by where they hang, in the Node check and in the render
+  suite; the gold caps counted as drawn (`debug().drawn.gold`: 60 and 60, 10 and 10). For our own
+  breaks that slipped: the dragon's waves run faster in a voice (8.58 radians in 2 s against 3.77 in
+  silence), it gets in to the coil when and where it was planned to (thumps at 24 places round the
+  loop: 0.017 s and 0.005 radians off at the most; 0.150 s and 0.076 radians with the way in planned
+  once) and slows to its stop at the climb's end (2.09 radians a second at the most in the 0.1 s
+  before, against 3.80 without the slowing); the jaw's hinge and the beards are among the design's
+  numbers.
+- **The render check that the share lit is steady.** It said the share lit is steady from the second
+  pass within 0.1, with no reason given for its moving at all and no margin stated. Each pass is the
+  same six-second recording again, and the share still creeps from pass to pass because the ear is
+  still learning: each band's average and spread move at 0.25 a second (`NORM`), and only while the
+  level is over 0.08, which a pass of six seconds, pauses and all, does not see out. The check now
+  says so, and keeps 0.1: over three runs of the render block on the final code (the same to the
+  third place in each), passes 2 to 5 came 0.032, 0.079 and 0.059 apart at the most, so 0.021 to
+  spare (0.031, 0.088 and 0.057 earlier in the round).
+- **The breaks that slipped.** Checks were added for each of the 25 of the review's breaks that
+  slipped, and the tally run again on the final code: The first full run (98 checks, the strings
+  still at 8; our own load at the time sent 118 of our runs past five minutes, 112 of them after a
+  check had already failed): of the review's 49, 47 caught, its 18 (a bang throwing no sparks) and
+  45 slipped; of our 190, 183 caught, our 55 slipped and 6 not settled. The celebration as drawn now
+  counts the sparks of every bang (720 for 120 bangs), for its 18. The second, of the breaks touched
+  since (99 checks, the strings at 8.5): the review's 18, 27, 31, 32, 33 and 47 caught, 45 slipped;
+  our 6 unsettled all slipped (76, 144, 173, 179, 187 and 188), as did 55, and checks were added for
+  76, 144, 179, 187 and 188 (above). The third, every break again on the final code with nothing
+  else running (101 checks; ours now 194, four new ones of the strings' room): of the review's 49,
+  48 caught, 45 slipped; of ours 190, with 55, 99, 173 and 193 slipped. Our 99 (paper come down to
+  the street left to its life's end) had been caught only by chance, a cracker moving 0.052 in a
+  step against the 0.05 allowed, which the strings' room took away; the paper check now says a piece
+  come down to the street is taken away at once, and catches it. Last, the five slipped against the
+  final section: 99 caught; the review's 45 and our 55, 173 and 193 slipped. So on the final code
+  the review's 48 of 49 are caught and 191 of our 194.
+- **Words.** Six accents, not five; four seasonal 2D effects read `bandAverage`, and the Lunar New
+  Year is among the scenes that hear runs of the log bands; the coil's figures, now from when its
+  pull is half on; what the street does with the mic off mid-celebration, Idle animation on and off
+  (it stops, as every kit scene does with both off); what each setting does across its range, the
+  keys and the dock's labels kept.
+- **Left as they are.** The head's antlers and mane still reach over its own neck as it turns to
+  face the viewer (0.517 into the rings in the climb, 0.375 on the loop; in the spec). The
+  fireworks' `heedMachine` has the same stall as the one fixed here; it is outside this round and
+  unchanged. Under the voices the face is within 60 degrees of the viewer up to 2.2 points less of
+  the time than on 08be951 (93.3% to 94.6% against 95.4% to 96.0%), the loop now passing under the
+  lanterns. The lanterns now hang together in the top band of the picture, the dragon's loop below
+  them. While it turns, the face may be about 100 degrees from the way it is going as the look
+  catches up (it settles at 80.000). The uncoil, out round the coil to the loop's back, is longer
+  than the old one: the dragon is still uncoiling when the voice is answered again at 11.22 s, and
+  takes up its loop 10.4 to 10.5 s after the thump in talk and 14.9 s in quiet. The pearl's flame
+  (drawn as a glow, not the solid pearl) overlaps a lantern in 189 of 9600 moments, by 0.180 at the
+  most (820 and 0.844 on 08be951). Four breaks slip on the final code. The review's 45 (the paper
+  pool's top never trimmed) changes nothing to be seen, only how far each step looks through the
+  pool. Our 55 (the share's cap taken off) changes nothing: the share comes to 0.835 at the most,
+  under its cap. Our 173 (the climb's turns fitted from where the dragon gets in, not from where it
+  would be at RISE_T) changes nothing in silence at 48 places round the loop; talking, at a few of
+  them, the climb ends sooner, 1.97 s after the thump at the soonest against 2.27 s, still within
+  half a turn of RISE_T, so no check sees it. Our 193 (a cracker being hung again counted in at
+  once) makes a string's room close a little faster as it is hung again: 0.0147 radians a step at
+  the most against 0.0136.
+
 ## Final figures
 
-- `npm run verify`: 1868/1868 passed. `npm run verify:render`: 1324/1324 passed. The lanterns'
-  section of `verify.mjs` alone: 75/75 passed.
+- `npm run verify`: 1894/1894 passed. `npm run verify:render`: 1324/1324 passed. The lanterns'
+  section of `verify.mjs` alone: 101/101 passed (75 before the third review).
 - The cost, with every setting at its heaviest (100 lanterns), the better of two passes (script and
   whole frame talking, then script mean, 99th percentile and whole frame through the celebration, in
-  ms): the lanterns 0.82/1.91, then 0.98/1.40/2.08; beside them the fireworks 0.92/2.12, then
-  0.67/1.10/0.92.
-- Breaking it on purpose: 190 one-line breaks, 188 caught, 2 slipped (above).
+  ms): the lanterns 0.77/1.91, then 0.94/1.30/2.06; beside them the fireworks 0.90/2.12, then
+  0.66/1.10/0.94.
+- Breaking it on purpose: the review's 49 (48 breaks and a control), 48 caught, its 45 slipped (not
+  visible); our 190 and four of the strings' room, 191 of the 194 caught, 55, 173 and 193 slipped
+  (above).

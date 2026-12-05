@@ -30,37 +30,42 @@ re-paste into Streamer.bot.
 - **The Lunar New Year is now a festival street at night**, a scene on the scene kit. The rising
   lanterns and the flat dragon drifting across are gone. Three strings of red paper lanterns hang in
   swags across the view at three depths, and a paper dragon on dancers' poles chases a flaming pearl
-  round a loop through them; the sky is your stream's own backdrop. Your voice lights the lanterns:
-  each hears one part of the sound, from about 84 Hz at the left to 4.4 kHz at the right, so the
-  pattern of lit lanterns is the shape of what you say, and how loud you are and your syllables say
-  how many are lit, as many a minute in as ten seconds in (measured under Node over the five seconds
-  of talking up to 10 s and up to 10 minutes: 0.715 and 0.753 of them for a voice at 150 Hz, 0.675
-  and 0.737 at 220 Hz, 0.587 and 0.596 for music). The dragon's speed, waves and jaw follow your
+  round a loop through them, passing under the front string's lanterns and never running into one;
+  the sky is your stream's own backdrop. Your voice lights the lanterns: each hears one part of the
+  sound, from about 84 Hz at the left to 4.4 kHz at the right, so the pattern of lit lanterns is the
+  shape of what you say, and how loud you are and your syllables say how many are lit, as many a
+  minute in as ten seconds in (measured under Node over the five seconds of talking up to 10 s and
+  up to 10 minutes: 0.741 and 0.742 of them for a voice at 150 Hz, 0.703 and 0.727 at 220 Hz, 0.570
+  and 0.580 for music); over minutes every lantern takes its turn, and with only one or two lanterns
+  they follow your voice from unlit to fully lit. The dragon's speed, waves and jaw follow your
   voice; it looks toward you and toward the brightest lantern and seldom shows its tail to the
-  street (measured: its head within 60 degrees of facing you 94% to 97% of a minute). Gold sparks
-  pop on your syllables. A thump of the mic is the celebration: a long string of firecrackers at
-  each side goes off from the bottom up in a rattling chain with smoke and red shreds, every lantern
-  flares gold from the middle outward, the dragon climbs round its pearl in a rising coil and rears
-  with its face to the street, and confetti bursts over the street and is thrown over it from above;
-  then the smoke clears, the dragon uncoils, the crackers are hung again, and the street answers
-  your voice again 11.2 s after the thump. A peak during the celebration, or in the 10 s after the
-  voice is answered again, is an accent (the dragon snaps its jaw and the pearl throws gold glitter;
-  at most one each 1.5 s and six in all) instead of another celebration, and the first peak heard
-  after that starts the next (one under 0.6 s after a peak heard is not heard, as in DNA; nor is a
-  peak in the first 0.4 s the mic is on, such as a pop as it opens). In silence the lanterns glow
-  dimly and sway and the dragon idles round its loop. Nothing ever reaches the edge of the source, a
-  lit lantern stands out from an unlit one over a bright backdrop as well as a dark one, and on the
-  300x220 page the lanterns are drawn larger so they read; at 100 lanterns a crowded string hangs
-  every other one lower, and no two ever touch. The scene keeps its own colours (the palette never
-  applied to the 2D effect either). The effect's name and id are unchanged.
+  street (measured: its head within 60 degrees of facing you 93% to 97% of a minute). Gold sparks
+  pop on your syllables, the first of a phrase as well as the rest. A thump of the mic is the
+  celebration: a long string of firecrackers at each side goes off from the bottom up in a rattling
+  chain with smoke and red shreds, every lantern flares gold from the middle outward, the dragon
+  climbs round its pearl in a rising coil and rears with its face to the street, and confetti bursts
+  over the street and is thrown over it from above; then the smoke clears, the dragon uncoils, the
+  crackers are hung again, and the street answers your voice again 11.2 s after the thump. A peak
+  during the celebration, or in the 10 s after the voice is answered again, is an accent (the dragon
+  snaps its jaw and the pearl throws gold glitter; at most one each 1.5 s and six in all) instead of
+  another celebration, and the first peak heard after that starts the next (one under 0.6 s after a
+  peak heard is not heard, as in DNA; nor is a peak in the first 0.4 s the mic is on, such as a pop
+  as it opens). In silence the lanterns go back to a dim glow within about four seconds and sway,
+  and the dragon idles round its loop. Nothing ever reaches the edge of the source, a lit lantern
+  stands out from an unlit one over a bright backdrop as well as a dark one, and on the 300x220 page
+  the lanterns are drawn larger so they read; at 100 lanterns a crowded string hangs every other one
+  lower, and no two ever touch, even as Lantern count is moved. The scene keeps its own colours (the
+  palette never applied to the 2D effect either). The effect's name and id are unchanged.
 - **The Lunar New Year's settings, for saved profiles**: `lanternCount`, `dragonOpacity` and
-  `fireworkRate` stay, with any saved values and their defaults (60, 60 and 50), but what they do
-  has changed. Lantern count is now how many lanterns hang, one for each step, none at 0 and 100 at
-  100 (it was 3 to 11 rising lanterns). Dragon opacity is now how much of the dragon is drawn, none
-  at 0, half at 30, all of it from 60, and above 60 it is lit from within as well (it was drawn at
-  Trail veil times 0.18 to 0.73). Firework rate is now how many gold sparks pop on a syllable, none
-  at 0, twice as many at 100 as at 50 (measured under Node: 19.4 a syllable at 50, 38.2 at 100; it
-  was the chance of a burst of sparks on a strong bass jump).
+  `fireworkRate` stay, with their dock labels, any saved values and their defaults (60, 60 and 50),
+  but what they do has changed. Lantern count is now how many lanterns hang, one for each step, none
+  at 0 and 100 at 100 (it was 3 to 11 rising lanterns). Dragon opacity is now how much of the dragon
+  is drawn, none at 0, half at 30, all of it from 60, and above 60 it is lit from within as well (it
+  was drawn at Trail veil times 0.18 to 0.73). Firework rate is now how many gold sparks pop on a
+  syllable, none at 0, twice as many at 100 as at 50 (measured under Node: 18.5 a syllable at 50,
+  39.6 at 100), and below 50 each pop's flash shrinks with its sparks; it was the chance of a burst
+  of sparks on a strong bass jump. What each does across its range is in `docs/EFFECTS.md` ("What
+  each setting does").
 - **Trail veil no longer affects the Lunar New Year** (the 2D effect painted its dark red sky at
   Trail veil's opacity and drew its dragon at Trail veil's share, so at Trail veil 0 it had no sky
   and no dragon; the scene asks the kit for no afterglow, and the sky is your backdrop).
