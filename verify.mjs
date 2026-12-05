@@ -12976,7 +12976,8 @@ await import('./overlay/lunar.js');
     // voice with two thumps, the 150 Hz voice and music: the head as drawn (HEADX: every part of it, the lower jaw, the chin, the tongue and
     // the beards hanging from it, and the whiskers), its body's rings (and a ball between each two) and the dancers' poles, against every
     // cracker as it is drawn (its tube, 0.2 long and 0.034 round, times its scale, at 11 points along it) and the cords the strings hang on
-    // (every 0.02 of them, from the front string down to its lowest cracker hung). The jaw, the chin and the beards are named apart. And
+    // (every 0.02 of them, from the front string down to its lowest cracker hung). The jaw, the chin and the beards are named apart, and
+    // keep 0.03 off a cracker at the least (without the lower jaw and the chin in headClear's reach, the chin comes within 0.02 of one). And
     // where the face is to turn is raised or lowered for a string as little as it must: at every step where headClear moves where the head
     // looks (as lookStep gives it), headClear (itself saying what is clear: what it leaves as it is) leaves that be, 0.1 degree less is not
     // clear, and of the least raise and the least lowering that are (each found by halving to 0.01 degree), it is the one nearer where the
@@ -13040,8 +13041,8 @@ await import('./overlay/lunar.js');
         } });
       }
       const say = (w) => { const r = G[w]; return w + ' ' + r.gap.toFixed(3) + ' (' + r.part + ', from ' + r.what + ', ' + r.at + (r.met ? '; ' + r.met + ' steps met' : '') + ')'; };
-      ok(met === 0 && WHO.every((w) => G[w].gap > 0),
-        'the dragon never meets a firecracker, every step of a minute each of silence, silence with two thumps, the higher voice with two thumps, the 150 Hz voice and music (' + looked + ' steps, ' + met + ' with a cracker met): the head as drawn, every part of it (the jaw, chin and beards apart), the body and the poles, against every cracker as drawn and the cords they hang on; at the nearest, ' + WHO.map(say).join('; '));
+      ok(met === 0 && WHO.every((w) => G[w].gap > 0) && G[WHO[0]].gap >= 0.03,
+        'the dragon never meets a firecracker, every step of a minute each of silence, silence with two thumps, the higher voice with two thumps, the 150 Hz voice and music (' + looked + ' steps, ' + met + ' with a cracker met), and the jaw, chin and beards keep 0.03 off one at the least: the head as drawn, every part of it (the jaw, chin and beards apart), the body and the poles, against every cracker as drawn and the cords they hang on; at the nearest, ' + WHO.map(say).join('; '));
       ok(!!K.headClear && HC.moved > 0 && HC.notClear + HC.notLeast + HC.side === 0,
         'by a string of firecrackers the face is raised or lowered as little as it must, in the same runs (' + HC.moved + ' steps where headClear moves where the head is to look): what it gives is clear in ' + (HC.moved - HC.notClear) + ', 0.1 degree less is clear in ' + HC.notLeast + ', and it is the nearer of the least raise and the least lowering to where the face is drawn now, within ' + HC.off.toFixed(3) + ' degrees at the most' + (HC.offAt ? ' (' + HC.offAt + ')' : '') + ', ' + HC.side + ' steps further than 0.05');
     });
@@ -13102,6 +13103,8 @@ await import('./overlay/lunar.js');
       const PW = {}, HELD = {};
       for (const n of ['loop', 'in', 'joined']) PW[n] = { dv: 0, dvAt: '', over: 0, step: 0, stepAt: '', clr: Infinity, clrAt: '' };
       for (const n of ['climb', 'hold', 'uncoil']) HELD[n] = { n: 0, deep: 0, deepAt: '', parts: {}, t0: Infinity, t1: -Infinity };
+      // held, how far the pearl is across the street from the coil's middle (it hangs over it), and the least it is over the head's middle
+      const OVER = { off: 0, offAt: '', up: Infinity, upAt: '' };
       const go = new Float64Array(3);
       // one step, as drawn: `t` says when, `bend` whether to take the spine's bend; then end(thumped, label) once the run is over
       const watch = () => { let lastL = null, lastF = null, pPrev = null, vPrev = null, f = 0, climbEnd = null, unAt = null, joinF = null, lastBehind = null;
@@ -13126,7 +13129,9 @@ await import('./overlay/lunar.js');
           if (lastF) { const a = ang(lastF, q.face); if (a > W.turn) { W.turn = a; W.turnAt = at; } if (phase === 'loop' && a > W.loopTurn) { W.loopTurn = a; W.loopTurnAt = at; } }
           lastF = [q.face[0], q.face[1], q.face[2]];
           // held at the top of its climb, from when it stops climbing: how far it faces from the viewer
-          if (phase === 'hold') { W.heldN++; const v = K.facingAngle(q); if (v > W.held) { W.held = v; W.heldAt = at; } }
+          if (phase === 'hold') { W.heldN++; const v = K.facingAngle(q); if (v > W.held) { W.held = v; W.heldAt = at; }
+            const off = Math.hypot(P[0] - K.COIL.X, P[2] - K.COIL.Z); if (off > OVER.off) { OVER.off = off; OVER.offAt = at; }
+            if (P[1] - hp[1] < OVER.up) { OVER.up = P[1] - hp[1]; OVER.upAt = at; } }
           const rc = sh.rc, rr = sh.rr, PM = sh.poles;
           for (const p of HEADM.points(sh, FACE)) for (let i = 0; i < 14; i++) {
             const o = 3 * i, d = [p[0] - rc[o], p[1] - rc[o + 1], p[2] - rc[o + 2]], a = d[0] * sh.rt[o] + d[1] * sh.rt[o + 1] + d[2] * sh.rt[o + 2];
@@ -13195,7 +13200,7 @@ await import('./overlay/lunar.js');
       ok(PW.loop.clr > 0 && PW.in.clr > 0 && PW.joined.clr > 0 && W.push === 0, 'the pearl is kept clear of the head as drawn by where it is led ' + sum + ': its surface is clear of every part of the head and the jaw (the fangs, the teeth, the tongue, the beards and the whiskers too) by ' + PW.loop.clr.toFixed(3) + ' at the least on its loop (' + PW.loop.clrAt + '), ' + PW.in.clr.toFixed(3) + ' coming in (' + PW.in.clrAt + ') and ' + PW.joined.clr.toFixed(3) + ' after the join (' + PW.joined.clrAt + '); pushed out of the head\'s solid balls in ' + W.push + ' steps');
       const heldSay = (n, what) => { const h = HELD[n]; return h.n ? h.n + ' steps ' + what(h) + ', ' + h.deep.toFixed(3) + ' in at the deepest (' + h.deepAt + '), its ' + Object.entries(h.parts).sort((x, y) => y[1] - x[1]).map(([k, v]) => k + ' ' + v).join(', ') : 'none'; };
       const onlyBehind = ['climb', 'hold', 'uncoil'].every((n) => Object.keys(HELD[n].parts).every((k) => k === 'antler' || k === 'antler\'s tine' || k === 'mane'));
-      ok(onlyBehind && HELD.climb.t0 >= -1.2 && HELD.uncoil.t1 <= 0.8, 'at the end of the climb, held and as the dragon starts to uncoil, only its antlers and mane come into the pearl, passing behind it from the camera ' + sum + ': climbing, ' + heldSay('climb', (h) => 'in its last ' + (-h.t0).toFixed(2) + ' s') + '; held, ' + heldSay('hold', () => 'of ' + W.heldN) + '; uncoiling, ' + heldSay('uncoil', (h) => 'in its first ' + h.t1.toFixed(2) + ' s'));
+      ok(onlyBehind && HELD.climb.t0 >= -1.2 && HELD.uncoil.t1 <= 0.8 && W.heldN > 0 && OVER.off <= 0.1 && OVER.up > 0, 'at the end of the climb, held and as the dragon starts to uncoil, only its antlers and mane come into the pearl, passing behind it from the camera ' + sum + ': climbing, ' + heldSay('climb', (h) => 'in its last ' + (-h.t0).toFixed(2) + ' s') + '; held, ' + heldSay('hold', () => 'of ' + W.heldN) + '; uncoiling, ' + heldSay('uncoil', (h) => 'in its first ' + h.t1.toFixed(2) + ' s') + '; held, the pearl hangs over the coil\'s middle, ' + OVER.off.toFixed(3) + ' from it across the street at the most (' + OVER.offAt + '), and over the head, by ' + OVER.up.toFixed(3) + ' at the least (' + OVER.upAt + ')');
       ok(W.bare === 0, 'the pearl\'s pole is not taken up with nothing under it on the plain loop (its drawn length falling while over 0.5 short of the least it may reach over the next 0.4 s): ' + W.bare + ' times in a minute each way' + (W.bareAt ? ' (the first ' + W.bareAt + ')' : '') + '; through the 32 celebrations, ' + W.bareC + ' times');
       // (the lengths read from the poles' drawn matrices, in single precision)
       ok(W.up <= 20 / 60 + 1e-5 && W.down <= 4 / 60 + 1e-5 && W.deep <= 0.2 && W.run <= 8, 'no pole is drawn longer or shorter all at once ' + sum + ': a pole is taken up ' + W.up.toFixed(4) + ' in a step at the most (' + W.upAt + '), within 20 a second (0.3333), and let down ' + W.down.toFixed(4) + ' (' + W.downAt + '), within 4 a second (0.0667); drawn into a ring as it eases, it goes ' + W.deep.toFixed(3) + ' into it at the deepest (' + W.deepAt + ') and stays in one ' + W.run + ' steps at the longest (' + W.runAt + ')');
