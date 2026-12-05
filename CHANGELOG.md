@@ -40,7 +40,7 @@ re-paste into Streamer.bot.
   from unlit to fully lit, and with two to five lanterns each of them follows it. The dragon's
   speed, waves and jaw follow your voice; it looks toward you and toward the brightest lantern and
   seldom shows its tail to the street (measured under Node over a minute of each sound: its head
-  within 60 degrees of facing you 90.8% to 95.3% of the time). It looks where it is going as it
+  within 60 degrees of facing you 89.9% to 95.1% of the time). It looks where it is going as it
   comes in to its coil and climbs, so its snout never runs into its own neck; its pearl leads it
   round its loop and never passes into its head; and its poles are drawn shorter and longer smoothly
   as its body passes over them, never all at once. Gold sparks pop on your syllables,

@@ -3007,16 +3007,20 @@ It follows the New Year fireworks closely. It offers:
   back, and turned that much less far where it is less than 0.25 to the side (`NECK_SIDE`), so that
   as it goes round behind the head from one side to the other the head comes round by its front.
   Its look follows that at 3 a second (`LOOK`), drawn on round by the way it is going as well where
-  what it would look at is round behind the look; the face turns to the look no faster than 7
-  radians a second (`LOOK_TURN`) and is itself held to the neck: as the way it goes turns faster
-  than its look can follow, the face is turned with it, never further round than the neck. At the
-  loop's ends the face is raised (facing out, toward the string of firecrackers there) or lowered
-  (facing in, its antlers out) as little as it must, no further than 75 degrees, for the head as
-  drawn (its nose, antlers, skull, cheeks and snout: `HEAD_FAR`) to keep 0.15 clear of the string
-  (`HEAD_CLEAR`; the string taken as its cord from the front string down to its lowest cracker hung,
-  at the head's height, less a cracker's half-length and radius: `headClear`). That raising or
-  lowering is kept in the look, and the face is lowered at once where keeping it clear turns from
-  raising it to lowering it (measured below; in the spec's known items). Its jaw is open 0.12,
+  what it would look at is round behind the look, turning no faster than 7 radians a second
+  (`LOOK_TURN[0]`), and is itself held to the neck: as the way it goes turns faster than its look
+  can follow, the look is turned with it, never further round than the neck. At the loop's ends,
+  where the face is to turn is raised (facing out, toward the string of firecrackers there) or
+  lowered (facing in, its antlers out) as little as it must, no further than 75 degrees, for the
+  head as drawn (its nose, antlers, skull, cheeks and snout: `HEAD_FAR`) to keep 0.15 clear of the
+  string (`HEAD_CLEAR`; the string taken as its cord from the front string down to its lowest
+  cracker hung, at the head's height, less a cracker's half-length and radius: `headClear`): of the
+  least raise and the least lowering that clear it, the one nearer where the face is drawn then, so
+  that as the head turns it does not swing from one to the other. That raising or lowering is for
+  the face as drawn alone and is not kept in the look. The face as drawn turns to where it is to
+  turn no faster than 6 radians a second (`LOOK_TURN[1]`), in every stage, so that nothing snaps it
+  round; it is not itself held to the neck (coming in to the coil, as the way it goes turns faster
+  than that, it falls behind: measured below). Its jaw is open 0.12,
   and 0.75 more for the syllables, 0.6 more in the coil, 0.7 more for an accent's snap (fading at 3
   a second), at most 1, followed at 10 a second up and 4 down (`JAW`). The pearl leads the head
   round the loop by 0.5 radians, 0.75 over it, bobbing 0.12, following at 4 a second (`PEARL`);
@@ -3052,8 +3056,8 @@ It follows the New Year fireworks closely. It offers:
   it, where with none it is 39.0 and 93.9 (the head at the loop's right end, the right-hand lantern
   almost straight over it: past its neck the face turns to the side, level, not up over its back,
   where on 6fcf9cc it looked up, 14.6 and 43.3). The head faces within 60 degrees of the viewer,
-  over a minute of each sound: silence 95.3% of the time (2 laps), the 150 Hz voice 90.8% and 90.9%
-  (8 laps each), the 220 Hz voice 90.8% and 91.8% (8), music 91.8% (7); the dragon goes more than
+  over a minute of each sound: silence 95.1% of the time (2 laps), the 150 Hz voice 89.9% and 90.0%
+  (8 laps each), the 220 Hz voice 89.9% and 91.0% (8), music 90.9% (7); the dragon goes more than
   120 degrees away from the viewer, its tail to the street, 9.1% of the time in silence, 11.6% and
   11.6% under the 150 Hz voice, 11.6% and 11.1% under the 220 Hz one and 11.1% to music. At every
   Lantern count from 1 to 100, drawn as on the 1920 page and 1.5 times larger, round its loop and in
@@ -3063,15 +3067,24 @@ It follows the New Year fireworks closely. It offers:
   220 Hz voice with two thumps and music (3540 moments looked at), no part of it, nor a pole, comes
   nearer a cracker or a string's cord than 0.040 (its whiskers, in silence, the part of it that
   reaches furthest across as it turns at the loop's ends). By a probe over a minute of silence
-  looked at every step, the head as drawn (its solid parts and its antlers) comes within 0.107 of a
-  cracker at the nearest (0.218 on 6fcf9cc; with this round's look and the face not raised or
-  lowered, 0.189 into the right-hand string); by a probe over 16 thumps round the loop, silent and
-  talking, each watched from 2 s before to 22 s after, and a minute of the plain loop each way,
-  looked at every step, the face is raised for it up to 6.4 degrees and lowered up to 40.7 in a
-  step, in 0.3% of the steps on the loop and 0.3% coming in to the coil, and at no other time; in
-  those runs the face turns 42.8 degrees in a step at the most (on the loop at its right end, in
-  silence, as it is lowered; 5.8 on the loop on 6fcf9cc), 9.8 coming in to the coil (11.4 on
-  6fcf9cc), and 6.7 climbing, uncoiling and after the join. Over 16 thumps
+  looked at every step, the head as drawn (its solid parts and its antlers) comes within 0.055 of a
+  cracker at the nearest (0.107 on f7918d7, where the raise was kept in the look; 0.218 on 6fcf9cc;
+  with fix round 3's look and the face not raised or lowered, 0.189 into the right-hand string); by
+  a probe over 16 thumps round the loop, silent and talking, each watched from 2 s before to 22 s
+  after, and a minute of the plain loop each way, looked at every step, where the face is to turn
+  is raised for it up to 23.8 degrees from the look and lowered up to 21.6 (both at the loop's right
+  end, in silence), in 0.5% of the steps on the loop, and raised up to 26.9 in 0.4% of the steps
+  coming in to the coil, and at no other time. In those runs the face as drawn turns 5.730 degrees
+  in a step at the most in every stage but the held coil (0.130 there); on f7918d7, 42.8 on the
+  loop (at its right end, in silence, as it was lowered at once), 9.8 coming in to the coil and 6.7
+  climbing, uncoiling and after the join; on 6fcf9cc, 5.8 on the loop and 11.4 coming in. Held at
+  the top of its climb, it faces within 2.373 degrees of the viewer from when it stops climbing
+  (2.373 on f7918d7, 1.686 on 6fcf9cc). Coming in to the coil, turning no faster than it does, the
+  face falls behind the way the head goes as the head turns in fast: up to 99.8 degrees from it
+  (0.25 s after a thump, talking), more than 80.5 in 46 of the 2492 steps coming in, for 19 steps
+  (0.32 s) running at the longest; on f7918d7 the neck held it to 80.0 there by turning it up to 9.8
+  degrees in a step, and on 6fcf9cc it came 169.5 from it. On the loop, climbing, held, uncoiling
+  and after the join it is 80.0 from the way it goes at the most. Over 16 thumps
   round its loop in silence and 16 talking, each watched every step from 2 s before to 22 s after,
   and a minute of its plain loop each way (53280 steps): its snout, nose, ridge, mouth, jaw and chin
   come 0.000 inside its neck (its first 14 rings, the first only behind it), coming in, climbing,
@@ -3089,10 +3102,11 @@ It follows the New Year fireworks closely. It offers:
   and for 3 steps running at the longest (a dancer's, uncoiling), in 100 of the 43200 steps; the
   pearl's pole clears every ring by 0.019 at the least. How far the head and the pearl move from one
   step to the next, as drawn on the 1920 page: through 30 s of the 150 Hz voice with one thump 10 s
-  in, 0.116 and 0.140 in the largest step; over 48 thumps spread over 15 s, each watched 15 s, 0.167
-  and 0.247 under the 150 Hz voice (the head 0.13 s and the pearl 0.20 s after a thump, as the head
-  comes in and the pearl is kept clear of it), 0.153 and 0.248 to music and 0.147 and 0.171 in
-  silence (on 6fcf9cc 0.153 and 0.184, 0.138 and 0.179, and 0.132 and 0.172).
+  in, 0.116 and 0.140 in the largest step; over 48 thumps spread over 15 s, each watched 15 s, 0.160
+  and 0.247 under the 150 Hz voice (the head 0.12 s and the pearl 0.20 s after a thump, as the head
+  comes in and the pearl is kept clear of it), 0.151 and 0.248 to music and 0.146 and 0.171 in
+  silence (on f7918d7 0.167, 0.153 and 0.147 for the head, the pearl's the same; on 6fcf9cc 0.153
+  and 0.184, 0.138 and 0.179, and 0.132 and 0.172).
 - **The head.** Carved and painted: a skull and cheeks, a long snout with a gold ridge and a gold
   lip line, a bulbous gold nose with flared nostrils, heavy carved brows over small amber eyes (slit
   pupils, a gold rim, a lid slanting down to the snout), a forehead plate with a jewel, antlers with
@@ -3147,7 +3161,7 @@ It follows the New Year fireworks closely. It offers:
   For 24 thumps spread round its loop, each watched for 15 s under the 150 Hz voice through the
   climb, the held coil, the uncoiling and after, the body never passes through itself (each ring's
   middle is further from every ring 8 or more along it than their two radii, by 0.194 at the least,
-  after it takes up its loop), and the head moves 0.1414 in its largest step; for 48 thumps spread
+  after it takes up its loop), and the head moves 0.1417 in its largest step; for 48 thumps spread
   over 15 s (30 s in silence), each watched 21 s, 0.194 at the least under the 150 Hz voice and to
   music, and 0.171 in silence (uncoiling; 0.151 for 96 thumps in silence looked at every step). For
   16 thumps round its loop in silence and 16 talking, each watched every step from 2 s before to 22
@@ -3406,12 +3420,12 @@ Worth knowing:
 - The dragon's scales (1024x256), its fringe (256x64) and crest (512x64), the poles' fade (4x64) and
   the puffs (512x512) are painted once, into canvas textures; the scene makes five GL textures in
   all as it starts and deletes every one when it stops (measured by the render suite).
-- The cost, measured in the full render suite run on fbc1167 (the code as it stands after fix
-  round 3, on the owner's rulings on the poles, the pearl and the neck) with every setting at its
-  heaviest (100 lanterns), the better of two passes, in ms (script and whole frame finished by the
-  GPU talking, then script mean, its 99th percentile and whole frame through the celebration): the
-  lanterns 0.88/2.02, then 1.05/1.50/2.20; the fireworks beside them in the same run 0.95/2.12, then
-  0.67/1.20/0.92.
+- The cost, measured in the full render suite run on 2a61c8e (the code as it stands after fix
+  round 4, on the owner's ruling on the face's turn) with every setting at its heaviest (100
+  lanterns), the better of two passes, in ms (script and whole frame finished by the GPU talking,
+  then script mean, its 99th percentile and whole frame through the celebration): the lanterns
+  0.87/1.97, then 1.05/1.50/2.23; the fireworks beside them in the same run 0.93/2.14, then
+  0.69/1.30/0.94.
 
 ## When Streamer.bot is away (the `offline` class)
 

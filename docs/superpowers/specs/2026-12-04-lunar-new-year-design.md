@@ -158,8 +158,8 @@ dressed.
    faster the more it is running away, and it looks toward the viewer (weight 1) as well as the
    brightest lantern (0.55), its face never more than 80 degrees from the way it is going. Measured
    under Node over a minute of each sound, the head faces within 60 degrees of the viewer: silence
-   95.3% of the time (2 laps), the 150 Hz voice 90.8% and 90.9% (8 laps each), the 220 Hz voice
-   90.8% and 91.8% (8), music 91.8% (7); and the dragon goes more than 120 degrees away from the
+   95.1% of the time (2 laps), the 150 Hz voice 89.9% and 90.0% (8 laps each), the 220 Hz voice
+   89.9% and 91.0% (8), music 90.9% (7); and the dragon goes more than 120 degrees away from the
    viewer, its tail to the street, 9.1% of the time in silence, 11.6% and 11.6% under the 150 Hz
    voice, 11.6% and 11.1% under the 220 Hz one and 11.1% to music.
 2. **A carved head.** The spike's head was a big round head with horns and bulging eyes. It is now
@@ -303,14 +303,30 @@ dressed.
   pushed out of them to 0.04 clear. The neck: held to 80 degrees in the coil as well, not freed
   there; past the neck the face turned to the side and level, not up over its back; the look drawn
   round by the way it is going where what it would look at is behind it, so that the head comes
-  round by its front; and the face turned to the look no faster than 7 radians a second (but see
-  the known items: raised or lowered for the firecrackers, it can snap). This look
+  round by its front; and the face turned to the look no faster than 7 radians a second (in fix
+  round 4: the look, 7; the face as drawn, 6). This look
   brought the head 0.189 into the right-hand string of firecrackers at the loop's end, in silence
   (the firecracker check caught it); at the loop's ends the face is now raised or lowered as little
   as it must, no further than 75 degrees, for the head to keep 0.15 clear of the string there.
   Three other ways (turning the face about the upright among them) were tried and not taken: with
   each, the face jumped as the head came to the string, or other checks failed, or the head came no
   further off (our calls, within the owner's rulings).
+- How the owner's rulings in fix round 4 were met (the face snapping at the loop's right end, the
+  way out the owner took from our known items). The raise or lowering that keeps the head off the
+  firecracker strings is put on where the face is to turn and on the face as drawn alone, never kept
+  in the look; of the least raise and the least lowering that keep it clear, the one nearer where
+  the face is drawn then is taken, so it does not swing from one to the other as the face comes
+  round behind the head, and the face as drawn turns to it no faster than 6 radians a second in
+  every stage, so the change from raising to lowering is a turn at that pace, not a step. 6, not 7:
+  at 7 the face turned 6.685 degrees in a step on the loop, more than the 5.809 it did there on
+  6fcf9cc, which the owner made the bound. The look itself turns no faster than 7, as it did on
+  f7918d7 through the face it was kept to: turning it as fast as it likes left the head held at the
+  top of the climb up to 2.70 degrees from the viewer from when it stops climbing, and at 6, 2.63,
+  against 2.373 on f7918d7; at 7, 2.373. The face is no longer pulled round by the neck after it
+  turns: that pull is what turned it 9.8 degrees in a step coming in to the coil on f7918d7, over
+  the 7 radians a second (in the known items: it now falls behind the way the head goes there).
+  Checks: the face's turn in a step, and the head held at the top facing the viewer (our calls,
+  within the owner's rulings).
 
 ## Left alone, and known
 
@@ -320,30 +336,40 @@ dressed.
 - When the canvas changes size, the street is drawn for its old size for one frame: the height is
   measured as each frame is drawn and used for the next (only the first frame reads it from the
   canvas).
-- Held to the neck in every stage, the face no longer turns past 80 degrees from the way the dragon
+- Held to the neck in every stage, the look no longer turns past 80 degrees from the way the dragon
   goes, in the coil as well, so it faces the viewer a little less of the time (over a minute of each
-  sound, within 60 degrees of the viewer 90.8% to 95.3% of the time, against 90.9% to 95.6% on
-  6fcf9cc and 93.3% to 96.8% before the fourth review's fix round). Where the viewer is further
-  round, the look settles 80.000 degrees from the way it is going. By a probe over 16 thumps round
-  the loop, silent and talking, each watched from 2 s before to 22 s after, and a minute of the
-  plain loop each way, looked at every step: coming in, climbing, uncoiling and on its loop the face
-  is 80.0 degrees from the way it goes at the most, and held at the top of the climb it faces within
-  2.37 degrees of the viewer from when it stops climbing (the section's check: 0.0 degrees once the
-  coil is held). Past its neck the face turns to the side, level, not up over its back, so it looks
-  less far toward a lantern straight over it: with the head at the loop's right end and the front
-  string's right-hand lantern the brightest, a second of its look leaves it 75.2 degrees from the
-  lantern, 93.9 with none (on 6fcf9cc, 14.6 and 43.3, its face then up to 85 degrees above level).
+  sound, within 60 degrees of the viewer 89.9% to 95.1% of the time, against 90.8% to 95.3% on
+  f7918d7, 90.9% to 95.6% on 6fcf9cc and 93.3% to 96.8% before the fourth review's fix round; the
+  owner's floor is 88%). Where the viewer is further round, the look settles 80.000 degrees from the
+  way it is going. By a probe over 16 thumps round the loop, silent and talking, each watched from 2
+  s before to 22 s after, and a minute of the plain loop each way, looked at every step: climbing,
+  uncoiling, after the join and on its loop the face is 80.0 degrees from the way it goes at the
+  most, and held at the top of the climb it faces within 2.373 degrees of the viewer from when it
+  stops climbing (the section's checks: 2.373, and 0.0 degrees once the coil is held).
+- Coming in to the coil the face falls behind the way the head goes, for a moment. The face as
+  drawn turns no faster than 6 radians a second (fix round 4), and as the head turns in fast to the
+  coil the way it goes turns faster than that; the look is held to the neck, but the face is not
+  pulled after it. By the probe above: coming in, the face is up to 99.8 degrees from the way the
+  head goes (0.25 s after a thump, talking), more than 80.5 in 46 of the 2492 steps coming in, for
+  19 steps (0.32 s) running at the longest; its snout, nose, ridge, mouth, jaw and chin still come
+  0.000 into the neck. On f7918d7 the neck pulled the face round to 80.0 there, turning it up to 9.8
+  degrees in a step (over the 7 radians a second the owner holds the face to in every stage); even
+  turning at 7, the face is 92.0 from the way it goes at the most; on 6fcf9cc, 169.5.
+- Past its neck the face turns to the side, level, not up over its back, so it looks less far
+  toward a lantern straight over it: with the head at the loop's right end and the front string's
+  right-hand lantern the brightest, a second of its look leaves it 75.2 degrees from the lantern,
+  93.9 with none (on 6fcf9cc, 14.6 and 43.3, its face then up to 85 degrees above level).
 - The check under Node that nothing solid reaches the band the canvas's own fade clears notes the
   head as a ball of radius 1.3 round its middle and, beside it, the tips of the beards on its jaw
   and the whiskers as they are drawn; it does not note the antlers, the mane, the tail's fan or the
-  poles. Measured by a probe over the check's own runs on fbc1167, the antlers' tine reaches 0.549
-  of the way up (the ball 0.536), the mane 0.806 across (the ball 0.797) and the tail's fan 0.748
-  across, all clear of the band (from 0.97, and 0.98 across). The poles fade out downward (whole
-  for their top 0.3, nothing at their foot), and on the 1920 page their fading part runs on past
-  the canvas's foot, where the canvas's own fade takes the rest. The render suite's edge checks read
-  the canvas's outer pixels, which on every page lie inside the band the canvas's own fade clears:
-  they would catch a part drawn without that fade, not one reaching into the band, which is the Node
-  check's to catch.
+  poles. Measured by a probe over the check's own runs on 2a61c8e (as on fbc1167), the antlers'
+  tine reaches 0.549 of the way up (the ball 0.536), the mane 0.806 across (the ball 0.797) and the
+  tail's fan 0.748 across, all clear of the band (from 0.97, and 0.98 across). The poles fade out
+  downward (whole for their top 0.3, nothing at their foot), and on the 1920 page their fading part
+  runs on past the canvas's foot, where the canvas's own fade takes the rest. The render suite's
+  edge checks read the canvas's outer pixels, which on every page lie inside the band the canvas's
+  own fade clears: they would catch a part drawn without that fade, not one reaching into the band,
+  which is the Node check's to catch.
 - The head's parts are not held off its own body as the rings are: as the head turns on its neck,
   the antlers and the mane reach over the neck behind it. Measured by a probe over 48 thumps round
   the loop under the 150 Hz voice, each watched 15 s and looked at every step, the head's parts come
@@ -352,34 +378,27 @@ dressed.
   uncoiling and 0.412 after. The rings themselves keep apart (by 0.208 at the least in the climb and
   0.194 after it). Its snout, nose, ridge, mouth, jaw and chin are held off the neck in every stage
   (above).
-- At the loop's ends the face is raised or lowered to keep the head off the firecrackers there. By a
-  probe over 16 thumps round the loop, silent and talking, each watched from 2 s before to 22 s
-  after, and a minute of the plain loop each way, looked at every step: raised up to 6.4 degrees and
-  lowered up to 40.7 in a step, in 0.3% of the steps on the loop and 0.3% coming in, and never as
-  far as its 75; over a minute of silence looked at every step, the head as drawn comes within 0.107
-  of a cracker at the nearest (0.218 on 6fcf9cc).
-- The face snaps at the loop's right end in silence, found by the tally at the end of fix round 3
-  and not fixed in it. Raising or lowering the face for the firecrackers is kept in its look, so
-  step by step it is raised further: as the head comes round the loop's right end in silence, with
-  the front string's right-hand lantern over it, the face is raised to 51 degrees, where without
-  this it would be at 25; as it swings across behind the head, keeping the head clear turns from
-  raising the face to lowering it, and it is lowered to 9 degrees in one step. By a probe over the
-  runs above, every step: the face turns 42.8 degrees in a step at the most (on the loop, in
-  silence, at the loop's right end, once a lap: 42.8 twice, and 30.8 then 15.6 the next lap),
-  against 5.8 on the loop on 6fcf9cc; coming in to the coil 9.8 at the most (11.4 on 6fcf9cc);
-  climbing, uncoiling and after the join 6.7, the 7 radians a second it turns to its look; held 0.1.
-  The face is held off where it would be without the firecrackers by up to 40.9 degrees, over 1
-  degree in 316 of the 53280 steps. No check holds how far the face turns in a step (the tally's
-  237, the face turned to its look as fast as it likes, slipped). A way out, not tried: raise or
-  lower the face as drawn without carrying it into the look, so that it is raised only as far as it
-  must be at each step, and a check on the face's turn in a step.
+- At the loop's ends where the face is to turn is raised or lowered to keep the head off the
+  firecrackers there, for the face as drawn alone. By a probe over 16 thumps round the loop, silent
+  and talking, each watched from 2 s before to 22 s after, and a minute of the plain loop each way,
+  looked at every step: raised up to 23.8 degrees from the look and lowered up to 21.6 on the loop
+  (both at its right end, in silence), in 0.5% of the steps there, and raised up to 26.9 in 0.4% of
+  the steps coming in, and never as far as its 75; the face as drawn turns 5.730 degrees in a step
+  at the most in every stage (42.8 on the loop on f7918d7, where the raise was kept in the look and
+  the face lowered at once as it swung behind the head; 5.8 on 6fcf9cc). Turning no faster than
+  that, the face as drawn is not always as far up or down as keeping the head 0.15 clear would put
+  it: over a minute of silence looked at every step, the head as drawn comes within 0.055 of a
+  cracker at the nearest (0.107 on f7918d7, 0.218 on 6fcf9cc), and the check's whiskers within
+  0.040, none meeting one. At the loop's right end in silence the face rises to 30 degrees, dips to
+  18 and rises to 26 as it swings across behind the head, and comes down to 13 (a probe, step by
+  step; on f7918d7 it rose to 52 and was lowered to 9 in one step).
 - The pearl moves further in a step than before as the head comes in to the coil: kept clear of the
   head, it moves as fast as the head comes at it. Measured on the 1920 page over 48 thumps spread
   over 15 s, each watched 15 s: its largest step 0.247 under the 150 Hz voice, 0.248 to music and
   0.171 in silence (0.184, 0.179 and 0.172 on 6fcf9cc, which the owner let stand); through 30 s of
   the 150 Hz voice with one thump, 0.140, under the 0.15 the check allows (0.118 on 6fcf9cc). The
-  head's own largest step in those 48 thumps is 0.167, 0.153 and 0.147 (0.153, 0.138 and 0.132 on
-  6fcf9cc).
+  head's own largest step in those 48 thumps is 0.160, 0.151 and 0.146 (0.167, 0.153 and 0.147 on
+  f7918d7; 0.153, 0.138 and 0.132 on 6fcf9cc).
 - A dancer's pole, taken up no faster than 20 a second, is not always up before a ring comes under
   it, and is drawn a little way into the ring for a moment. Measured over 16 thumps round the loop,
   silent and talking, each watched every step from 2 s before to 22 s after, and a minute of the

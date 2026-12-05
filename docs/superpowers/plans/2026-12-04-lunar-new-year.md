@@ -631,7 +631,7 @@ named.
   tally (below): the raising is kept in the look, so at the loop's right end in silence the face is
   raised step by step to 51 degrees (25 without it), and as it swings across behind the head it is
   lowered to 9 in one step, a turn of 42.8 degrees (5.8 at the most on the loop on 6fcf9cc). Not
-  fixed in this round (in the spec's known items).
+  fixed in this round; fixed in fix round 4 (below).
 - **Left as they are (ruling 4).** The antlers and the mane over the neck: by a probe over 48
   thumps round the loop under the 150 Hz voice, each watched 15 s, every step, 0.315 into the rings
   12 or more behind the head in the climb and 0.414 after the join, clear of them held (0.568) and
@@ -672,18 +672,129 @@ named.
   and ahead of it 1 s after the join (by the probe, 2.18 s after it at the latest: in the spec's
   known items).
 
+## Fix round 4: the face snap
+
+The owner ruled that the face snapping at the loop's right end, found by fix round 3's tally, is a
+fault and must go, by the way out we gave in the known items, with the check first; that nothing
+fix round 3 gained may be given back; and that five things stand as they are. The figures below
+are from the dragon's guard (16 thumps round the loop silent and 16 talking, each watched every
+step from 2 s before to 22 s after, and a minute of the plain loop each way: 53280 steps) unless a
+probe is named; the probes run over the same runs unless said otherwise.
+
+- **The check first (ruling 2).** The guard now measures how far the face as drawn turns in a step
+  and holds it within 7 radians a second (6.685 degrees) in every stage, and on the loop to no more
+  than it turned there on 6fcf9cc (5.809). Run with this round's section on f7918d7's `lunar.js`:
+  112 of 114 pass; it fails (the face turns 42.841 degrees in a step, on the loop, 1.22 s before
+  thump 13, silent: the snap) and so does the check that pins the design's numbers. On 6fcf9cc it
+  finds 11.418 (coming in, 0.40 s after thump 12, silent) and 5.809 on the loop. A second check
+  came with the fix: held at the top of its climb, from when it stops climbing, the head faces the
+  viewer no worse than on f7918d7 (2.373 degrees; it passes there). The section has 114 checks.
+- **The fix (ruling 1).** The raise or lowering that keeps the head off the firecracker strings is
+  put on where the face is to turn, for the face as drawn alone, and never kept in the look
+  (`headClear` takes that direction and leaves `st.look` alone). Of the least raise and the least
+  lowering that keep the head 0.15 clear, the one nearer where the face is drawn then is taken, so
+  the target does not swing from one to the other as the face comes round behind the head. The face
+  as drawn turns to it no faster than 6 radians a second in every stage (`LOOK_TURN[1]`), so the
+  change from raising to lowering is a turn at that pace, never a step: 6, because at 7 the face
+  turned 6.685 degrees in a step on the loop, more than its 5.809 on 6fcf9cc. The look turns no
+  faster than 7 (`LOOK_TURN[0]`), as it did on f7918d7 through the face it was kept to, and is held
+  to the neck: with the look turning as fast as it likes, the head held at the top of the climb was
+  up to 2.70 degrees from the viewer from when it stops climbing, at 6 2.63, at 7 2.373, as on
+  f7918d7. The face is no longer pulled round by the neck after it turns, which is what turned it
+  9.8 degrees in a step coming in on f7918d7. The face now turns 5.730 degrees in a step at most,
+  on the loop (in silence, 42.37 s into the plain minute) and in every stage (0.130 held, by a
+  probe). Step by step through the place where it snapped (by a probe, the plain loop in silence,
+  frames 1320 to 1362): the face rises to 30.4 degrees, dips to 17.7, rises to 25.7 as it swings
+  across behind the head, and comes down to 13.4, each step 5.73 at the most; on f7918d7 it rose to
+  51.7 and was lowered to 9.2 in one step. Where the face is to turn is raised up to 23.8 degrees
+  from the look and lowered up to 21.6 on the loop (both at its right end, in silence), in 0.5% of
+  the steps there, and raised up to 26.9 in 0.4% of those coming in; never as far as its 75.
+- **What fix round 3 gained, again (ruling 3).** All held, none against another. The solid pearl
+  comes 0.000 into the head (the check), on the loop, coming in, climbing, held, uncoiling and after
+  the join (a probe per stage). The snout, nose, ridge, mouth, jaw and chin come 0.000 into the neck
+  (the check), in each of those stages (the probe). A pole's length changes 0.333 in a step at the
+  most (the pearl's, after the join, talking), as on f7918d7; a pole is drawn 0.059 into a ring at
+  the deepest and for 3 steps at the longest (the check), 0.121 and 3 steps in 100 of 43200 by the
+  probe over 48 thumps under the 150 Hz voice, as on f7918d7. The dragon meets no firecracker: its
+  whiskers come within 0.040 of one (the check, as on f7918d7), and the head as drawn within 0.055
+  (a probe over a minute of silence, every step; 0.107 on f7918d7, where the raise was kept in the
+  look and the face went up to 51.7 degrees; 0.218 on 6fcf9cc): nearer, still clear. Held at the
+  top of the climb the head faces within 2.373 degrees of the viewer from when it stops climbing
+  (the check; 2.373 on f7918d7) and within 0.0 once the coil is held. Within 60 degrees of the
+  viewer over a minute of each sound: silence 95.1%, the voices 89.9%, 90.0%, 89.9% and 91.0%,
+  music 90.9% (95.3%, 90.8%, 90.9%, 90.8%, 91.8% and 91.8% on f7918d7); none under 88%.
+- **Moved besides.** Coming in to the coil the face, turning no faster than 6 radians a second,
+  falls behind the way the head goes as the head turns in fast: up to 99.8 degrees from it (0.25 s
+  after thump 5, talking), more than 80.5 in 46 of the 2492 steps coming in, 19 steps (0.32 s)
+  running at the longest; on f7918d7 the neck held it to 80.0 there by turning it up to 9.8 degrees
+  in a step, over the 7 radians a second; at 7 it would be 92.0. Its snout still comes 0.000 into
+  the neck (in the spec's known items). Climbing, uncoiling, after the join and on the loop the face
+  is 80.0 from the way it goes at the most, as before. The head's largest step over 48 thumps spread
+  over 15 s, each watched 15 s: 0.160 under the 150 Hz voice, 0.151 to music and 0.146 in silence
+  (0.167, 0.153 and 0.147 on f7918d7); through the 24 celebrations of the head's check, 0.1417
+  (0.1414).
+- **Left as they are (ruling 4).** The same figures as on f7918d7, each in the spec's known items:
+  the pearl's step, 0.247 under the 150 Hz voice; its lead of 0.5 radians; a dancer's pole 0.121
+  into a ring for 3 steps at the most; the pearl behind the head until 2.18 s after the join at the
+  latest; the head looking less far toward a lantern straight over it (75.2 degrees from the
+  right-hand lantern, 93.9 with none). Breaks 214 (the pearl's pole kept off the head but not the
+  jaw) and 235 (the pearl moved before the jaw) slip, and the owner accepts that they do: neither
+  changes anything that is seen to go wrong, the pearl and its pole coming 0.000 into the head and
+  the jaw with either (by a probe over the guard's runs, on 2a61c8e: with 214 the pearl's pole is
+  drawn up to 1.424 longer beside the jaw, in 1261 of the 53280 steps, and with 235 the pearl goes
+  up to 0.120 elsewhere, in 9559, and a pole's length with it up to 0.094; the face, the head, the
+  jaw and the rings the same).
+- **The tally, on 2a61c8e.** Each break on a copy of `lunar.js` against the final section (114
+  checks). Our 66: fix round 3's 58 (82 and 223 put on this round's text, breaking the same thing)
+  and this round's 8 (243 to 250: the raise kept in the look again, raised or lowered by the way the
+  face faces and not the nearer of the two, the face at 7 radians a second, the face pulled round
+  by the neck again, raising alone, the look neither paced nor held to the neck, the look as fast
+  as it likes, the look no faster than the face): 61 caught. 237 (the face turned to its look as
+  fast as it likes), which slipped in fix round 3, is caught by the face's turn in a step; 243, 249
+  and 250 by the head held at the top facing the viewer; 245 and 246 by the face's turn. 81 (the
+  neck no freer in the coil) is the design and breaks nothing. 214 and 235 slip, as above. 244
+  slips and changes nothing: the guard's 53280 steps are the same to the last bit, as is the head's
+  nearest approach to a cracker over a minute of silence (0.055); in these runs the nearer of the
+  least raise and the least lowering is always the one the way the face faces would pick. 247
+  (raising alone, lowering only where no raise clears) slips: the face differs in 88 of the 53280
+  steps, at the loop's right end, where it is pitched down to 30 degrees below level facing away
+  from the viewer, instead of swinging on round 13 to 26 degrees up; the head keeps further off the
+  crackers with it (0.096, by the probe over a minute of silence) and no check holds which of the
+  two is taken. The third review's dragon, facing, coil, rear and head breaks (19 to 30) and its
+  control: all 12 and the control caught. The fourth review's coil and pole breaks (23 to 36) and
+  its control: 13 and the control caught; its 25 slipped as before and changes nothing.
+- **The stills, on 2a61c8e.** The whole set again (96 in all, every one written this round), with
+  this round's: 12 frames running at the loop's right end in silence through the place where the
+  face snapped (the plain loop's frames 1337 to 1348, the head 1.897 to 2.009 round its loop, the
+  snap having been at 1343), each a closeup round the head, and the whole picture at the first. The
+  page's face is the probe's to the tenth of a degree. Through the 12 the head swings from facing
+  the right-hand string to facing away along the way it goes and on round, its face rising from
+  18.8 degrees to 25.7 and back to 19.0, turning 5.73 degrees a frame; nothing jumps, and the head
+  and its whiskers stay off the string. Looked at: those 13, the head coming in, climbing and held,
+  the pearl on the loop, the held coil, the uncoiling, silence, the thump and the head talking.
+
 ## Final figures
 
-- On fbc1167, the code and the checks as they stand after fix round 3: `npm run verify` 1905/1905
+- On 2a61c8e, the code and the checks as they stand after fix round 4: `npm run verify` 1907/1907
   passed, and `npm run verify:render` 1324/1324 passed. The lanterns' section of `verify.mjs` alone:
-  112/112 passed (107/112 on 6fcf9cc; 111 on 2af6907, 101 before the fourth review, 75 before the
-  third). On 2af6907, after the fourth review's fix round: `npm run verify` 1904/1904 and `npm run
-  verify:render` 1324/1324.
-- The cost, from that full render run on fbc1167, with every setting at its heaviest (100
+  114/114 passed (112/114 on f7918d7's `lunar.js`, the face's turn in a step and the design's
+  numbers failing). On fbc1167, after fix round 3: `npm run verify` 1905/1905 and `npm run
+  verify:render` 1324/1324, the section 112/112 (107/112 on 6fcf9cc; 111 on 2af6907, 101 before the
+  fourth review, 75 before the third). On 2af6907, after the fourth review's fix round: `npm run
+  verify` 1904/1904 and `npm run verify:render` 1324/1324.
+- The cost, from that full render run on 2a61c8e, with every setting at its heaviest (100
   lanterns), the better of two passes (script and whole frame talking, then script mean, 99th
-  percentile and whole frame through the celebration, in ms): the lanterns 0.88/2.02, then
-  1.05/1.50/2.20; beside them the fireworks 0.95/2.12, then 0.67/1.20/0.92 (on 2af6907 the lanterns
-  0.88/2.03, then 1.01/1.50/2.22, and the fireworks 0.91/2.17, then 0.66/1.10/0.89).
+  percentile and whole frame through the celebration, in ms): the lanterns 0.87/1.97, then
+  1.05/1.50/2.23; beside them the fireworks 0.93/2.14, then 0.69/1.30/0.94 (on fbc1167 the
+  lanterns 0.88/2.02, then 1.05/1.50/2.20, and the fireworks 0.95/2.12, then 0.67/1.20/0.92; on
+  2af6907 the lanterns 0.88/2.03, then 1.01/1.50/2.22, and the fireworks 0.91/2.17, then
+  0.66/1.10/0.89).
+- Breaking it on purpose, on 2a61c8e, the breaks that touch the dragon, the poles and the pearl:
+  our 66, 61 caught (237 among them, by the face's turn in a step), 81 now breaking nothing, and
+  214 and 235 (the owner accepts them), 244 (it changes nothing in these runs) and 247 (raising
+  alone: the face pitched down at the loop's right end; no check holds which is taken) slipped; the
+  third review's 12 and its control, all caught; the fourth review's 14 and its control, 13 and the
+  control caught, its 25 slipped (it changes nothing) (above).
 - Breaking it on purpose, on fbc1167, the breaks that touch the dragon, the poles and the pearl:
   our 58, 54 caught, 81 now breaking nothing, and 214, 235 (with either the pearl and its pole come
   0.000 into the head) and 237 (no check holds the face's turn in a step) slipped; the third
