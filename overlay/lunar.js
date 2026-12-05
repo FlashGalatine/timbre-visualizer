@@ -730,8 +730,9 @@
     out[0] = st.hp[0]; out[1] = st.hp[1] + COIL.UP * r; out[2] = st.hp[2] + COIL.FWD * r;
     return out;
   }
-  const HD = new Float64Array(3), GO = new Float64Array(3), WANT = new Float64Array(3);
-  // The head's look: toward the viewer and the brightest lantern (or, coiled, the viewer), never more than NECK from the way it is going.
+  const HD = new Float64Array(3), GO = new Float64Array(3), WANT = new Float64Array(3), LO = new Float64Array(3);
+  // The head's look: toward the viewer and the brightest lantern (or, coiled, the viewer), never more than NECK from the way it is going;
+  // and the face as drawn, turned to it.
   function lookStep(st) {
     goingOf(st, GO); headAt(st, HD);
     let cx = CAM0[0] - HD[0], cy = CAM0[1] - HD[1], cz = CAM0[2] - HD[2];
@@ -755,17 +756,22 @@
     // straight across, comes round by the head's front (followed straight across from one side of the neck to the other alone, it shrinks
     // to what little of it is not across, its rise over the way it goes, and the face goes up after it, over the head)
     const lb = Math.hypot(st.look[0], st.look[1], st.look[2]) || 1, back = Math.max(0, -(st.look[0] * WANT[0] + st.look[1] * WANT[1] + st.look[2] * WANT[2]) / lb);
+    for (let a = 0; a < 3; a++) LO[a] = st.look[a] / lb;
     for (let a = 0; a < 3; a++) st.look[a] = follow(st.look[a], WANT[a] + back * GO[a], LOOK[2], LOOK[2]);
-    // the face turns to the look no faster than LOOK_TURN (so that where what it wants goes round behind the head from one side to the
-    // other, and the look, followed straight across, swings through its middle, the head comes round by its front at a pace)
+    // the look, following, turns no faster than LOOK_TURN[0]; and it is held to the neck too: as the way it goes turns faster than its
+    // look can follow, it is turned with it
     const ll = Math.hypot(st.look[0], st.look[1], st.look[2]) || 1;
     for (let a = 0; a < 3; a++) WANT[a] = st.look[a] / ll;
-    turnToward(st.face, WANT, LOOK_TURN * STEP, st.face);
-    // and the look itself, following, is held to the neck too: as the way it goes turns faster than its look can follow, it is turned with it
-    neckToward(GO, st.face, NECK, st.face);
-    // and, at the loop's ends, raised or lowered as far as it must to keep the head clear of the string of firecrackers there
-    headClear(st);
-    for (let a = 0; a < 3; a++) st.look[a] = st.face[a] * ll;
+    turnToward(LO, WANT, LOOK_TURN[0] * STEP, WANT);
+    neckToward(GO, WANT, NECK, WANT);
+    for (let a = 0; a < 3; a++) st.look[a] = WANT[a] * ll;
+    // at the loop's ends, where the face is to turn is raised or lowered as far as it must to keep the head clear of the string of
+    // firecrackers there: for the face as drawn only, not kept in the look
+    headClear(st, WANT);
+    // the face as drawn turns to that no faster than LOOK_TURN[1], in every stage (so that where what it wants goes round behind the head
+    // from one side to the other, and the look, followed straight across, swings through its middle, the head comes round by its front at
+    // a pace, and nothing it does snaps it round)
+    turnToward(st.face, WANT, LOOK_TURN[1] * STEP, st.face);
   }
   // The parts of the head that reach furthest from it, as headParts makes them, in its own measure (ahead, up, to the side, radius): its
   // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end.
@@ -784,11 +790,13 @@
     for (const [px, py, pz, pr] of HEAD_FAR) r = Math.max(r, px * fo + py * uo + pz * so + pr);
     return HEAD_AT[0] * fo + HS * r;
   }
-  // The face raised (facing out toward the string on its side) or lowered (facing in, its antlers out), as little as it must, no further
-  // than HEAD_CLEAR[1], for the head as drawn to be HEAD_CLEAR[0] clear of the string (the cord from the front string down to its lowest
-  // cracker hung, at the head's height, less a cracker's half-length and radius).
-  function headClear(st) {
-    const side = HD[0] < 0 ? -1 : 1, f = st.face;
+  // Where the face is to turn, f, raised or lowered as little as it must, no further than HEAD_CLEAR[1], for the head as drawn to be
+  // HEAD_CLEAR[0] clear of the string (the cord from the front string down to its lowest cracker hung, at the head's height, less a
+  // cracker's half-length and radius): of the least raise and the least lowering that do, the one nearer where the face is drawn now, so
+  // that it does not swing from the one to the other as the head turns behind it; with neither, raised as far as it goes facing out toward
+  // the string, lowered (its antlers out) facing in.
+  function headClear(st, f) {
+    const side = HD[0] < 0 ? -1 : 1;
     if (side * HD[0] < CRACK.X - 4) return f;
     cordAt(st, 2, side * CRACK.X, CT, 0);
     const s0 = side > 0 ? CRACK.N : 0;
@@ -801,13 +809,21 @@
     if (reachTo(st, f, ox, oz) <= room) return f;
     const h = Math.hypot(f[0], f[2]) || 1e-9, hx = f[0] / h, hz = f[2] / h, e0 = Math.atan2(f[1], h);
     const set = (e) => { const c = Math.cos(e); f[0] = hx * c; f[1] = Math.sin(e); f[2] = hz * c; };
-    let a = e0, b = hx * ox + hz * oz > 0 ? Math.max(e0, HEAD_CLEAR[1]) : Math.min(e0, -HEAD_CLEAR[1]);
-    set(b); if (reachTo(st, f, ox, oz) > room) return f;
-    for (let i = 0; i < 24; i++) { const m = 0.5 * (a + b); set(m); if (reachTo(st, f, ox, oz) > room) a = m; else b = m; }
-    set(b);
+    // the least raise and the least lowering that clear it (as far as HEAD_CLEAR[1] up or down at the most), each found by halving
+    const least = (b) => {
+      let a = e0; set(b); if (reachTo(st, f, ox, oz) > room) return null;
+      for (let i = 0; i < 24; i++) { const m = 0.5 * (a + b); set(m); if (reachTo(st, f, ox, oz) > room) a = m; else b = m; }
+      return b;
+    };
+    const up = least(Math.max(e0, HEAD_CLEAR[1])), down = least(Math.min(e0, -HEAD_CLEAR[1]));
+    // of the two, the one nearer where the face is drawn now, so that as the head turns it does not swing from one to the other; with
+    // neither, as far as it goes the way it faces the string
+    const now = Math.atan2(st.face[1], Math.hypot(st.face[0], st.face[2]));
+    set(up === null && down === null ? (hx * ox + hz * oz > 0 ? Math.max(e0, HEAD_CLEAR[1]) : Math.min(e0, -HEAD_CLEAR[1]))
+      : up === null ? down : down === null ? up : Math.abs(up - now) <= Math.abs(down - now) ? up : down);
     return f;
   }
-  const LOOK_TURN = 7;                      // the face turns no faster than this (radians a second) to its look
+  const LOOK_TURN = [7, 6];                 // the look turns no faster than this (radians a second), and the face as drawn this, in every stage
   // The direction `from` turned toward `to` by at most `most` radians, into out (both unit).
   function turnToward(from, to, most, out) {
     const c = clamp(from[0] * to[0] + from[1] * to[1] + from[2] * to[2], -1, 1), a = Math.acos(c);

@@ -12930,7 +12930,9 @@ await import('./overlay/lunar.js');
     // again within 8 steps. It takes up its loop without slowing (its least speed in the 1.2 s after against its mean in the 0.3 s before),
     // its speed changing smoothly (the most in a step from 1 s before to 2 s after, and as it gets going to uncoil); its body never folds
     // (the sharpest bend of its spine after the thump, as the radius over the ring's drawn height); the pearl's pole as drawn never goes
-    // into the head; and the dancers' poles are drawn their whole 2.4 on the loop and over 0.15 in the coil.
+    // into the head; the dancers' poles are drawn their whole 2.4 on the loop and over 0.15 in the coil; and the face as drawn never snaps:
+    // it turns no more than 7 radians a second in a step in any stage, and on its loop no more than it did on 6fcf9cc (5.809 degrees);
+    // held at the top of its climb, from when it stops climbing, it faces the viewer no less than on f7918d7 (2.373 degrees from them).
     guard('the dragon through celebrations', () => {
       const FACE = ['snout', 'nose', 'ridge', 'mouth', 'jaw', 'chin'], sh = K.createSheet();
       const phaseOf = (q) => (q.coilW <= 0 && !q.coilOn ? 'loop' : q.uncoil === 1 ? 'uncoil' : q.uncoil === 2 ? 'joined' : q.inR < 1 ? 'in' : q.theta > q.thetaEnd + 1e-9 ? 'climb' : 'hold');
@@ -12938,11 +12940,16 @@ await import('./overlay/lunar.js');
       const seg = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; let u = l2 > 0 ? ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l2 : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(p[0] - a[0] - u * d[0], p[1] - a[1] - u * d[1], p[2] - a[2] - u * d[2]); };
       const own = (p) => (p < K.POLES ? Math.round((0.06 + 0.86 * p / (K.POLES - 1)) * (K.NR - 1)) : -99), PD = [[0, -1, 0], [0, 1, 0]];
       for (let i = 0; i < 8; i++) for (let j = 0; j < 16; j++) { const th = Math.PI * (i + 0.5) / 8, ph = TAU * j / 16; PD.push([Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]); }
-      const W = { neck: 0, neckAt: '', pearl: 0, pearlAt: '', len: 0, lenAt: '', deep: 0, deepAt: '', run: 0, runAt: '', slow: 9, dv: 0, dvAt: '', dvUn: 0, dvUnAt: '', bend: 9, bendAt: '', pole: 0, poleAt: '', onLoop: 9, inCoil: 9, coilAt: '', joins: 0, thumps: 0, s: 0 };
+      const W = { neck: 0, neckAt: '', pearl: 0, pearlAt: '', len: 0, lenAt: '', deep: 0, deepAt: '', run: 0, runAt: '', slow: 9, dv: 0, dvAt: '', dvUn: 0, dvUnAt: '', bend: 9, bendAt: '', pole: 0, poleAt: '', onLoop: 9, inCoil: 9, coilAt: '', joins: 0, thumps: 0, s: 0, turn: 0, turnAt: '', loopTurn: 0, loopTurnAt: '', held: 0, heldAt: '', heldN: 0 };
       // one step, as drawn: `t` says when, `bend` whether to take the spine's bend
-      const watch = () => { let lastL = null; const runs = new Array(K.POLES + 1).fill(0);
+      const watch = () => { let lastL = null, lastF = null; const runs = new Array(K.POLES + 1).fill(0);
         return (q, t, bend) => {
           const phase = phaseOf(q), at = phase + ', ' + t; K.dress(sh, q, 1); W.s++;
+          // the face as drawn (the way the head is turned, before its snout's lift): how far it turns in the step
+          if (lastF) { const a = ang(lastF, q.face); if (a > W.turn) { W.turn = a; W.turnAt = at; } if (phase === 'loop' && a > W.loopTurn) { W.loopTurn = a; W.loopTurnAt = at; } }
+          lastF = [q.face[0], q.face[1], q.face[2]];
+          // held at the top of its climb, from when it stops climbing: how far it faces from the viewer
+          if (phase === 'hold') { W.heldN++; const v = K.facingAngle(q); if (v > W.held) { W.held = v; W.heldAt = at; } }
           const rc = sh.rc, rr = sh.rr, PM = sh.poles;
           for (const p of HEADM.points(sh, FACE)) for (let i = 0; i < 14; i++) {
             const o = 3 * i, d = [p[0] - rc[o], p[1] - rc[o + 1], p[2] - rc[o + 2]], a = d[0] * sh.rt[o] + d[1] * sh.rt[o + 1] + d[2] * sh.rt[o + 2];
@@ -12993,6 +13000,9 @@ await import('./overlay/lunar.js');
       ok(W.joins === W.thumps && W.slow >= 0.6 && W.dv <= 0.1 && W.dvUn <= 0.4, 'the dragon takes up its loop again without slowing: its least speed in the 1.2 s after against its mean in the 0.3 s before is ' + W.slow.toFixed(3) + ' at the least, and its speed changes ' + W.dv.toFixed(3) + ' a second in a step at the most from 1 s before to 2 s after (' + W.dvAt + '); as it gets going round the coil to uncoil, ' + W.dvUn.toFixed(3) + ' (' + W.dvUnAt + ')');
       ok(W.bend >= 0.8, 'the dragon\'s body never folds through its celebrations: the sharpest bend of its spine is ' + W.bend.toFixed(3) + ' times the ring\'s drawn height in radius (' + W.bendAt + ')');
       ok(W.pole <= 0.02, 'the pearl\'s pole, as drawn, never goes into the head: ' + W.pole.toFixed(3) + ' into it at the most' + (W.poleAt ? ' (' + W.poleAt + ')' : ''));
+      const DEG = 180 / Math.PI;
+      ok(W.turn <= 7 / 60 + 1e-9 && W.loopTurn <= 5.81 / DEG, 'the face never snaps ' + sum + ': as drawn it turns ' + (W.turn * DEG).toFixed(3) + ' degrees in a step at the most (' + W.turnAt + '), within 7 radians a second (6.685), and on its loop ' + (W.loopTurn * DEG).toFixed(3) + ' (' + W.loopTurnAt + '), no more than on 6fcf9cc (5.809)');
+      ok(W.heldN > 0 && W.held * DEG <= 2.374, 'held at the top of its climb the head faces the viewer ' + sum + ': from when it stops climbing, ' + (W.held * DEG).toFixed(3) + ' degrees from the viewer at the most (' + W.heldAt + '), no further than on f7918d7 (2.373)');
       ok(near(W.onLoop, K.POLE_LEN, 1e-6) && W.inCoil >= 0.15, 'the dancers\' poles are drawn their whole ' + W.onLoop.toFixed(3) + ' on the loop, and ' + W.inCoil.toFixed(3) + ' at the shortest in the coil (' + W.coilAt + ')');
     });
   }
@@ -13003,10 +13013,10 @@ await import('./overlay/lunar.js');
     && JSON.stringify([K.SPARKS, K.PAPERS, K.SMOKES, K.FLASHES, K.NL, K.LIGHTS, K.LAMP, K.POP, K.POP_GATE, K.IDLE_POP, K.CELEB, K.SHOWER, K.REST, K.ACCENT, K.MIC_REARM, K.DRIFTERS, K.CLEARING, K.SMALL, K.LIT_IN, K.FLARE_IN, K.PEARL_R, K.FLAME, K.HALO]) === '[4096,1600,900,48,8,[4,1.25,9],[1.6,2.2],[16,0.6,1.2,2.3,0.8],0.3,[1.6,1.8],{"HOLD_AT":5.6,"CLEAR_AT":8.6,"CLEAR_S":2.6,"REHANG_AT":1.6,"ANSWER":[0.8,3]},[2.9,0.35,6,34],10,[1.5,6],0.4,[7,0.02],[1.2,2.4],[520,1.5],[0.1,2,1.5],1.9,0.24,[0.8,1.1],[0.3,1.8,1.4]]'
     && JSON.stringify([K.JAW_AT, K.BEARDS.map((b) => [...b.at, ...b.dir, b.len, b.r, b.cream ? 1 : 0].map((x) => +x.toFixed(4)))]) === '[[0.02,-0.12],[[0.12,-0.08,0.2,-0.45,-1,0.18,0.62,0.05,0],[0.27,-0.08,0.175,-0.45,-1,0.18,0.56,0.05,1],[0.42,-0.08,0.15,-0.45,-1,0.18,0.5,0.05,0],[0.57,-0.08,0.125,-0.45,-1,0.18,0.44,0.05,1],[0.72,-0.08,0.1,-0.45,-1,0.18,0.38,0.05,0],[0.87,-0.08,0.075,-0.45,-1,0.18,0.32,0.05,1],[0.12,-0.08,-0.2,-0.45,-1,-0.18,0.62,0.05,0],[0.27,-0.08,-0.175,-0.45,-1,-0.18,0.56,0.05,1],[0.42,-0.08,-0.15,-0.45,-1,-0.18,0.5,0.05,0],[0.57,-0.08,-0.125,-0.45,-1,-0.18,0.44,0.05,1],[0.72,-0.08,-0.1,-0.45,-1,-0.18,0.38,0.05,0],[0.87,-0.08,-0.075,-0.45,-1,-0.18,0.32,0.05,1],[0.96,-0.1,-0.06,-0.6,-1,-0.15,0.7,0.06,1],[0.91,-0.1,0,-0.6,-1,0,0.62,0.06,1],[0.86,-0.1,0.06,-0.6,-1,0.15,0.54,0.06,1]]]'
     && JSON.stringify([K.EDGE, K.TALK, K.MAKE_ROOM, K.POP_HOLD, K.POLES, K.POLE_LEN, K.POLE_CLEAR, K.NEAR, K.NECK_RINGS]) === '[[0.7,0.6],[0.8,5],[0.1,0.05],0.25,8,2.4,0.08,10,14]' && near(K.NECK, 80 * RAD, 1e-12)
-    && JSON.stringify([K.POLE_RATE, K.POLE_AHEAD, K.PEARL_GAP, K.LOOK_TURN, K.NECK_SIDE, K.HEAD_CLEAR[0]]) === '[[20,4],16,[0.04,0.3],7,0.25,0.15]' && near(K.NECK_LEVEL, 20 * RAD, 1e-12) && near(K.HEAD_CLEAR[1], 75 * RAD, 1e-12)
+    && JSON.stringify([K.POLE_RATE, K.POLE_AHEAD, K.PEARL_GAP, K.LOOK_TURN, K.NECK_SIDE, K.HEAD_CLEAR[0]]) === '[[20,4],16,[0.04,0.3],[7,6],0.25,0.15]' && near(K.NECK_LEVEL, 20 * RAD, 1e-12) && near(K.HEAD_CLEAR[1], 75 * RAD, 1e-12)
     && JSON.stringify([K.SIZE_RATE, K.BEND, K.POLE_EASE, K.HEAD_SOLID, K.JAW_SOLID]) === '[4,0.7,0.6,[[-0.08,0.12,0,0.5,0.4,0.42],[0.1,-0.02,0.26,0.3,0.22,0.2],[0.1,-0.02,-0.26,0.3,0.22,0.2],[0.52,0.04,0,0.56,0.2,0.3,0,0,0.07],[0.62,0.23,0,0.32,0.07,0.12,0,0,-0.22],[0.99,0.14,0,0.17,0.16,0.27],[0.1,0.43,0,0.3,0.1,0.22,0,0,0.35],[0.48,-0.08,0,0.42,0.13,0.24]],[[0.46,-0.04,0,0.5,0.085,0.27],[0.92,-0.03,0,0.14,0.09,0.2]]]'
     && K.MIC_REARM === HXl.REARM_S && JSON.stringify(K.CANVAS_FADE) === '[0.01,0.025,0.015,0.03]' && K.SEED === 20260217,
-    'the numbers the design gives: the strings, the lanterns (their size, hanging, staggering, glow, share lit and its edge, how long talk is held, score, making room and how fast a size follows, swing and flare); the dragon (its loop, body, speed, waves, how sharply it turns coming in, look and neck (how fast its face turns, how the neck brings it round past its side, and how far its face is raised or lowered to keep the head off the firecrackers at the loop\'s ends), jaw and its hinge, beards, the solid parts of its head and jaw, pearl (how clear of the head it keeps), coil and poles (how fast they are taken up and let down, and how far ahead the pearl\'s is taken up for the head)); the firecrackers; the pools and the lights; the syllables\' sparks (and how long a beat is held); the celebration (its stages, confetti, rest and accents, and the first 0.4 s the mic is on, as DNA has it); the small canvas; the lanterns\' and the pearl\'s look; the fade at the canvas\'s own edges');
+    'the numbers the design gives: the strings, the lanterns (their size, hanging, staggering, glow, share lit and its edge, how long talk is held, score, making room and how fast a size follows, swing and flare); the dragon (its loop, body, speed, waves, how sharply it turns coming in, look and neck (how fast its look and its face turn, how the neck brings it round past its side, and how far its face is raised or lowered to keep the head off the firecrackers at the loop\'s ends), jaw and its hinge, beards, the solid parts of its head and jaw, pearl (how clear of the head it keeps), coil and poles (how fast they are taken up and let down, and how far ahead the pearl\'s is taken up for the head)); the firecrackers; the pools and the lights; the syllables\' sparks (and how long a beat is held); the celebration (its stages, confetti, rest and accents, and the first 0.4 s the mic is on, as DNA has it); the small canvas; the lanterns\' and the pearl\'s look; the fade at the canvas\'s own edges');
 }
 
 // ── 27. The transport by itself (a stand-in socket and a clock the test turns) ─
