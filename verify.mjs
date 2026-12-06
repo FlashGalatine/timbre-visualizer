@@ -11572,18 +11572,18 @@ await import('./overlay/lunar.js');
   }
 
   // THE CELEBRATION, through the shatter machine as the scene drives it
-  // A run of `frames` frames at 60 a second of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps` (else `peak(f)`, else 0.05),
+  // A run of `frames` frames at `fps` a second (60 unless said) of the 150 Hz voice (or `voice`), a peak of 1 at each frame in `thumps` (else `peak(f)`, else 0.05),
   // `gaps` (frame: ms) where the page stopped drawing (that frame's time, as core gives it, 0.1 s at the most); the machine stepped first and its word heeded as the scene does it (heedMachine), the
   // threshold Celebration sensitivity `sens`'s; then the street advanced by the frame. Each peak the machine heard is logged: whether it came
   // with no celebration on and the rest over (out), and whether it started one or was an accent. The mic is on but where `mic(f)` says it is
   // off: then the machine is told so, and no time passes for it or the street unless Idle animation is on (`idle`). At the frames `opens`
   // names, the page's capture says it has opened the mic anew (micOpening) before the frame is drawn.
-  const run = ({ frames = 2400, thumps = [600], gaps = {}, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50, mic = null, idle = false, h0 = {}, opens = [] } = {}) => {
+  const run = ({ frames = 2400, thumps = [600], gaps = {}, voice = null, settings = null, seed = K.SEED, each = null, peak = null, sens = 50, mic = null, idle = false, h0 = {}, opens = [], fps = 60 } = {}) => {
     const st = mk(how(h0), seed), mach = HXl.createShatter({ random: HXl.rng(7) }), stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 })), v = voice || speaking('low', 3600);
     const thumpAt = new Set(thumps), opensAt = new Set(opens), ask = { now: 0, dt: 1 / 60, live: true, peak: 0, threshold: HXl.threshold(sens), reconnectS: 0, W: 1000, H: 1000, scale: 1, cut: () => stubs };
     let now = 100000, last = st.stage; const events = [], peaks = [], stages = [];
     for (let f = 0; f < frames; f++) {
-      const gap = gaps[f] || 0, fdt = Math.min(0.1, 1 / 60 + gap / 1000); now += 1000 / 60 + gap;
+      const gap = gaps[f] || 0, fdt = Math.min(0.1, 1 / fps + gap / 1000); now += 1000 / fps + gap;
       const on = mic ? mic(f) : true, live = on || idle;
       ask.now = now; ask.live = on; ask.dt = live ? fdt : 0; ask.peak = thumpAt.has(f) ? 1 : peak ? peak(f) : 0.05;
       const out = st.stage === K.NONE && st.clock >= st.restUntil, c0 = st.celebrations, a0 = st.accents;
@@ -11846,10 +11846,12 @@ await import('./overlay/lunar.js');
     // What the scene reads and calls, driven through build() and update(): it takes no numbers from Math.random and reads no clock (none is
     // called from build() on); it hears the sound only through the log bands, the level and the peak (the page's other readings, `slices` and
     // `micBands`, set to nonsense, leave the street as it was, to the last digit); the shatter machine is stepped once a frame, always told
-    // its pieces never come home, and shown no peak until the mic has been on 0.4 s; and tools/input-readers.mjs lists the scene's voices
+    // its pieces never come home, and shown no peak until the mic has been on 0.4 s, counted in the page's own frame times (at 30 frames a
+    // second, the mic turned off for 1 s and on again, the pop as it comes back is not shown and a thump 0.5 s after it is: a frame
+    // counted as at most a step of 1/60 s would keep it waiting 0.83 s); and tools/input-readers.mjs lists the scene's voices
     // (group 13). On its first frame, before the canvas has been drawn, the street is drawn for the canvas's own height: 300 high, sqrt(520/300)
     // times larger; 220 high, 1.5 (the most).
-    const drive = (fps, junk, height) => {
+    const drive = (fps, junk, height, reon = false) => {
       const spot = ['slices', 'micBands', 'document', 'micActive', 'cfgIdleAnim', 'frequencies', 'micPeak', 'waveform', 'perViz'], was = spot.map((n) => Object.getOwnPropertyDescriptor(globalThis, n));
       const real = { random: Math.random, dateNow: Date.now, perfNow: Object.getOwnPropertyDescriptor(performance, 'now'), perfFn: performance.now, shatter: HXl.createShatter }, calls = { random: 0, clock: 0 };
       const tap = { steps: 0, frames: 0, never: 0, early: 0, heard: 0, onT: 0 }; let first = null, out = null;
@@ -11869,7 +11871,8 @@ await import('./overlay/lunar.js');
         for (let f = 0; f < 9 * fps; f++) {
           const sec = f / fps, on = sec % 0.3 < 0.2;
           for (let i = 0; i < 32; i++) bins[i] = on && i >= 2 && i <= 25 ? 100 + ((f * 37 + i * 13) % 100) : 10;
-          globalThis.micPeak = f === 0 || f === Math.round(0.2 * fps) || f === 3 * fps ? 1 : 0.05;
+          if (reon) globalThis.micActive = f < 5 * fps || f >= 6 * fps;
+          globalThis.micPeak = f === 0 || f === Math.round(0.2 * fps) || (reon ? f === 6 * fps || f === Math.round(6.5 * fps) : f === 3 * fps) ? 1 : 0.05;
           now += 1000 / fps; def.update(kit, { level: on ? 0.8 : 0.05, flame: on ? 0.7 : 0.1, beat: f % Math.round(0.3 * fps) === 0 }, now, 1 / fps); tap.frames++;
           if (f === 0) first = def.debug().sent.kS;
         }
@@ -11880,11 +11883,11 @@ await import('./overlay/lunar.js');
       }
       return Object.assign({ calls, tap, first, back: Math.random === real.random && Date.now === real.dateNow && performance.now === real.perfFn && HXl.createShatter === real.shatter && spot.every((n, i) => (was[i] ? globalThis[n] === was[i].value : !(n in globalThis))) }, out);
     };
-    const plain = drive(60, false, 300), junk = drive(60, true, 300), small = drive(30, false, 220), all = [plain, junk, small];
+    const plain = drive(60, false, 300), junk = drive(60, true, 300), small = drive(30, false, 220), reon = drive(30, false, 220, true), all = [plain, junk, small, reon];
     const readers = (await import('./tools/input-readers.mjs')).readers.some((r) => r.group === 13 && r.effects.includes('lunar-new-year-lanterns'));
     ok(all.every((r) => r.calls.random === 0 && r.calls.clock === 0 && r.tap.steps === r.tap.frames && r.tap.never === 0 && r.tap.early === 0 && r.tap.heard === 1 && r.celebrations === 1 && r.back)
       && plain.street === junk.street && near(plain.first, Math.sqrt(520 / 300), 1e-9) && small.first === 1.5 && readers,
-      'through build() and update(): no number from Math.random and no clock read (' + all.map((r) => r.calls.random + r.calls.clock).join('/') + ' calls); the page\'s `slices` and `micBands` set to nonsense change nothing in the street; the shatter machine stepped once a frame (' + all.map((r) => r.tap.steps + ' steps in ' + r.tap.frames + ' frames').join(', ') + '), always told its pieces never come home, shown no peak until the mic has been on 0.4 s (the pop as it opens and a click 0.2 s on not shown; the thump 3 s in shown and the one celebration); tools/input-readers.mjs lists its voices; on its first frame the street is drawn for the canvas\'s own height (' + (plain.first || 0).toFixed(4) + ' times larger at 300 high, ' + small.first + ' at 220)');
+      'through build() and update(): no number from Math.random and no clock read (' + all.map((r) => r.calls.random + r.calls.clock).join('/') + ' calls); the page\'s `slices` and `micBands` set to nonsense change nothing in the street; the shatter machine stepped once a frame (' + all.map((r) => r.tap.steps + ' steps in ' + r.tap.frames + ' frames').join(', ') + '), always told its pieces never come home, shown no peak until the mic has been on 0.4 s (the pop as it opens and a click 0.2 s on not shown; the thump 3 s in shown and the one celebration), and shown one once it has, at 30 frames a second too (the mic turned off for 1 s and on again: the pop as it comes back not shown, a thump 0.5 s after it shown and the one celebration; thumps shown ' + all.map((r) => r.tap.heard).join('/') + ', peaks shown too soon ' + all.map((r) => r.tap.early).join('/') + ', celebrations ' + all.map((r) => r.celebrations).join('/') + '); tools/input-readers.mjs lists its voices; on its first frame the street is drawn for the canvas\'s own height (' + (plain.first || 0).toFixed(4) + ' times larger at 300 high, ' + small.first + ' at 220)');
   }
   {
     // Every setting moved from end to end mid-flight, twice, during a celebration and while talking: each look eases toward it and nothing jumps.
@@ -12255,8 +12258,11 @@ await import('./overlay/lunar.js');
     // drawn as on the 1920 page and as on a small one, on both page shapes, the camera drifted as far as it goes. The strings' own sway
     // (the clock) and the celebration's gust take them further: all 60 hung, held as far as they go each way, every 0.2 s of 160 s of
     // sway, with no gust, half the gust and the gust at its peak (as a thump gives it, 0.6 s after), a tip reaches past 0.98, where the
-    // fade has it wholly gone, so that it fades out there rather than being cut off. How far it reaches then is pinned: past 0.98, and
-    // no further than on 3037467 (0.9858).
+    // fade has it wholly gone, so that it fades out there rather than being cut off. How far it reaches then is pinned. Past 0.98: short of
+    // it, the sway or the gust no longer takes the strings as far as they go. And no further than 0.9865: 0.9858 is the most in these
+    // 160 s, the same held case reaches 0.98607 over longer (171.0 s into the sway, and no more over 20000 s), and the bound is that with
+    // 0.0004 to spare, which the sways' phases moved stay within; further, the sway or the gust takes them further than the design has
+    // them (the strings swayed 0.2 deep, or 2 times more in the gust, reach 0.989).
     const cs = mk(), sh = K.createSheet(), N = K.CRACK.N;
     const gs = mk(); K.celebrate(gs); let gust = 0, gustAt = 0; for (let i = 0; i < 120; i++) { K.stepStreet(gs, how()); if (gs.gust > gust) { gust = gs.gust; gustAt = (i + 1) / 60; } }
     let u = 0, at = '', us = 0, usAt = '';
@@ -12275,8 +12281,8 @@ await import('./overlay/lunar.js');
     };
     for (const n of [60, 45, 30, 15, 1]) for (const sa of [-1, 1]) for (const sz of [-1, 1]) held(n, sa, sz, false);
     for (const g of [0, gust / 2, gust]) for (let k = 0; k <= 800; k++) for (const sa of [-1, 1]) for (const sz of [-1, 1]) { cs.clock = k * 0.2; cs.gust = g; held(60, sa, sz, true); }
-    ok(u < 0.98 && us <= 0.9858 && us > 0.98 && near(gust, 0.74, 0.01),
-      'however far the strings swing, no cracker reaches the band the canvas\'s own fade clears: held as far as they go each way, 60 to 1 hung, on both page shapes and the small page, the camera drifted either way, ' + u.toFixed(3) + ' of the way out at the most (' + at + '); swayed and gusted (60 hung, every 0.2 s of 160 s of sway, the gust none, half and at its peak, ' + gust.toFixed(3) + ' ' + gustAt.toFixed(2) + ' s after a thump), a tip reaches ' + us.toFixed(4) + ' (' + usAt + '), past 0.98 where the fade has it gone, no further than on 3037467 (0.9858)');
+    ok(u < 0.98 && us <= 0.9865 && us > 0.98 && near(gust, 0.74, 0.01),
+      'however far the strings swing, no cracker reaches the band the canvas\'s own fade clears: held as far as they go each way, 60 to 1 hung, on both page shapes and the small page, the camera drifted either way, ' + u.toFixed(3) + ' of the way out at the most (' + at + '); swayed and gusted (60 hung, every 0.2 s of 160 s of sway, the gust none, half and at its peak, ' + gust.toFixed(3) + ' ' + gustAt.toFixed(2) + ' s after a thump), a tip reaches ' + us.toFixed(4) + ' (' + usAt + '): past 0.98, where the fade has it gone (short of it, the sway or the gust no longer takes the strings as far), and no further than 0.9865 (the 0.98607 the held case reaches over longer sway, and 0.0004 to spare; past it, the sway or the gust takes them further than the design has them)');
   }
   {
     // The dragon's waves run faster as the voice is louder (their phase over 2 s, after 2 s of the same: silence, and the voice). Its
@@ -12673,16 +12679,18 @@ await import('./overlay/lunar.js');
     // be on holds when it really came on: turned off and on again (frames seeing it off for 6.7 s, with or without a stall as it comes on:
     // the frame after a stall is given its time as core gives it, the gap's at most 0.1 s, and the first frame that sees the mic on after
     // one that saw it off counts nothing toward the 0.4 s, as the frame that sees it opened anew counts nothing),
-    // or opened anew while the page drew nothing for 1.2 or 5 s (the capture saying so), before the first celebration and after one, a
-    // thump 0, 1, 12, 23 or 24 frames after the first frame back is not heard and one 25 frames after is (24 steps of 1/60 come to just
-    // short of 0.4 s, 25 to past it: so the 24th frame tells a first frame that counts nothing from one that counts a step).
+    // or opened anew while the page drew nothing for 1.2 or 5 s (the capture saying so), before the first celebration and after one, at
+    // 48 frames a second, a thump 0, 1, 10, 18 or 19 frames after the first frame back is not heard and one 20 frames after is. A frame
+    // of 1/48 s is one 0.4 s is not a whole number of (19.2): 19 frames come to 0.396 s and 20 to 0.417 s, so a first frame back that
+    // counts nothing is heard first at the 20th, and one that counts a step (1/60 s) at the 19th (0.413 s), and no row is within 0.004 s
+    // of 0.4 s (a tolerance on the 0.4 s, or the time kept rounded, changes no row).
     guard('a stall is not the mic', () => {
-      const ks = [0, 1, 6, 23], kk = [0, 1, 12, 23, 24, 25], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations;
+      const ks = [0, 1, 6, 23], kk = [0, 1, 10, 18, 19, 20], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations, c48 = (o) => c(Object.assign({ fps: 48 }, o));
       const stalled = [1200, 5000].map((gap) => ks.map((k) => c({ thumps: [300, 2400 + k], gaps: { 2400: gap } })));
-      const micOn = [{}, { gaps: { 2400: 1200 } }].map((o) => kk.map((k) => c(Object.assign({ thumps: [300, 2400 + k], mic: (f) => f < 2000 || f >= 2400 }, o))));
-      const opened = []; for (const first of [true, false]) for (const gap of [1200, 5000]) opened.push(kk.map((k) => c({ thumps: first ? [2400 + k] : [300, 2400 + k], gaps: { 2400: gap }, opens: [2400] }) - (first ? 0 : 1)));
+      const micOn = [{}, { gaps: { 2400: 1200 } }].map((o) => kk.map((k) => c48(Object.assign({ thumps: [300, 2400 + k], mic: (f) => f < 2000 || f >= 2400 }, o))));
+      const opened = []; for (const first of [true, false]) for (const gap of [1200, 5000]) opened.push(kk.map((k) => c48({ thumps: first ? [2400 + k] : [300, 2400 + k], gaps: { 2400: gap }, opens: [2400] }) - (first ? 0 : 1)));
       ok(stalled.every((r) => r.every((n) => n === 2)) && micOn.every((r) => r.join() === '1,1,1,1,1,2') && opened.every((r) => r.join() === '0,0,0,0,0,1'),
-        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, a thump 0, 1, 12, 23 or 24 frames after it comes on is not heard and one 25 frames after is, with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ' celebrations, one before); opened anew while the page drew nothing for 1.2 or 5 s, the same, before the first celebration and after one (' + opened.map((r) => r.join(' ')).join('; ') + ' started)');
+        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, at 48 frames a second, a thump 0, 1, 10, 18 or 19 frames after it comes on is not heard and one 20 frames after is (0.396 and 0.417 s: the first frame back counts nothing toward the 0.4 s), with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ' celebrations, one before); opened anew while the page drew nothing for 1.2 or 5 s, the same, before the first celebration and after one (' + opened.map((r) => r.join(' ')).join('; ') + ' started)');
     });
 
     // The dragon's body never passes through itself, wherever round the loop a thump finds it: 24 thumps spread over a lap and a half, each
@@ -13259,13 +13267,14 @@ await import('./overlay/lunar.js');
         see.end(false, 'the plain loop, ' + name); W.push += r.st.pearlPushes;
       }
       // coming in after a thump at every step of a silent lap: a copy of the street as it is at that step celebrates and is watched until
-      // its head is in; how clear the pearl is of the head as drawn (HEADT) at the least, and whether it is ever pushed out
+      // its head is in; how clear the pearl is of the head as drawn (HEADT) at the least, and whether it is ever pushed out (the run's
+      // steps 300 to 1787, after 300 to settle: the run's step 300 is the lap's step 0)
       const SW = { clr: Infinity, at: '', n: 0, push: 0, steps: 0 }, st0 = mk(how());
       for (let f = 0; f < 300 + 1488; f++) {
         if (f >= 300) { const q = structuredClone(st0); K.celebrate(q); SW.n++;
           for (let i = 0; i < 360; i++) { K.advance(q, 1 / 60, how()); const ph = phaseOf(q); if (ph !== 'in' && ph !== 'loop') break; if (ph !== 'in') continue;
             K.dress(sh, q, 1); SW.steps++; const P = [q.pearl[0], q.pearl[1], q.pearl[2]], hp = sh.headP;
-            if (Math.hypot(P[0] - hp[0], P[1] - hp[1], P[2] - hp[2]) < 4) { const c = HEADT.at(sh)(P, K.PEARL_R); if (c.d < SW.clr) { SW.clr = c.d; SW.at = 'its ' + c.name + ', ' + (i / 60).toFixed(2) + ' s after a thump at step ' + f; } } }
+            if (Math.hypot(P[0] - hp[0], P[1] - hp[1], P[2] - hp[2]) < 4) { const c = HEADT.at(sh)(P, K.PEARL_R); if (c.d < SW.clr) { SW.clr = c.d; SW.at = 'its ' + c.name + ', ' + (i / 60).toFixed(2) + ' s after a thump at the run\'s step ' + f + ', the lap\'s step ' + (f - 300); } } }
           SW.push += q.pearlPushes - st0.pearlPushes; }
         K.advance(st0, 1 / 60, how());
       }
