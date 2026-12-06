@@ -100,13 +100,13 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the four seasonal 2D effects (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the three seasonal 2D effects (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
-  Spring cherry tree, the Summer sea, the Autumn ring, the New Year fireworks and the Lunar New
-  Year, each rebuilt from another, hear runs of the log bands (see their sections); and
+  Spring cherry tree, the Summer sea, the Autumn ring, the New Year fireworks, the Lunar New Year
+  and Valentine's Day, each rebuilt from another, hear runs of the log bands (see their sections); and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -3571,6 +3571,213 @@ Worth knowing:
   the lanterns 0.90/2.02, then 1.07/1.50/2.24; the fireworks beside them in the same run 0.95/2.16,
   then 0.68/1.20/0.91 (on 2a61c8e, after fix round 4, the lanterns 0.87/1.97, then 1.05/1.50/2.23,
   and the fireworks 0.93/2.14, then 0.69/1.30/0.94).
+
+## Valentine's Day (`TimbreValentine`)
+
+`overlay/valentine.js` is the Valentine's Day effect (id `valentines-hearts`), as
+`globalThis.TimbreValentine`: Heartstrings. One heart hangs in the air, and it is made of hearts:
+small paper hearts (crimson, deep rose and a few garnet on the face, antique gold foil on the back,
+creased down the middle, with a darker deckled edge) threaded through their middles on fine silk
+threads that come down out of nothing, carrying hearts only inside the outline of one big heart.
+In an open heart-shaped window a little above the middle hangs a ruby-glass heart with a warm light
+inside that beats lub-dub. The backdrop is the stream's own: nothing is painted there. The voice
+turns columns of hearts to their gold, and a thump of the mic looses Cupid's arrow.
+`factories/valentines-hearts.js` is one line,
+`VIZ_FACTORIES['valentines-hearts'] = TimbreScene.factory(() => TimbreValentine.definition())`. It
+follows the Lunar New Year closely. It offers:
+
+- **The view.** The camera looks 3 degrees down (`PITCH`) at a frame 10 wide and 5.2 high round
+  (0, 0.3, 0) (`FRAME`; 8.8 by 4.8 on the small page, `FRAME_SMALL`, so the heart is a little larger
+  there), with a field of view of 30 degrees (`FOV`). `project(out, x, y, z, orbit, aspect, small)`
+  is where a place falls in the view, swung by the drift. `orbitAt(t, share)` is the camera's drift
+  round the frame's middle: 0.085 radians at 0.11 a second and 0.035 at 0.27 at Camera drift 50
+  (`SWAY`), none at 0, twice at 100, never further than 0.24 (`ORBIT_MOST`; 0.2398 in fifteen
+  minutes at 100). Everything is clear of the outer 1% of the canvas at its sides and 1.5% at its
+  top and foot and comes in over 2.5% and 3% more (`CANVAS_FADE`, Lunar's rule), whatever the drift
+  and Scene placement do. Measured in the render suite: no pixel lit at the canvas's edges on any of
+  the three pages through talking, music and thumps over two arrows with every setting at its most
+  and the camera drifting its furthest, nor at a Scene Size of 40.
+- **The sound and the settings.** `densityOf(v)` is Heart density (50 if missing), `pulseOf(v)`
+  Pulse strength's share (0.5), `cupidOf(v)` Cupid chance (40), `driftOf(v)` Camera drift's share
+  of the usual drift (1 at 50, 2 at 100); what is not a number is the default. `runOf(b)` is the run
+  of log bands voice `b` hears, three from band `2 + 3b` (`BAND_RUNS`): the left one 84 to 137 Hz,
+  the right one 2.7 to 4.4 kHz. `loudness(bins, b, gain)` is the mean of that run over 255 times
+  `gain`, at most 1. The level and the syllables are the kit's `audio.level` and `audio.flame`, a
+  syllable its `audio.beat`; the beat's pace hears the kit's slow level; the gold's height the kit's
+  pitch (`pitchOf`) and whether it is a voice its clearness (`clearOf`) of the log bands. It does
+  not read `slices`; it reads the log bands only through `loudness` (mirrored in
+  `tools/input-readers.mjs`, group 14). Cupid chance is the shatter machine's threshold
+  (`TimbreHelix.threshold`, DNA's rule): at 0 no peak looses the arrow, at 40 a peak of 0.920, at
+  100 one of 0.5.
+- **What each setting does.** Heart density: how many hearts hang, at 0 only the front layer's top
+  and bottom hearts, which draw the outline (34), more with every step to 50 (279, the two front
+  layers), the third layer growing in above 50, all 420 at 100 (34, 164, 279, 356 and 420 at 0, 25,
+  50, 75 and 100); moved, hearts grow in or out on their threads at 4 a second (`GROW_RATE`); the
+  confetti at the strike 12, 36 and 72 at 0, 50 and 100 (`CONFETTI`). Pulse strength: how strongly
+  the heart beats, never how fast: the heart's own ring of warmth goes out none, a quarter, half,
+  three quarters and the whole way from the window to the rim at 0, 25, 50, 75 and 100, and the
+  ruby swells 0, 3, 6, 9 and 12% (`SWELL`); followed at 6 a second (`LOOK_RATE`). Cupid chance: how
+  readily a knock looses the arrow (above); taken at once. Camera drift: how far the camera drifts,
+  followed at 0.3 a second (`DRIFT_RATE`), so it never lurches. The dock's labels are the old
+  effect's, kept with their keys and any saved values.
+- **The ear (Summer's).** `hear(hr, how)`: each of the eight runs against its own running average
+  and spread (followed at 0.25 a second, `NORM`, and only while the level is over 0.08), what all
+  eight share taken out and the rest measured in sizes of the shape (0.55 a size, `SHAPE`), and the
+  voice's own colour kept beside it (`TONE`), only as much as the sound is a voice; each run's row
+  held to -1 to 1.3 and followed at 9 a second up and 3.5 down (`ROW_RATE`). The shape shows while
+  the level is over 0.15 (`GATE`). `voiceStep(hr, how)`: the kit's pitch, weighed together over its
+  first 0.1 s and then followed at 2.5 a second; the kit's clearness followed at 1.2 up and 0.6 down
+  (`CLEAR_RATE`), a voice from 0.25 and wholly one from 0.6 (`EVEN`): the recorded music is a voice
+  0, the recorded speech 1 (measured under Node). `leadOf(pitch)`: the gold sits 0.35 of the way up
+  the heart at a pitch of 0.41, 1.2 higher for each whole of pitch, held to 0.2 to 0.8 (`LEAD`),
+  followed at 3 a second.
+- **The curtain.** `layOut(hr, small)`: Quilez's heart (`sdHeart`), 4.0 wide and 3.66 high round
+  y 0 (`K`); the window is the big heart drawn 0.385 of its size (`RHO_W`) about the core, 0.26
+  above the middle (`CORE`). On the 1920 page (`LAYOUT.big`) places for 19 threads across, 0.212
+  apart, a heart every 0.24 down each, 0.172 across; two staggered layers 0.18 apart and a third
+  0.36 behind the front, on a bow 0.3 toward the camera over a half-width of 2.2 (`BOW`); a heart
+  hangs only where it keeps inside the outline by 0.3 of its width and outside the window by half
+  its width and 0.02; a thread with fewer than three hearts (two on the small page) is left out:
+  420 hearts on 53 threads (17, 18 and 18 a layer). On a canvas under 520 high (`SMALL_H`,
+  `LAYOUT.small`) 11 places across, 0.366 apart, hearts 0.3 across in two layers: 89 on 21. Each
+  thread runs 0.95 above its top heart, fading in over its top 0.8, and ends in a gold knot; each
+  heart has its own inertia (0.75 to 1.25), its own small twist at rest and its face: crimson for
+  70.7% of them, deep rose 16.0%, garnet 13.3% (measured on the 1920 page). The ruby hangs on the
+  middle thread of the front layer, 1.02 of the window wide (1.12 on the small page, `RUBY`): its
+  outline, swelled as far as Pulse strength 100 takes it, keeps 0.036 inside the window's on the
+  1920 page and 0.005 on the small one; swinging from two strikes it keeps 0.137 and 0.162 from
+  where the paper starts (measured under Node).
+- **Which columns are voiced.** `columnStep(hr, how)`, Lunar's share rule: the share voiced is the
+  talk's times 0.02, 0.34 of the level and 0.12 of the syllables, a half at the most (`SHARE`); the
+  talk held 0.8 s through a gap and let go at 5 a second (`TALK`). Each column's score is its run's
+  row, 0.1 of its own mark, a slow wander shared by its run (0.28 at 0.2 a second), 0.22 more while
+  it is voiced, less 0.6 of its tiredness (`SCORE`, `TIRE`). `markOf(sorted, n, q)` is Lunar's mark:
+  the score over which the share of the sorted scores lies, 0.7 of a column more, the edge as wide as
+  the scores lie apart there and at least 0.12 (`EDGE`). A voice's columns are those over one mark
+  across the heart; a sound with no clear voice in it, those over a mark in each lobe, as many in
+  each; between, a blend by how much it is a voice. Each column's tiredness follows whether it is
+  voiced at 0.15 a second up and 0.06 down. With the mic off and Idle animation on, a slow wave of
+  half-turns crosses the heart from left to right every 6 s (`IDLE_WAVE`), the right lobe's columns
+  2.45 s after the left's, each column turned 0.139 to 0.142 of the time; with Idle animation off
+  too, none.
+- **The hearts.** `heartStep(hr, how)`: a heart takes up its column's turn over 0.05 s and 0.6 s
+  more for each whole of the thread above it (`TRAVEL`), as much of it as the pitch says
+  (`leadShare`: all of it within 0.16 of the gold's height, none past 0.36, `LEAD_W`; for a sound
+  with no clear voice in it, all of it); a heart at the outline turns only past 0.35 of its column's
+  turn, wholly by 0.85 (`RIM_TURN`). Each is a damped torsion pendulum toward where it is turned
+  (0.6 Hz over the root of its inertia, damping ratio 0.3, `W0` and `ZETA`), pulled no harder than
+  2.6 radians off (`PULL_MAX`), never faster than 1.25 turns a second (`SPIN_MAX`). A syllable kicks
+  the voiced hearts (1.3 radians a second times their share and the level, half at the outline,
+  `KICK`), reaching each up to 0.3 s after the thread's top; a loud one (over 0.92 with the level
+  followed over 0.72, `LOUD`) winds a well-turned heart of a voiced column one to three whole turns,
+  never more; let go (a column's turn under 0.2) the thread unwinds. In a hush (the talk under 0.05,
+  or the mic off) the room's air turns a heart, never one at the outline, every 1.5 to 2 s for
+  0.75 s (`AIR`). The sibilants (the treble over its own floor, Summer's rule) flick the hearts
+  right of 1.35 once each 0.12 s while the sparkle is over 0.35. The level leans the threads back at
+  their feet by up to 0.15 (`LEAN`).
+- **The threads.** `threadStep(hr)`: each has two modes of swing either way, stirred by the room's
+  air; the arrow's twang shivers them for a moment as it is loosed; and the bend the arrow pushes
+  (below) springs back. `threadAt(hr, c, u, out, o)` is where thread `c` is at `u` (0 its top, 1 its
+  knot).
+- **The heartbeat.** `beatStep(hr, how)`: 60 a minute in silence, 60 and 36 times the kit's slow
+  level (96 at the most), rising at 0.25 a second and falling at 0.08 (`BPM`); 108 in the set piece
+  from the strike to 3.6 s, then 90 to 5.4 s, then back to the voice's pace. `lub(hr, fill)`: a lub
+  when one is due and 0.55 s have passed since the last (`LUB_GAP`), whatever asks for it (the beat,
+  a ring of gold, an accent, the drain's last glow); the light pulses on the lub only (`pulseEnv`,
+  its peak 0.07 s on); the dub, 0.3 s on at 0.6 (`DUB`), is in the ruby's swell only. Measured
+  under Node, the light's pulses in any second at the most: quiet 1, talk 2, loud talk 2, music 2,
+  idle 1, the set piece 2 (the nearest 0.52 s apart). Outside the set piece each lub sends the
+  heart's own ring of warmth out through the paper as far as Pulse strength says (`RING`), nudging
+  the hearts outward as it passes; six rings at most (`NRING`), a seventh taking the oldest's place.
+  The core's glow: 0.25 in silence and 0.65 more for the kit's flame (0.3 with Idle animation),
+  followed at 1.2 a second up and 0.5 down (`GLOW`), flushed through the set piece, dimmed 0.55
+  while the arrow flies (`DIM`).
+- **The ruby.** `rubyStep(hr)`: it swings back and sideways on its thread (4.2 a second, damping
+  0.09), turns slowly with the level, faces the viewer through the set piece, and shivers at the
+  twang. `inRuby(hr, x, y, z, out, o)` is a place in its own frame in the world.
+- **Cupid's arrow.** `loose(hr, how)`: from the upper left and then the upper right by turns, its
+  tail 0.86 of the way out across the canvas as it is seen (`ARROW.START_NDC`, worked out for the
+  page, the canvas's shape and the drift), 1.55 above its lodge and 1.0 in front of the curtain; it
+  fades in over 0.1 s. `arrowStep(hr)`: from 0.05 s it flies a shallow descending arc into its
+  lodge, slowing a touch, its streak and gold motes behind it; `part(hr)` bends each thread within
+  0.55 of its head across the picture out of its way, toward 0.3 the nearer (by the power 0.6), a
+  bend 0.45 wide along the thread pushed there at 4 a second (critically damped), springing back at
+  1.4 a second with a damping ratio of 0.35, the hearts there spun (`PART`). Measured under Node on
+  the 1920 page: from the left 29 threads bent over half a pixel, the most 22.8 px, the widest gap
+  at the head 25.8 px against 17.0 at rest; from the right 29, 22.8 px, 24.8 against 16.4; still
+  again 1.12 s after the strike. `strike(hr)` at 0.55 s: it lodges through the ruby, its fletching
+  out at the upper outer side and its head at the lower inner side, fixed in the ruby's frame; a
+  flash that is the first lub of the racing heart; 30 gold motes; the ruby jolted; a shockwave
+  through the paper; confetti hearts by Heart density (17, each 1.6 times as large, on the small
+  page at 50). Lodged, it stays until 5.4 s and dissolves into gold dust from the fletching to the
+  head by 7.6 s; it is gone 8.2 s after the thump. The arrow is drawn from the first frame,
+  dissolved whole until loosed, so three.js makes its programs with the rest.
+- **The set piece.** `thump(hr, how)`: a peak while the arrow flies is owed and is an accent as it
+  strikes; one while the set piece is on, or for 10 s after the voice is answered again (`REST`), an
+  accent; any other looses the arrow. `setStep(hr)`: the stages from the thump (`T`) are the flight,
+  love from the strike at 0.55 s (five rings of gold on lubs from 1.05 s, the k-th to k fifths of
+  the way to the rim, every heart a ring passes turned to gold), golden from 3.6 s, going from 5.4 s
+  (the arrow dissolving), the drain from 6.0 s (rings on lubs from the rim inward, each heart
+  turning on round to crimson, the last the rest of the way by 8.5 s and one warm glow), settling
+  from 8.5 s (the voice eased back in) and none from 9.5 s, the voice answered again. Measured under
+  Node: the stages a step at most after their times; five rings at 1.117, 1.667, 2.217, 2.767 and
+  3.317 s; every heart gold a second after 3.6 s; drains at 6.533, 7.367 and 7.917 s; 0.4% of the
+  hearts gold a second after the voice is answered again. `accent(hr)`: on the next lub a ring of
+  gold from the window, eight confetti hearts from the ruby, the hearts round the window spun; at
+  most one each 1.5 s and six for a set piece and its rest (`ACCENT`); it never makes the set piece
+  longer. Peaks every half second through a set piece and its rest make six accents, the rest held,
+  and the first peak after the rest looses a new arrow.
+- **The shatter machine.** `heedMachine(hr, machine, ask, how)`, as Lunar's: each peak the machine
+  hears is `thump()`'s; none is shown it until the mic has been on 0.4 s since it last came on
+  (`MIC_REARM`, kept for each machine), so a pop as the mic opens is not heard; it starts again,
+  whole, if the page stopped drawing for a second while it was in pieces (counted, `heedGap`), and a
+  peak as it draws again is heard. A peak within 0.6 s of one heard is not heard (the machine's own
+  rule); so a peak in flight reaches the heart only through a frame that ends past 0.6 s from the
+  thump, and is the accent at the strike (driven in the render suite through a frame of 0.35 s).
+  With the mic turned off midway and Idle animation on, the set piece plays out; with Idle animation
+  off as well the heart stops where it is and goes on once the mic is back.
+- **Motes, dust and confetti.** `mote(...)` and `moteStep(hr)`: the arrow's motes, the strike's and
+  the gold dust, each drifting against its drag and falling, in a pool of 1400 (`SPOOL`);
+  `confettiBurst(...)` and `confettiStep(hr)`: confetti hearts (crimson, blush, gold), rocking and
+  tumbling as paper falls, in a pool of 220 (`CPOOL`; on the small page fewer, larger pieces thrown
+  wider). A full pool takes no more and counts what it could not take. Confetti and dust shrink away
+  in a band of the picture's own height (`FOOT`, `footView`, `footShare`): whole down to 12% of the
+  way up from the canvas's foot and gone by 5%, so the canvas's own fade never has them to fade.
+  Measured under Node on the three pages, drifting its furthest, through a set piece and two
+  accents: 12418 confetti hearts drawn, 1438 of them shrinking, the lowest 5.0% of the way up, the
+  dust 4.7%. Two minutes of loud talk at Heart density 100 and Pulse strength 100 with a thump every
+  2.5 s use 262 motes and 88 confetti hearts at the most.
+- **The step.** `stepHeart(hr, how)` is one step of 1/60 s: the voice, the ear, the looks, the
+  levels, the set piece, the beat, the rings, the columns, the hearts, the threads, the ruby, the
+  arrow, the motes and the confetti. `advance(hr, dt, how)` takes the steps that are due, one once
+  half of one is due, six at most (`STEPS_MAX`), letting the rest of a long frame go. Measured under
+  Node, 20 s of talk with a thump at 30, 48, 60, 144 and 165 frames a second: 1200 steps and 28 lubs
+  at each; in the render suite, at 30, 48 and 165 the heart it is at 60 (each heart turned alike to
+  0.0001 radians). `createHeart(seed)` makes a heart from a seed (`SEED`); the same seed and sound
+  make the same heart to the last digit. `warmUp(hr)` lets the threads sway in the room's air for
+  four seconds before the first frame.
+- **What is drawn.** `createSheet()` is what `dress(out, hr)` fills: each paper heart's matrix (stood
+  along its thread and turned on it, its size its own times how far it has grown in), its face and
+  how it is lit; each thread's top, modes and bend; the knots, motes and dust; the halos; the rings;
+  the ruby's matrix, swelled, its inner light; the arrow's matrix and how much of it is dissolved;
+  the streak; the confetti. The paper hearts are one instanced mesh with a shader of their own (the
+  face and back by facing, the crease, the fibres and deckle as noise, a warm key from above left
+  in front, a dim warm fill, a cool lilac rim, the core's light through the paper and the rings'
+  warmth), the threads one instanced strip (never under a pixel wide), the ruby a faceted physical
+  glass with a point light inside, the arrow one mesh of lathe and extruded parts, the streak and
+  the motes each drawn twice (solid, then its glow), the confetti an instanced mesh, six halos and
+  the rings' glow added light. Everything that carries the picture is solid, normally blended, so
+  it reads on a light backdrop: measured in the render suite, face-on crimson hearts' middles come to
+  a median luminance of 67.2 over a dark grey (30) and over a light one (217), their colour 230, 20,
+  48 (hue 352, saturation 0.84); the gold backs 155.4 on both; on the 300x220 page the faces 50 and
+  70 and the gold 141 and 152. The scene asks the kit for no afterglow, so Trail veil does not
+  change it, and the palette does not recolour it.
+- **The cost.** Measured in the render suite, the better of two passes with every setting at its
+  heaviest (420 hearts): script and whole frame talking, then script mean, 99th percentile and whole
+  frame through the set piece, in ms: 0.65/1.77, then 0.65/1.00/1.70 (the lanterns beside it
+  1.19/2.48, then 1.47/2.10/2.78). Every program is made on the first frame (17 at Heart density
+  100) and none after it; the longest frame of script after the first, through the thump, the
+  flight and the gold, 1.4 ms.
 
 ## When Streamer.bot is away (the `offline` class)
 

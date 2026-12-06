@@ -10,6 +10,63 @@ traceability.
 
 ## [Unreleased]
 
+Valentine's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
+`overlay/valentine.js`; changed: `overlay/factories/valentines-hearts.js`, the three overlay pages
+and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to re-paste
+into Streamer.bot.
+
+### Added
+
+- **Valentine's Day setting**: `cameraDrift` (0 to 100, default 50; moved in one go, the camera
+  follows slowly) for Valentine's Day, which also has the shared Scene placement sliders now. What
+  the new effect is made of is in `overlay/valentine.js` (`TimbreValentine`), loaded by all three
+  overlay pages and by `verify` under Node, and documented in `docs/EFFECTS.md` ("Valentine's
+  Day").
+
+### Changed
+
+- **Valentine's Day is now Heartstrings**, a scene on the scene kit. The hearts bubbling up from the
+  bottom and the flat heart in the middle are gone. One heart hangs in the air, made of small paper
+  hearts (crimson faces, gold-foil backs) threaded on silk threads that come down out of nothing,
+  and in an open heart-shaped window near its middle hangs a ruby-glass heart that beats; the
+  backdrop is your stream's own. Your voice turns the paper hearts on their threads: each column of
+  the heart hears one part of the sound, from about 84 Hz at the left lobe to 4.4 kHz at the right,
+  so how loud you are and your syllables say how many columns turn to their gold, and the shape of
+  your voice says which; your pitch sets how high in the heart the gold sits (measured under Node,
+  the gold's mean height 0.371 of the heart's under a voice at 150 Hz and 0.772 at 220 Hz), and a
+  column voiced for long tires and gives way, so the gold wanders over a minute of talk. Music turns
+  both lobes (measured under Node: 6.00 and 7.00 columns turned on the mean in the left and the
+  right). A loud syllable spins hearts right over, winding their thread, and in a pause they unwind
+  back to crimson. The ruby beats at 60 a minute in silence and quickens as you talk (up to 96); its
+  light pulses at most twice in any second (counted from every rendered frame in the render suite).
+  A thump of the mic looses Cupid's arrow: it flies in from an upper corner, pushing apart the
+  threads it passes, lodges through the ruby, and the heart falls in love: it races, rings of gold go
+  out from the window and turn every heart they pass to gold, then the arrow dissolves into gold
+  dust and the gold drains back ring by ring; the voice is answered again 9.5 s after the thump. A
+  peak during that, or in the 10 s after, is an accent (a ring of gold and confetti; at most one each
+  1.5 s and six in all) instead of another arrow, and the first peak heard after that looses the
+  next; a peak in the first 0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing
+  reaches the edge of the source, the crimson and the gold read over a bright backdrop as well as a
+  dark one, and on the 300x220 page the heart is laid out with fewer, larger hearts. The scene keeps
+  its own colours (the palette never applied to the 2D effect either). The effect's name and id are
+  unchanged.
+- **Valentine's Day's settings, for saved profiles**: `heartDensity`, `pulseStrength` and
+  `cupidChance` stay, with their dock labels, any saved values and their defaults (50, 50 and 40),
+  but what they do has changed. Heart density is now how many paper hearts hang: the outline alone
+  at 0 (34 hearts), 279 at 50 and 420 at 100 (it was how many hearts bubbled up). Pulse strength is
+  now how strongly the heart beats, never how fast: how far its ring of warmth goes out through the
+  paper on each beat (none at 0, halfway at 50, to the rim at 100) and how much the ruby swells (12%
+  at 100) (it was how much the centre heart swelled). Cupid chance is now how readily a knock on the
+  mic looses the arrow, never at 0 and at a light tap at 100 (it was the chance of an arrow on a
+  strong bass jump; a bass line no longer looses one). What each does across its range is in
+  `docs/EFFECTS.md` ("What each setting does").
+- **Trail veil no longer affects Valentine's Day** (the 2D effect painted a veil at Trail veil's
+  opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
+- **Valentine's Day hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists
+  three seasonal 2D effects that read `slices`, and `tools/input-readers.mjs` has the heart's eight
+  voices as a group of their own (14). The render suite's guard on the slices takes the Easter eggs
+  as its seasonal effect, where it took Valentine's hearts.
+
 ## [1.0.406] — 2026-12-06
 
 The Lunar New Year is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
