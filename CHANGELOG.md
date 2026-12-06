@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.406] — 2026-12-06
+
 The Lunar New Year is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
 `overlay/lunar.js`; changed: `overlay/factories/lunar-new-year-lanterns.js`, the three overlay
 pages and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to
@@ -1391,7 +1393,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...main
+[1.0.406]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...v1.0.406
 [1.0.372]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...v1.0.372
 [1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
 [1.0.268]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.252...v1.0.268
