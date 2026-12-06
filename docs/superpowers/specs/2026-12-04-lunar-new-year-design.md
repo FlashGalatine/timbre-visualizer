@@ -348,22 +348,26 @@ dressed.
   faster than 6 radians a second, a beard still met a cracker at the loop's end in 4 steps with the
   strings at 8.5 and in 3 at 8.6, so the strings hang 8.7 either side (held as far as they swing,
   the crackers now come 0.969 of the way across at the most at the clock 0 with no gust, short of
-  the band from 0.98; with the strings' own sway and the gust at its peak, a tip comes 0.9858, past
-  0.98, where the canvas's fade has it wholly gone, so that it fades out; through real celebrations,
-  0.952 at the most). The first frame seen with the mic on after one seen with it off counts nothing
+  the band from 0.98; with the strings' own sway and the gust at its peak, a tip comes 0.9858 in the
+  160 s of sway the check sweeps and 0.98607 over longer (171.0 s into the sway, and no more in
+  20000 s of it), past 0.98, where the canvas's fade has it wholly gone, so that it fades out (the
+  check holds it past 0.98 and no further than 0.9865); through real celebrations, 0.952 at the
+  most). The first frame seen with the mic on after one seen with it off counts nothing
   toward the mic's 0.4 s, as when the mic is opened anew (our calls, within
   the owner's rulings).
 - How the owner's rulings in fix round 6 were met (the sixth review). The pearl drawn behind the
   head on the page at the loop's ends (the 2.6 lead takes it round the end before the head) was to
   be no worse than on 15350f6 with fix round 5's clearance, smoothness and push-outs held; no
-  shorter lead at the ends did both, so it is left as it is for the owner, with what was tried in
-  the plan (known, below). Every beard is in the head's reach toward the crackers at its own side:
-  the longest under the chin, hanging to one side, had been left out. Two behaviours stand as
-  measured and are now written down: uncoiling, the pearl's pole is taken up at the full 20 a second
-  as the coil's turns pass under it, and in silence the pearl waits at its spot for the head
-  (below). The checks measure the head as tight as it is drawn and the pearl coming in after a thump
-  at every step of a silent lap, the mic 24 frames after it comes on, the uncoil's contacts within
-  COIL.GO and 3 steps, and the held crackers through the strings' sway and the gust.
+  shorter lead at the ends did both (what was tried is in the plan; known, below), and the owner,
+  looking at the scene running in OBS on 2026-12-05, accepted it as it is for now. Every beard is in
+  the head's reach toward the crackers at its own side: the longest under the chin, hanging to one
+  side, had been left out. Two behaviours stand as measured and are now written down: uncoiling, the
+  pearl's pole is taken up at the full 20 a second as the coil's turns pass under it, and in silence
+  the pearl waits at its spot for the head (below). The checks measure the head as tight as it is
+  drawn and the pearl coming in after a thump at every step of a silent lap, the mic soon after it
+  comes on (since fix round 7 at 48 frames a second, where no frame falls on its 0.4 s, and through
+  `update()` at 30), the uncoil's contacts within COIL.GO and 3 steps, and the held crackers through
+  the strings' sway and the gust.
 
 ## Left alone, and known
 
@@ -479,14 +483,18 @@ dressed.
   pole's own and its ten neighbours either way; the fifth review's 11 steps in silence were into a
   neighbouring ring where the body is near upright, and it found them a measuring artefact, the
   drawn mesh crossed once). A dancer's pole, hanging its whole length, is not kept off the head
-  (only the pearl's is): the head passes through it coming in and climbing, by the dragon's guard up
-  to 0.101 into the back of the skull coming in in silence (33 steps running) and 0.123 into the
-  chin climbing in silence (0.100 talking; 6 steps running), and over 96 thumps spread over a lap,
-  each sound, up to 0.138 into the chin climbing in silence (2.47 s after the 96th thump; the skull
-  0.108 coming in, 34 steps running), 0.133 into the chin under the 150 Hz voice (6 steps running at
-  the longest), and to music 0.124 with the thumps spread over its own lap and 0.140 spread over
-  1488 frames (the chin; by the sixth review's probe, run on ee6a273); never seen: the head is
-  between it and the camera there (the fifth review's ray casts, at every drift). The pearl's pole
+  (only the pearl's is): the head passes through it coming in and climbing. By the lower-bound
+  measure (`HEADM`'s, as for the pearl's pole), in the guard's runs up to 0.097 into the back of the
+  skull coming in in silence (33 steps running) and 0.123 into the chin climbing in silence (0.100
+  talking; 6 steps running), and over 96 thumps spread over a lap, each sound, up to 0.139 into the
+  chin climbing in silence (2.47 s after the 96th thump; the skull 0.108 coming in, 34 steps
+  running), 0.133 into the chin under the 150 Hz voice (6 steps running at the longest), and to
+  music 0.124 with the thumps spread over its own lap and 0.140 spread over 1488 frames (the chin);
+  by the exact distance to each ball's surface, deeper: 0.104 into the skull, 0.145 into the chin
+  and 0.129 talking (32 and 4 steps running), and over 96 thumps 0.149, 0.148, 0.146 and 0.150 (the
+  skull 0.117; 34, 5, 4 and 4 steps running) (fix round 7's probe, run on ee6a273; the 0.101 given
+  before for the skull did not come again); never seen: the head is between it and the camera there
+  (the fifth review's ray casts, at every drift). The pearl's pole
   clears every ring by 0.021 at the least in those 48 (0.019 on 15350f6), and goes 0.000 into the
   head.
 - At the end of the climb, held and as it starts to uncoil, the pearl hangs over the head, and the
@@ -512,16 +520,19 @@ dressed.
   px, 2.6% and 100 and 3.4% and 64 on 15350f6. In the street it leads the head in every step. Fix
   round 6 found no shorter lead at the ends that kept the pearl clear of the head as well (each
   short enough put the pearl into the antlers, the snout, the jaw or the beards, and the push-out
-  was reached; raised over the head there, it was behind on the page again at the left end), and
-  left it for the owner.
+  was reached; raised over the head there, it was behind on the page again at the left end), and the
+  owner, looking at the scene running in OBS on 2026-12-05, accepted it as it is for now ("looks
+  right for now").
 - Uncoiling, the pearl leaves the coil's middle, and the coil's turns pass under its pole: it is
-  taken up at the full 20 a second about 0.5 s into the uncoil, in every celebration, by up to 85 px
-  in three steps on the 1920 page (a probe over 64 thumps spread over a lap, silent, talking and to
-  music), rests on the coil at about 1 (0.83 at the least) and is let down again, whole by 1.8 s; on
-  15350f6 it was never taken up uncoiling. In silence, where the uncoil takes 6.68 s, the pearl is
-  at its spot by about 3.3 s and waits there 3.13 s until the head comes round to it, up to 5.80
-  from the head (417 px on the 1920 page); talking, the uncoil takes 2.2 to 2.3 s and it does not
-  wait (up to 3.87 from the head). The owner accepts both (fix round 6).
+  taken up at the full 20 a second about 0.5 s into the uncoil (0.53 to 0.55 s talking and to music,
+  0.43 to 0.53 s in silence), in every celebration, by up to 85 px in three steps on the 1920 page
+  (a probe over 64 thumps spread over a lap, silent, talking and to music), rests on the coil at
+  about 1 (0.83 at the least, 0.87 in silence; under 1 for 32 steps at the longest, 30 in silence)
+  and is let down again, whole by 1.80 to 1.87 s talking and to music and by 1.92 to 1.98 s in
+  silence; on 15350f6 it was never taken up uncoiling. In silence, where the uncoil takes 6.68 s,
+  the pearl is at its spot by about 3.3 s and waits there 3.13 s until the head comes round to it,
+  up to 5.80 from the head (417 px on the 1920 page); talking, the uncoil takes 2.2 to 2.3 s and it
+  does not wait (up to 3.87 from the head). The owner accepts both (fix round 6).
 - With two to five lanterns a lantern near the mark can stay near 0.6 for a moment under a steady
   sound, part lit, following the steady level, as the share's edge means it to: within 0.01 of 0.6
   for 0.62 s at the longest under a minute of the 150 Hz talker at three seeds (3 lanterns, normal

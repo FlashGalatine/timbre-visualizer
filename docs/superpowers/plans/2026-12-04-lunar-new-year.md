@@ -910,16 +910,17 @@ named; the probes run over the same runs unless said otherwise. The code is 6bd1
   coil's turn below (rings 26 to 48): 0.364 in silence and 0.369 under the 150 Hz voice over the
   guard's thumps (20 and 89 steps deeper than 0.05), 0.379 and 0.378 over 48 thumps (67 and 252),
   mostly hidden; as deep before these rounds. c5: a dancer's pole passes through the head unseen, up
-  to 0.101 into the back of the skull coming in in silence (33 steps running) and 0.123 into the
-  chin climbing; into a ring other than its own and its ten neighbours, in silence none (the
-  guard's runs and 48 thumps), under the voice 0.059 and 3 steps (0.121 and 3 over 48): the "3 steps
-  at the longest" stands for the voice, and in silence there are none. c7: coming in, the face up to
-  99.8 degrees from the way it goes in the guard's runs (19 steps running), 108.7 over 96 thumps
-  under the 150 Hz voice (19), 104.2 to music (19), 93.3 in silence (13), 107.3 over 48 (20); the
-  review's 109.5 and 21. c8: the face (the way the head is turned, before its snout's lift) turns
-  5.730 degrees in a step at the most; the head as a whole, kept level with the world, up to 9.668
-  after the join (talking), 8.128 on the loop talking, 8.574 coming in (silent), 7.523 climbing,
-  6.316 uncoiling, the snout's axis 6.174; the documents say which is which.
+  to 0.097 into the back of the skull coming in in silence (33 steps running; given as 0.101 until
+  fix round 7) and 0.123 into the chin climbing (by the lower-bound measure; fix round 7 gives the
+  exact distances beside them); into a ring other than its own and its ten neighbours, in silence
+  none (the guard's runs and 48 thumps), under the voice 0.059 and 3 steps (0.121 and 3 over 48):
+  the "3 steps at the longest" stands for the voice, and in silence there are none. c7: coming in,
+  the face up to 99.8 degrees from the way it goes in the guard's runs (19 steps running), 108.7
+  over 96 thumps under the 150 Hz voice (19), 104.2 to music (19), 93.3 in silence (13), 107.3 over
+  48 (20); the review's 109.5 and 21. c8: the face (the way the head is turned, before its snout's
+  lift) turns 5.730 degrees in a step at the most; the head as a whole, kept level with the world,
+  up to 9.668 after the join (talking), 8.128 on the loop talking, 8.574 coming in (silent), 7.523
+  climbing, 6.316 uncoiling, the snout's axis 6.174; the documents say which is which.
 - **The documents (ruling F).** c14: the spec says the look is held within 80 degrees and the face
   turns to it no faster than 6 radians a second, falling behind coming in, in both places. c15: the
   head reaches 0.907 down (0.898 was 02b61a8's). c16: back on its loop 15.28 to 15.30 s after the
@@ -1032,8 +1033,9 @@ c0 and did the rest. The figures below are from the dragon's guard (16 thumps ro
 and 16 talking, each watched every step from 2 s before to 22 s after, and a minute of the plain
 loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
 
-- **The pearl on the page (ruling A): stopped, for the owner.** Measured as the review measures it
-  (its pearl-verify-0: the 1920 page's 1728 by 624 drawing area, the pearl less the head dotted with
+- **The pearl on the page (ruling A): stopped, for the owner, who has since accepted it as it is for
+  now (fix round 7, below).** Measured as the review measures it (its pearl-verify-0: the 1920
+  page's 1728 by 624 drawing area, the pearl less the head dotted with
   the head's motion on the page, counted while the head moves over 2 px a frame, 0.5 in silence),
   over 180 s of the plain loop and 600 s after a join (a thump every 26 s), under the 150 Hz voice,
   to music, to phrases and in silence, as the share of frames with the pearl behind and the deepest,
@@ -1077,18 +1079,21 @@ loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
   coming in), each from the plain run's state at that step, cloned and celebrated as `heedMachine`
   does at a shatter. Failing first: the review's break ahead02 (the lift looking 0.2 s ahead, not
   0.6) passed the old check and fails the new one, -0.0172 into an antler's tine 0.63 s after a
-  thump at the lap's step 1162. On ee6a273: 0.272 on the loop (the chin), 0.105 coming in in the
-  guard's runs (a nostril, 0.28 s after thump 3, silent; 0.055 by the old measure), 0.0535 over the
-  silent lap (the antler's tine, 0.63 s after a thump at step 1162) and 0.270 after the join; pushed
-  out in 0 steps. By a probe of the same sweep under the 150 Hz voice (535 thumps, a lap) and to
-  music (600): 0.186 and 0.173 (a nostril), pushed out in no step. The review's near spots (thumps
-  at frames 497 and 498, a nostril, 0.0003 by the old measure; 1150 to 1175, the tine) are among the
-  sweep's thumps. With this round's other checks, the lanterns' section takes 522 s on ee6a273
-  against 455 s on 3037467, run alone one after the other (67 s, 15% more).
+  thump at the run's step 1162 (the lap's step 862). On ee6a273: 0.272 on the loop (the chin), 0.105
+  coming in in the guard's runs (a nostril, 0.28 s after thump 3, silent; 0.055 by the old measure),
+  0.0535 over the silent lap (the antler's tine, 0.63 s after a thump at the run's step 1162) and
+  0.270 after the join; pushed out in 0 steps. By a probe of the same sweep under the 150 Hz voice
+  (535 thumps, a lap) and to music (600): 0.186 and 0.173 (a nostril), pushed out in no step. The
+  review's near spots (thumps at frames 497 and 498, a nostril, 0.0003 by the old measure; 1150 to
+  1175, the tine) are among the sweep's thumps. With this round's other checks, the lanterns'
+  section takes 522 s on ee6a273 against 455 s on 3037467, run alone one after the other (67 s, 15%
+  more).
 - **The mic (ruling C).** The check adds a thump 24 frames after the mic comes on: 24 steps of 1/60
   come to just short of 0.4 s, so a first frame that counts nothing is told from one that counts a
   step (1 1 1 1 1 2; 1 1 1 1 1 2, and 0 0 0 0 0 1 opened anew). Failing first: the review's micCap
-  (the first frame counting its step) passed the old check and fails the new one (1 1 1 1 2 2).
+  (the first frame counting its step) passed the old check and fails the new one (1 1 1 1 2 2). That
+  row held only by how 24 sums of 1/60 round; fix round 7 runs these rows at 48 frames a second
+  instead (below).
 - **The head's reach by a string (ruling D).** `BEARD_ENDS` held only the beards on the near side
   and down the middle, turned toward the string as the head's own parts are; the three under the
   chin are not alike either side, and the longest (0.70, hanging to one side) was left out. It now
@@ -1100,7 +1105,11 @@ loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
   (the face 75 degrees down, the string 30 degrees round from it, the jaw wholly open, reared); on
   ee6a273, 0.0000. Breaks: the 13th beard left out (0.1171) and the beards turned toward the string
   as before (0.0891), both caught. The guard's figures do not move: the section's other 120 checks
-  give the same messages, to the digit, on 3037467's code and ee6a273's.
+  give the same messages, to the digit, on 3037467's code and ee6a273's. What the page draws does
+  move, as the fix means it to: in the silent plain loop the face as drawn differs from 3037467's in
+  four spells of about 0.58 s by the right-hand string (from 121.30, 146.08, 195.67 and 220.47 s),
+  up to 5.67 degrees, the longest chin beard there kept about 0.017 further from a cracker (0.097
+  against 0.080 at the first; the seventh review's measure).
 - **The uncoil bound (ruling E).** The held-contact check bounds the uncoil's contacts by
   `K.COIL.GO` and 3 steps (0.85 s), not a bare 0.8 on the measured 0.80, and its comment says the
   climb's last 1.2 s and that window hold in this guard's two sounds (silence and the 150 Hz voice;
@@ -1114,8 +1123,9 @@ loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
   at its peak (0.740, 0.60 s after a thump, found by a celebration): a tip reaches 0.9858 (swung
   left and forward, 39.6 s into the sway, the gust at its peak, drawn as on the small page), past
   0.98, where the canvas's fade has it wholly gone; the check pins that (past 0.98 and no further
-  than 0.9858). Failing first: the strings' sway 0.2 deep, not 0.16, and their sway 2 times more in
-  the gust, not 1.5, reach 0.9890 and 0.9889 and fail it; the old check passed both (0.969 for both,
+  than 0.9858; fix round 7 moves the upper bound to 0.9865, from the longer sweep, below). Failing
+  first: the strings' sway 0.2 deep, not 0.16, and their sway 2 times more in the gust, not 1.5,
+  reach 0.9890 and 0.9889 and fail it; the old check passed both (0.969 for both,
   at the clock 0 with no gust), though the design's numbers caught them. Through real celebrations,
   by a probe over 40 street seeds of three celebrations each under the 150 Hz voice, looked at every
   second step, drawn as on the 1920 page: 0.952 at the most with the camera held as far as it drifts
@@ -1125,9 +1135,11 @@ loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
   coil's turns pass under its pole and it is taken up at the full 20 a second about 0.5 s into the
   uncoil, in every celebration: by the review's probe (pearl-verify-1, 64 thumps spread over a lap,
   each of silence, the 150 Hz voice and music) shortened by up to 85 px in three steps on the 1920
-  page, the same to the digit on ee6a273; the review measured 2.40 to 1.25 by 0.58 s (201 to 116
-  px), resting at about 1 (0.83 at the least, under 1 for 0.52 s at the longest) and whole again by
-  1.8 s; on 15350f6 never taken up uncoiling. EFFECTS and the spec say so.
+  page, the same to the digit on ee6a273; as fix round 7 measured it again (the seventh review's
+  c4), 2.40 to 1.40 by 0.58 s (201 to 116 px) and 1.25 at 0.60 s (103 px) after a thump 20 s into
+  the 150 Hz voice, resting at about 1 (0.83 at the least, 0.87 in silence; under 1 for 32 steps at
+  the longest, 30 in silence) and whole again by 1.80 to 1.87 s talking and to music and by 1.92 to
+  1.98 s in silence; on 15350f6 never taken up uncoiling. EFFECTS and the spec say so.
 - **The pearl uncoiling in silence (ruling H), accepted.** By the review's probe (pearl-verify-2, 64
   thumps spread over a lap, on 3037467; round 6 does not change the uncoil): in silence the uncoil
   takes 6.68 s, and the pearl is at its spot by about 3.3 s, still from 3.55 s, and waits there 3.13
@@ -1136,26 +1148,135 @@ loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
   takes 2.23 to 2.33 s and it does not wait (3.87 from the head at the most). On 15350f6 it stayed
   over the coil, 2.66 from the head at the most. In EFFECTS and the spec.
 - **The documents' wider figures (ruling I).** c7: the dancers' poles through the head are given as
-  the guard's figures (0.101 into the skull coming in, 33 steps running, and 0.123 into the chin
-  climbing, in silence; 0.100 talking) with the wider sweep beside them: over 96 thumps spread over
-  a lap, each sound, up to 0.138 into the chin climbing in silence (2.47 s after the 96th thump; the
-  skull 0.108 coming in, 34 steps running), 0.133 into the chin under the 150 Hz voice (6 steps
-  running at the longest), and to music 0.124 with the thumps spread over its own lap and 0.140
-  spread over 1488 frames (the chin; by the sixth review's probe, run on ee6a273). c9: the pearl's
-  clearance coming in is given as the guard's figure with the swept ones beside it (ruling B).
-- **Left open.** c0 (ruling A), for the owner, with the trade-offs above. The tally of breaks was
-  not run again against the whole section; the breaks above are the ones this round's checks were
-  tried on.
+  the guard's figures (0.101, corrected in fix round 7 to 0.097, into the skull coming in, 33 steps
+  running, and 0.123 into the chin climbing, in silence; 0.100 talking) with the wider sweep beside
+  them: over 96 thumps spread over a lap, each sound, up to 0.138 into the chin climbing in silence
+  (2.47 s after the 96th thump; the skull 0.108 coming in, 34 steps running), 0.133 into the chin
+  under the 150 Hz voice (6 steps running at the longest), and to music 0.124 with the thumps spread
+  over its own lap and 0.140 spread over 1488 frames (the chin; by the sixth review's probe, run on
+  ee6a273), all by the lower-bound measure (fix round 7 gives the exact distances beside them). c9:
+  the pearl's clearance coming in is given as the guard's figure with the swept ones beside it
+  (ruling B).
+- **Left open.** c0 (ruling A), for the owner, with the trade-offs above; the owner has since looked
+  at the scene running in OBS (2026-12-05) and accepted it as it is for now (fix round 7). The tally
+  of breaks was not run again against the whole section; the breaks above are the ones this round's
+  checks were tried on.
+
+## The seventh review round, and fix round 7
+
+The seventh review read b8980f3 and confirmed 8 minor findings, none disputed. The owner ruled on
+all of them: the pearl drawn behind the head on the page at the loop's ends (c3) is accepted as it
+is for now, the owner having looked at the scene running in OBS on 2026-12-05 ("looks right for
+now"); the uncoil pole's figures (c4), the fat model's nearest coming in (c5), the dancers' poles'
+depths (c6) and the run's step against the lap's (c7) are measured again and made true in the
+documents; the mic check (c0) and the held crackers' check (c1) no longer hang on a sampled or
+rounded figure; and what the reach fix changes in the drawn face is written down (c2, not a defect).
+`overlay/lunar.js` does not change: the checks are aba6747, the code ee6a273's.
+
+- **The pearl on the page (ruling 1): accepted for now.** The owner looked at the scene running in
+  OBS on 2026-12-05 and said the pearl at the loop's ends "looks right for now". EFFECTS, the spec
+  and the plan say the behaviour is accepted as it is for now where they said it was left for the
+  owner; fix round 6's record of what it tried, and the measured figures, stand.
+- **The uncoil pole (ruling 2).** Measured again on ee6a273's code by the seventh review's probe (64
+  thumps spread over a lap: 1488 frames in silence, 535 under the 150 Hz voice and to music; the
+  real `heedMachine` and shatter machine, a step a frame, the 1920 page). After a thump 20 s into
+  the 150 Hz voice the pole is 2.400 long 0.533 s into the uncoil (201.2 px), then 2.067 (172.7),
+  1.733 (144.4), 1.400 at 0.583 s (116.2 px) and 1.248 at 0.600 s (103.4 px): 2.40 to 1.40 by 0.58 s
+  is 201 to 116 px, and 1.25 comes a step later, at 103 px (the documents had paired 1.25 with 116
+  px). Whole again by 1.800 to 1.867 s into the uncoil under the voice and to music, and by 1.917 to
+  1.983 s in silence (the documents had 1.8 s for all three); under 1 for 32 steps at the longest
+  under the voice and to music (31 with music's thumps spread over its own 600 frames) and 30 in
+  silence; 0.831, 0.826 and 0.873 at the least; taken up first 0.533 to 0.550 s into the uncoil
+  under the voice and to music and 0.433 to 0.533 s in silence; up to 85.1, 85.1 and 85.0 px in
+  three steps; taken up in 64 of 64 celebrations each.
+- **The fat model coming in (ruling 3).** The seventh review's sweep (verify's own coming-in sweep,
+  measured with `HEADX` and `HEADT` both), run on ee6a273: 1488 thumps, 124764 steps coming in,
+  pushed out in none. `HEADT` is 0.0535 clear at the least (the antler's tine, 0.63 s after a thump
+  at the run's step 1162); `HEADX`, the tines and the rings taken fatter, goes 0.0008 into the tine
+  there, the only one of the 1488 thumps to go in, then a nostril 0.0003 clear (the run's steps 498
+  and 497, 0.27 s after the thump) and the tine 0.0011 at 1160. EFFECTS had given the 0.0003 as the
+  fat model's nearest and the review's 0.060 (the tine by the drawn triangles) as "the tine as
+  drawn"; it now gives the 0.0008 into the tine and says which figure is the check's (0.0535, by
+  `HEADT`) and which the review's (0.060, by the triangles).
+- **The dancers' poles (ruling 4).** The documents' depths are by the lower-bound measure
+  (`HEADM`'s: (1 - rho) times a ball's least half-size, never deeper than the point is); they now
+  give the exact distance to each ball's surface beside them. Measured again by the seventh review's
+  probe with one change: it skipped a point past 1.2 of a ball's size, which can drop a touch on the
+  thin balls (the lower jaw, the chin, the ridge), so the cut is now where a pole of radius 0.035
+  cannot touch (past 1 + 0.035 over the ball's least half-size as drawn, as a share of its size).
+  Run on ee6a273, each pole looked at every 0.004 of its length, by the lower bound and the exact
+  distance: in the guard's runs in silence the skull 0.0967 and 0.1041 (thump 2, 0.92 s after it,
+  coming in, pole 0; 33 and 32 steps running) and the chin 0.1230 and 0.1455 (thump 15, 2.32 s,
+  climbing, pole 5); talking, the chin 0.1001 and 0.1294 (6 and 4 steps running, at the lower jaw);
+  over 96 thumps the chin 0.1388 and 0.1489 in silence (the skull 0.1077 and 0.1173, 34 and 34 steps
+  running), 0.1328 and 0.1479 under the voice (6 and 5), 0.1241 and 0.1458 to music over its own lap
+  (6 and 4) and 0.1399 and 0.1500 over 1488 frames (6 and 4). The skull's 0.101, given since fix
+  round 5, did not come again: 0.097 (the seventh review had the same on 3037467, 15350f6, 2a61c8e
+  and fbc1167). The chin over 96 silent thumps is 0.139 looked at every 0.004 (0.138 at every 0.008,
+  the sixth review's probe). Talking, 6 steps running is the lower-bound measure's figure and 4 the
+  exact distance's (the seventh review's 4 by the lower bound came from its cut): outside a
+  ball the lower-bound measure puts the pole nearer it than it is, so its runs are the longer. The
+  documents give both.
+- **The run's step (ruling 5).** The coming-in sweep's thumps start after 300 steps to settle, so
+  its step 1162 is the run's step 1162 and the lap's step 862. EFFECTS and the plan say so, and the
+  check's own message now reads "at the run's step 1162, the lap's step 862".
+- **The mic (ruling 6).** The stall check's rows for the mic turned off and on again, and opened
+  anew in a stall, are run at 48 frames a second: 0.4 s is not a whole number of frames of 1/48 s
+  (19.2), so 19 frames come to 0.396 s and 20 to 0.417 s, and no row is within 0.004 s of 0.4 s. A
+  first frame back that counts nothing is heard first at the 20th frame; one that counts a step
+  (1/60 s), at the 19th (0.413 s). The rows: a thump 0, 1, 10, 18 or 19 frames after not heard and
+  one 20 after heard (1 1 1 1 1 2, with and without a stall; 0 0 0 0 0 1 four times, opened anew).
+  `run()` takes the frame rate (`fps`, 60 unless said); the rows after a stall with the mic on
+  throughout stay at 60. And through the scene's own `build()` and `update()` at 30 frames a second,
+  the mic turned off for 1 s and on again: the pop as it comes back is not shown and a thump 0.5 s
+  after it is, the one celebration (a fourth run beside the three; the check's message now gives
+  each run's thumps shown, peaks shown too soon and celebrations). Breaks, the section's checks
+  against each: micCap (the first frame back counting its step) fails (1 1 1 1 2 2, and with the
+  nanosecond to spare the same); micDtCap (each live frame counting at most a step), which passed
+  every check on b8980f3, fails both the rows (1 1 1 1 1 1 and 0 0 0 0 0 0: at 48 frames a second it
+  hears nothing by the 20th) and the 30-frame drive (thumps shown 1/1/1/0 and celebrations 1/1/1/0:
+  the thump 0.5 s after the mic comes back not shown). Harmless: the 0.4 s compared with a
+  nanosecond to spare (`on < MIC_REARM - 1e-9`), compared as `on + 1e-12 < MIC_REARM`, the time kept
+  rounded to 1e-6 s and the test written `!(on >= MIC_REARM)` all pass, where the old rows failed
+  the first three (1 1 1 1 2 2, and 0 0 0 0 1 1 opened anew).
+- **The held crackers (ruling 7).** 0.9858 is the most in the 160 s the check sweeps; the same held
+  case reaches 0.98607 over longer (171.0 s into the sway: the most over 2000 s every 0.2 s and over
+  200 s every 0.05 s, and over 20000 s every 0.2 s the same to five figures, at 3312.6 s, and no
+  more; the seventh review's `held.mjs`, run on ee6a273). The upper bound is now 0.9865, that with
+  0.0004 to spare, and the lower stays past 0.98; the comment and the message say what each catches
+  (short of 0.98, the sway or the gust no longer takes the strings as far; past 0.9865, further than
+  the design has them) and give the window and the longer figure. Breaks: the strings' sway 0.2 deep
+  and 2 times more in the gust (0.9890 and 0.9889) fail, as before; the gust not swinging the cords
+  at all fails the lower bound (0.9765); the crackers hung 0.15 further out than their cord's top
+  fail (1.0023). Harmless: the slow sway's phase moved 0.10 radians earlier or 0.5 later and the
+  quick sway's 0.25 later pass (0.98581, 0.98578 and 0.98585), where the old bound failed the first
+  and the third; over -0.3 to 0.3 radians every 0.05, either sway's phase moved reaches 0.98599 (the
+  slow sway 0.30 radians earlier) at the most in the window, all within the bound; the gust swinging
+  only the slow sway reaches 0.9832 and passes, as before.
+- **The drawn face (ruling 8).** Fix round 6's record (ruling D, above) now says what the reach fix
+  changes on the page: in the silent plain loop, four spells of about 0.58 s by the right-hand
+  string, the face up to 5.67 degrees from 3037467's, and the longest chin beard there about 0.017
+  further from a cracker.
+- **Left open.** Nothing of the eight. The section's time alone was not measured again (the mic's
+  rows run as many frames as before, at 48 a second, and the fourth drive through `update()` adds
+  270 frames).
 
 ## Final figures
 
+- On aba6747, the checks after fix round 7 (the code still ee6a273's): `npm run verify` 1914/1914
+  passed, then `npm run verify:render` 1324/1324 passed. The lanterns' section of `verify.mjs`:
+  121/121 passed in that run. The pearl drawn behind the head on the page at the loop's ends (c0 of
+  the sixth review) is accepted by the owner as it is for now (in OBS, 2026-12-05). The cost, from
+  that render run, measured as on ee6a273 (below): the lanterns 1.03/2.35, then 1.26/2.00/2.59;
+  beside them the fireworks 1.12/2.43, then 0.81/1.60/1.12 (both above round 6's figures on the same
+  code, the fireworks' as much as the lanterns').
 - On ee6a273, the code and the checks after fix round 6: `npm run verify` 1914/1914 passed, then
   `npm run verify:render` 1323/1324 (the autumn scene's check that nothing moves with the mic and
   Idle animation off failing on 831 stray pixels, at most 6 off, in a scene this round does not
   touch) and, run again, 1324/1324. The lanterns' section of `verify.mjs` alone: 121/121 passed
   (120/121 on 3037467's `lunar.js` given the two names the new check asks of it, the head's reach by
   a string failing). Fix round 6 stopped on the pearl drawn behind the head on the page at the
-  loop's ends (c0), for the owner (above).
+  loop's ends (c0); the owner has since accepted it as it is for now (fix round 7).
 - The cost, from the render run on ee6a273 that passed, with every setting at its heaviest (100
   lanterns), the better of two passes (script and whole frame talking, then script mean, 99th
   percentile and whole frame through the celebration, in ms): the lanterns 0.92/2.05, then
