@@ -244,12 +244,14 @@
   // ── The pools ───────────────────────────────────────────────────────────────
   const SPOOL = 1400, CPOOL = 220, TRAIL = 14;   // motes and dust; confetti hearts; points of the arrow's streak
   const DEAD = 0, MOTE = 1, DUST = 2;
-  const FOOT = [-2.2, -1.88];               // confetti and dust shrink away in this band at the foot
+  // Confetti and dust shrink away in a band of the picture's own height (as project() gives it: -1 at the canvas's foot), from FOOT[0]
+  // down to FOOT[1], gone 5% of the way up from the foot: the canvas's own fade (its outer 4.5%) never has them to fade.
+  const FOOT = [-0.76, -0.9];
 
   // A heart, made from a seed.
   function createHeart(seed) {
     const hr = {
-      seed, rand: 0, clock: 0, left: 0, n: 0, small: 0, laid: 0,
+      seed, rand: 0, clock: 0, left: 0, n: 0, small: 0, laid: 0, aspect: ASPECTS[0],
       // the ear
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, talk: 0, hush: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES), z: new Float64Array(VOICES),
       sea: 0, lift: 0, trebleFloor: 0, sparkle: 0, lean: 0, pitch: 0, pitchFor: 0, clear: 0, voiceK: 0, leadAt: 0.5, lead: 0, tired: new Float64Array(MAXT),
@@ -290,7 +292,7 @@
   }
   // The heart laid again whole, as it was made (for the page it was last laid out for).
   function lay(hr) {
-    hr.rand = (hr.seed * 2654435761) >>> 0; hr.clock = 0; hr.left = 0; hr.n = 0;
+    hr.rand = (hr.seed * 2654435761) >>> 0; hr.clock = 0; hr.left = 0; hr.n = 0; hr.aspect = ASPECTS[0];
     hr.avg.fill(EAR0[0]); hr.spread.fill(EAR0[1]); hr.size = EAR0[2]; hr.gate = 0; hr.voice = 0; hr.talk = 0; hr.hush = 0; hr.tone.fill(0); hr.rows.fill(0); hr.z.fill(0);
     hr.sea = 0; hr.lift = 0; hr.trebleFloor = 0; hr.sparkle = 0; hr.lean = 0; hr.pitch = 0; hr.pitchFor = 0; hr.clear = 0; hr.voiceK = 0; hr.leadAt = 0.5; hr.lead = 0; hr.tired.fill(0);
     hr.density = 50; hr.pulse = 0.5; hr.drift = 1;
@@ -948,12 +950,14 @@
     hr.mPos[o] = x; hr.mPos[o + 1] = y; hr.mPos[o + 2] = z; hr.mVel[o] = vx; hr.mVel[o + 1] = vy; hr.mVel[o + 2] = vz;
     hr.mCol[o] = col[0]; hr.mCol[o + 1] = col[1]; hr.mCol[o + 2] = col[2];
   }
-  // One step of the motes: each drifts against its drag and falls; the dead are let go, the living kept in order at the front.
+  // One step of the motes: each drifts against its drag and falls; the dead (and dust past the foot band) are let go, the living kept in
+  // order at the front.
   function moteStep(hr) {
+    footView(hr, orbitAt(hr.clock, hr.drift));
     let w = 0;
     for (let i = 0; i < hr.motes; i++) {
       const o = 3 * i, kind = hr.mKind[i], age = (hr.mAge[i] += STEP);
-      if (age >= hr.mLife[i] || (kind === DUST && hr.mPos[o + 1] < FOOT[0])) continue;
+      if (age >= hr.mLife[i] || (kind === DUST && footShare(hr.mPos[o], hr.mPos[o + 1], hr.mPos[o + 2]) <= 0)) continue;
       const k = hr.mDrag[i] || 1, e = Math.exp(-k * STEP), m = (1 - e) / k, ty = -1.6 * hr.mGrav[i] / k;
       let v = hr.mVel[o]; hr.mPos[o] += v * m; hr.mVel[o] = v * e;
       v = hr.mVel[o + 1]; hr.mPos[o + 1] += ty * STEP + (v - ty) * m; hr.mVel[o + 1] = ty + (v - ty) * e;
@@ -967,6 +971,22 @@
     }
     for (let i = w; i < hr.motes; i++) hr.mKind[i] = DEAD;
     hr.motes = w;
+  }
+
+  // The camera's place and turn for the foot band (the page's frame, the canvas's shape as last stepped, the drift `orbit`), into FV.
+  const FV = new Float64Array(7);
+  function footView(hr, orbit) {
+    const F = frameFor(hr.small), d = Math.max(F.height / 2, F.width / 2 / hr.aspect) / TAN_V, c = FRAME.center;
+    FV[3] = Math.sin(orbit); FV[4] = Math.cos(orbit); FV[5] = Math.cos(PITCH * RAD); FV[6] = Math.sin(PITCH * RAD);
+    FV[0] = c[0] + d * FV[3] * FV[5]; FV[1] = c[1] + d * FV[6]; FV[2] = c[2] + d * FV[4] * FV[5];
+    return FV;
+  }
+  // How much of a piece at (x, y, z) the foot band leaves (1 above it, 0 below it), by how far up the picture it is drawn (project()'s v),
+  // in the view footView() last set.
+  function footShare(x, y, z) {
+    const vx = x - FV[0], vy = y - FV[1], vz = z - FV[2], so = FV[3], co = FV[4], ct = FV[5], st = FV[6];
+    const depth = -(vx * so * ct + vy * st + vz * co * ct);
+    return sstep(FOOT[1], FOOT[0], (-vx * so * st + vy * ct - vz * co * st) / depth / TAN_V);
   }
 
   // ── Confetti hearts ─────────────────────────────────────────────────────────
@@ -991,9 +1011,10 @@
   // a gone one's place.
   function confettiStep(hr) {
     const t = hr.clock;
+    footView(hr, orbitAt(t, hr.drift));
     for (let i = hr.confetti - 1; i >= 0; i--) {
       const o = 3 * i, age = (hr.cAge[i] += STEP);
-      if (age >= hr.cLife[i] || hr.cPos[o + 1] < FOOT[0]) {
+      if (age >= hr.cLife[i] || footShare(hr.cPos[o], hr.cPos[o + 1], hr.cPos[o + 2]) <= 0) {
         const last = --hr.confetti;
         if (i !== last) {
           const p = 3 * last;
@@ -1017,6 +1038,7 @@
   // with none), aspect (the canvas's shape) and the settings: density (Heart density), pulse (Pulse strength's share), drift (Camera drift's).
   function stepHeart(hr, how) {
     hr.clock += STEP; hr.n++;
+    hr.aspect = how.aspect > 0 ? how.aspect : ASPECTS[0];
     voiceStep(hr, how);
     hear(hr, how);
     looks(hr, how);
@@ -1095,6 +1117,7 @@
   function dress(out, hr) {
     const t = hr.clock, nH = hr.hearts, nT = hr.threads;
     out.orbit = orbitAt(t + hr.left, hr.drift); out.glint = hr.sparkle; out.time = t % 1000;
+    footView(hr, out.orbit);
     // the rings, for the paper's shader: the shockwave pushes, the others warm
     for (let i = 0; i < NRING; i++) { const on = hr.rOn[i] && hr.rKind[i] !== SHOCK; out.rings[3 * i] = on ? hr.rR[i] : -1; out.rings[3 * i + 1] = on ? hr.rA[i] : 0; out.rings[3 * i + 2] = hr.rG[i]; }
     // each heart on its thread, turned, nudged out by its own rings (Pulse strength over 50) and the shockwave
@@ -1141,7 +1164,7 @@
     for (let i = 0; i < hr.motes; i++) {
       const o = 3 * i, a = 4 * n++, kind = hr.mKind[i], age = hr.mAge[i], tt = age / hr.mLife[i];
       let b, r = hr.mR[i];
-      if (kind === DUST) { b = Math.min(1, age / 0.1) * sstep(FOOT[0], FOOT[1], hr.mPos[o + 1]); r *= 0.5 + 0.5 * b; }
+      if (kind === DUST) { b = Math.min(1, age / 0.1) * footShare(hr.mPos[o], hr.mPos[o + 1], hr.mPos[o + 2]); r *= 0.5 + 0.5 * b; }
       else { b = (1 - sstep(0.45, 1, tt)) * Math.min(1, age / 0.03); r *= 0.55 + 0.45 * b; }
       out.iA[a] = hr.mPos[o]; out.iA[a + 1] = hr.mPos[o + 1]; out.iA[a + 2] = hr.mPos[o + 2]; out.iA[a + 3] = r;
       out.iB[a] = hr.mVel[o]; out.iB[a + 1] = hr.mVel[o + 1]; out.iB[a + 2] = hr.mVel[o + 2]; out.iB[a + 3] = Math.min(1, b);
@@ -1193,7 +1216,7 @@
     // the confetti
     out.cN = hr.confetti;
     for (let i = 0; i < hr.confetti; i++) {
-      const o = 3 * i, g = sstep(0, 0.08, hr.cAge[i]) * sstep(FOOT[0], FOOT[1], hr.cPos[o + 1]), s = hr.cSize[i] * g;
+      const o = 3 * i, g = sstep(0, 0.08, hr.cAge[i]) * footShare(hr.cPos[o], hr.cPos[o + 1], hr.cPos[o + 2]), s = hr.cSize[i] * g;
       axisTurn(hr.cAxis[o], hr.cAxis[o + 1], hr.cAxis[o + 2], hr.cAng[i], RM);
       setMatrix(out.cM, 16 * i, RM, s, s, s, hr.cPos[o], hr.cPos[o + 1], hr.cPos[o + 2]);
       const col = hr.cKind[i] === 0 ? L_CRIMSON : hr.cKind[i] === 1 ? L_BLUSH : L_GOLD;
@@ -1847,7 +1870,7 @@
     sdHeart, sdW, sdWin, rhoOf, heightOf, bowZ, outline,
     createHeart, lay, layOut, fit, rand, voiceStep, leadOf, hear, looks, snapLooks, levels, rowAt, markOf, columnStep, leadShare, heartStep,
     threadStep, bendAt, threadAt, threadSlope, lightAt, swellAt, beatStep, lub, ring, ringStep, rubyFrame, inRuby, rubyStep, lodgeOf, loose, bez, arrowStep, frameAlong, along, part, strike,
-    thump, accent, heedGap, micOpening, heedMachine, setStep, mote, moteStep, confettiBurst, confettiStep, stepHeart, advance, warmUp,
+    thump, accent, heedGap, micOpening, heedMachine, setStep, footView, footShare, mote, moteStep, confettiBurst, confettiStep, stepHeart, advance, warmUp,
     createSheet, setMatrix, heartTurn, mul3, axisTurn, dress, definition,
   };
 })();

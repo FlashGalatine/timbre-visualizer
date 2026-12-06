@@ -13859,6 +13859,37 @@ await import('./overlay/valentine.js');
     V.moteStep(po);
     ok(pm.motes === V.SPOOL && pm.dropped === 5 && pm.confetti === V.CPOOL && pm.confettiDropped === 1 && po.motes === 1 && po.mR[0] === 0.03 && po.mKind[0] === V.DUST && po.mKind[1] === V.DEAD && po.mKind[2] === V.DEAD,
       'the pools: a full pool of motes (1400) takes no more and counts each it could not take; a burst of confetti into a full pool (220) is let go and counted; the motes that die are let go and the living kept in order at the front');
+    // The foot band is the picture's own: confetti and dust shrink away by how far up the picture they are drawn (in front of the curtain a
+    // place is drawn lower than its height says), whole down to 0.76 below the middle and gone by 0.9 (12% and 5% of the way up from the
+    // foot), so none of them is drawn in the outer 4.5% the canvas's own fade takes. On the three pages, the camera drifting its furthest,
+    // through a set piece with two accents (the confetti) and its dust: every piece as dress() sends it (a confetti heart's outline reaches
+    // 0.68 of its size from its middle), through the camera worked out here; and the band itself against that camera at 300 places.
+    let footLow = Infinity, footIn = 0, footWrong = 0, footSeen = 0, dustLow = Infinity;
+    for (const [small, aspect] of [[false, WIDE], [false, 2], [true, 2]]) {
+      const sent = V.createSheet();
+      play({ secs: 16, kind: 'low', small, over: { aspect, drift: 2 }, thumps: [1, 3, 5.5], each: (q, i) => {
+        if (i % 3) return;
+        V.dress(sent, q);
+        for (let c = 0; c < sent.cN; c++) {
+          const o = 16 * c, s = Math.hypot(sent.cM[o], sent.cM[o + 1], sent.cM[o + 2]);
+          if (!(s > 0)) continue;
+          const p = viewAt([sent.cM[o + 12], sent.cM[o + 13], sent.cM[o + 14]], sent.orbit, aspect, small), g = s / q.cSize[c] / ss(0, 0.08, q.cAge[c]);
+          footSeen++; if (g < 0.999) footIn++;
+          if (Math.abs(g - ss(-0.9, -0.76, p[1])) > 1e-4) footWrong++;   // (sent as 32-bit numbers)
+          footLow = Math.min(footLow, p[1] - 0.68 * s / (p[2] * Math.tan(15 * RAD)));
+        }
+        for (let m = 0; m < q.motes; m++) {
+          const a = 4 * (sent.top - q.motes + m);
+          if (q.mKind[m] !== V.DUST || !(sent.iB[a + 3] > 0)) continue;
+          const p = viewAt([sent.iA[a], sent.iA[a + 1], sent.iA[a + 2]], sent.orbit, aspect, small);
+          dustLow = Math.min(dustLow, p[1] - sent.iA[a + 3] / (p[2] * Math.tan(15 * RAD)));
+        }
+      } });
+    }
+    const fr0 = lcg(31), fq = mk(how({ aspect: 2 }), true); fq.aspect = 2; let footAt = 0;
+    for (let k = 0; k < 300; k++) { const o = (fr0() - 0.5) * 0.48, x = (fr0() - 0.5) * 6, y = -2.6 + 3 * fr0(), z = fr0() * 1.5; V.footView(fq, o); const p = viewAt([x, y, z], o, 2, true); footAt = Math.max(footAt, Math.abs(V.footShare(x, y, z) - ss(-0.9, -0.76, p[1]))); }
+    ok(footSeen > 1000 && footIn > 50 && footWrong === 0 && footLow > -0.91 && dustLow > -0.91 && footAt < 1e-9,
+      'the foot band is the picture\'s own: confetti and dust shrink away by how far up the picture they are drawn, gone 5% of the way up from the foot, so none is drawn in the outer 4.5% the canvas\'s own fade takes: on the three pages, drifting its furthest, through a set piece and two accents (' + footSeen + ' confetti hearts drawn, ' + footIn + ' of them shrinking), the lowest drawn ' + ((1 + footLow) / 2 * 100).toFixed(1) + '% of the way up, dust no lower than ' + ((1 + dustLow) / 2 * 100).toFixed(1) + '%');
     // Busy: two minutes of loud talk at Heart density 100 and Pulse strength 100 with a thump every 2.5 s: no pool ever full, nothing ever not
     // a number.
     let motesMost = 0, confMost = 0, fin = true;
@@ -14091,16 +14122,16 @@ await import('./overlay/valentine.js');
       ROW_RATE: V.ROW_RATE, SEA_RATE: V.SEA_RATE, LIFT_RATE: V.LIFT_RATE, IDLE_SEA: V.IDLE_SEA, LOOK_RATE: V.LOOK_RATE, DRIFT_RATE: V.DRIFT_RATE, CLEAR_RATE: V.CLEAR_RATE, EVEN: V.EVEN, PITCH_RATE: V.PITCH_RATE, PITCH_ONSET: V.PITCH_ONSET,
       LEAD: V.LEAD, LEAD_W: V.LEAD_W, TIRE: V.TIRE, RHO_W: V.RHO_W, BOW: V.BOW, SMALL_H: V.SMALL_H, FACES: V.FACES, FACE_SHARE: V.FACE_SHARE, RUBY: V.RUBY, INERTIA: V.INERTIA, PULL_MAX: V.PULL_MAX, KICK: V.KICK, LOUD: V.LOUD,
       RIM_TURN: V.RIM_TURN, AIR: V.AIR, TRAVEL: V.TRAVEL, SHARE: V.SHARE, SCORE: V.SCORE, IDLE_WAVE: V.IDLE_WAVE, LEAN: V.LEAN, BPM: V.BPM, DUB: V.DUB, LUB_GAP: V.LUB_GAP, SWELL: V.SWELL, RING: V.RING, DIM: V.DIM, GLOW: V.GLOW,
-      T: V.T, REST: V.REST, ACCENT: V.ACCENT, MIC_REARM: V.MIC_REARM, ARROW: V.ARROW, PART: V.PART, CONFETTI: V.CONFETTI, SPOOL: V.SPOOL, CPOOL: V.CPOOL, PAPER_L: V.PAPER_L, GOLD_C: V.GOLD_C, RUBY_C: V.RUBY_C };
+      T: V.T, REST: V.REST, ACCENT: V.ACCENT, MIC_REARM: V.MIC_REARM, ARROW: V.ARROW, PART: V.PART, CONFETTI: V.CONFETTI, SPOOL: V.SPOOL, CPOOL: V.CPOOL, FOOT: V.FOOT, PAPER_L: V.PAPER_L, GOLD_C: V.GOLD_C, RUBY_C: V.RUBY_C };
     const pinned = '{"FOV":30,"PITCH":3,"SWAY":[0.085,0.11,0.035,0.27,1],"ORBIT_MOST":0.24,"BAND_RUNS":[2,3],"SEED":20260214,"NORM":[0.25,0.25,0.02,0.08],"EAR0":[0.3,0.01,0.2],"SHAPE":[0.5,0.12,0.55,-1,1.3],"TONE":[1,0.1],"GATE":[0.15,8,12],"VOICE_RATE":[3,0.6],"TALK":[0.8,5],'
       + '"ROW_RATE":[9,3.5],"SEA_RATE":[2.2,0.6],"LIFT_RATE":[14,3],"IDLE_SEA":[0.3,0.2],"LOOK_RATE":6,"DRIFT_RATE":0.3,"CLEAR_RATE":[1.2,0.6],"EVEN":[0.25,0.6],"PITCH_RATE":2.5,"PITCH_ONSET":0.1,'
       + '"LEAD":[0.35,0.41,1.2,0.2,3],"LEAD_W":[0.16,0.36],"TIRE":[0.15,0.06,0.6],"RHO_W":0.385,"BOW":[0.3,2.2],"SMALL_H":520,"FACES":[[179,23,46],[184,41,79],[142,18,38]],"FACE_SHARE":[0.72,0.16],"RUBY":[1.02,1.12,0.05],"INERTIA":0.25,"PULL_MAX":2.6,"KICK":[1.3,0.55,0.5],"LOUD":[0.92,1,3,0.72],'
       + '"RIM_TURN":[0.35,0.85],"AIR":[1.5,0.5,0.75],"TRAVEL":[0.05,0.6,0.3],"SHARE":[0.02,0.34,0.12,0.5],"SCORE":[0.1,0.28,0.2,0.22,0.12],"IDLE_WAVE":[6,0.18],"LEAN":0.15,"BPM":[60,36,0.25,0.08,108],"DUB":[0.3,0.6],"LUB_GAP":0.55,"SWELL":0.12,"RING":{"W":0.055,"LIFE":1,"PUSH":0.04},"DIM":[0.55,6,8],"GLOW":[0.25,0.65,0.3,1.2,0.5],'
       + '"T":{"FLIGHT0":0.05,"STRIKE":0.55,"LOVE":1.05,"GOLDEN":3.6,"GO0":5.4,"GO1":7.6,"DRAIN0":6,"DRAIN1":8.5,"SETTLE":9.5},"REST":10,"ACCENT":[1.5,6],"MIC_REARM":0.4,"ARROW":{"LEN":1.7,"START":1.55,"NEAR":1,"START_NDC":0.86,"FADE_IN":0.1},'
-      + '"PART":{"REACH":0.55,"MOST":0.3,"SHAPE":0.6,"SIGMA":0.45,"PUSH_W":' + 2 * Math.PI * 4 + ',"W":' + 2 * Math.PI * 1.4 + ',"Z":0.35},"CONFETTI":[12,36,72],"SPOOL":1400,"CPOOL":220,'
+      + '"PART":{"REACH":0.55,"MOST":0.3,"SHAPE":0.6,"SIGMA":0.45,"PUSH_W":' + 2 * Math.PI * 4 + ',"W":' + 2 * Math.PI * 1.4 + ',"Z":0.35},"CONFETTI":[12,36,72],"SPOOL":1400,"CPOOL":220,"FOOT":[-0.76,-0.9],'
       + '"PAPER_L":{"key":[255,236,214],"keyI":2.2,"amb":[120,96,104],"ambI":1.43,"rim":[190,170,255],"rimI":0.9},"GOLD_C":[201,160,74],"RUBY_C":[106,6,18]}';
     ok(JSON.stringify(numbers) === pinned && near(V.W0, 2 * Math.PI * 0.6, 1e-15) && V.ZETA === 0.3 && near(V.SPIN_MAX, 2.5 * Math.PI, 1e-15) && near(V.K, 4 / V.HW, 1e-15) && JSON.stringify(V.CORE) === '[0,0.26]' && V.LINGER === 0.001,
-      'the design\'s numbers, pinned: the camera (30 degrees, 3 down, drifting 0.085 and 0.035 radians at 0.11 and 0.27 a second), the ear (Summer\'s, the pitch\'s lead 0.35 at 0.41 and 1.2 a whole, a column tiring at 0.15 and resting at 0.06, weighed 0.6), the curtain (a window 0.385 of the heart, a ruby 1.02 of a heart unit, crimson, deep rose and garnet 72, 16 and 12 in a hundred), the hearts (0.6 Hz, damping 0.3, 1.25 turns a second at most), the beat (60 to 96, racing at 108, lubs 0.55 s apart at the least, the dub in the swell only), the set piece (strike 0.55 s, gold by 3.6 s, the voice answered again by 9.5 s, a rest of 10 s, six accents at most), the paper\'s light');
+      'the design\'s numbers, pinned: the camera (30 degrees, 3 down, drifting 0.085 and 0.035 radians at 0.11 and 0.27 a second), the ear (Summer\'s, the pitch\'s lead 0.35 at 0.41 and 1.2 a whole, a column tiring at 0.15 and resting at 0.06, weighed 0.6), the curtain (a window 0.385 of the heart, a ruby 1.02 of a heart unit, crimson, deep rose and garnet 72, 16 and 12 in a hundred), the hearts (0.6 Hz, damping 0.3, 1.25 turns a second at most), the beat (60 to 96, racing at 108, lubs 0.55 s apart at the least, the dub in the swell only), the set piece (strike 0.55 s, gold by 3.6 s, the voice answered again by 9.5 s, a rest of 10 s, six accents at most), the paper\'s light, and the band at the foot of the picture where confetti and dust shrink away, from 12% of the way up to 5%');
   }
 }
 
