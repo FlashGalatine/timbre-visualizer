@@ -1007,16 +1007,160 @@ named; the probes run over the same runs unless said otherwise. The code is 6bd1
 - **The stills, on 6bd1947.** The whole set again into `lunar-final-stills` (148 in all, every one
   written this round), with this round's four runs of 12 frames running, each with the whole
   picture at the first: (u) the pearl on its loop at the right end, talking, close on the pearl,
-  which moves 0.0889 to 0.0778 a frame, steadily; (v) the pearl coming in after a thump, from 0.15 s
-  after it, 0.0517 to 0.0883 a frame as it crosses to the coil, smoothly; (j) the pearl just after
-  the join, leading the head from the loop's back, 0.0278 to 0.0476 a frame; (k) the plain silent
-  loop's right end as the chin passes the string of firecrackers, close on the head, the pearl
-  0.0333 to 0.0305 a frame. Looked at: those 52, the head talking, the held coil (the pearl in front
-  of the antlers and the mane) and the closeups of earlier rounds. The pearl leads the head and
-  nothing jumps; the chin and the beards pass the string clear of it.
+  which moves 0.0889 to 0.0778 a frame, steadily: already round the end, it comes back along the far
+  side and, as the head reaches the end, is drawn over the dragon's back about 300 px behind the
+  head (u00 and u06; the sixth review's c0, left open in fix round 6: below); (v) the pearl coming
+  in after a thump, from 0.15 s after it, 0.0517 to 0.0883 a frame as it crosses to the coil,
+  smoothly; (j) the pearl just after the join, leading the head from the loop's back, 0.0278 to
+  0.0476 a frame; (k) the plain silent loop's right end as the chin passes the string of
+  firecrackers, close on the head, the pearl 0.0333 to 0.0305 a frame. Looked at: those 52, the head
+  talking, the held coil (the pearl in front of the antlers and the mane) and the closeups of
+  earlier rounds. Nothing jumps; the pearl leads the head along the loop in the street, but on the
+  page it is behind the head at the loop's right end (u00 and u06, and t00, fix round 4's run as
+  shot again); the chin and the beards pass the string clear of it.
+
+## The sixth review round, and fix round 6
+
+The sixth review read 3037467 and confirmed 10 findings, none refuted. The owner ruled on all of
+them: the pearl drawn behind the head on the page at the loop's ends (c0) is to be no worse than on
+15350f6, with fix round 5's clearance, smoothness and push-outs held, or the round to stop on it and
+give the trade-offs; the pearl's clearance check (c4), the mic check (c5), the head's reach by a
+string (c6) and the held-contact check's uncoil bound (c8) are tightened, and the held crackers'
+check widened, its words made true (c3); two behaviours stand, the documents made true (c1, c2); and
+the documents give the guard's figures with wider sweeps beside them (c7, c9). The round stopped on
+c0 and did the rest. The figures below are from the dragon's guard (16 thumps round the loop silent
+and 16 talking, each watched every step from 2 s before to 22 s after, and a minute of the plain
+loop each way: 53280 steps) unless a probe is named. The code is ee6a273.
+
+- **The pearl on the page (ruling A): stopped, for the owner.** Measured as the review measures it
+  (its pearl-verify-0: the 1920 page's 1728 by 624 drawing area, the pearl less the head dotted with
+  the head's motion on the page, counted while the head moves over 2 px a frame, 0.5 in silence),
+  over 180 s of the plain loop and 600 s after a join (a thump every 26 s), under the 150 Hz voice,
+  to music, to phrases and in silence, as the share of frames with the pearl behind and the deepest,
+  in that order:
+  - 15350f6: on the loop 3.0% and 116 px, 2.6% and 100, 2.6% and 109, 3.4% and 64; after the join
+    13.9% and 125, 10.2% and 109, 10.3% and 109, 9.2% and 67.
+  - 3037467, and ee6a273: on the loop 9.8% and 271 px, 9.4% and 247, 9.6% and 264, 8.0% and 210;
+    after the join 9.7% and 277, 10.3% and 264, 9.0% and 267, 10.6% and 113. In the guard: pushed
+    out in 0 steps, its velocity changing 0.0051, 0.0052 and 0.0165 in a step at the most (on the
+    loop, after the join, coming in), clear of the head as drawn by 0.272 at the least on the loop.
+  - The lead shortened near each end of the loop (eased in and out by how far along the loop the
+    head is from the end, the speed term dropped there), each on a copy of `lunar.js`, measured the
+    same ways and over the guard's runs. To 1 at both ends: on the loop 2.9% and 97 px, 3.3% and 84,
+    3.2% and 89, 3.6% and 69, after the join 3.4% and 98, 3.3% and 85, 3.6% and 86, 6.7% and 69; but
+    pushed out of the head in 4101 steps, its velocity changing 0.054, 0.046 and 0.059 in a step,
+    and a beard 0.228 into it.
+  - To 1 at the right end and 1.8 at the left: on the loop 3.3% and 91, 2.9% and 79, 2.6% and 89,
+    3.3% and 52, after the join 3.1% and 98, 2.9% and 85, 2.5% and 75, 6.3% and 57; pushed out in
+    2282 steps, 0.064, 0.057 and 0.113, the upper teeth 0.162 into it. To 1.4 at both ends and 0.8
+    further out from the loop: 2.9% and 97, 2.9% and 85, 3.1% and 94, 3.6% and 64, after the join
+    3.4% and 104, 3.1% and 90, 3.5% and 84, 6.3% and 59; pushed out in 1274 steps, 0.036, 0.018 and
+    0.016. To 1 at the right end alone: on the loop 6.2% and 165, 5.8% and 154, 5.8% and 161, 5.1%
+    and 108; pushed out in 35 steps, 0.048 on the loop, 0.089 into the head.
+  - To 1 at both ends with the pearl raised over the head there as it is coming in: clear by 0.088,
+    pushed out in 0 steps, 0.0056, 0.0060 and 0.0150; but on the loop 7.4% and 237 px, 7.2% and 237,
+    7.8% and 232, 7.8% and 209, and after the join 8.1% and 238, 8.0% and 238, 9.0% and 233, 17.3%
+    and 211.
+  - Why: at the loop's ends the head's motion on the page is mostly up (the right end) or down (the
+    left). A short lead there puts the pearl in the antlers and the brow tufts (the right end) or
+    the snout, the jaw and the beards (the left); raising it clear of them puts it behind the head
+    on the page again at the left end. No variant met both, so the code is as it was there, no check
+    on the page's measure is added, and the t and u stills are not shot again; the u set's caption
+    (fix round 5, above) is made true, and EFFECTS and the spec say what the page shows.
+- **The pearl's clearance check (ruling B).** The head is measured as tight as it is drawn where
+  that decides the result (`HEADT`): each ring (the nostrils', the eyes') as the torus it is, each
+  cone as the cone it is, and each tube (the lip lines, the antlers and their tines) along the curve
+  three.js draws through its points (centripetal Catmull-Rom, at the points `headParts` takes on
+  it), as rods between them as thick as the thicker; the old measure (`HEADX`, the tubes 0.03
+  thicker and the rings as balls) stays for the held contacts and the firecrackers. And the
+  coming-in stretch is run after a thump at every step of a silent lap (1488 thumps, 124764 steps
+  coming in), each from the plain run's state at that step, cloned and celebrated as `heedMachine`
+  does at a shatter. Failing first: the review's break ahead02 (the lift looking 0.2 s ahead, not
+  0.6) passed the old check and fails the new one, -0.0172 into an antler's tine 0.63 s after a
+  thump at the lap's step 1162. On ee6a273: 0.272 on the loop (the chin), 0.105 coming in in the
+  guard's runs (a nostril, 0.28 s after thump 3, silent; 0.055 by the old measure), 0.0535 over the
+  silent lap (the antler's tine, 0.63 s after a thump at step 1162) and 0.270 after the join; pushed
+  out in 0 steps. By a probe of the same sweep under the 150 Hz voice (535 thumps, a lap) and to
+  music (600): 0.186 and 0.173 (a nostril), pushed out in no step. The review's near spots (thumps
+  at frames 497 and 498, a nostril, 0.0003 by the old measure; 1150 to 1175, the tine) are among the
+  sweep's thumps. With this round's other checks, the lanterns' section takes 522 s on ee6a273
+  against 455 s on 3037467, run alone one after the other (67 s, 15% more).
+- **The mic (ruling C).** The check adds a thump 24 frames after the mic comes on: 24 steps of 1/60
+  come to just short of 0.4 s, so a first frame that counts nothing is told from one that counts a
+  step (1 1 1 1 1 2; 1 1 1 1 1 2, and 0 0 0 0 0 1 opened anew). Failing first: the review's micCap
+  (the first frame counting its step) passed the old check and fails the new one (1 1 1 1 2 2).
+- **The head's reach by a string (ruling D).** `BEARD_ENDS` held only the beards on the near side
+  and down the middle, turned toward the string as the head's own parts are; the three under the
+  chin are not alike either side, and the longest (0.70, hanging to one side) was left out. It now
+  holds every beard at its own side, and its comment says so. A new check, "the head's reach by a
+  string", sweeps 120960 ways the face, the jaw and the string may be (reared and not; the jaw shut,
+  half and wholly open; the face from 85 degrees down to 85 up every 5 and round every 15; the
+  string round it every 15) and holds `reachTo` as far as the jaw as drawn reaches toward the string
+  (`HEADT`'s reach). Failing first: on 3037467's `lunar.js` the drawn jaw reaches 0.0891 beyond it
+  (the face 75 degrees down, the string 30 degrees round from it, the jaw wholly open, reared); on
+  ee6a273, 0.0000. Breaks: the 13th beard left out (0.1171) and the beards turned toward the string
+  as before (0.0891), both caught. The guard's figures do not move: the section's other 120 checks
+  give the same messages, to the digit, on 3037467's code and ee6a273's.
+- **The uncoil bound (ruling E).** The held-contact check bounds the uncoil's contacts by
+  `K.COIL.GO` and 3 steps (0.85 s), not a bare 0.8 on the measured 0.80, and its comment says the
+  climb's last 1.2 s and that window hold in this guard's two sounds (silence and the 150 Hz voice;
+  to music the review measured the climb's contacts from 1.28 s before its end). Failing first:
+  `COIL.GO` 0.85, a change too small to see, failed the old check (the contacts to 0.83 s) and
+  passes the new one (the design's numbers still pin `COIL.GO`); the pearl kept over the coil as it
+  uncoils (`st.pw` held at 1) fails it (0.98 s), as well as the pearl's smoothness and clearance.
+- **The held crackers (ruling F).** The check holds the figure at the clock 0 with no gust as before
+  (0.969, 60 hung, swung right and forward), and sweeps the strings' own sway and the gust too: all
+  60 hung, held as far as they swing each way, every 0.2 s of 160 s of sway, the gust none, half and
+  at its peak (0.740, 0.60 s after a thump, found by a celebration): a tip reaches 0.9858 (swung
+  left and forward, 39.6 s into the sway, the gust at its peak, drawn as on the small page), past
+  0.98, where the canvas's fade has it wholly gone; the check pins that (past 0.98 and no further
+  than 0.9858). Failing first: the strings' sway 0.2 deep, not 0.16, and their sway 2 times more in
+  the gust, not 1.5, reach 0.9890 and 0.9889 and fail it; the old check passed both (0.969 for both,
+  at the clock 0 with no gust), though the design's numbers caught them. Through real celebrations,
+  by a probe over 40 street seeds of three celebrations each under the 150 Hz voice, looked at every
+  second step, drawn as on the 1920 page: 0.952 at the most with the camera held as far as it drifts
+  either way, and 0.940 at its real drift (the review: 0.958 and 0.950 over 200 seeds). `CRACK.X`
+  stays 8.7.
+- **The pearl's pole uncoiling (ruling G), accepted.** As the pearl leaves the coil's middle, the
+  coil's turns pass under its pole and it is taken up at the full 20 a second about 0.5 s into the
+  uncoil, in every celebration: by the review's probe (pearl-verify-1, 64 thumps spread over a lap,
+  each of silence, the 150 Hz voice and music) shortened by up to 85 px in three steps on the 1920
+  page, the same to the digit on ee6a273; the review measured 2.40 to 1.25 by 0.58 s (201 to 116
+  px), resting at about 1 (0.83 at the least, under 1 for 0.52 s at the longest) and whole again by
+  1.8 s; on 15350f6 never taken up uncoiling. EFFECTS and the spec say so.
+- **The pearl uncoiling in silence (ruling H), accepted.** By the review's probe (pearl-verify-2, 64
+  thumps spread over a lap, on 3037467; round 6 does not change the uncoil): in silence the uncoil
+  takes 6.68 s, and the pearl is at its spot by about 3.3 s, still from 3.55 s, and waits there 3.13
+  s until the head comes round to it, up to 5.80 from the head (5.74 while it waits; 417 px on the
+  1920 page), moving against the head's way for up to 108 steps; under the 150 Hz voice the uncoil
+  takes 2.23 to 2.33 s and it does not wait (3.87 from the head at the most). On 15350f6 it stayed
+  over the coil, 2.66 from the head at the most. In EFFECTS and the spec.
+- **The documents' wider figures (ruling I).** c7: the dancers' poles through the head are given as
+  the guard's figures (0.101 into the skull coming in, 33 steps running, and 0.123 into the chin
+  climbing, in silence; 0.100 talking) with the wider sweep beside them: over 96 thumps spread over
+  a lap, each sound, up to 0.138 into the chin climbing in silence (2.47 s after the 96th thump; the
+  skull 0.108 coming in, 34 steps running), 0.133 into the chin under the 150 Hz voice (6 steps
+  running at the longest), and to music 0.124 with the thumps spread over its own lap and 0.140
+  spread over 1488 frames (the chin; by the sixth review's probe, run on ee6a273). c9: the pearl's
+  clearance coming in is given as the guard's figure with the swept ones beside it (ruling B).
+- **Left open.** c0 (ruling A), for the owner, with the trade-offs above. The tally of breaks was
+  not run again against the whole section; the breaks above are the ones this round's checks were
+  tried on.
 
 ## Final figures
 
+- On ee6a273, the code and the checks after fix round 6: `npm run verify` 1914/1914 passed, then
+  `npm run verify:render` 1323/1324 (the autumn scene's check that nothing moves with the mic and
+  Idle animation off failing on 831 stray pixels, at most 6 off, in a scene this round does not
+  touch) and, run again, 1324/1324. The lanterns' section of `verify.mjs` alone: 121/121 passed
+  (120/121 on 3037467's `lunar.js` given the two names the new check asks of it, the head's reach by
+  a string failing). Fix round 6 stopped on the pearl drawn behind the head on the page at the
+  loop's ends (c0), for the owner (above).
+- The cost, from the render run on ee6a273 that passed, with every setting at its heaviest (100
+  lanterns), the better of two passes (script and whole frame talking, then script mean, 99th
+  percentile and whole frame through the celebration, in ms): the lanterns 0.92/2.05, then
+  1.06/1.50/2.25; beside them the fireworks 0.96/2.21, then 0.69/1.30/0.93 (in the first run, the
+  lanterns 0.90/2.04, then 1.07/1.60/2.27).
 - On b39ca59, the code and the checks as they stand after fix round 5 (the code 6bd1947's, two
   checks given a condition more after the tally): `npm run verify` 1913/1913 passed. On 6bd1947:
   `npm run verify` 1913/1913 and `npm run verify:render` 1324/1324 passed. The lanterns' section of
