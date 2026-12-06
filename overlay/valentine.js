@@ -259,7 +259,7 @@
       // the threads
       tx: new Float64Array(MAXT), tz: new Float64Array(MAXT), ttop: new Float64Array(MAXT), tlen: new Float64Array(MAXT), tlayer: new Uint8Array(MAXT), tfirst: new Int32Array(MAXT), tcount: new Int32Array(MAXT),
       bp: new Float64Array(MAXT), trun: new Uint8Array(MAXT), mark: new Float64Array(MAXT), ph: new Float64Array(MAXT), shPh: new Float64Array(MAXT), wind: new Float64Array(MAXT),
-      m1x: new Float64Array(MAXT), v1x: new Float64Array(MAXT), m2x: new Float64Array(MAXT), v2x: new Float64Array(MAXT), m1z: new Float64Array(MAXT), v1z: new Float64Array(MAXT), m2z: new Float64Array(MAXT), v2z: new Float64Array(MAXT),
+      m1x: new Float64Array(MAXT), v1x: new Float64Array(MAXT), m1z: new Float64Array(MAXT), v1z: new Float64Array(MAXT),
       sh: new Float64Array(MAXT), show: new Float64Array(MAXT), score: new Float64Array(MAXT), want: new Float64Array(MAXT), on: new Uint8Array(MAXT), pa: new Float64Array(MAXT), pv: new Float64Array(MAXT), pt: new Float64Array(MAXT), pu: new Float64Array(MAXT),
       threads: 0, central: 0,
       // the hearts
@@ -373,7 +373,7 @@
     }
     hr.hearts = nH; hr.threads = nT;
     for (let t = 0; t < nT; t++) {
-      hr.m1x[t] = hr.v1x[t] = hr.m2x[t] = hr.v2x[t] = hr.m1z[t] = hr.v1z[t] = hr.m2z[t] = hr.v2z[t] = 0;
+      hr.m1x[t] = hr.v1x[t] = hr.m1z[t] = hr.v1z[t] = 0;
       hr.sh[t] = 0; hr.show[t] = 0; hr.score[t] = 0; hr.want[t] = 0; hr.on[t] = 0; hr.tired[t] = 0; hr.pa[t] = 0; hr.pv[t] = 0; hr.pt[t] = 0; hr.pu[t] = 0.5;
     }
     for (let h = 0; h < nH; h++) {
@@ -580,15 +580,14 @@
   }
 
   // ── The threads ─────────────────────────────────────────────────────────────
-  // One step of the threads: two modes each, swung by the room's air; the twang's shiver; the bend the arrow pushed, springing back.
+  // One step of the threads: each swings either way from its top, stirred by the room's air; the twang's shiver dies away; the bend the
+  // arrow pushed springs back.
   function threadStep(hr) {
-    const t = hr.clock, W1 = 1.9, W2 = 5.2, Z1 = 0.12, Z2 = 0.18, PW = PART.W;
+    const t = hr.clock, W1 = 1.9, Z1 = 0.12, PW = PART.W;
     for (let c = 0; c < hr.threads; c++) {
       const air = 0.010 * W1 * W1 * Math.sin(0.37 * t + hr.ph[c]) * (0.5 + hr.sea);
       hr.v1x[c] += (-W1 * W1 * hr.m1x[c] - 2 * Z1 * W1 * hr.v1x[c] + air) * STEP; hr.m1x[c] += hr.v1x[c] * STEP;
-      hr.v2x[c] += (-W2 * W2 * hr.m2x[c] - 2 * Z2 * W2 * hr.v2x[c]) * STEP; hr.m2x[c] += hr.v2x[c] * STEP;
       hr.v1z[c] += (-W1 * W1 * hr.m1z[c] - 2 * Z1 * W1 * hr.v1z[c] + 0.6 * air) * STEP; hr.m1z[c] += hr.v1z[c] * STEP;
-      hr.v2z[c] += (-W2 * W2 * hr.m2z[c] - 2 * Z2 * W2 * hr.v2z[c]) * STEP; hr.m2z[c] += hr.v2z[c] * STEP;
       hr.sh[c] = settle(hr.sh[c] * Math.exp(-STEP / 0.13));
       const pw = hr.pt[c] !== 0 ? PART.PUSH_W : PW, pz = hr.pt[c] !== 0 ? 1 : PART.Z;
       hr.pv[c] += (-pw * pw * (hr.pa[c] - hr.pt[c]) - 2 * pz * pw * hr.pv[c]) * STEP; hr.pa[c] += hr.pv[c] * STEP;
@@ -601,18 +600,18 @@
   // Where thread c is at u, into out at o.
   function threadAt(hr, c, u, out, o) {
     const sn = Math.sin(Math.PI * u), sh = hr.sh[c] * Math.sin(TAU * 9 * hr.clock + hr.shPh[c]);
-    out[o] = hr.tx[c] + hr.m1x[c] * u + (hr.m2x[c] + sh) * sn + bendAt(hr, c, u);
+    out[o] = hr.tx[c] + hr.m1x[c] * u + sh * sn + bendAt(hr, c, u);
     out[o + 1] = hr.ttop[c] - hr.tlen[c] * u;
-    out[o + 2] = hr.tz[c] + hr.m1z[c] * u + hr.m2z[c] * sn - hr.lean * u * u;
+    out[o + 2] = hr.tz[c] + hr.m1z[c] * u - hr.lean * u * u;
     return out;
   }
   // Its slope there (along u), into out at o.
   function threadSlope(hr, c, u, out, o) {
     const cs = Math.PI * Math.cos(Math.PI * u), sh = hr.sh[c] * Math.sin(TAU * 9 * hr.clock + hr.shPh[c]), L = hr.tlen[c];
     const d = (u - hr.pu[c]) * L / PART.SIGMA;
-    out[o] = hr.m1x[c] + (hr.m2x[c] + sh) * cs - 2 * d * (L / PART.SIGMA) * hr.pa[c] * Math.exp(-d * d);
+    out[o] = hr.m1x[c] + sh * cs - 2 * d * (L / PART.SIGMA) * hr.pa[c] * Math.exp(-d * d);
     out[o + 1] = -L;
-    out[o + 2] = hr.m1z[c] + hr.m2z[c] * cs - 2 * hr.lean * u;
+    out[o + 2] = hr.m1z[c] - 2 * hr.lean * u;
     return out;
   }
 
@@ -1111,7 +1110,7 @@
     R[6] = c0 * c - c2 * s; R[7] = c1; R[8] = c0 * s + c2 * c;
     return R;
   }
-  const RM = new Float64Array(9), RA = new Float64Array(9), DP = new Float64Array(3), TP = new Float64Array(3);
+  const RM = new Float64Array(9), RA = new Float64Array(9), DP = new Float64Array(3), TP = new Float64Array(3), ENS = new Float64Array(3), EXS = new Float64Array(3);
   const L_INNER = lin([255, 74, 58]), L_ROSEGOLD = lin([255, 180, 122]);
   // What the heart looks like now, into out: every number three.js is handed.
   function dress(out, hr) {
@@ -1146,7 +1145,7 @@
     for (let c = 0; c < nT; c++) {
       const sh = hr.sh[c] * Math.sin(TAU * 9 * t + hr.shPh[c]), o = 4 * c;
       out.tTop[o] = hr.tx[c]; out.tTop[o + 1] = hr.ttop[c]; out.tTop[o + 2] = hr.tz[c]; out.tTop[o + 3] = hr.tlen[c];
-      out.tMode[o] = hr.m1x[c]; out.tMode[o + 1] = hr.m2x[c] + sh; out.tMode[o + 2] = hr.m1z[c]; out.tMode[o + 3] = hr.m2z[c];
+      out.tMode[o] = hr.m1x[c]; out.tMode[o + 1] = sh; out.tMode[o + 2] = hr.m1z[c]; out.tMode[o + 3] = 0;   // the bow across a thread is the twang's shiver; none in depth
       out.tMisc[o] = hr.lean; out.tMisc[o + 1] = ease(hr.show[c]) * 0.9; out.tMisc[o + 2] = hr.pa[c]; out.tMisc[o + 3] = hr.pu[c];
     }
     // the knots (solid gold dots at each thread's foot, no glow), then the motes and the dust
@@ -1183,15 +1182,14 @@
     out.rubyE[0] = L_INNER[0]; out.rubyE[1] = L_INNER[1] + (0.2 - L_INNER[1]) * fl * 0.6; out.rubyE[2] = L_INNER[2] + (0.07 - L_INNER[2]) * fl * 0.6;
     out.rubyEI = Math.min(0.75, 0.1 + 0.45 * hr.glow);
     // the halos: the core's glow (behind the ruby, so the glass stays a ruby in front of its own light), the strike's flash, the glows where
-    // the arrow went in and came out, the arrow's own in flight
+    // the arrow went in and came out (worked out here as the ruby turns it, so dressing leaves the heart as it was), the arrow's own in flight
     const cc = out.coreC, hs = (i, x, y, z, size, r, g, b, k) => { const o = 4 * i, p = 3 * i; out.halo[o] = x; out.halo[o + 1] = y; out.halo[o + 2] = z; out.halo[o + 3] = k > 0.003 ? size : 0; out.haloC[p] = r * k; out.haloC[p + 1] = g * k; out.haloC[p + 2] = b * k; };
     hs(0, hr.rubyP[0], hr.rubyP[1], hr.rubyP[2] - 0.35, (hr.small ? 1.4 : 1.2) * (1 + 0.5 * hr.glow), cc[0], cc[1] * 1.2 + 0.02, cc[2] * 1.2 + 0.01, 0.4 * hr.glow);
+    const lodged = hr.aOn && hr.lodged, EN = lodged ? along(lodgeOf(hr, LODGE), -0.44, 0, 0, ENS) : hr.entry, EX = lodged ? along(LODGE, 0.42, 0, 0, EXS) : hr.exit;
     const fa = t - hr.flashAt;
-    hs(1, hr.entry[0], hr.entry[1], hr.entry[2] + 0.3, 0.45 + 0.6 * clamp(fa / 0.25, 0, 1), 1.0, 0.8, 0.5, fa >= 0 && fa < 0.45 ? 0.8 * Math.pow(1 - fa / 0.45, 1.5) : 0);
-    const lodged = hr.aOn && hr.lodged;
-    if (lodged) { lodgeOf(hr, LODGE); along(LODGE, -0.44, 0, 0, hr.entry); along(LODGE, 0.42, 0, 0, hr.exit); }
-    hs(2, hr.entry[0], hr.entry[1], hr.entry[2] + 0.12, 0.28, 1.0, 0.7, 0.4, lodged ? 0.5 * hr.glowIn : 0);
-    hs(3, hr.exit[0], hr.exit[1], hr.exit[2] + 0.12, 0.24, 1.0, 0.7, 0.4, lodged ? 0.4 * hr.glowIn : 0);
+    hs(1, EN[0], EN[1], EN[2] + 0.3, 0.45 + 0.6 * clamp(fa / 0.25, 0, 1), 1.0, 0.8, 0.5, fa >= 0 && fa < 0.45 ? 0.8 * Math.pow(1 - fa / 0.45, 1.5) : 0);
+    hs(2, EN[0], EN[1], EN[2] + 0.12, 0.28, 1.0, 0.7, 0.4, lodged ? 0.5 * hr.glowIn : 0);
+    hs(3, EX[0], EX[1], EX[2] + 0.12, 0.24, 1.0, 0.7, 0.4, lodged ? 0.4 * hr.glowIn : 0);
     hs(4, hr.apos[0], hr.apos[1], hr.apos[2], 0.35, 1.0, 0.8, 0.45, hr.aOn && !hr.lodged ? 0.35 * hr.inA : 0);
     hs(5, 0, 0, 0, 0, 0, 0, 0, 0);
     // the arrow: in flight along its way, lodged as the ruby turns; on the small page thicker; hidden (all of it dissolved) when not loosed
@@ -1323,8 +1321,8 @@
       col = mix(col, uGold * 1.1, clamp(gold, 0.0, 1.0) * 0.5 * step(-0.5, vS));
       gl_FragColor = vec4(col, canvasMask(gl_FragCoord.xy));
     }`;
-  // The threads: fine strips that come down out of nothing, swing in two modes, lean back at their feet, bend where the arrow pushed them,
-  // and fade where under a pixel.
+  // The threads: fine strips that come down out of nothing, swing from their tops, bow with the twang's shiver, lean back at their feet,
+  // bend where the arrow pushed them, and fade where under a pixel.
   const THREAD_VERT = `
     attribute vec4 iTop, iMode, iMisc;
     uniform float uCH, uAspect, uWidth;

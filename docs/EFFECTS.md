@@ -3675,7 +3675,7 @@ follows the Lunar New Year closely. It offers:
   0.75 s (`AIR`). The sibilants (the treble over its own floor, Summer's rule) flick the hearts
   right of 1.35 once each 0.12 s while the sparkle is over 0.35. The level leans the threads back at
   their feet by up to 0.15 (`LEAN`).
-- **The threads.** `threadStep(hr)`: each has two modes of swing either way, stirred by the room's
+- **The threads.** `threadStep(hr)`: each swings either way from its top, stirred by the room's
   air; the arrow's twang shivers them for a moment as it is loosed; and the bend the arrow pushes
   (below) springs back. `threadAt(hr, c, u, out, o)` is where thread `c` is at `u` (0 its top, 1 its
   knot).
@@ -3758,16 +3758,17 @@ follows the Lunar New Year closely. It offers:
   four seconds before the first frame.
 - **What is drawn.** `createSheet()` is what `dress(out, hr)` fills: each paper heart's matrix (stood
   along its thread and turned on it, its size its own times how far it has grown in), its face and
-  how it is lit; each thread's top, modes and bend; the knots, motes and dust; the halos; the rings;
-  the ruby's matrix, swelled, its inner light; the arrow's matrix and how much of it is dissolved;
-  the streak; the confetti. The paper hearts are one instanced mesh with a shader of their own (the
-  face and back by facing, the crease, the fibres and deckle as noise, a warm key from above left
-  in front, a dim warm fill, a cool lilac rim, the core's light through the paper and the rings'
-  warmth), the threads one instanced strip (never under a pixel wide), the ruby a faceted physical
-  glass with a point light inside, the arrow one mesh of lathe and extruded parts, the streak and
-  the motes each drawn twice (solid, then its glow), the confetti an instanced mesh, six halos and
-  the rings' glow added light. Everything that carries the picture is solid, normally blended, so
-  it reads on a light backdrop: measured in the render suite, face-on crimson hearts' middles come to
+  how it is lit; each thread's top, its swing, the twang's shiver and the arrow's bend; the knots,
+  motes and dust; the halos; the rings; the ruby's matrix, swelled, its inner light; the arrow's
+  matrix and how much of it is dissolved; the streak; the confetti. It reads the heart and changes
+  nothing in it. The paper hearts are one instanced mesh with a shader of their own (the face and
+  back by facing, the crease, the fibres and deckle as noise, a warm key from above left in front, a
+  dim warm fill, a cool lilac rim, the core's light through the paper and the rings' warmth), the
+  threads one instanced strip (never under a pixel wide), the ruby a faceted physical glass with a
+  point light inside, the arrow one mesh of lathe and extruded parts, the streak and the motes each
+  drawn twice (solid, then its glow), the confetti an instanced mesh, six halos and the rings' glow
+  added light. Everything that carries the picture is solid, normally blended, so it reads on a
+  light backdrop: measured in the render suite, face-on crimson hearts' middles come to
   a median luminance of 67.2 over a dark grey (30) and over a light one (217), their colour 230, 20,
   48 (hue 352, saturation 0.84); the gold backs 155.4 on both; on the 300x220 page the faces 50 and
   70 and the gold 141 and 152. The scene asks the kit for no afterglow, so Trail veil does not
