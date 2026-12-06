@@ -3775,8 +3775,8 @@ follows the Lunar New Year closely. It offers:
   change it, and the palette does not recolour it.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (420 hearts): script and whole frame talking, then script mean, 99th percentile and whole
-  frame through the set piece, in ms: 0.65/1.77, then 0.65/1.00/1.70 (the lanterns beside it
-  1.19/2.48, then 1.47/2.10/2.78). Every program is made on the first frame (17 at Heart density
+  frame through the set piece, in ms: 0.63/1.41, then 0.67/1.10/1.46 (the lanterns beside it
+  1.22/2.23, then 1.41/2.00/2.52). Every program is made on the first frame (17 at Heart density
   100) and none after it; the longest frame of script after the first, through the thump, the
   flight and the gold, 1.4 ms.
 

@@ -183,7 +183,7 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
    Measured in the render suite over twenty-four seconds of the recorded music (from its second
    pass), a look a second: 873 hearts gold on the canvas in the left lobe and 1015 in the right,
    summed, both lobes gold in every look, 33.2% of the hearts gold on the mean. In the music still,
-   11 columns turned in the left lobe and 10 in the right.
+   11 columns turned in the left lobe and 9 in the right.
 2. **150 Hz and 220 Hz look different in one still.** In the spike the gold sat wherever its runs
    were, so the two voices differed mostly at the left lobe's outer edge. Now the voice's pitch sets
    how high in the heart its gold sits. Measured under Node on the two recorded voices: the gold's
@@ -263,11 +263,11 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
    light backdrop (above, 5); and the 26 ms frame: it was the spike's arrow, hidden until loosed, so
    that three.js made its three programs in the frame it was loosed. Every part is now drawn from the
    first frame (the arrow, until loosed, dissolved whole in its shader): at Heart density 100, 17
-   programs made on the first frame (a frame of 107.0 ms) and none after it, and the longest frame of
+   programs made on the first frame (a frame of 115.4 ms) and none after it, and the longest frame of
    script after the first, through the thump, the flight and the gold, 1.4 ms. The cost, the better
    of two passes with every setting at its heaviest (script and whole frame talking, then script
-   mean, 99th percentile and whole frame through the set piece, in ms): the hearts 0.65/1.77, then
-   0.65/1.00/1.70; beside them the lanterns 1.19/2.48, then 1.47/2.10/2.78.
+   mean, 99th percentile and whole frame through the set piece, in ms): the hearts 0.63/1.41, then
+   0.67/1.10/1.46; beside them the lanterns 1.22/2.23, then 1.41/2.00/2.52.
 
 ## Decisions that were ours, not the owner's
 
