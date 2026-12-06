@@ -380,7 +380,7 @@
     }
     for (let t = 0; t < nT; t++) hr.show[t] = 0;
     for (let h = 0; h < nH; h++) if (hr.grow[h] > 0) hr.show[hr.ht[h]] = 1;
-    hr.shown = 0; hr.voiced = 0; hr.columns = 0;
+    hr.shown = 0; hr.voiced = 0; hr.columns = 0; hr.share = 0; hr.markG = Infinity; hr.edgeW = SCORE[4];
     // the ruby hangs on the central thread, in the window
     hr.scale = small ? RUBY[1] : RUBY[0];
     hr.hang = (1 - HMID) * hr.scale / HW + RUBY[2];
