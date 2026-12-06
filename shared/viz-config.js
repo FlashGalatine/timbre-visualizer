@@ -31,7 +31,7 @@
     'phosphor', 'ink', 'shards', 'jelly', 'boids', 'school-of-fish',
     'rose', 'winter-aurora', 'thanksgiving-harvest',
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
-    'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks',
+    'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns',
   ];
 
   // Effects built on the scene kit (overlay/scene-kit.js); all of them are 3D.
@@ -40,7 +40,7 @@
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink',
     'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
-    'new-year-fireworks',
+    'new-year-fireworks', 'lunar-new-year-lanterns',
   ];
 
   // The name the control panel shows, where the id no longer says what the effect
@@ -120,7 +120,7 @@
     'st-patricks-shamrocks':    { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50 },
     'july-fourth-stripes':      { wind: 50, starTwinkle: 50, burstChance: 50, cameraDrift: 50 },
     'thanksgiving-harvest':     { candleGlow: 50, leafDensity: 50, cameraDrift: 50 },
-    'lunar-new-year-lanterns':  { lanternCount: 60, dragonOpacity: 60, fireworkRate: 50 },
+    'lunar-new-year-lanterns':  { lanternCount: 60, dragonOpacity: 60, fireworkRate: 50, celebrationSensitivity: 50, cameraDrift: 50 },
     'pride-ribbon':             { wind: 50, heartRate: 50, stripeStyle: 0, cameraDrift: 50 },
     'bi-pride-ribbon':          { wind: 50, heartRate: 50, cameraDrift: 50 },
     'ace-pride-ribbon':         { wind: 50, heartRate: 50, cameraDrift: 50 },
