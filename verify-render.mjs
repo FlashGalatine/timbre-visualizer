@@ -144,6 +144,18 @@
 //           the mic off, 30, 60 and 144 fps, a long frame and a hidden tab; every setting at its most
 //           through a celebration on all three pages and at Scene Size 40; the small page; Scene
 //           placement; and the cost of a frame beside the fireworks' •
+//           Valentine's Day: a kit scene of one heart of paper hearts on silk threads round a ruby that
+//           beats, nothing at the edges, every part drawn from the first frame; talking turns columns of
+//           hearts to their gold, silence turns them back; music turns both lobes; a 150 Hz and a
+//           220 Hz voice put the gold low and high; Gain changes how many turn, not where; a thump
+//           looses Cupid's arrow (the threads parting, the strike, the gold ring by ring, the drain, the
+//           voice answered again); the heart made again from the arithmetic matches what is drawn;
+//           crimson faces and gold backs on a dark page and a light one; the light pulsing at most twice
+//           a second, read from the frames; each setting does what it says; peaks in every state; the
+//           mic off, Idle animation, 30, 48, 60 and 165 fps, a long frame and a hidden tab; every
+//           setting at its most through two arrows on all three pages and at Scene Size 40; the small
+//           page; Scene placement; every program made on the first frame; and the cost of a frame
+//           beside the lanterns' •
 //           three fixes of the 10 November audit: the Easter eggs' Pattern knob reaches every kind;
 //           Ring Bars' bottom spoke follows the last bin; Matrix repaints a cell with the glyph that
 //           was there •
@@ -7992,6 +8004,494 @@ async function main() {
       lnCost.thumps === 1 && lnCost.loud[0] < 2 && lnCost.through[0] < 2 && lnCost.through[2] < 3 && lnCost.loud[1] < 7 && lnCost.through[1] < 7, JSON.stringify({ lanterns: lnCost, fireworks: fwCostL }));
     }
 
+    // ── Valentine's Day: a kit scene of one heart of paper hearts on silk threads round a ruby that beats, Cupid's arrow on a thump ──
+    {   // its own block: the names below are the heart's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene after each step,
+    // as the lanterns' block does (a step: level, secs, bands, peak, idle, off, knobs, watchEdge, gap, wobble, ticks, frame (one frame this long), and what to read: hearts,
+    // boxes, part). Beside the scene the heart is made again here from the arithmetic alone, frame for frame (the peaks, gaps and restarts as
+    // the scene reports them, the sound as it hears it, the page as it last drew it): model says how far the scene's own is from it, drawn
+    // how far what three.js is handed is from what the heart's arithmetic dressed; finite, that every number sent was a number. hearts: each
+    // grown paper heart's middle looked at on the canvas after the step, over a dark page (a grey of 30) and a light one (217): the median
+    // luminance and colour of a small box round it. boxes: every frame, the mean relative luminance of the window round the ruby and of the
+    // whole heart over the grey of 30, and the window's mean of WCAG's red measure. part: every frame of the arrow's flight, how far each
+    // thread at the height of its head is bent on the canvas, and the widest gap between neighbouring threads of the two front layers there.
+    const VN_ID = 'valentines-hearts';
+    const vnRun = (steps, { fps = 60, knobs = null, hue = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreValentine, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, beat: false, bands: new Float64Array(V), treble: 0, pitch: -1, clear: 0, aspect: K.ASPECTS[0], density: 50, pulse: 0.5, drift: 1 };
+        const settings = () => { how.density = K.densityOf(knob('heartDensity', 50)); how.pulse = K.pulseOf(knob('pulseStrength', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        // the heart made again: laid for the page the scene was built for, its looks put on the settings, its threads warmed up, dressed once
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { hr: K.createHeart(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0 };
+        m.hr.small = built.day.small; K.lay(m.hr); K.snapLooks(m.hr, how); K.warmUp(m.hr); K.dress(m.sent, m.hr);
+        // the page as update() sees it: the canvas's height and shape as last drawn (before the first frame, as build() read them)
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [], Q = new Float64Array(3);
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        let now = 100000 + 1000 / 120, last = null, boxes = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        // a box on the canvas round a rectangle of the heart's plane (through the camera as it drew the frame); its mean relative luminance
+        // over the grey of 30 (the colours are premultiplied: each plus the backdrop times what it leaves of it), and its mean of WCAG's red
+        // measure ((R - G - B) x 320 where R / (R + G + B) is 0.8 or more)
+        const boxOf = (live, x0, y0, x1, y1, z) => {
+          const Vw = live.view, Pj = live.proj, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          const pr = (x, y) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+          const a = pr(x0, y0), b = pr(x1, y1);
+          const X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1])));
+          return { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0, buf: new Uint8Array((X1 - X0) * (Y1 - Y0) * 4) };
+        };
+        const lum = (b) => {
+          gl.readPixels(b.x, b.y, b.w, b.h, gl.RGBA, gl.UNSIGNED_BYTE, b.buf);
+          const px = b.buf; let sum = 0, red = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            const leave = 30 * (1 - px[i + 3] / 255);
+            const R = LIN[Math.min(255, Math.round(px[i] + leave))], G = LIN[Math.min(255, Math.round(px[i + 1] + leave))], B = LIN[Math.min(255, Math.round(px[i + 2] + leave))];
+            sum += 0.2126 * R + 0.7152 * G + 0.0722 * B;
+            const t = R + G + B; if (t > 0 && R / t >= 0.8) red += Math.max(0, R - G - B) * 320;
+          }
+          return [sum / (px.length / 4), red / (px.length / 4)];
+        };
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, motesMost = 0, confettiMost = 0, swellMost = 0, glowMost = 0, turnedMost = 0, drawnGap = 0, finite = true;
+          const stages = [], core = [], heart = [], red = [], bend = [];
+          let widest = 0, rest = 0, partFrames = 0;
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) return true; return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          const edgeSides = { top: 0, foot: 0, left: 0, right: 0 };
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            if (st.peakEvery) micPeak = i % st.peakEvery < 2 ? 1 : 0;
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) {
+              const top = strip(0, H0 - 3, W0, 3), foot = strip(0, 0, W0, 3), left = strip(0, 0, 3, H0), right = strip(W0 - 3, 0, 3, H0);
+              if (top || foot || left || right) edgeFrames++;
+              edgeSides.top += top; edgeSides.foot += foot; edgeSides.left += left; edgeSides.right += right;
+            }
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            motesMost = Math.max(motesMost, day.motes); confettiMost = Math.max(confettiMost, day.confetti); swellMost = Math.max(swellMost, day.swell); glowMost = Math.max(glowMost, day.glow); turnedMost = Math.max(turnedMost, live.turned);
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.boxes) {
+              if (!boxes) { const z = live.sent.coreP[2], cy = live.sent.coreP[1]; boxes = { core: boxOf(live, -0.8, cy - 0.8, 0.8, cy + 0.8, z), heart: boxOf(live, -2.2, -2.0, 2.2, 2.0, z) }; }
+              const a = lum(boxes.core); core.push(a[0]); red.push(a[1]); heart.push(lum(boxes.heart)[0]);
+            }
+            if (st.part && day.aOn && !day.lodged && day.inA > 0) {
+              const Vw = live.view, Pj = live.proj;
+              const px = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; return ((Pj[0] * vx + Pj[4] * vy + Pj[8] * vz + Pj[12]) / (Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]) * 0.5 + 0.5) * W0; };
+              const hx = day.apos[0] + day.adir[0] * K.ARROW.LEN / 2, hy = day.apos[1] + day.adir[1] * K.ARROW.LEN / 2, xs = [], x0 = [];
+              for (let c = 0; c < day.threads; c++) {
+                if (!day.show[c]) continue;
+                const u = (day.ttop[c] - hy) / day.tlen[c]; if (u < 0 || u > 1) continue;
+                K.threadAt(day, c, u, Q, 0); const b = K.bendAt(day, c, u), p = px(Q[0], Q[1], Q[2]);
+                bend[c] = Math.max(bend[c] || 0, Math.abs(p - px(Q[0] - b, Q[1], Q[2])));
+                if (day.tlayer[c] <= 1) { xs.push([p, Q[0]]); x0.push([px(day.tx[c], hy, day.tz[c]), day.tx[c]]); }
+              }
+              xs.sort((a, b) => a[0] - b[0]); x0.sort((a, b) => a[0] - b[0]);
+              for (let k = 1; k < xs.length; k++) if (Math.abs((xs[k][1] + xs[k - 1][1]) / 2 - hx) < 0.6) widest = Math.max(widest, xs[k][0] - xs[k - 1][0]);
+              for (let k = 1; k < x0.length; k++) if (Math.abs((x0[k][1] + x0[k - 1][1]) / 2 - hx) < 0.6) rest = Math.max(rest, x0[k][0] - x0[k - 1][0]);
+              partFrames++;
+            }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it, the settings, then each peak
+            // the machine heard (and a restart of it) as thump()'s and heedGap()'s, the steps, and the heart dressed.
+            K.fit(m.hr, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; if (live.beat) how.beat = true;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.pitch = live.pitch; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.hr.restarts) K.heedGap(m.hr, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.hr, how); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.hr, how); }
+            if (micActive || cfgIdleAnim) K.advance(m.hr, dt, how);
+            K.dress(m.sent, m.hr);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: as many paper hearts, threads, motes (the knots first), halos and confetti hearts drawn as the sheet
+            // holds, from the sheet's own lists; the ruby, the arrow, the rings and the core's light as dressed.
+            const P = live.parts, U = live.uniforms, sn = live.sent, dr = live.drawn;
+            let g = Math.abs(dr.hearts - sn.paperN) + Math.abs(dr.threads - sn.tN) + Math.abs(dr.sparks - Math.max(1, sn.top)) + Math.abs(dr.confetti - sn.cN) + Math.abs(dr.halos - K.HALOS)
+              + (P.paper.instanceMatrix.array === sn.paperM ? 0 : 1) + (P.threads.geometry.attributes.iTop.array === sn.tTop ? 0 : 1) + (P.sparkSolid.geometry.attributes.iA.array === sn.iA ? 0 : 1)
+              + (P.confetti.instanceMatrix.array === sn.cM ? 0 : 1) + (P.halos.geometry.attributes.iH.array === sn.halo ? 0 : 1) + (P.streakSolid.geometry.attributes.position.array === sn.sP ? 0 : 1);
+            for (let q = 0; q < 16; q++) g = Math.max(g, Math.abs(P.ruby.matrix.elements[q] - sn.rubyM[q]), Math.abs(P.arrow.matrix.elements[q] - sn.arrowM[q]));
+            for (let q = 0; q < K.NRING; q++) { const v = U.uRings.value[q]; g = Math.max(g, Math.abs(v.x - sn.rings[3 * q]), Math.abs(v.y - sn.rings[3 * q + 1]), Math.abs(v.z - sn.rings[3 * q + 2])); }
+            g = Math.max(g, Math.abs(U.uCoreI.value - sn.glow), Math.abs(U.uCorePos.value.x - sn.coreP[0]), Math.abs(U.uCorePos.value.y - sn.coreP[1]), Math.abs(U.uCorePos.value.z - sn.coreP[2]), Math.abs(P.ruby.material.emissiveIntensity - sn.rubyEI), Math.abs(U.uTime.value - sn.time));
+            drawnGap = Math.max(drawnGap, g);
+            for (const [key, wd, cnt] of [['paperM', 16, sn.paperN], ['tTop', 4, sn.tN], ['tMode', 4, sn.tN], ['tMisc', 4, sn.tN], ['iA', 4, sn.top], ['iB', 4, sn.top], ['iC', 4, sn.top], ['iD', 4, sn.top], ['halo', 4, K.HALOS], ['haloC', 3, K.HALOS], ['rings', 3, K.NRING], ['rubyM', 16, 1], ['coreP', 3, 1], ['coreC', 3, 1], ['arrowM', 16, 1], ['sP', 6, K.TRAIL], ['sQ', 6, K.TRAIL], ['cM', 16, sn.cN], ['cC', 3, sn.cN]]) { const a = sn[key]; for (let q = 0; q < wd * cnt && q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } }
+            for (const key of ['glow', 'rubyEI', 'cut', 'inA', 'streakA', 'orbit', 'time']) if (!Number.isFinite(sn[key])) finite = false;
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day;
+          let solid = 0, part = 0, edge = 0, sx = 0, firstX = w, lit = 0, bright = 0, onLight = 0, onDark = 0;
+          const rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], sum = px[i] + px[i + 1] + px[i + 2];
+            if (a >= 250) { solid++; sx += x; if (x < firstX) firstX = x; } else if (a >= 25) part++;
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (a >= 25 || sum >= 36)) edge++;
+            if (sum >= 24 || a >= 25) { lit++; if (x < firstX) firstX = x; }
+            bright += sum; rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+            const l = sum / 3; if (Math.abs(l + 217 * (1 - a / 255) - 217) >= 18) onLight++; if (Math.abs(l + 30 * (1 - a / 255) - 30) >= 18) onDark++;
+          }
+          // each grown paper heart's middle on the canvas (through the camera as it drew the frame): the median luminance of a box round it
+          // (2 rows above and below, 1 to 3 columns either side), over the dark page and the light one, and its median red, green and blue
+          // over the dark one; with how gold the scene has it ((1 - cos) / 2 of its turn), its layer, height in the heart, place across and
+          // how large it is on the canvas
+          const hearts = [];
+          if (st.hearts) {
+            const Vw = state.view, Pj = state.proj, med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+            for (let q = 0; q < day.hearts; q++) {
+              if (day.grow[q] < 0.9) continue;
+              const x0 = sent.paperM[16 * q + 12], y0 = sent.paperM[16 * q + 13], z0 = sent.paperM[16 * q + 14];
+              const vx = Vw[0] * x0 + Vw[4] * y0 + Vw[8] * z0 + Vw[12], vy = Vw[1] * x0 + Vw[5] * y0 + Vw[9] * z0 + Vw[13], vz = Vw[2] * x0 + Vw[6] * y0 + Vw[10] * z0 + Vw[14];
+              const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15];
+              const sxp = Math.round((cx / cw * 0.5 + 0.5) * w), syp = Math.round((cy / cw * 0.5 + 0.5) * h);
+              const dk = [], lt = [], cr = [[], [], []];
+              for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) {
+                if (dx === 0) continue;
+                const xx = sxp + dx, yy = syp + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                const o = 4 * (yy * w + xx), leave = 1 - px[o + 3] / 255, c = [0, 1, 2].map((k) => px[o + k] + 30 * leave);
+                dk.push(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]); for (let k = 0; k < 3; k++) cr[k].push(c[k]);
+                lt.push(0.2126 * (px[o] + 217 * leave) + 0.7152 * (px[o + 1] + 217 * leave) + 0.0722 * (px[o + 2] + 217 * leave));
+              }
+              if (!dk.length) continue;
+              hearts.push([(1 - Math.cos(day.th[q])) / 2, day.hlayer[q], day.hgt[q], day.hx[q], med(dk), med(lt), med(cr[0]), med(cr[1]), med(cr[2]), day.hsize[q] * Pj[5] / cw * h / 2]);
+            }
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0 };
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapSent = Math.max(model.gapSent, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if (typeof a === 'number' && a !== b) model.gapSent = Math.max(model.gapSent, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          for (const key of Object.keys(m.hr)) { const a = m.hr[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          const plain = Object.assign({}, state);
+          delete plain.view; delete plain.proj; delete plain.tired;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, bright, rgb, solid, part, edge, lit, onLight, onDark, edgeFrames, edgeSides, diff, frames, stepsTaken, stepsMost, stepsLeast,
+            stages: stages.join(), motesMost, confettiMost, swellMost, glowMost, turnedMost, hearts: st.hearts ? hearts : null,
+            boxes: st.boxes ? { core, heart, red, at: [boxes.core.x, boxes.core.y, boxes.core.w, boxes.core.h, boxes.heart.x, boxes.heart.y, boxes.heart.w, boxes.heart.h] } : null,
+            parting: st.part ? { bend: bend.filter((v) => v !== undefined), widest, rest, frames: partFrames } : null,
+            th: st.th ? Array.from(day.th.subarray(0, day.hearts)) : null,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, firstX, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH,
+            minR: state.uniforms.uMinR.value, swell: day.swell, pulse: day.pulse, laid: day.laid, n: day.n, restUntil: day.restUntil, owed: day.owed });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: VN_ID, steps, fps, knobs, hue, gain, size });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const same = (r) => r.diff.n <= 64 && r.diff.max <= 1;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0 }, extra || {});
+    const musicBands = Array.from({ length: 32 }, (_, k) => Math.max(0, 230 - 6 * k));
+    // talking: a syllable each 0.3 s, its loudest voice moving along the eight from one syllable to the next
+    const talkingS = (secs, extra) => { const out = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) { const lead = (n * 3) % 8, run = [2 + 3 * lead, 5 + 3 * lead], bands = Array.from({ length: 32 }, (_, k) => (k >= run[0] && k < run[1] ? 200 : k >= 2 && k < 26 ? 90 : 20)); out.push(Object.assign({ level: 0.75, bands, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 20, secs: 0.1 }, extra || {})); } return out; };
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN), median = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    // A heart read on the canvas ([gold, layer, height, across, dark, light, red, green, blue, radius]) is gold there when its green is near
+    // half its red or more: a crimson face's is under a fifth, the gold back's three quarters.
+    const isGold = (q) => q[7] >= 0.45 * q[6];
+    const goldSeen = (r) => r.hearts.filter(isGold).length;
+    const faceOn = (r) => r.hearts.filter((q) => q[0] < 0.05), turnedTo = (r) => r.hearts.filter((q) => q[0] > 0.95);
+    const hslOf = (c) => { const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (d < 1e-6) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; return [hh, s, l]; };
+    // Light pulses in a series of a frame's light (60 a second): a pulse counted where it has risen at least h from the last trough and then
+    // falls at least h; the most in any one second; the least time between two.
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+
+    await activate(VN_ID);
+    const vnState = await sceneState();
+    const quietV = await vnRun([hush(1), hush(0.5, { hearts: true })], still), qv = quietV[1], qvs = qv.state;
+    const camGapV = Math.abs(Math.hypot(qv.kitCam[0] - qv.center[0], qv.kitCam[1] - qv.center[1], qv.kitCam[2] - qv.center[2]) - qv.fit), camPitchV = Math.atan2(qv.kitCam[1] - qv.center[1], qv.kitCam[2] - qv.center[2]) * 180 / Math.PI;
+    check('Valentine\'s Day is a kit scene: one heart of ' + qvs.hearts + ' paper hearts on ' + qvs.threads + ' silk threads (' + qvs.shown + ' of them hung at Heart density 50) round a ruby in an open heart-shaped window, drawn across the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qv.pitch + ' degrees down; every part drawn from the first frame (the arrow too: its programs made then); the heart made again from the arithmetic alone is the scene\'s to the last digit',
+      !!vnState && vnState.active === true && vnState.targetSize[0] === 1728 && qv.cornerAlpha === 0 && qv.edge === 0 && qv.lit > 60000 && camGapV < 1e-3 && Math.abs(camPitchV - qv.pitch) < 1e-6
+      && quietV[0].programsAtStart < quietV[0].programs && qv.programsMost === quietV[0].programs && qvs.hearts === 420 && qvs.threads === 53 && qvs.shown === 279 && qvs.drawn.hearts === 420 && qvs.drawn.threads === 53 && qvs.small === 0
+      && qvs.phase === 'whole' && qvs.live === true && qvs.stage === 'none' && quietV.every(remade),
+      JSON.stringify({ size: vnState && vnState.targetSize, lit: qv.lit, corner: qv.cornerAlpha, edge: qv.edge, cam: qv.kitCam, camGapV, camPitchV, programs: [quietV[0].programsAtStart, quietV[0].programs, qv.programsMost], counts: [qvs.hearts, qvs.threads, qvs.shown], drawn: qvs.drawn, model: quietV.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking turns columns of hearts to their gold backs and the ruby beats; silence turns them back to their crimson faces.
+    const talkV = await vnRun([hush(0.5), ...talkingS(6), hush(0.2, { hearts: true })], still), talkEnd = talkV[talkV.length - 1];
+    const silentV = await vnRun([hush(0.5), ...talkingS(3), hush(30), hush(0.5, { hearts: true })], still), silentEnd = silentV[silentV.length - 1];
+    check('talking turns columns of hearts to their gold backs (' + Math.max(...talkV.map((r) => r.turnedMost)) + ' columns at the most, ' + goldSeen(talkEnd) + ' hearts gold on the canvas as it stops) while the ruby beats (' + talkEnd.state.lubs + ' lubs in 6.7 s); thirty seconds of silence after it turns every column back to its crimson face (' + goldSeen(silentEnd) + ' hearts gold on the canvas) and the heart beats at rest (' + silentEnd.state.bpm.toFixed(1) + ' a minute)',
+      Math.max(...talkV.map((r) => r.turnedMost)) >= 6 && goldSeen(talkEnd) >= 20 && talkEnd.state.lubs >= 6 && silentEnd.state.turned === 0 && goldSeen(silentEnd) <= 2 && silentEnd.state.bpm < 62 && talkV.every(remade) && silentV.every(remade) && talkEnd.edge === 0,
+      JSON.stringify({ turned: talkV.map((r) => r.turnedMost), gold: [goldSeen(talkEnd), goldSeen(silentEnd)], lubs: talkEnd.state.lubs, bpm: silentEnd.state.bpm }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), five passes of each
+    // six-second recording, the canvas read at the end of every second: the hearts turned gold on the canvas, which lobe they are in, how high in
+    // the heart. Item 1 of the build: music turns both lobes. Item 2: the 150 Hz voice and the 220 Hz voice look different in one still, the
+    // lower voice's gold low in the heart and the higher voice's high. Gain changes how many turn.
+    let tracksV = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksV = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await vctx.close();
+      await wide.bringToFront();
+      const perSecond = Math.round(tracksV.speech.length / SECONDS);
+      const listen = async (ticks, gain = 1) => {
+        const seq = [hush(0.5)];
+        for (let p = 0; p < 5; p++) for (let k = 0; k < ticks.length; k += perSecond) seq.push({ ticks: ticks.slice(k, k + perSecond), hearts: true });
+        const r = await vnRun(seq, Object.assign({}, still, { gain }));
+        const looks = r.slice(1).map((x) => { const gold = x.hearts.filter(isGold); return { share: gold.length / x.hearts.length, left: gold.filter((q) => q[3] < -0.25).length, right: gold.filter((q) => q[3] > 0.25).length, height: gold.length ? mean(gold.map((q) => q[2])) : NaN, fifths: [0, 1, 2, 3, 4].map((k) => { const inK = x.hearts.filter((q) => Math.min(4, Math.floor(q[2] * 5)) === k); return inK.length ? inK.filter(isGold).length / inK.length : 0; }) }; });
+        const after = looks.slice(SECONDS);   // from the second pass, the voice come in
+        return { looks, share: mean(after.map((l) => l.share)), left: sum(after.map((l) => l.left)), right: sum(after.map((l) => l.right)), both: after.filter((l) => l.left > 0 && l.right > 0).length / after.length,
+          height: mean(after.filter((l) => l.share > 0).map((l) => l.height)), fifths: [0, 1, 2, 3, 4].map((k) => mean(after.map((l) => l.fifths[k]))), passes: [0, 1, 2, 3, 4].map((p) => mean(looks.slice(p * SECONDS, (p + 1) * SECONDS).map((l) => l.share))),
+          lubs: r[r.length - 1].state.lubs, ok: r.every(remade), edge: r.every((x) => x.edge === 0) };
+      };
+      const heardV = {};
+      for (const name of Object.keys(tracksV)) heardV[name] = await listen(tracksV[name]);
+      const sp = heardV.speech, hi = heardV.speech220, mu = heardV.music, f2 = (v) => v.toFixed(2);
+      check('music turns both lobes of the heart: through twenty-four seconds of the recorded music (from its second pass), ' + mu.left + ' hearts gold on the canvas in the left lobe and ' + mu.right + ' in the right, summed over a look each second, both lobes gold in ' + (100 * mu.both).toFixed(0) + '% of the looks; ' + (100 * mu.share).toFixed(1) + '% of the hearts gold on the mean',
+        Math.min(mu.left, mu.right) >= 0.5 * Math.max(mu.left, mu.right) && mu.both >= 0.75 && mu.share > 0.03 && mu.ok && mu.edge, JSON.stringify(mu));
+      const at12 = (x) => x.looks[2 * SECONDS - 1];   // the look 12 s in: one still of each voice
+      check('a 150 Hz voice and a 220 Hz voice look different: the gold sits low in the heart under the lower voice and high under the higher (the gold hearts\' mean height, 0 the heart\'s foot and 1 its top: ' + f2(sp.height) + ' against ' + f2(hi.height) + ' through twenty-four seconds of each; ' + f2(at12(sp).height) + ' against ' + f2(at12(hi).height) + ' in one still of each, 12 s in; the share gold by fifth of the height, foot to top: ' + sp.fifths.map(f2).join(' ') + ' against ' + hi.fifths.map(f2).join(' ') + ')',
+        hi.height - sp.height >= 0.2 && at12(hi).height - at12(sp).height >= 0.15 && sp.fifths[0] + sp.fifths[1] > hi.fifths[0] + hi.fifths[1] && hi.fifths[3] + hi.fifths[4] > sp.fifths[3] + sp.fifths[4] && sp.ok && hi.ok && sp.edge && hi.edge,
+        JSON.stringify({ speech: sp, speech220: hi }));
+      const halfV = await listen(tracksV.speech, 0.5), twiceV = await listen(tracksV.speech, 2);
+      check('Gain changes how many hearts the recorded 150 Hz voice turns: ' + [halfV, sp, twiceV].map((x) => (100 * x.share).toFixed(1) + '%').join(', ') + ' of them gold on the mean at Gain 50%, 100% and 200%, the gold where the voice puts it at each (its mean height ' + [halfV, sp, twiceV].map((x) => f2(x.height)).join(', ') + ')',
+        halfV.share < sp.share && sp.share < twiceV.share && [halfV, twiceV].every((x) => Math.abs(x.height - sp.height) < 0.15 && x.ok), JSON.stringify({ half: halfV, twice: twiceV }));
+    }
+
+    // The thump: Cupid's arrow through the real shatter machine, inside the picture, no part made at the thump: it flies (the threads parting
+    // round its head), lodges through the ruby and the heart turns gold ring by ring, then the arrow dissolves, the gold drains back and the
+    // voice is answered again.
+    const cel = await vnRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(0.6, { part: true })), watch(hush(1)), watch(hush(2.5, { hearts: true })), watch(hush(2)), watch(hush(2)), watch(hush(2)), ...talkingS(3).map(watch)], still);
+    const celEnd = cel[cel.length - 1], celStages = cel.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join(), strikeV = cel[10], goldenV = cel[12];   // (4.15 s after the thump)
+    check('a thump of the mic looses Cupid\'s arrow: it flies, strikes and lodges through the ruby, the heart turns gold (' + goldSeen(goldenV) + ' of ' + goldenV.hearts.length + ' hearts gold on the canvas 4.15 s after the thump), confetti hearts fly from the strike (' + strikeV.confettiMost + ') with ' + Math.max(...cel.map((r) => r.motesMost)) + ' gold motes at the most; then the arrow dissolves, the gold drains back and the voice is answered again (' + celStages + '); all inside the picture, no part made at the thump',
+      celStages === 'none,flight,love,golden,going,drain,settle,none' && celEnd.state.thumpsHeard === 1 && celEnd.state.arrows === 1 && celEnd.state.resumes === 1 && celEnd.state.phase === 'pieces'
+      && goldSeen(goldenV) >= 0.95 * goldenV.hearts.length && goldenV.state.goldShare === 1 && strikeV.confettiMost === 36 && cel.every((r) => r.edge === 0 && r.edgeFrames === 0) && cel.slice(1).every((r) => r.programsMost === cel[0].programs)
+      && Math.max(...cel.slice(-6).map((r) => r.turnedMost)) > 0,
+      JSON.stringify({ stages: celStages, gold: [goldSeen(goldenV), goldenV.hearts.length, goldenV.state.goldShare], confetti: cel.map((r) => r.confettiMost), motes: cel.map((r) => r.motesMost), edge: cel.map((r) => r.edgeFrames), programs: cel.map((r) => r.programsMost), turned: cel.slice(-6).map((r) => r.turnedMost) }));
+    check('what is drawn is what the arithmetic says, every frame through the arrow and the gold: the heart made again from the sound alone is the scene\'s to the last digit, as many paper hearts, threads, motes, halos and confetti hearts drawn as the sheet holds from the sheet\'s own lists, the ruby, the arrow, the rings and the core\'s light as dressed, and every number sent a number',
+      cel.every(remade), JSON.stringify(cel.map((r) => [r.model, r.drawnGap, r.finite])));
+    // Item 3 of the build: the threads part as the arrow passes (on the canvas as drawn, through the camera of each frame of the flight).
+    const pv = strikeV.parting, bentV = pv.bend.filter((v) => v > 0.5).sort((a, b) => b - a);
+    check('the threads visibly part as the arrow passes: through its flight ' + bentV.length + ' threads are bent over half a pixel on the canvas, the most ' + bentV.slice(0, 3).map((v) => v.toFixed(1)).join(', ') + ' px; the widest gap between neighbouring threads of the two front layers at the arrow\'s head is ' + pv.widest.toFixed(1) + ' px, against ' + pv.rest.toFixed(1) + ' px there with the threads at rest (' + pv.frames + ' frames of flight)',
+      bentV.length >= 15 && bentV[0] >= 15 && pv.widest >= 1.4 * pv.rest && pv.frames >= 25, JSON.stringify(pv));
+
+    // Item 5 of the build: the crimson faces read as crimson, not pink; the gold backs as gold; both on a light page as on a dark one.
+    const faceV = faceOn(qv), goldV = turnedTo(goldenV);
+    const faceRGB = [6, 7, 8].map((k) => median(faceV.map((q) => q[k]))), goldRGB = [6, 7, 8].map((k) => median(goldV.map((q) => q[k]))), faceHSL = hslOf(faceRGB);
+    const faceY = median(faceV.map((q) => q[4])), goldY = median(goldV.map((q) => q[4])), faceL = median(faceV.map((q) => q[5])), goldL = median(goldV.map((q) => q[5]));
+    check('the paper hearts\' crimson faces, face on, come to a median luminance of ' + faceY.toFixed(1) + ' over a dark grey (30) and read crimson, not pink (their median colour ' + faceRGB.map((v) => v.toFixed(0)).join(', ') + ': hue ' + faceHSL[0].toFixed(0) + ', saturation ' + faceHSL[1].toFixed(2) + ', lightness ' + faceHSL[2].toFixed(2) + ', its green ' + (faceRGB[1] / faceRGB[0]).toFixed(2) + ' and blue ' + (faceRGB[2] / faceRGB[0]).toFixed(2) + ' of its red; pink is pale, its green and blue half its red or more; ' + faceV.length + ' hearts); their gold backs ' + goldY.toFixed(1) + ' (' + goldRGB.map((v) => v.toFixed(0)).join(', ') + '; ' + goldV.length + ' hearts); over a light grey (217) ' + faceL.toFixed(1) + ' and ' + goldL.toFixed(1),
+      faceV.length >= 150 && goldV.length >= 150 && faceY >= 60 && faceY <= 80 && (faceHSL[0] >= 340 || faceHSL[0] <= 8) && faceHSL[1] >= 0.6 && faceHSL[2] <= 0.55 && faceRGB[1] <= 0.25 * faceRGB[0] && faceRGB[2] <= 0.35 * faceRGB[0]
+      && goldRGB[1] >= 0.6 * goldRGB[0] && goldY >= faceY + 40 && 217 - faceL >= 80 && 217 - goldL >= 15,
+      JSON.stringify({ face: [faceY, faceL, faceRGB, faceHSL, faceV.length], gold: [goldY, goldL, goldRGB, goldV.length] }));
+
+    // Item 6 of the build: the light pulses at most twice a second. Read from the rendered frames, every frame: the mean relative luminance of
+    // the window round the ruby and of the whole heart, over a dark grey (30). A pulse counted at a rise and fall of 0.01 (a tenth of WCAG's
+    // step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 of its red measure each way) counted too.
+    const flashRuns = {
+      quiet: [hush(0.5), hush(8, { boxes: true })],
+      talk: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksV.speech, boxes: true }))],
+      music: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksV.music, boxes: true }))],
+      setPiece: [hush(0.5), { ticks: tracksV.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), { ticks: tracksV.speech, boxes: true }, { ticks: tracksV.speech, boxes: true }],
+      setPiecePeaks: [hush(0.5), { ticks: tracksV.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), { level: 0.5, bands: 120, secs: 12, peakEvery: 24, boxes: true }],
+      idle: [{ level: 0.3, idle: true, secs: 0.5 }, { level: 0.3, idle: true, secs: 8, boxes: true }],
+    };
+    const flashV = {};
+    for (const [name, seq] of Object.entries(flashRuns)) {
+      const r = await vnRun(seq, still), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
+      const coreS = joined('core'), heartS = joined('heart'), redS = joined('red'), count = (s, h) => mostInASecond(pulsesOf(s, h));
+      flashV[name] = { frames: coreS.length, core: count(coreS, 0.01), heart: count(heartS, 0.01), wcag: Math.max(count(coreS, 0.1), count(heartS, 0.1)), red: count(redS, 20), coreSwing: [Math.min(...coreS), Math.max(...coreS)].map((v) => +v.toFixed(4)), pulsesCore: pulsesOf(coreS, 0.01).length, ok: r.every(remade), stages: r.map((x) => x.stages).join() };
+    }
+    check('the light pulses at most twice in any second, read from every rendered frame (the window round the ruby, and the whole heart, over a dark grey): ' + Object.entries(flashV).map(([k, v]) => k + ' ' + v.core + ' and ' + v.heart + ' (' + v.pulsesCore + ' pulses of the window in ' + (v.frames / 60).toFixed(1) + ' s)').join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.red)) + ' in any second',
+      Object.values(flashV).every((v) => v.core <= 2 && v.heart <= 2 && v.wcag <= 1 && v.red <= 2 && v.ok) && flashV.setPiece.stages.includes('golden') && flashV.setPiecePeaks.stages.includes('golden'), JSON.stringify(flashV));
+
+    // The settings, each from end to end while talking for six seconds.
+    const settingV = async (key, v, seq) => { const r = await vnRun(seq || [hush(0.5), ...talkingS(6)], { knobs: { cameraDrift: 0, [key]: v }, gain: 1 }); const end = r[r.length - 1]; return { shown: end.state.shown, hearts: end.state.hearts, drawn: end.state.drawn.hearts, threads: end.state.drawn.threads, turned: Math.max(...r.map((x) => x.turnedMost)), swell: Math.max(...r.map((x) => x.swellMost)), glow: Math.max(...r.map((x) => x.glowMost)), lubs: end.state.lubs, looks: end.state.looks, solid: end.solid, lit: end.lit, ok: r.every(remade) }; };
+    const hd = [await settingV('heartDensity', 0), await settingV('heartDensity', 50), await settingV('heartDensity', 100)];
+    check('Heart density is how many paper hearts hang: ' + hd.map((r) => r.shown + ' (' + r.lit + ' pixels lit)').join(', ') + ' at 0, 50 and 100, the heart\'s outline kept at 0; talking turns them at each (' + hd.map((r) => r.turned).join(', ') + ' columns at the most)',
+      hd[0].shown === 34 && hd[1].shown === 279 && hd[2].shown === 420 && hd.every((r) => r.drawn === 420 && r.turned > 0 && r.ok) && hd[0].lit < hd[1].lit && hd[1].lit < hd[2].lit, JSON.stringify(hd));
+    const ps = [await settingV('pulseStrength', 0), await settingV('pulseStrength', 50), await settingV('pulseStrength', 100)];
+    check('Pulse strength is how much the ruby swells on the beat: ' + ps.map((r) => r.swell.toFixed(4)).join(', ') + ' of its size at the most at 0, 50 and 100 (none, and twice as much at 100 as at 50), the beat itself the same (' + ps.map((r) => r.lubs).join(', ') + ' lubs)',
+      ps[0].swell === 0 && ps[1].swell > 0.05 && Math.abs(ps[2].swell - 2 * ps[1].swell) < 1e-12 && ps[0].lubs === ps[1].lubs && ps[1].lubs === ps[2].lubs && ps.every((r) => r.ok), JSON.stringify(ps));
+    const driftV = [];
+    for (const d of [0, 50, 100]) driftV.push((await vnRun([hush(2)], { knobs: { cameraDrift: d }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50, the kit\'s camera swung round the frame\'s middle as far as the drift says', driftV[0].state.orbit === 0 && Math.abs(driftV[1].state.orbit) > 1e-3 && Math.abs(driftV[2].state.orbit - 2 * driftV[1].state.orbit) < 1e-9 && driftV.every(remade)
+      && driftV.every((r) => Math.abs(Math.atan2(r.kitCam[0] - r.center[0], r.kitCam[2] - r.center[2]) - r.state.orbit) < 1e-9), JSON.stringify(driftV.map((r) => [r.state.orbit, r.kitCam])));
+    const [, neverV] = await vnRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, cupidChance: 0 }, gain: 1 });
+    const [, softV] = await vnRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, cupidChance: 100 }, gain: 1 });
+    const [, soft50V] = await vnRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, cupidChance: 50 }, gain: 1 });
+    check('Cupid chance 0 never looses the arrow, even at a full thump; at 100 a peak of 0.6 looses it, which at 50 is not heard', neverV.state.thumps === 0 && neverV.state.stage === 'none' && softV.state.thumps === 1 && softV.state.stage === 'flight' && soft50V.state.thumps === 0 && [neverV, softV, soft50V].every(remade),
+      JSON.stringify({ never: neverV.state.thumps, soft: [softV.state.thumps, softV.state.stage], soft50: soft50V.state.thumps }));
+    const [, movedV] = await vnRun([hush(1), Object.assign({ knobs: { heartDensity: 100, pulseStrength: 100, cameraDrift: 100 } }, hush(1 / 60))], still);
+    const k6V = 1 - Math.exp(-6 / 60), kdV = 1 - Math.exp(-0.3 / 60), wantV = [100, 0.5 + 0.5 * k6V, 2 * kdV];   // (from 50, 50 and 0)
+    const [, grownV] = await vnRun([hush(1), Object.assign({ knobs: { heartDensity: 100 } }, hush(0.5))], still);
+    check('Heart density, Pulse strength and Camera drift moved in one go are followed: Heart density at once (the hearts it adds grow in over a quarter of a second: ' + grownV.state.shown + ' hung half a second later), Pulse strength at 6 a second and Camera drift at 0.3 (so the camera never lurches)', wantV.every((v, i) => Math.abs(movedV.state.looks[i] - v) < 1e-12) && grownV.state.shown === 420 && remade(movedV) && remade(grownV), JSON.stringify({ looks: movedV.state.looks, want: wantV, shown: [movedV.state.shown, grownV.state.shown] }));
+    // Every peak the machine hears reaches the heart, whatever state the set piece is in: thumps each 3.5 s for 42 s, every one heard; the
+    // first looses the arrow, those while it is on or in its rest are accents (each 1.5 s apart at the least, six at most for a set piece),
+    // the first after the rest looses the next arrow. And a peak while the arrow flies is its accent at the strike.
+    const beatV = [hush(0.6)]; for (let n = 0; n < 12; n++) beatV.push(thumpS, hush(3.45));
+    const beatVR = await vnRun(beatV, still), beatVEnd = beatVR[beatVR.length - 1];
+    check('every peak the machine hears reaches the heart, whatever its state: twelve thumps 3.5 s apart are all heard (' + beatVEnd.state.thumpsHeard + '), the first looses the arrow, those while the set piece is on or in its rest are accents (' + beatVEnd.state.accents + ', ' + beatVEnd.state.accentsHeld + ' held back), the first after the rest the next arrow (' + beatVEnd.state.arrows + ' arrows)',
+      beatVEnd.state.thumpsHeard === 12 && beatVEnd.state.arrows === 2 && beatVEnd.state.accents === 10 && beatVEnd.state.phase === 'pieces' && beatVR.every(remade), JSON.stringify({ heard: beatVEnd.state.thumpsHeard, arrows: beatVEnd.state.arrows, accents: beatVEnd.state.accents, held: beatVEnd.state.accentsHeld, stages: beatVR.map((r) => r.stages) }));
+    // (the shatter machine hears no peak in the 0.6 s after one it heard, and the arrow strikes 0.55 s after the thump, so at a steady frame
+    // rate a peak in flight is never heard; a frame 0.05 s or more longer than the thump's, near the end of the flight, lets one through:
+    // here a frame of 0.35 s, 0.3 s into the flight)
+    const flyV = await vnRun([hush(0.6), thumpS, hush(0.25), { level: 0, frame: 0.35, peak: 1 }, hush(0.3), hush(1.6), thumpS, hush(1.2), thumpS, hush(0.2)], still);
+    check('a peak while the arrow flies is held to the strike and is its accent then (' + flyV[3].state.flightPeaks + ' peak in flight, through a frame of 0.35 s 0.3 s into it, ' + flyV[4].state.accents + ' accent at the strike); peaks while the heart is gold are accents too, each 1.5 s apart at the least (' + flyV[flyV.length - 1].state.accents + ' accents, ' + flyV[flyV.length - 1].state.accentsHeld + ' held back), and none looses another arrow',
+      flyV[3].state.flightPeaks === 1 && flyV[3].state.jostles === 1 && flyV[3].state.stage === 'flight' && flyV[3].state.accents === 0 && flyV[3].owed === 1 && flyV[4].stages === 'flight,love' && flyV[4].state.accents === 1 && flyV[4].owed === 0 && flyV[flyV.length - 1].state.arrows === 1 && flyV[flyV.length - 1].state.thumpsHeard === 4 && flyV[flyV.length - 1].state.accents + flyV[flyV.length - 1].state.accentsHeld === 3 && flyV.every(remade),
+      JSON.stringify(flyV.map((r) => [r.stages, r.state.flightPeaks, r.state.accents, r.state.accentsHeld, r.owed, r.state.thumpsHeard])));
+    // (talking, then a thump: its last frame has the arrow, the confetti, the gold and the lights in it)
+    const paletteV = [...talkingS(1.2), thumpS, hush(1.5)];
+    const lastOfV = (r) => r[r.length - 1], hue0V = lastOfV(await vnRun(paletteV, Object.assign({ hue: 0 }, still))), hue3V = lastOfV(await vnRun(paletteV, Object.assign({ hue: 3 }, still)));
+    const litGapV = Math.abs(hue0V.lit - hue3V.lit), rgbGapV = [0, 1, 2].map((c) => Math.abs(hue0V.rgb[c] - hue3V.rgb[c]));
+    check('the palette does not recolour it: under Colour hue 0 and 3, as the heart turns gold, the picture is the same, colour for colour: ' + litGapV + ' pixels lit differ (10 at most) and its red, green and blue summed over the canvas by ' + rgbGapV.join(', ') + ' (100 at most)',
+      hue0V.state.stage === 'love' && hue0V.solid === hue3V.solid && litGapV <= 10 && rgbGapV.every((g) => g <= 100) && remade(hue0V) && remade(hue3V), JSON.stringify({ lit: [hue0V.lit, hue3V.lit], rgb: [hue0V.rgb, hue3V.rgb] }));
+
+    // The mic off; nothing live; the mic off midway through the set piece; frame rates; the page stopping.
+    const idleV = await vnRun([{ level: 0.3, idle: true, secs: 12 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    check('with the mic off and Idle animation on, a slow wave turns columns across the heart (' + idleV[0].turnedMost + ' at the most) and the ruby beats at rest (' + idleV[0].state.lubs + ' lubs in twelve seconds, ' + idleV[0].state.bpm.toFixed(1) + ' a minute); no peak looses the arrow',
+      idleV[0].stepsTaken === 720 && idleV[0].turnedMost >= 2 && idleV[0].state.lubs >= 11 && idleV[0].state.lubs <= 13 && idleV[1].state.thumps === 0 && idleV[1].state.stage === 'none' && idleV.every(remade), JSON.stringify(idleV.map((r) => [r.turnedMost, r.state.lubs, r.state.bpm, r.state.thumps])));
+    const offV = await vnRun([...talkingS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAtV = (k) => offV[offV.length - 4 + k];
+    check('with the mic and Idle animation off, nothing moves (not even the camera\'s drift) and no peak is heard; it goes on when the mic is back',
+      offAtV(0).state.live === false && offAtV(1).stepsTaken === 0 && offAtV(2).stepsTaken === 0 && same(offAtV(1)) && same(offAtV(2)) && offAtV(2).state.thumps === 0 && offAtV(3).stepsTaken === 60 && offV.every(remade),
+      JSON.stringify({ steps: offV.map((r) => r.stepsTaken), diff: offV.slice(-4).map((r) => r.diff) }));
+    const midOnV = await vnRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffV = await vnRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(9), hush(0.5)], still);
+    check('the mic going off midway through the set piece: with Idle animation on the heart goes on through it (' + midOnV[11].stepsTaken + ' steps in the 3 s off, ' + midOnV[11].stages + ') to its end; with Idle animation off it holds still where it was (' + midOffV[11].stepsTaken + ' steps, the picture unchanged) and goes on from there when the mic is back; both end with the voice answered again (' + stagesOf(midOnV) + '; ' + stagesOf(midOffV) + ')',
+      midOnV[11].stepsTaken === 180 && midOnV[11].stages.includes('golden') && midOffV[11].stepsTaken === 0 && same(midOffV[11]) && midOffV[11].state.stage === 'love'
+      && [midOnV, midOffV].every((r) => stagesOf(r) === 'none,flight,love,golden,going,drain,settle,none' && r[r.length - 1].state.resumes === 1 && r[r.length - 1].state.arrows === 1 && r.every(remade)),
+      JSON.stringify({ on: midOnV.map((r) => [r.stepsTaken, r.stages]), off: midOffV.map((r) => [r.stepsTaken, r.stages, r.diff]) }));
+    // The same sound at 30, 48, 60 and 165 frames a second (every step a whole number of frames at each): the same steps, the same beats and
+    // stage, the hearts turned alike; frames a fifth early and late are still one step each; a long frame is six steps and no more.
+    const voiceF = Array.from({ length: 32 }, (_, k) => (k >= 5 && k < 8 ? 200 : k >= 2 && k < 26 ? 100 : 20));
+    const seqF = [hush(1), { level: 0.7, bands: voiceF, secs: 3 }, { level: 0, secs: 1 / 3, peak: 1, peakFrames: 1 }, { level: 0.4, bands: 90, secs: 2 }, { level: 0.6, bands: 140, secs: 3, th: true }];
+    const fpsV = {};
+    for (const fps of [30, 48, 60, 165]) fpsV[fps] = await vnRun(seqF, Object.assign({ fps }, still));
+    const endF = (fps) => fpsV[fps][fpsV[fps].length - 1], thGap = (fps) => { const a = endF(fps).th, b = endF(60).th; let most = 0, all = 0; for (let h = 0; h < a.length; h++) { const d = Math.abs(a[h] - b[h]); most = Math.max(most, d); all += d; } return [all / a.length, most]; };
+    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).n, lubs: endF(fps).state.lubs, stage: endF(fps).state.stage, turned: fpsV[fps][1].state.turned, th: thGap(fps).map((v) => +v.toFixed(4)), most: Math.max(...fpsV[fps].map((r) => r.stepsMost)), least: Math.min(...fpsV[fps].map((r) => r.stepsLeast)) }));
+    const [wobV] = await vnRun([Object.assign({ wobble: 0.2 }, hush(1))], still);
+    const [, longFrameV] = await vnRun([hush(0.5), { level: 0, secs: 0.5, peak: 1 }], Object.assign({ fps: 2 }, still));
+    check('at 30, 48 and 165 frames a second it is the heart it is at 60: the same steps (' + agreeF.map((a) => a.n).join(', ') + ' against ' + endF(60).n + '), the same beats (' + agreeF.map((a) => a.lubs).join(', ') + ' lubs against ' + endF(60).state.lubs + ') and stage (' + endF(60).state.stage + '), as many columns turned by the voice before the thump (' + agreeF.map((a) => a.turned).join(', ') + ' against ' + fpsV[60][1].state.turned + '), each heart turned alike (by ' + agreeF.map((a) => a.th[0] + ' on the mean, ' + a.th[1] + ' at the most').join('; ') + ' radians); two steps a frame at 30, one or two at 48, at most one at 165; frames a fifth early and late are still one step each; a frame that takes half a second is six steps and no more; what is drawn is the arithmetic at every rate',
+      agreeF.every((a) => Math.abs(a.n - endF(60).n) <= 1 && a.lubs === endF(60).state.lubs && a.stage === endF(60).state.stage && Math.abs(a.turned - fpsV[60][1].state.turned) <= 1 && a.th[0] < 0.05) && fpsV[60][1].state.turned > 2 && agreeF[0].most === 2 && agreeF[0].least === 2 && agreeF[1].most === 2 && agreeF[1].least === 1 && agreeF[2].most === 1 && agreeF[2].least === 0
+      && wobV.stepsMost === 1 && wobV.stepsLeast === 1 && longFrameV.stepsMost === 6 && longFrameV.stepsTaken === 6 && longFrameV.state.left === 0 && longFrameV.state.thumps === 1 && remade(wobV) && remade(longFrameV) && Object.values(fpsV).every((r) => r.every(remade) && r.every((x) => x.edge === 0)),
+      JSON.stringify({ agree: agreeF, at60: [endF(60).n, endF(60).state.lubs, endF(60).state.stage, fpsV[60][1].state.turned], wob: [wobV.stepsMost, wobV.stepsLeast], long: [longFrameV.stepsMost, longFrameV.stepsTaken], model: Object.values(fpsV).map((r) => r.map((x) => [x.model.gapSent, x.model.gapState, x.drawnGap])) }));
+    const stallV = await vnRun([hush(0.6), ...talkingS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(14)], still), stallVEnd = stallV[stallV.length - 1];
+    check('the page stopping for thirty seconds mid set piece (a tab hidden): the machine starts again (counted), the set piece goes on to its end and the voice is answered again; the heart made again from the arithmetic still matches',
+      stallVEnd.state.gaps === 1 && stallVEnd.state.resets === 1 && stallVEnd.state.restarts === 1 && stallVEnd.state.stage === 'none' && stallVEnd.state.resumes === 1 && stallV.every(remade) && stallV.every((r) => r.edge === 0), JSON.stringify(stallV.map((r) => [r.state.gaps, r.state.resets, r.state.restarts, r.stages])));
+
+    // Everything inside the picture whatever happens: talking, music and thumps over and over, every setting at its most, the camera drifting
+    // its furthest; at a Scene Size of 40; on the 4:3 page.
+    const busyV = [hush(0.5)];
+    for (let i = 0; i < 2; i++) busyV.push(...talkingS(1.2).map(watch), watch(thumpS), watch({ level: 0.7, bands: musicBands, secs: 1.5 }), watch(hush(2)));
+    busyV.push(watch(hush(12)), watch(thumpS), ...talkingS(2).map(watch));
+    const mostV = { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 };
+    const busyMostV = await vnRun(busyV, { knobs: mostV, gain: 1 });
+    const smallSizeV = (await vnRun([hush(0.5), watch(thumpS), watch(hush(4))], { knobs: mostV, gain: 1, size: 40 })).reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge }), { edgeFrames: 0, edge: 0 });
+    const busyOkV = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.arrows >= 2 && run.map((r) => r.stages).join().includes('golden');
+    check('talking, music and thumps over and over through two arrows, with every setting at its most (420 hearts) and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the heart made again matches (' + Math.max(...busyMostV.map((r) => r.motesMost)) + ' motes and ' + Math.max(...busyMostV.map((r) => r.confettiMost)) + ' confetti hearts at the most, of ' + 1400 + ' and ' + 220 + '); nor at a Scene Size of 40',
+      busyOkV(busyMostV) && smallSizeV.edgeFrames === 0 && smallSizeV.edge === 0 && busyMostV[busyMostV.length - 1].state.dropped === 0 && busyMostV[busyMostV.length - 1].state.confettiDropped === 0,
+      JSON.stringify({ most: busyMostV.map((r) => [r.edgeFrames, r.edge, r.stages]), small: smallSizeV, dropped: [busyMostV[busyMostV.length - 1].state.dropped, busyMostV[busyMostV.length - 1].state.confettiDropped] }));
+    const vn43 = await ctxt.newPage();
+    let busy43V = null;
+    try {
+      await vn43.setViewportSize({ width: 1440, height: 1080 });
+      await vn43.goto(overlay43Url, { waitUntil: 'load' });
+      await vn43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43V = await vnRun(busyV, { knobs: mostV, gain: 1, on: vn43 });
+    } finally { await vn43.close(); }
+    check('on the 4:3 page (2:1 drawing area, the frame\'s width setting the distance) too nothing is drawn at the edges through the same two arrows', !!busy43V && busy43V[0].canvas[0] === 1248 && busyOkV(busy43V),
+      JSON.stringify(busy43V && { canvas: busy43V[0].canvas, edgeFrames: busy43V.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    // The small page (300x220): the heart laid out for it (fewer, larger hearts on fewer threads, a larger ruby, a closer frame), drawn across
+    // its canvas, nothing at the edges through an arrow and its gold; its hearts read over a light page as over a dark one; a mote never
+    // under a pixel and a half across.
+    const smallV = await vnRun([hush(1, { hearts: true }), watch(thumpS), watch(hush(1)), watch(hush(3.2, { hearts: true })), watch(hush(6))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const sv0 = smallV[0], svGold = smallV[3], smallFace = faceOn(sv0), smallGold = turnedTo(svGold);
+    const smallC = { canvas: sv0.canvas, screen: sv0.state.screen, small: sv0.state.small, hearts: sv0.state.hearts, threads: sv0.state.threads, shown: sv0.state.shown, lit: sv0.lit, radius: median(sv0.hearts.map((q) => q[9])),
+      face: [median(smallFace.map((q) => q[4])), median(smallFace.map((q) => q[5]))], gold: [median(smallGold.map((q) => q[4])), median(smallGold.map((q) => q[5]))], goldSeen: [goldSeen(svGold), svGold.hearts.length], minR: sv0.minR,
+      edge: smallV.reduce((a, r) => a + r.edge + r.edgeFrames, 0), stages: stagesOf(smallV) };
+    check('on the small page the heart is laid out for it (' + smallC.hearts + ' larger hearts on ' + smallC.threads + ' threads, ' + smallC.shown + ' hung, a heart ' + smallC.radius.toFixed(1) + ' pixels across its half-width on the median) and drawn across its canvas (' + smallC.canvas.join('x') + '); its crimson faces come to ' + smallC.face[0].toFixed(0) + ' over a dark grey and ' + smallC.face[1].toFixed(0) + ' over a light one (217), its gold backs ' + smallC.gold[0].toFixed(0) + ' and ' + smallC.gold[1].toFixed(0) + ' (' + smallC.goldSeen.join(' of ') + ' gold in the set piece); a mote is never less than a pixel and a half across; an arrow and its gold there have nothing at the edges',
+      smallC.small === 1 && smallC.hearts === 89 && smallC.threads === 21 && smallC.lit > 0.08 * smallC.canvas[0] * smallC.canvas[1] && smallC.radius >= 2.5 && Math.abs(smallC.minR * smallC.screen - 1.6) < 1e-9
+      && 217 - smallC.face[1] >= 80 && smallC.gold[0] - smallC.face[0] >= 40 && smallC.goldSeen[0] >= 0.9 * smallC.goldSeen[1] && smallC.edge === 0 && smallV.every(remade) && smallC.stages === 'none,flight,love,golden,going,drain,settle,none',
+      JSON.stringify(smallC));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+    // The canvas's size is read from the camera the kit sizes, not from the page every frame (a layout read).
+    const sizeReadsV = await wide.evaluate(() => { const c = document.getElementById('vizCanvas3D'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), gb = c.getBoundingClientRect; let n = 0;
+      Object.defineProperty(c, 'clientHeight', { configurable: true, get() { n++; return d.get.call(this); } }); c.getBoundingClientRect = function () { n++; return gb.call(this); };
+      try { window.frame = function () {}; setActiveViz('visualizer'); setActiveViz('valentines-hearts'); let now = performance.now(); for (let i = 0; i < 5; i++) currentViz.draw(now += 1000 / 60, 1 / 60); n = 0; for (let i = 0; i < 60; i++) currentViz.draw(now += 1000 / 60, 1 / 60); return n; }
+      finally { delete c.clientHeight; delete c.getBoundingClientRect; setActiveViz('visualizer'); } });
+    check('the heart\'s canvas size is not read from the page every frame (' + sizeReadsV + ' reads in 60 frames)', sizeReadsV === 0, JSON.stringify({ sizeReadsV }));
+    await pushConfig((c) => { c.activeViz = VN_ID; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placedV] = await vnRun([hush(1)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    const [sizedV] = await vnRun([hush(1)], Object.assign({ size: 40 }, still));
+    check('Scene placement slides the heart (its left side moves ' + (placedV.firstX - quietV[0].firstX) + ' pixels to the right), and Scene Size shrinks it (' + sizedV.lit + ' pixels lit at a Scene Size of 40, ' + quietV[0].lit + ' at 100); nothing is cut by the canvas\'s edge',
+      placedV.firstX - quietV[0].firstX > 150 && placedV.edge === 0 && placedV.lit > 0.6 * quietV[0].lit && sizedV.lit < 0.4 * quietV[0].lit && sizedV.edge === 0 && remade(placedV) && remade(sizedV),
+      JSON.stringify({ firstX: [quietV[0].firstX, placedV.firstX], centroidX: [quietV[0].centroidX, placedV.centroidX], lit: [quietV[0].lit, placedV.lit, sizedV.lit], edge: [placedV.edge, sizedV.edge] }));
+
+    // Item 7 of the build: the long frame. Every program is made on the first frame, the arrow's with the rest (it is drawn, wholly dissolved,
+    // from the start), so none is made when it is loosed: at Heart density 100, the first frame, and the longest frame of script after it
+    // through a thump, the arrow's flight and the gold.
+    const firstV = await vnRun([hush(1 / 60), hush(1), Object.assign({}, thumpS), hush(0.6), hush(5)], { knobs: { heartDensity: 100, cameraDrift: 0 }, gain: 1 });
+    const laterMsV = Math.max(...firstV.slice(1).map((r) => r.msMost));
+    check('at Heart density 100 every program is made on the first frame (' + (firstV[0].programs - firstV[0].programsAtStart) + ' made then, in a frame of ' + firstV[0].msMost.toFixed(1) + ' ms) and none after it, not when the arrow is loosed nor at the strike: the longest frame of script after the first through the thump, the flight and the gold is ' + laterMsV.toFixed(1) + ' ms',
+      firstV[0].programs > firstV[0].programsAtStart && firstV.every((r) => r.programsMost === firstV[0].programs) && firstV[4].stages.includes('golden') && laterMsV < 12 && firstV.every(remade),
+      JSON.stringify(firstV.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    // The cost, beside the lanterns' in the same run: script time a frame while talking and through a set piece (on the mean, and the worst
+    // frame (the 99th percentile)), and a frame drawn and finished by the GPU. The talking moves from voice to voice, so columns turn; every
+    // setting at its heaviest (420 hearts). The better of two passes for each, figure by figure.
+    const costOfV = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'lunar-new-year-lanterns') Object.assign(perViz[id], { lanternCount: 100, dragonOpacity: 100, fireworkRate: 100, cameraDrift: 100 });
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = id === 'valentines-hearts' ? TimbreValentine.runOf : TimbreLunar.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps, arrows: id === 'valentines-hearts' ? st.arrows : null };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterV = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps), arrows: Math.min(p.arrows, q.arrows) });
+    const vnCost = betterV(await costOfV(VN_ID), await costOfV(VN_ID)), lnCostV = betterV(await costOfV('lunar-new-year-lanterns'), await costOfV('lunar-new-year-lanterns'));
+    const msV = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the heart: talking with every setting at its heaviest, and through a set piece (the arrow, the gold, the confetti), draw() averages under 2 ms of script time, its worst frames through the set piece (the 99th percentile) under 3 ms, and a frame drawn and finished by the GPU under 7 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the set piece, in ms: hearts ' + msV(vnCost) + '; lanterns ' + msV(lnCostV) + ')',
+      vnCost.thumps === 1 && vnCost.arrows === 1 && vnCost.loud[0] < 2 && vnCost.through[0] < 2 && vnCost.through[2] < 3 && vnCost.loud[1] < 7 && vnCost.through[1] < 7, JSON.stringify({ hearts: vnCost, lanterns: lnCostV }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -8022,7 +8522,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
