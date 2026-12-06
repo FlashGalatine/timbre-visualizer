@@ -794,9 +794,10 @@
     turnToward(st.face, WANT, LOOK_TURN[1] * STEP, st.face);
   }
   // The parts of the head that reach furthest from it, as headParts makes them, in its own measure (ahead, up, to the side, radius): its
-  // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end; and the jaw's (JAW_SOLID, its lower jaw and chin, and
-  // each beard from its root to its tip, as thick as its root: those on the near side and down the middle, in the jaw's own measure).
-  const BEARD_ENDS = BEARDS.filter((b) => b.at[2] >= 0).map((b) => { const n = Math.hypot(...b.dir); return [...b.at, ...b.at.map((x, i) => x + b.dir[i] / n * b.len), b.r]; });
+  // nose, its antlers' tips and tine, its skull, cheeks, snout and its snout's end (alike either side, so held on the side toward the
+  // string); and the jaw's (JAW_SOLID, its lower jaw and chin, alike either side too; and every beard from its root to its tip, as thick
+  // as its root, each at its own side: the three under the chin are not alike either side, the longest hanging to one).
+  const BEARD_ENDS = BEARDS.map((b) => { const n = Math.hypot(...b.dir); return [...b.at, ...b.at.map((x, i) => x + b.dir[i] / n * b.len), b.r]; });
   const HEAD_FAR = [[0.99, 0.14, 0, 0.18], [-1.05, 1.0, 0.33, 0.05], [-0.82, 1.05, 0.35, 0.06], [-0.42, 1.27, 0.38, 0.045], [-0.08, 0.12, 0, 0.42], [0.1, -0.02, 0.26, 0.2], [0.42, 0.04, 0, 0.27], [0.72, 0.06, 0, 0.22]];
   const HEAD_CLEAR = [0.15, 75 * RAD];   // the head is kept this far from a string of firecrackers, its face raised or lowered as far as this for it
   const CT = new Float64Array(3);
@@ -813,7 +814,7 @@
     // the jaw's, the way out turned into its own measure
     const ja = jawOf(st), jc = Math.cos(ja), js = Math.sin(ja), jf = jc * fo + js * uo, ju = jc * uo - js * fo, j0 = JAW_AT[0] * fo + JAW_AT[1] * uo;
     for (const [x, y, z, sx, sy, sz] of JAW_SOLID) r = Math.max(r, j0 + x * jf + y * ju + z * so + Math.hypot(sx * jf, sy * ju, sz * so));
-    for (const [ax, ay, az, bx, by, bz, br] of BEARD_ENDS) r = Math.max(r, j0 + Math.max(ax * jf + ay * ju + az * so, bx * jf + by * ju + bz * so) + br);
+    for (const [ax, ay, az, bx, by, bz, br] of BEARD_ENDS) r = Math.max(r, j0 + Math.max(ax * jf + ay * ju + az * zo, bx * jf + by * ju + bz * zo) + br);
     return HEAD_AT[0] * fo + HS * r;
   }
   // Where the face is to turn, f, raised or lowered as little as it must, no further than HEAD_CLEAR[1], for the head as drawn to be
@@ -2675,7 +2676,7 @@
     project, orbitAt, countOf, alphaOf, innerOf, rateOf, driftOf, runOf, loudness, settle, rng, hash01, follow, windAt, lin,
     createStreet, lay, rand, hear, looks, snapLooks, levels, perString, cordY, hang, cordAt, hangDir, wideFor, drawnR, sideOf, poseLanterns, rowAt, stepLanterns,
     wrapPi, loopAt, sOf, phiAt, LOOP_S, pearlOn, awayAt, planIn, PLAN, poleReach, overHead, clearOfHead, stepPearl, stepPoles, poleAt, headInto, jawOf, stepDragon, goingOf, headAt, lookStep, turnToward, neckToward, facingAngle, stepJaw,
-    headClear: (st, f) => { headAt(st, HD); return headClear(st, f); },
+    headClear: (st, f) => { headAt(st, HD); return headClear(st, f); }, reachTo, BEARD_ENDS,
     spawn, kill, sparks, flash, flashLight, lookOf, stepSparks, paper, confettiBurst, confettiShower, drifter, paperShow, stepPaper, puff, stepSmoke, puffLook,
     crackerAt, swingRoom, chain, stepCrackers, rehang, sourceLights, stepLights, popStep, celebrate, accent, heedGap, micOpening, heedMachine, celebStep, stepStreet, advance, warmUp,
     smallOf, createSheet, setMatrix, lanternTurn, eulerXYZ, axisTurn, through, tubeInto, waveAt, spineOf, dress, dressDragon,

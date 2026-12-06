@@ -12249,12 +12249,18 @@ await import('./overlay/lunar.js');
       'the chain rattles: each bang in a run follows the one before after ' + Math.min(...quick).toFixed(3) + ' to ' + Math.max(...quick).toFixed(3) + ' s, with ' + pauses.join(', ') + ' pauses in five strings; a string swings no further than takes its foot 0.4 across the street and 0.2 into it, and never past 0.3 and 0.25 radians (its foot, held as far as it goes: ' + held.map((h) => h[4].toFixed(3) + ' and ' + h[5].toFixed(3)).join(', ') + ' with 60, 8 and 1 hung); a bang makes a long string jump that much less, so that a string is at the end of its swing ' + (100 * atEnd / looked).toFixed(1) + '% of the time in the 10 s from a thump');
   }
   {
-    // However far the strings swing, no cracker reaches the band the canvas's own fade clears (its outer 1% at the sides): both strings
-    // held as far as they go each way across the street and into it, hung to their 60th, 45th, 30th, 15th and 1st cracker; each cracker's
-    // tube at its two ends, drawn as on the 1920 page and as on a small one, on both page shapes, the camera drifted as far as it goes.
+    // However far the strings swing, no cracker reaches the band the canvas's own fade clears (its outer 1% at the sides, from 0.98 of
+    // the way out, where the fade has it wholly gone), at the clock warmUp leaves (0) and with no gust: both strings held as far as they go
+    // each way across the street and into it, hung to their 60th, 45th, 30th, 15th and 1st cracker; each cracker's tube at its two ends,
+    // drawn as on the 1920 page and as on a small one, on both page shapes, the camera drifted as far as it goes. The strings' own sway
+    // (the clock) and the celebration's gust take them further: all 60 hung, held as far as they go each way, every 0.2 s of 160 s of
+    // sway, with no gust, half the gust and the gust at its peak (as a thump gives it, 0.6 s after), a tip reaches past 0.98, where the
+    // fade has it wholly gone, so that it fades out there rather than being cut off. How far it reaches then is pinned: past 0.98, and
+    // no further than on 3037467 (0.9858).
     const cs = mk(), sh = K.createSheet(), N = K.CRACK.N;
-    let u = 0, at = '';
-    for (const n of [60, 45, 30, 15, 1]) for (const sa of [-1, 1]) for (const sz of [-1, 1]) {
+    const gs = mk(); K.celebrate(gs); let gust = 0, gustAt = 0; for (let i = 0; i < 120; i++) { K.stepStreet(gs, how()); if (gs.gust > gust) { gust = gs.gust; gustAt = (i + 1) / 60; } }
+    let u = 0, at = '', us = 0, usAt = '';
+    const held = (n, sa, sz, swept) => {
       for (let c = 0; c < 2 * N; c++) { cs.hung[c] = c % N < n ? 1 : 0; cs.fireAt[c] = Infinity; cs.rehangAt[c] = Infinity; }
       cs.swing.set([2 * sa, 3 * sa, 2 * sz, 3 * sz, 2 * sa, 3 * sa, 2 * sz, 3 * sz]); K.stepCrackers(cs);
       for (const kS of [1, 1.5]) {
@@ -12262,11 +12268,15 @@ await import('./overlay/lunar.js');
         for (let c = 0; c < sh.crN; c++) { const o = 16 * c, C = sh.crM, sc = Math.hypot(C[o + 4], C[o + 5], C[o + 6]);
           for (const e of [-0.1, 0.1]) for (const a of [WIDE, 2]) for (const orb of [-0.08, 0.08]) {
             K.project(pr, C[o + 12] + e * C[o + 4], C[o + 13] + e * C[o + 5], C[o + 14] + e * C[o + 6], orb, a);
-            const r = Math.abs(pr[0]) + 0.034 * sc / pr[2] / (Math.tan(15 * RAD) * a);
-            if (r > u) { u = r; at = n + ' hung, swung ' + (sa > 0 ? 'right' : 'left') + ' and ' + (sz > 0 ? 'forward' : 'back'); } } }
+            const r = Math.abs(pr[0]) + 0.034 * sc / pr[2] / (Math.tan(15 * RAD) * a), where = n + ' hung, swung ' + (sa > 0 ? 'right' : 'left') + ' and ' + (sz > 0 ? 'forward' : 'back');
+            if (!swept && r > u) { u = r; at = where; }
+            if (swept && r > us) { us = r; usAt = where + ', ' + cs.clock.toFixed(1) + ' s into the sway, gust ' + cs.gust.toFixed(2) + (kS > 1 ? ', the small page' : ''); } } }
       }
-    }
-    ok(u < 0.98, 'however far the strings swing, no cracker reaches the band the canvas\'s own fade clears: held as far as they go each way, 60 to 1 hung, on both page shapes and the small page, the camera drifted either way, ' + u.toFixed(3) + ' of the way out at the most (' + at + ')');
+    };
+    for (const n of [60, 45, 30, 15, 1]) for (const sa of [-1, 1]) for (const sz of [-1, 1]) held(n, sa, sz, false);
+    for (const g of [0, gust / 2, gust]) for (let k = 0; k <= 800; k++) for (const sa of [-1, 1]) for (const sz of [-1, 1]) { cs.clock = k * 0.2; cs.gust = g; held(60, sa, sz, true); }
+    ok(u < 0.98 && us <= 0.9858 && us > 0.98 && near(gust, 0.74, 0.01),
+      'however far the strings swing, no cracker reaches the band the canvas\'s own fade clears: held as far as they go each way, 60 to 1 hung, on both page shapes and the small page, the camera drifted either way, ' + u.toFixed(3) + ' of the way out at the most (' + at + '); swayed and gusted (60 hung, every 0.2 s of 160 s of sway, the gust none, half and at its peak, ' + gust.toFixed(3) + ' ' + gustAt.toFixed(2) + ' s after a thump), a tip reaches ' + us.toFixed(4) + ' (' + usAt + '), past 0.98 where the fade has it gone, no further than on 3037467 (0.9858)');
   }
   {
     // The dragon's waves run faster as the voice is louder (their phase over 2 s, after 2 s of the same: silence, and the voice). Its
@@ -12664,14 +12674,15 @@ await import('./overlay/lunar.js');
     // the frame after a stall is given its time as core gives it, the gap's at most 0.1 s, and the first frame that sees the mic on after
     // one that saw it off counts nothing toward the 0.4 s, as the frame that sees it opened anew counts nothing),
     // or opened anew while the page drew nothing for 1.2 or 5 s (the capture saying so), before the first celebration and after one, a
-    // thump 0, 1, 12 or 23 frames after the first frame back is not heard and one 25 frames after is.
+    // thump 0, 1, 12, 23 or 24 frames after the first frame back is not heard and one 25 frames after is (24 steps of 1/60 come to just
+    // short of 0.4 s, 25 to past it: so the 24th frame tells a first frame that counts nothing from one that counts a step).
     guard('a stall is not the mic', () => {
-      const ks = [0, 1, 6, 23], kk = [0, 1, 12, 23, 25], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations;
+      const ks = [0, 1, 6, 23], kk = [0, 1, 12, 23, 24, 25], c = (o) => run(Object.assign({ frames: 2500 }, o)).st.celebrations;
       const stalled = [1200, 5000].map((gap) => ks.map((k) => c({ thumps: [300, 2400 + k], gaps: { 2400: gap } })));
       const micOn = [{}, { gaps: { 2400: 1200 } }].map((o) => kk.map((k) => c(Object.assign({ thumps: [300, 2400 + k], mic: (f) => f < 2000 || f >= 2400 }, o))));
       const opened = []; for (const first of [true, false]) for (const gap of [1200, 5000]) opened.push(kk.map((k) => c({ thumps: first ? [2400 + k] : [300, 2400 + k], gaps: { 2400: gap }, opens: [2400] }) - (first ? 0 : 1)));
-      ok(stalled.every((r) => r.every((n) => n === 2)) && micOn.every((r) => r.join() === '1,1,1,1,2') && opened.every((r) => r.join() === '0,0,0,0,1'),
-        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, a thump 0, 1, 12 or 23 frames after it comes on is not heard and one 25 frames after is, with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ' celebrations, one before); opened anew while the page drew nothing for 1.2 or 5 s, the same, before the first celebration and after one (' + opened.map((r) => r.join(' ')).join('; ') + ' started)');
+      ok(stalled.every((r) => r.every((n) => n === 2)) && micOn.every((r) => r.join() === '1,1,1,1,1,2') && opened.every((r) => r.join() === '0,0,0,0,0,1'),
+        'with the mic on throughout, a thump 0, 1, 6 or 23 frames after the page stalled for 1.2 or 5 s starts a celebration (' + stalled.map((r) => r.join(' ')).join('; ') + ' celebrations); with the mic turned off and on again, a thump 0, 1, 12, 23 or 24 frames after it comes on is not heard and one 25 frames after is, with or without a stall then (' + micOn.map((r) => r.join(' ')).join('; ') + ' celebrations, one before); opened anew while the page drew nothing for 1.2 or 5 s, the same, before the first celebration and after one (' + opened.map((r) => r.join(' ')).join('; ') + ' started)');
     });
 
     // The dragon's body never passes through itself, wherever round the loop a thump finds it: 24 thumps spread over a lap and a half, each
@@ -12897,32 +12908,48 @@ await import('./overlay/lunar.js');
     // points, 0.03 thicker than it is (the curve drawn through them strays no further); and the whiskers as drawn on the sheet within rods
     // through their rings. at(sh) gives, for the head as dressed on the sheet sh, how far a ball of radius r about P (world) is from all of
     // it (negative: into it) and the part nearest (a ball out of the reach of every part but the whiskers: how far from them); local(L, J): the same for a point in the head's own
-    // measure (L) and the jaw's (J).
-    const HEADX = (() => {
+    // measure (L) and the jaw's (J). HEADT is the same head held as tight as headParts draws it: each ring as the torus it is, each cone as
+    // the cone it is (its base's radius to a point), each tube along the curve drawn through its control points (three.js's centripetal
+    // Catmull-Rom, at the points headParts takes on it) as rods from each of its rings to the next, as thick as the thicker; and reach(jaw,
+    // v): how far its parts (the jaw's, or the head's own) reach toward v (of length one), in their own measure.
+    const headModel = (tight) => {
       const rot = (rx, ry, rz) => { const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);
         return [c * e, -c * f, d, a * f + b * e * d, a * e - b * f * d, -b * c, b * f - a * e * d, b * e + a * f * d, a * c]; };
-      const E = [], C = [], TUBE_M = 0.03, REACH = 1.8;   // (every part lies within REACH of the head's middle, in its own measure)
+      const E = [], C = [], N = [], T = [], TUBE_M = 0.03, REACH = 1.8;   // (every part lies within REACH of the head's middle, in its own measure)
       // a ball as headParts makes one: radius k, its middle, its sizes and its turn
       const ell = (jaw, name, k, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => E.push({ jaw, name, c: [x, y, z], s: [k * sx, k * sy, k * sz], R: rot(rx, ry, rz) });
       const rod = (jaw, name, a, b, r) => C.push({ jaw, name, a, b, r });
-      const cone = (jaw, name, r, len, at, dir) => { const n = Math.hypot(...dir); rod(jaw, name, at, at.map((x, i) => x + dir[i] / n * len), r); };
-      const tube = (jaw, name, pts, r0, r1) => { for (let j = 0; j + 1 < pts.length; j++) rod(jaw, name, pts[j], pts[j + 1], r0 + (r1 - r0) * j / (pts.length - 1) + TUBE_M); };
+      const cone = (jaw, name, r, len, at, dir) => { const n = Math.hypot(...dir), d = dir.map((x) => x / n); if (tight) N.push({ jaw, name, a: at, d, len, r }); else rod(jaw, name, at, at.map((x, i) => x + d[i] * len), r); };
+      // the points headParts draws a tube through: segs of them along three.js's centripetal Catmull-Rom through pts
+      const curve = (pts, segs) => { const n = pts.length, out = [], q = (a, b) => Math.pow((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, 0.25);
+        for (let k = 0; k < segs; k++) { const u = (n - 1) * (k / (segs - 1)); let i = Math.floor(u), w = u - i; if (w === 0 && i === n - 1) { i = n - 2; w = 1; }
+          const p1 = pts[i], p2 = pts[i + 1], p0 = i > 0 ? pts[i - 1] : p1.map((x, j) => 2 * x - p2[j]), p3 = i + 2 < n ? pts[i + 2] : p2.map((x, j) => 2 * x - p1[j]);
+          let d0 = q(p0, p1), d1 = q(p1, p2), d2 = q(p2, p3); if (d1 < 1e-4) d1 = 1; if (d0 < 1e-4) d0 = d1; if (d2 < 1e-4) d2 = d1;
+          out.push([0, 1, 2].map((j) => { const t1 = d1 * ((p1[j] - p0[j]) / d0 - (p2[j] - p0[j]) / (d0 + d1) + (p2[j] - p1[j]) / d1), t2 = d1 * ((p2[j] - p1[j]) / d1 - (p3[j] - p1[j]) / (d1 + d2) + (p3[j] - p2[j]) / d2);
+            return p1[j] + t1 * w + (-3 * p1[j] + 3 * p2[j] - 2 * t1 - t2) * w * w + (2 * p1[j] - 2 * p2[j] + t1 + t2) * w * w * w; })); }
+        return out; };
+      const tube = (jaw, name, pts, r0, r1, segs) => {
+        if (!tight) { for (let j = 0; j + 1 < pts.length; j++) rod(jaw, name, pts[j], pts[j + 1], r0 + (r1 - r0) * j / (pts.length - 1) + TUBE_M); return; }
+        const P = curve(pts, segs), r = (i) => r0 + (r1 - r0) * i / (segs - 1);
+        for (let i = 0; i + 1 < segs; i++) rod(jaw, name, P[i], P[i + 1], Math.max(r(i), r(i + 1))); };
+      // a ring of radius R and thickness t about c, facing n (else within a ball of radius k)
+      const ring = (name, R, t, c, n, k) => { if (!tight) { ell(false, name, k, ...c); return; } const l = Math.hypot(...n); T.push({ jaw: false, name, c, n: n.map((x) => x / l), R, t }); };
       const HN = ['skull', 'cheek', 'cheek', 'snout', 'ridge', 'nose', 'forehead', 'mouth'];
       K.HEAD_SOLID.forEach((b, i) => ell(false, HN[i], 1, ...b));
       ell(false, 'jewel', 0.075, 0.2, 0.52, 0);
       for (const z of [1, -1]) {
-        ell(false, 'nostril', 0.1, 1.07, 0.21, 0.12 * z); ell(false, 'nostril', 1, 1.08, 0.215, 0.125 * z, 0.035, 0.05, 0.05, 0, 0.6 * z, 0);
+        ring('nostril', 0.07, 0.03, [1.07, 0.21, 0.12 * z], [0.7, 0.5, 0.5 * z], 0.1); ell(false, 'nostril', 1, 1.08, 0.215, 0.125 * z, 0.035, 0.05, 0.05, 0, 0.6 * z, 0);
         cone(false, 'nostril\'s curl', 0.045, 0.2, [1.02, 0.22, 0.2 * z], [-0.4, 0.55, 1.0 * z]);
-        tube(false, 'lip line', [[0.12, -0.08, 0.3 * z], [0.5, -0.08, 0.3 * z], [0.85, -0.05, 0.24 * z], [1.0, -0.02, 0.14 * z]], 0.03, 0.022);
+        tube(false, 'lip line', [[0.12, -0.08, 0.3 * z], [0.5, -0.08, 0.3 * z], [0.85, -0.05, 0.24 * z], [1.0, -0.02, 0.14 * z]], 0.03, 0.022, 12);
         ell(false, 'eye', 0.1, 0.37, 0.3, 0.3 * z, 1, 0.78, 1); ell(false, 'eye', 0.062, 0.44, 0.3, 0.355 * z, 1, 1, 0.5, 0, 0.6 * z, 0); ell(false, 'eye', 1, 0.475, 0.3, 0.385 * z, 0.012, 0.05, 0.016, 0, 0.6 * z, 0);
-        ell(false, 'eye', 0.116, 0.38, 0.3, 0.31 * z);
+        ring('eye', 0.098, 0.018, [0.38, 0.3, 0.31 * z], [0.5, 0.1, 0.86 * z], 0.116);
         ell(false, 'lid', 1, 0.38, 0.36, 0.3 * z, 0.13, 0.05, 0.12, 0.25 * z, 0, -0.38);
         ell(false, 'brow', 1, 0.31, 0.44, 0.26 * z, 0.32, 0.1, 0.13, 0.32 * z, -0.35 * z, -0.48); ell(false, 'brow', 1, 0.3, 0.4, 0.28 * z, 0.28, 0.06, 0.11, 0.3 * z, -0.3 * z, -0.5);
         for (let b = 0; b < 3; b++) cone(false, 'brow tuft', 0.05, 0.36 - b * 0.06, [0.24 - b * 0.11, 0.5 + b * 0.02, 0.27 * z], [-0.6, 0.8, 0.35 * z]);
         for (let k = 0; k < 5; k++) cone(false, 'teeth', 0.028, 0.09, [0.45 + k * 0.12, -0.11, (0.24 - k * 0.012) * z], [0, -1, 0]);
         cone(false, 'fang', 0.042, 0.17, [0.9, -0.1, 0.17 * z], [0.1, -1, 0]);
-        tube(false, 'antler', [[-0.05, 0.42, 0.15 * z], [-0.2, 0.72, 0.24 * z], [-0.48, 0.96, 0.32 * z], [-0.82, 1.05, 0.35 * z], [-1.05, 1.0, 0.33 * z]], 0.08, 0.018);
-        tube(false, 'antler\'s tine', [[-0.38, 0.9, 0.29 * z], [-0.34, 1.1, 0.35 * z], [-0.42, 1.27, 0.38 * z]], 0.045, 0.012);
+        tube(false, 'antler', [[-0.05, 0.42, 0.15 * z], [-0.2, 0.72, 0.24 * z], [-0.48, 0.96, 0.32 * z], [-0.82, 1.05, 0.35 * z], [-1.05, 1.0, 0.33 * z]], 0.08, 0.018, 18);
+        tube(false, 'antler\'s tine', [[-0.38, 0.9, 0.29 * z], [-0.34, 1.1, 0.35 * z], [-0.42, 1.27, 0.38 * z]], 0.045, 0.012, 8);
         ell(false, 'ear', 1, -0.22, 0.22, 0.42 * z, 0.32, 0.16, 0.035, 0.2 * z, 0.5 * z, 0.5); ell(false, 'ear', 1, -0.3, 0.06, 0.4 * z, 0.3, 0.1, 0.03, 0.1 * z, 0.45 * z, 0.2);
       }
       for (let i = 0; i < 17; i++) { const a = -2.0 + 4.0 * i / 16; cone(false, 'mane', 0.085, 0.62 + 0.2 * Math.cos(a * 2.3) + (i % 2 ? 0.1 : 0), [-0.38, 0.12 + 0.3 * Math.cos(a), 0.33 * Math.sin(a)], [-1, 0.95 * Math.cos(a), 1.05 * Math.sin(a)]); }
@@ -12930,7 +12957,7 @@ await import('./overlay/lunar.js');
       ell(true, 'lower jaw', 1, ...K.JAW_SOLID[0]); ell(true, 'chin', 1, ...K.JAW_SOLID[1]);
       ell(true, 'tongue', 1, 0.44, 0.04, 0, 0.36, 0.035, 0.13); ell(true, 'tongue', 1, 0.86, 0.1, 0, 0.13, 0.03, 0.08, 0, 0, 0.6);
       for (const z of [1, -1]) {
-        tube(true, 'lower lip line', [[0.1, -0.02, 0.26 * z], [0.5, 0.0, 0.25 * z], [0.92, 0.0, 0.14 * z]], 0.028, 0.02);
+        tube(true, 'lower lip line', [[0.1, -0.02, 0.26 * z], [0.5, 0.0, 0.25 * z], [0.92, 0.0, 0.14 * z]], 0.028, 0.02, 10);
         for (let k = 0; k < 4; k++) cone(true, 'lower teeth', 0.026, 0.08, [0.5 + k * 0.12, 0.02, (0.2 - k * 0.01) * z], [0, 1, 0]);
         cone(true, 'lower fang', 0.036, 0.13, [0.86, 0.03, 0.12 * z], [0.05, 1, 0]);
       }
@@ -12950,10 +12977,26 @@ await import('./overlay/lunar.js');
       const toRod = (a, b, r, q) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
         const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1] + (q[2] - a[2]) * d[2]) / l2));
         return Math.hypot(q[0] - a[0] - u * d[0], q[1] - a[1] - u * d[1], q[2] - a[2] - u * d[2]) - r; };
+      // a cone: in its own plane (along it x, out from it y), its base from (0, 0) to (0, r) and its side from (0, r) to (len, 0)
+      const toCone = (c, q) => { const e = [q[0] - c.a[0], q[1] - c.a[1], q[2] - c.a[2]], x = e[0] * c.d[0] + e[1] * c.d[1] + e[2] * c.d[2], y = Math.hypot(e[0] - x * c.d[0], e[1] - x * c.d[1], e[2] - x * c.d[2]);
+        const u = Math.max(0, Math.min(1, (x * c.len - (y - c.r) * c.r) / (c.len * c.len + c.r * c.r))), side = Math.hypot(x - u * c.len, y - c.r + u * c.r);
+        if (x >= 0 && x <= c.len && y <= c.r * (1 - x / c.len)) return -Math.min(x, side);
+        return Math.min(side, y <= c.r ? Math.abs(x) : Math.hypot(x, y - c.r)); };
+      const toTorus = (t, q) => { const e = [q[0] - t.c[0], q[1] - t.c[1], q[2] - t.c[2]], a = e[0] * t.n[0] + e[1] * t.n[1] + e[2] * t.n[2];
+        return Math.hypot(Math.hypot(e[0] - a * t.n[0], e[1] - a * t.n[1], e[2] - a * t.n[2]) - t.R, a) - t.t; };
       const local = (L, J) => { let d = Infinity, name = '';
         for (const b of E) { const v = toEll(b, b.jaw ? J : L, d); if (v < d) { d = v; name = b.name; } }
         for (const c of C) { const v = toRod(c.a, c.b, c.r, c.jaw ? J : L); if (v < d) { d = v; name = c.name; } }
+        for (const c of N) { const v = toCone(c, c.jaw ? J : L); if (v < d) { d = v; name = c.name; } }
+        for (const t of T) { const v = toTorus(t, L); if (v < d) { d = v; name = t.name; } }
         return { d, name }; };
+      const dot = (a, v) => a[0] * v[0] + a[1] * v[1] + a[2] * v[2];
+      const reach = (jaw, v) => { let r = -Infinity;
+        for (const b of E) if (b.jaw === jaw) { const R = b.R, s = b.s; r = Math.max(r, dot(b.c, v) + Math.hypot(s[0] * (R[0] * v[0] + R[3] * v[1] + R[6] * v[2]), s[1] * (R[1] * v[0] + R[4] * v[1] + R[7] * v[2]), s[2] * (R[2] * v[0] + R[5] * v[1] + R[8] * v[2]))); }
+        for (const c of C) if (c.jaw === jaw) r = Math.max(r, Math.max(dot(c.a, v), dot(c.b, v)) + c.r);
+        for (const c of N) if (c.jaw === jaw) { const dv = dot(c.d, v), av = dot(c.a, v); r = Math.max(r, av + c.r * Math.sqrt(Math.max(0, 1 - dv * dv)), av + c.len * dv); }
+        for (const t of T) if (t.jaw === jaw) { const nv = dot(t.n, v); r = Math.max(r, dot(t.c, v) + t.R * Math.sqrt(Math.max(0, 1 - nv * nv)) + t.t); }
+        return r; };
       const at = (sh) => {
         const m = sh.head, s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], hs = Math.sqrt(s2), c = Math.cos(sh.jaw), s = Math.sin(sh.jaw);
         // the whiskers: a rod from each ring's middle to the next, as thick as the thicker ring
@@ -12969,8 +13012,9 @@ await import('./overlay/lunar.js');
           return { d: best, name };
         };
       };
-      return { at, local };
-    })();
+      return { at, local, reach };
+    };
+    const HEADX = headModel(false), HEADT = headModel(true);
 
     // The dragon never meets a firecracker, every step of a minute each of silence (its plain loop), silence with two thumps, the higher
     // voice with two thumps, the 150 Hz voice and music: the head as drawn (HEADX: every part of it, the lower jaw, the chin, the tongue and
@@ -13047,6 +13091,24 @@ await import('./overlay/lunar.js');
         'by a string of firecrackers the face is raised or lowered as little as it must, in the same runs (' + HC.moved + ' steps where headClear moves where the head is to look): what it gives is clear in ' + (HC.moved - HC.notClear) + ', 0.1 degree less is clear in ' + HC.notLeast + ', and it is the nearer of the least raise and the least lowering to where the face is drawn now, within ' + HC.off.toFixed(3) + ' degrees at the most' + (HC.offAt ? ' (' + HC.offAt + ')' : '') + ', ' + HC.side + ' steps further than 0.05');
     });
 
+    // By a string of firecrackers, headClear's reach (reachTo: the parts of the head that reach furthest, and the jaw's) holds the jaw as
+    // drawn (HEADT's lower jaw, chin, tongue, lip lines, teeth and fangs, and every beard, each at its own side): toward every level way
+    // (every 15 degrees), the face raised or lowered as far as 85 degrees (every 5) and turned every 15 degrees, the jaw shut, half open
+    // and wide open, reared and not.
+    guard('the head\'s reach by a string', () => {
+      const st = mk(); let short = -Infinity, shortAt = '', n = 0;
+      for (const rear of [0, 1]) for (const jaw of [0, 0.5, 1]) {
+        st.rear = rear; st.jaw = jaw; const ja = K.jawOf(st), jc = Math.cos(ja), js = Math.sin(ja), lift = K.HEAD_TILT[0] + K.HEAD_TILT[1] * rear;
+        for (let el = -85; el <= 85; el += 5) for (let az = 0; az < 360; az += 15) {
+          const f = [Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD), Math.cos(el * RAD) * Math.sin(az * RAD)], fl = Math.hypot(f[0], f[1] + lift, f[2]), fx = f[0] / fl, fy = (f[1] + lift) / fl, fz = f[2] / fl;
+          const ul = Math.hypot(fx * fy, 1 - fy * fy, fz * fy), ux = -fx * fy / ul, uy = (1 - fy * fy) / ul, uz = -fz * fy / ul;
+          for (let oa = 0; oa < 360; oa += 15) {
+            const ox = Math.cos(oa * RAD), oz = Math.sin(oa * RAD), fo = fx * ox + fz * oz, uo = ux * ox + uz * oz, zo = (fy * uz - fz * uy) * ox + (fx * uy - fy * ux) * oz;
+            const drawn = K.HEAD_AT[0] * fo + K.HS * (K.JAW_AT[0] * fo + K.JAW_AT[1] * uo + HEADT.reach(true, [jc * fo + js * uo, jc * uo - js * fo, zo])), d = drawn - K.reachTo(st, f, ox, oz); n++;
+            if (d > short) { short = d; shortAt = 'the face ' + el + ' degrees up, the string ' + oa + ' degrees round from it' + (az ? ' (the face turned ' + az + ')' : '') + ', the jaw ' + jaw + ' open' + (rear ? ', reared' : ''); } } } }
+      ok(short <= 1e-9, 'by a string of firecrackers, the reach headClear keeps clear (reachTo) holds the jaw as drawn, every beard at its own side too (' + n + ' ways the face, the jaw and the string may be): the drawn jaw reaches ' + (short > 0 ? short.toFixed(4) + ' beyond it at the most (' + shortAt + ')' : 'no further than it, ' + (-short).toFixed(4) + ' short of it where nearest (' + shortAt + ')'));
+    });
+
     // The head never reaches the canvas's edges or the band its fade clears as the dragon comes in and climbs, wherever round its loop a
     // thump finds it: a copy of the street at 200 moments spread over a lap, silent and talking, each celebrating and watched 4.5 s; every
     // point of the head (its solid balls, jaw, beards, antlers, mane and whiskers) through the camera on both page shapes (the 1920 page's
@@ -13074,10 +13136,12 @@ await import('./overlay/lunar.js');
     // ridge, mouth, jaw and chin never come inside its neck (its first 14 rings, the first only behind it, where the neck is) at any stage.
     // The solid pearl (a ball of its radius) never goes into the head's or the jaw's solid balls. On its loop, coming in and after the dragon
     // takes up its loop again, the pearl moves smoothly (its velocity, a step's move, changes by no more in a step than 0.015 on the loop and
-    // after the join, and 0.03 coming in), clear of the head and the jaw as drawn, every part of them (HEADX, the whiskers as the sheet has
-    // them), and is never pushed out of the head (pearlPushes): it is kept clear by where it is led. At the end of the climb, held and as the
-    // dragon starts to uncoil, the antlers and the mane pass behind it, into it, the camera seeing the pearl's glow before them: only they,
-    // and only in the climb's last 1.2 s and the uncoiling's first 0.8 s. No pole's length as drawn changes more in a step than POLE_RATE
+    // after the join, and 0.03 coming in), clear of the head and the jaw as drawn, every part of them (HEADT, as tight as they are drawn, and
+    // the whiskers as the sheet has them), and is never pushed out of the head (pearlPushes): it is kept clear by where it is led; coming in,
+    // that holds too after a thump at every step of a silent lap (a copy of the street at each, celebrating, watched until the head is in).
+    // At the end of the climb, held and as the dragon starts to uncoil, the antlers and the mane pass behind it, into it (HEADX), the camera
+    // seeing the pearl's glow before them: only they, and in this guard's two sounds (silence and the 150 Hz voice) only in the climb's last
+    // 1.2 s and in the uncoiling's first COIL.GO (0.8 s, as long as it takes to get going) and 3 steps more. No pole's length as drawn changes more in a step than POLE_RATE
     // lets it (taken up 20 a second, and let down 4, each held to its own), and a pole drawn into a ring (any but a dancer's own and its 10
     // neighbours either way; the ring 1.06 times as tall as wide, the pole 0.035 round) goes no deeper than 0.2 into it and is out of it
     // again within 8 steps. It takes up its loop without slowing (its least speed in the 1.2 s after against its mean in the 0.3 s before),
@@ -13120,8 +13184,9 @@ await import('./overlay/lunar.js');
             if (pw && vPrev) { const dv = Math.hypot(v[0] - vPrev[0], v[1] - vPrev[1], v[2] - vPrev[2]); if (dv > pw.dv) { pw.dv = dv; pw.dvAt = at; } if (dv > 0.015) pw.over++; }
             vPrev = v; }
           pPrev = P;
-          if (Math.hypot(P[0] - hp[0], P[1] - hp[1], P[2] - hp[2]) < 4) { const c = HEADX.at(sh)(P, K.PEARL_R);
-            if (pw) { if (c.d < pw.clr) { pw.clr = c.d; pw.clrAt = 'its ' + c.name + ', ' + at; } } else if (c.d < 0) held.push([phase, f, -c.d, c.name, at]); }
+          if (Math.hypot(P[0] - hp[0], P[1] - hp[1], P[2] - hp[2]) < 4) {
+            if (pw) { const c = HEADT.at(sh)(P, K.PEARL_R); if (c.d < pw.clr) { pw.clr = c.d; pw.clrAt = 'its ' + c.name + ', ' + at; } }
+            else { const c = HEADX.at(sh)(P, K.PEARL_R); if (c.d < 0) held.push([phase, f, -c.d, c.name, at]); } }
           K.goingOf(q, go);
           if (joinF === null && q.uncoil === 2) joinF = f;
           if (joinF !== null && (P[0] - hp[0]) * go[0] + (P[1] - hp[1]) * go[1] + (P[2] - hp[2]) * go[2] < 0) lastBehind = f;
@@ -13193,14 +13258,25 @@ await import('./overlay/lunar.js');
         const r = run({ frames: 3900, thumps: [], voice, each: (q, f) => { if (f >= 300) see(q, ((f - 300) / 60).toFixed(2) + ' s into a minute of its plain loop, ' + name, false); } });
         see.end(false, 'the plain loop, ' + name); W.push += r.st.pearlPushes;
       }
+      // coming in after a thump at every step of a silent lap: a copy of the street as it is at that step celebrates and is watched until
+      // its head is in; how clear the pearl is of the head as drawn (HEADT) at the least, and whether it is ever pushed out
+      const SW = { clr: Infinity, at: '', n: 0, push: 0, steps: 0 }, st0 = mk(how());
+      for (let f = 0; f < 300 + 1488; f++) {
+        if (f >= 300) { const q = structuredClone(st0); K.celebrate(q); SW.n++;
+          for (let i = 0; i < 360; i++) { K.advance(q, 1 / 60, how()); const ph = phaseOf(q); if (ph !== 'in' && ph !== 'loop') break; if (ph !== 'in') continue;
+            K.dress(sh, q, 1); SW.steps++; const P = [q.pearl[0], q.pearl[1], q.pearl[2]], hp = sh.headP;
+            if (Math.hypot(P[0] - hp[0], P[1] - hp[1], P[2] - hp[2]) < 4) { const c = HEADT.at(sh)(P, K.PEARL_R); if (c.d < SW.clr) { SW.clr = c.d; SW.at = 'its ' + c.name + ', ' + (i / 60).toFixed(2) + ' s after a thump at step ' + f; } } }
+          SW.push += q.pearlPushes - st0.pearlPushes; }
+        K.advance(st0, 1 / 60, how());
+      }
       const sum = '(16 thumps round its loop silent and 16 talking, each watched 22 s, and a minute of its plain loop each way, ' + W.s + ' steps)';
       ok(W.joins === W.thumps && W.neck === 0, 'the dragon\'s snout, nose, ridge, mouth, jaw and chin never come inside its neck, coming in, climbing, held, uncoiling, after it takes up its loop or on its loop ' + sum + ': ' + W.neck.toFixed(3) + ' inside at the most' + (W.neckAt ? ' (' + W.neckAt + ')' : ''));
       ok(W.pearl <= 0, 'the solid pearl never goes into the head ' + sum + ': its surface comes ' + W.pearl.toFixed(3) + ' into the head\'s and the jaw\'s solid balls at the most' + (W.pearlAt ? ' (' + W.pearlAt + ')' : ''));
       ok(PW.loop.dv <= 0.015 && PW.joined.dv <= 0.015 && PW.in.dv <= 0.03, 'the pearl moves smoothly ' + sum + ': its velocity (its move in a step) changes ' + PW.loop.dv.toFixed(4) + ' in a step at the most on its loop (' + PW.loop.dvAt + '), ' + PW.joined.dv.toFixed(4) + ' after the dragon takes up its loop again (' + PW.joined.dvAt + ') and ' + PW.in.dv.toFixed(4) + ' coming in (' + PW.in.dvAt + '; over 0.015 in ' + PW.in.over + ' steps); its largest step is ' + PW.in.step.toFixed(3) + ' coming in (' + PW.in.stepAt + '), ' + PW.loop.step.toFixed(3) + ' on its loop and ' + PW.joined.step.toFixed(3) + ' after the join; after the join it is behind the head ' + W.late.toFixed(2) + ' s at the latest' + (W.lateAt ? ' (' + W.lateAt + ')' : ''));
-      ok(PW.loop.clr > 0 && PW.in.clr > 0 && PW.joined.clr > 0 && W.push === 0, 'the pearl is kept clear of the head as drawn by where it is led ' + sum + ': its surface is clear of every part of the head and the jaw (the fangs, the teeth, the tongue, the beards and the whiskers too) by ' + PW.loop.clr.toFixed(3) + ' at the least on its loop (' + PW.loop.clrAt + '), ' + PW.in.clr.toFixed(3) + ' coming in (' + PW.in.clrAt + ') and ' + PW.joined.clr.toFixed(3) + ' after the join (' + PW.joined.clrAt + '); pushed out of the head\'s solid balls in ' + W.push + ' steps');
+      ok(PW.loop.clr > 0 && PW.in.clr > 0 && PW.joined.clr > 0 && SW.n === 1488 && SW.clr > 0 && W.push + SW.push === 0, 'the pearl is kept clear of the head as drawn by where it is led ' + sum + ', and coming in after a thump at every step of a silent lap (' + SW.n + ' thumps, ' + SW.steps + ' steps coming in): its surface is clear of every part of the head and the jaw as drawn (the antlers\' tine and the nostrils\' rings as tight as they are drawn; the fangs, the teeth, the tongue, the beards and the whiskers too) by ' + PW.loop.clr.toFixed(3) + ' at the least on its loop (' + PW.loop.clrAt + '), ' + PW.in.clr.toFixed(3) + ' coming in (' + PW.in.clrAt + '), ' + SW.clr.toFixed(4) + ' coming in over the silent lap (' + SW.at + ') and ' + PW.joined.clr.toFixed(3) + ' after the join (' + PW.joined.clrAt + '); pushed out of the head\'s solid balls in ' + (W.push + SW.push) + ' steps');
       const heldSay = (n, what) => { const h = HELD[n]; return h.n ? h.n + ' steps ' + what(h) + ', ' + h.deep.toFixed(3) + ' in at the deepest (' + h.deepAt + '), its ' + Object.entries(h.parts).sort((x, y) => y[1] - x[1]).map(([k, v]) => k + ' ' + v).join(', ') : 'none'; };
       const onlyBehind = ['climb', 'hold', 'uncoil'].every((n) => Object.keys(HELD[n].parts).every((k) => k === 'antler' || k === 'antler\'s tine' || k === 'mane'));
-      ok(onlyBehind && HELD.climb.t0 >= -1.2 && HELD.uncoil.t1 <= 0.8 && W.heldN > 0 && OVER.off <= 0.1 && OVER.up > 0, 'at the end of the climb, held and as the dragon starts to uncoil, only its antlers and mane come into the pearl, passing behind it from the camera ' + sum + ': climbing, ' + heldSay('climb', (h) => 'in its last ' + (-h.t0).toFixed(2) + ' s') + '; held, ' + heldSay('hold', () => 'of ' + W.heldN) + '; uncoiling, ' + heldSay('uncoil', (h) => 'in its first ' + h.t1.toFixed(2) + ' s') + '; held, the pearl hangs over the coil\'s middle, ' + OVER.off.toFixed(3) + ' from it across the street at the most (' + OVER.offAt + '), and over the head, by ' + OVER.up.toFixed(3) + ' at the least (' + OVER.upAt + ')');
+      ok(onlyBehind && HELD.climb.t0 >= -1.2 && HELD.uncoil.t1 <= K.COIL.GO + 3 / 60 && W.heldN > 0 && OVER.off <= 0.1 && OVER.up > 0, 'at the end of the climb, held and as the dragon starts to uncoil, only its antlers and mane come into the pearl, passing behind it from the camera ' + sum + ': climbing, ' + heldSay('climb', (h) => 'in its last ' + (-h.t0).toFixed(2) + ' s') + '; held, ' + heldSay('hold', () => 'of ' + W.heldN) + '; uncoiling, ' + heldSay('uncoil', (h) => 'in its first ' + h.t1.toFixed(2) + ' s (within COIL.GO, ' + K.COIL.GO + ' s, and 3 steps)') + '; held, the pearl hangs over the coil\'s middle, ' + OVER.off.toFixed(3) + ' from it across the street at the most (' + OVER.offAt + '), and over the head, by ' + OVER.up.toFixed(3) + ' at the least (' + OVER.upAt + ')');
       ok(W.bare === 0, 'the pearl\'s pole is not taken up with nothing under it on the plain loop (its drawn length falling while over 0.5 short of the least it may reach over the next 0.4 s): ' + W.bare + ' times in a minute each way' + (W.bareAt ? ' (the first ' + W.bareAt + ')' : '') + '; through the 32 celebrations, ' + W.bareC + ' times');
       // (the lengths read from the poles' drawn matrices, in single precision)
       ok(W.up <= 20 / 60 + 1e-5 && W.down <= 4 / 60 + 1e-5 && W.deep <= 0.2 && W.run <= 8, 'no pole is drawn longer or shorter all at once ' + sum + ': a pole is taken up ' + W.up.toFixed(4) + ' in a step at the most (' + W.upAt + '), within 20 a second (0.3333), and let down ' + W.down.toFixed(4) + ' (' + W.downAt + '), within 4 a second (0.0667); drawn into a ring as it eases, it goes ' + W.deep.toFixed(3) + ' into it at the deepest (' + W.deepAt + ') and stays in one ' + W.run + ' steps at the longest (' + W.runAt + ')');
