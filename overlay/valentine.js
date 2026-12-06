@@ -39,10 +39,6 @@
   function settle(v) {
     return Math.abs(v) < 1e-4 ? 0 : v;
   }
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  }
   // A number 0 to 1 from two whole numbers: what is fixed about a heart, made from its column and its place on it.
   function hash01(a, b) {
     let h = Math.imul((a | 0) ^ Math.imul(b | 0, 0x9E3779B1), 0x85EBCA6B) >>> 0;
@@ -1864,7 +1860,7 @@
     BPM, DUB, LUB_GAP, DIM, SWELL, RING, NRING, OWN, FILL, DRAIN, SHOCK, GLOW,
     NONE, FLIGHT, LOVE, GOLDEN, GOING, DRAINING, SETTLING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, ARROW, PART, CONFETTI,
     SPOOL, CPOOL, TRAIL, DEAD, MOTE, DUST, FOOT, THREAD_W, KNOT_R, HALOS, LINGER, KEY, PAPER_L, GOLD_C, GOLD_DK, THREAD_C, RING_C, RUBY_C,
-    frameFor, project, orbitAt, densityOf, pulseOf, cupidOf, driftOf, runOf, loudness, settle, rng, hash01, lin, follow,
+    frameFor, project, orbitAt, densityOf, pulseOf, cupidOf, driftOf, runOf, loudness, settle, hash01, lin, follow,
     sdHeart, sdW, sdWin, rhoOf, heightOf, bowZ, outline,
     createHeart, lay, layOut, fit, rand, voiceStep, leadOf, hear, looks, snapLooks, levels, rowAt, markOf, columnStep, leadShare, heartStep,
     threadStep, bendAt, threadAt, threadSlope, lightAt, swellAt, beatStep, lub, ring, ringStep, rubyFrame, inRuby, rubyStep, lodgeOf, loose, bez, arrowStep, frameAlong, along, part, strike,

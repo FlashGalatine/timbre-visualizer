@@ -14407,6 +14407,187 @@ await import('./overlay/valentine.js');
     }
   }
 
+  // MORE OF WHAT IS DRAWN AND HOW IT MOVES
+  {
+    const same3 = (a, b, tol = 1e-9) => near(a[0], b[0], tol) && near(a[1], b[1], tol) && near(a[2], b[2], tol);
+    const at32 = (arr, o, want, tol = 1e-5) => want.every((w, k) => near(arr[o + k], Math.fround(w), tol * Math.max(1, Math.abs(w))));
+    const INNER = V.lin([255, 74, 58]), ROSEGOLD = V.lin([255, 180, 122]), FACE = [[179, 23, 46], [184, 41, 79], [142, 18, 38]].map((c) => V.lin(c));
+
+    // The arrow's flight: from a place 1.55 above where it lodges and 1 toward the camera, as far out to its side as puts its tail 0.86 of the
+    // way to the canvas's edge, on a quadratic arc whose middle point lies half the way back along the lodge's line, 0.25 higher and 0.15
+    // nearer the camera, into the lodge (followed as the ruby swings); u = tau (1.2 - 0.2 tau) of the way along it at a share tau of the
+    // flight's time (0.05 s to the strike at 0.55 s); pointing along the arc. Its streak is at full strength in flight and fades from the
+    // strike, by 1/e each 0.12 s.
+    {
+      const hr = mk(); hr.clock = 2; V.thump(hr, how()); const LD = V.lodgeOf(hr, new Float64Array(6)), side = hr.side;
+      const chord = Math.hypot(LD[0] - hr.p0[0], LD[1] - hr.p0[1], LD[2] - hr.p0[2]);
+      V.project(pr, hr.p0[0] + side * 1.7 * 0.5 * 0.86, hr.p0[1] + 0.25, 1, V.orbitAt(hr.clock, hr.drift), WIDE, false);
+      let start = near(hr.p0[1], LD[1] + 1.55, 1e-12) && hr.p0[2] === 1 && Math.sign(hr.p0[0]) === side && near(Math.abs(pr[0]), 0.86, 1e-6)
+        && same3(hr.p1, [LD[0] - LD[3] * chord * 0.5, LD[1] - LD[4] * chord * 0.5 + 0.25, LD[2] - LD[5] * chord * 0.5 + 0.15], 1e-12) && same3(hr.p2, LD, 1e-12);
+      let arc = true, streak = true, inFlight = 0, lodged = 0;
+      for (let i = 0; i < 120; i++) {
+        const flying = hr.stage === 1; V.stepHeart(hr, how());
+        if (flying) {
+          inFlight++; V.lodgeOf(hr, LD);
+          const tau = Math.min(1, Math.max(0, (hr.clock - hr.thumpAt - 0.05) / 0.5)), u = tau * (1.2 - 0.2 * tau);
+          const B = [0, 1, 2].map((k) => (1 - u) * (1 - u) * hr.p0[k] + 2 * (1 - u) * u * hr.p1[k] + u * u * LD[k]), D = [0, 1, 2].map((k) => 2 * (1 - u) * (hr.p1[k] - hr.p0[k]) + 2 * u * (LD[k] - hr.p1[k])), dl = Math.hypot(...D);
+          if (!same3(hr.apos, B, 1e-9) || !same3(hr.adir, D.map((v) => v / dl), 1e-9) || !same3(hr.p2, LD, 1e-12)) arc = false;
+        }
+        if (hr.aOn && !hr.lodged && hr.trailA !== 1) streak = false;
+        if (hr.aOn && hr.lodged) { lodged++; if (Math.abs(hr.trailA - Math.exp(-(hr.clock - hr.flashAt) / 0.12)) > 1e-4) streak = false; }
+      }
+      ok(start && arc && streak && inFlight > 25 && lodged > 60,
+        'the arrow\'s flight: from 1.55 above where it lodges and 1 toward the camera, its tail 0.86 of the way to the canvas\'s edge, on a quadratic arc bowed 0.25 up and 0.15 toward the camera into the lodge as the ruby swings, eased along it, pointing along it; its streak at full strength in flight, fading from the strike by 1/e each 0.12 s');
+    }
+
+    // The ruby's light and the paper's push, through a set piece at Pulse strength 100: the core's light at the ruby's middle, its colour from
+    // (255, 74, 58) toward rose-gold (255, 180, 122) with the set piece's flush; the glass's own glow (255, 74, 58) warmed toward (.., 0.2,
+    // 0.07) by 0.6 of the flush, as strong as 0.1 and 0.45 of the core's glow, 0.75 at most. Each paper heart where it hangs, pushed out from
+    // the core by the heart's own rings (0.04 at Pulse strength 100, none at 50 or under, in a band 0.07 wide round each) and the strike's
+    // shockwave (from the window's rim out to 1.1 in 0.55 s, 0.07 strong and dying from 0.4 s to 0.9 s, a band 0.08 wide); the paper's
+    // shader handed the same push.
+    {
+      const hr = mk(how({ pulse: 1 })), P = new Float64Array(3); let light = true, push = true, byRings = 0, shocked = 0, flushed = 0;
+      for (let i = 0; i < 60 * 14; i++) {
+        if (i === 300) V.thump(hr, how({ pulse: 1 }));
+        V.stepHeart(hr, how({ pulse: 1 }));
+        if (i % 3) continue;
+        const sh = V.createSheet(); V.dress(sh, hr); const fl = hr.flush;
+        if (!same3(sh.coreP, hr.rubyP, 0) || !same3(sh.coreC, [0, 1, 2].map((q) => INNER[q] + (ROSEGOLD[q] - INNER[q]) * fl), 1e-12)
+          || !same3(sh.rubyE, [INNER[0], INNER[1] + (0.2 - INNER[1]) * fl * 0.6, INNER[2] + (0.07 - INNER[2]) * fl * 0.6], 1e-12) || !near(sh.rubyEI, Math.min(0.75, 0.1 + 0.45 * hr.glow), 1e-12) || sh.glow !== hr.glow || sh.flush !== fl) light = false;
+        const nudge = 0.04 * ss(0.5, 1, hr.pulse), shock = hr.clock - hr.shockAt, sR = 0.385 + (1.1 - 0.385) * Math.min(1, Math.max(0, shock / 0.55)), sA = shock < 0.9 ? 0.07 * (1 - ss(0.4, 0.9, shock)) : 0;
+        if (!near(sh.nudge, nudge, 1e-12) || !near(sh.shockR, sR, 1e-12) || !near(sh.shockA, sA, 1e-12)) push = false;
+        if (sA > 0) shocked++;
+        if (fl > 0.5) flushed++;
+        let most = 0;
+        for (let h = 0; h < hr.hearts; h++) {
+          let p = 0; for (let r = 0; r < 6; r++) if (hr.rOn[r] && hr.rKind[r] === 0) { const d = (hr.rho[h] - hr.rR[r]) / 0.07; p += nudge * hr.rA[r] * Math.exp(-d * d); }
+          most = Math.max(most, p);
+          if (sA > 0) { const d = (hr.rho[h] - sR) / 0.08; p += sA * Math.exp(-d * d); }
+          const dx = hr.hx[h], dy = hr.hy[h] - 0.26, dl = Math.hypot(dx, dy) || 1;
+          V.threadAt(hr, hr.ht[h], hr.u[h], P, 0);
+          if (!at32(sh.paperM, 16 * h + 12, [P[0] + p * dx / dl, P[1] + p * dy / dl, P[2]])) push = false;
+        }
+        if (most > 0.005) byRings++;
+      }
+      ok(light && push && byRings > 30 && shocked >= 15 && flushed > 30,
+        'the ruby\'s light: the core\'s at its middle, warming toward rose-gold with the set piece\'s flush, the glass\'s own glow warmed by 0.6 of it and as strong as 0.1 and 0.45 of the core\'s glow; each paper heart pushed out from the core by the heart\'s own rings at Pulse strength 100 and by the strike\'s shockwave, its shader handed the same (of 280 moments looked at, ' + byRings + ' with a heart pushed more than 0.005 by the rings, ' + shocked + ' in the shockwave, ' + flushed + ' more than half flushed)');
+    }
+
+    // Each paper heart's face (crimson, deep rose or garnet) and what the paper's shader needs of it (its own seed, how far out it hangs, whether
+    // it is at the outline) are sent once for each layout, and again when the heart is laid out for another page.
+    {
+      const hr = mk(), sh = V.createSheet(); let good = true;
+      for (const small of [0, 1]) {
+        if (small) { V.layOut(hr, 1); V.snapLooks(hr, how()); }
+        V.dress(sh, hr);
+        if (sh.laid !== hr.laid) good = false;
+        for (let h = 0; h < hr.hearts; h++) if (!at32(sh.paperF, 3 * h, FACE[hr.face[h]], 1e-6) || !at32(sh.paperI, 4 * h, [hr.hseed[h], hr.rho[h], hr.rim[h], 0], 1e-6)) good = false;
+      }
+      ok(good && hr.small === 1, 'each paper heart\'s face (crimson, deep rose or garnet) and its own seed, how far out it hangs and whether it is at the outline are sent once for each layout, and again when the heart is laid out for another page');
+    }
+
+    // A throw of confetti taken apart again: each piece's speed (out of its sideways, upward and toward-the-camera parts) 0.35 to 1 of the
+    // burst's power and a quarter to all of it upward. Then a piece's fall, step by step, exactly: its speed drawn toward the rocking target (0.45
+    // sin(3.1 t + its phase) across, -0.55 times 0.75 to 1.25 by |cos| of the same down, 0.15 cos(2.3 t + its phase) in depth) at 2.4 a second,
+    // and moved by it; turned by its spin, 0.6 of it plus 0.4 as it rocks.
+    {
+      const hr = mk(); hr.clock = 4; V.confettiBurst(hr, 0, 2.2, 0, 200, 2.6);
+      let throws = true;
+      for (let i = 0; i < hr.confetti; i++) {
+        const o = 3 * i, vx = hr.cVel[o], vy = hr.cVel[o + 1], vz = hr.cVel[o + 2] - 0.9, g = (S) => (vx / (S - 0.4 * vy / 0.85)) ** 2 + (vz / (0.45 * S)) ** 2 - 1;
+        let lo = 0.4 * vy / 0.85 + 1e-12, hi = 100; for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (g(m) > 0) lo = m; else hi = m; }
+        const S = 0.5 * (lo + hi), U = vy / (0.85 * S);
+        if (S < 0.35 * 2.6 - 1e-6 || S > 2.6 + 1e-6 || U < 0.25 - 1e-6 || U > 1 + 1e-6) throws = false;
+      }
+      const one = mk(); one.clock = 1; V.confettiBurst(one, 0, 2.2, 0.2, 1, 2.6);
+      let fall = true; const k = 2.4, e = Math.exp(-k * STEP), m = (1 - e) / k;
+      for (let s = 0; s < 240; s++) {
+        const p = [one.cPos[0], one.cPos[1], one.cPos[2]], v = [one.cVel[0], one.cVel[1], one.cVel[2]], ang = one.cAng[0];
+        one.clock += STEP; V.confettiStep(one);
+        const t = one.clock, ph = one.cPh[0], tg = [0.45 * Math.sin(t * 3.1 + ph), -0.55 * (0.75 + 0.5 * Math.abs(Math.cos(t * 3.1 + ph))), 0.15 * Math.cos(t * 2.3 + ph)];
+        for (let q = 0; q < 3; q++) if (!near(one.cVel[q], tg[q] + (v[q] - tg[q]) * e, 1e-12) || !near(one.cPos[q], p[q] + tg[q] * STEP + (v[q] - tg[q]) * m, 1e-12)) fall = false;
+        if (!near(one.cAng[0], ang + one.cSpin[0] * STEP * (0.6 + 0.4 * Math.abs(Math.sin(t * 3.1 + ph))), 1e-12) || one.confetti !== 1) fall = false;
+      }
+      ok(throws && hr.confetti === 200 && fall,
+        'a throw of confetti taken apart again: each piece thrown 0.35 to 1 of the burst\'s power, a quarter to all of it upward; a piece\'s fall, step by step, exactly: drawn at 2.4 a second toward a target rocking 0.45 a second across at 3.1 radians a second, falling 0.55 times 0.75 to 1.25 and drifting 0.15 in depth, and turned by 0.6 to 1 of its spin as it rocks');
+    }
+
+    // The idle wave crosses the heart left to right, each column turning as the wave's 6 s reach it (0.02 of the way into its own share, the
+    // right end of the heart half a wave behind the left); the slow drift's phase is a run's own, each column of it 0.3 at most off it, so a
+    // run's columns drift together; and Lunar's mark edge, past either end of the scores, is as wide as they lie apart at that end.
+    {
+      const hr = mk(how({ mic: false, idle: true })), was = new Float64Array(hr.threads); let wave = true, onsets = 0;
+      steps(hr, 60 * 13, how({ mic: false, idle: true }), (q) => { for (let c = 0; c < q.threads; c++) { if (q.want[c] > 0.5 && was[c] <= 0.5 && q.clock > 0.5) {
+        onsets++; const f = (((q.clock / 6 - 0.02 - (q.tx[c] + 2.2) / 8.8) % 1) + 1) % 1; if (f > STEP / 6 + 1e-9) wave = false; } was[c] = q.want[c]; } });
+      const runs = new Map(), h2 = mk(); for (let c = 0; c < h2.threads; c++) { const r = runs.get(h2.trun[c]) || []; r.push(h2.ph[c]); runs.set(h2.trun[c], r); }
+      const spreads = [...runs.values()].map((r) => Math.max(...r) - Math.min(...r));
+      const top = Float64Array.from([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 2]), bot = Float64Array.from([-2, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]);
+      const hiM = Array.from(V.markOf(top, 10, 0.02)), loM = Array.from(V.markOf(bot, 10, 0.95));
+      ok(wave && onsets > 60 && spreads.every((s) => s <= 0.3 + 1e-12) && Math.max(...spreads) > 0.15 && near(hiM[0], 2.6, 1e-12) && near(hiM[1], 1.2, 1e-12) && near(loM[0], -4.1, 1e-12) && near(loM[1], 2.1, 1e-12),
+        'the idle wave crosses the heart left to right, each column turning as the wave reaches it (' + onsets + ' turns, each within a step of when it should); a run\'s columns drift together, their phases ' + Math.max(...spreads).toFixed(2) + ' apart at the most; past either end of the scores the mark\'s edge is as wide as they lie apart at that end');
+    }
+
+    // The heart's own ring on each lub out of a set piece: from the window halfway to the outline at Pulse strength 50, as strong as 0.32,
+    // 0.4 of Pulse strength and 0.25 of the syllables' lift; the first lub half a beat after the heart is made (it starts halfway through one).
+    {
+      const hr = mk(); let first = -1, good = true, n = 0;
+      for (let i = 0; i < 300; i++) {
+        const lubs = hr.lubs; V.stepHeart(hr, how({ level: 0.4, flame: 0.6 }));
+        if (hr.lubs === lubs) continue;
+        if (first < 0) first = hr.clock;
+        let born = 0; for (let r = 0; r < 6; r++) if (hr.rOn[r] && hr.rKind[r] === 0 && near(hr.rAge[r], STEP, 1e-12)) { born++;
+          if (!near(hr.rFrom[r], 0.385, 1e-12) || !near(hr.rTo[r], 0.385 + 0.3175, 1e-12) || !near(hr.rAmp[r], 0.32 + 0.4 * 0.5 + 0.25 * hr.lift, 1e-12)) good = false; }
+        if (born !== 1) good = false; n++;
+      }
+      ok(good && n >= 4 && first >= 0.5 - 1e-9 && first <= 0.5 + 1.5 * STEP && hr.lift > 0.3,
+        'the heart\'s own ring on each lub out of a set piece: from the window halfway to the outline at Pulse strength 50, as strong as 0.32, 0.4 of Pulse strength and 0.25 of the syllables\' lift (' + n + ' lubs); the first lub ' + first.toFixed(3) + ' s after the heart is made, half a beat');
+    }
+
+    // Laid again, the heart is as it was made (every number in it, from the same seed), whatever it was doing; a new heart answers the voice
+    // at once. It takes the canvas's shape as each step hands it (the 1920 page's if none). The outline it is drawn from: from the tip,
+    // counter-clockwise, round the right lobe to the dip and round the left back down, n + 1 points and n, each on Quilez's heart, the two
+    // sides mirror images.
+    {
+      const fresh = V.createHeart(V.SEED), strip = (s) => s.replace(/(^|\|)laid:[^|]*/, '');
+      let asMade = fresh.answer === 1, busy = 0, arrowOut = 0;
+      for (const secs of [5, 14]) {
+        const hr = play({ secs, kind: 'low', thumps: [3] }); if (secs === 5) { busy = hr.confetti + hr.motes; arrowOut = hr.aOn; }
+        V.lay(hr); if (strip(snapshot(hr)) !== strip(snapshot(fresh)) || hr.laid !== fresh.laid + 1) asMade = false;
+      }
+      const sp = mk(); V.stepHeart(sp, how({ aspect: 4 / 3 })); const a43 = sp.aspect; V.stepHeart(sp, how({ aspect: 0 }));
+      const shape = a43 === 4 / 3 && near(sp.aspect, WIDE, 1e-12);
+      let outline = true;
+      for (const n of [5, 10, 14]) { const pts = V.outline(n);
+        if (pts.length !== 2 * n + 2 || pts[0][0] !== 0 || pts[0][1] !== 0 || !pts.every((p) => Math.abs(V.sdHeart(p[0], p[1])) < 1e-9)) outline = false;
+        for (let i = 0; i < n; i++) { const a = pts[1 + i], b = pts[2 * n + 1 - i]; if (!b || !near(a[0], -b[0], 1e-12) || !near(a[1], b[1], 1e-12)) outline = false; } }
+      ok(asMade && busy > 20 && arrowOut && shape && outline,
+        'laid again in the middle of a set piece (the arrow and ' + busy + ' confetti and motes in the air) or after one, the heart is as it was made, every number in it, and a new heart answers the voice at once; it takes the canvas\'s shape as each step hands it (the 1920 page\'s if none); the outline it is drawn from runs from the tip round the right lobe and the left, every point on the heart, the two sides mirror images');
+    }
+    // The page's capture says 'acquiring' (a `timbre:mic` event) each time it opens the mic anew; only that word is taken for the mic
+    // opening, so a peak just after it is not shown, and after any other word (or none) it is. A second copy of the module is loaded on a
+    // stand-in page for this (under Node there is no page to listen to), then put away.
+    {
+      const V0 = globalThis.TimbreValentine, had = 'window' in globalThis, w0 = globalThis.window, heard = [];
+      globalThis.window = { addEventListener: (type, fn) => heard.push([type, fn]) };
+      let VP = null;
+      try { await import('./overlay/valentine.js?page'); VP = globalThis.TimbreValentine; }
+      finally { globalThis.TimbreValentine = V0; if (had) globalThis.window = w0; else delete globalThis.window; }
+      const listen = heard.filter(([type]) => type === 'timbre:mic').map(([, fn]) => fn), mach = { step: (a) => (a.peak > 0.5 ? 'shatter' : null) };
+      const shownAfter = (event) => {
+        const hr = VP.createHeart(VP.SEED), ask = { live: true, dt: STEP, peak: 0 };
+        for (let i = 0; i < 40; i++) VP.heedMachine(hr, mach, ask, how());
+        try { listen[0](event); } catch { return 'threw'; }
+        ask.peak = 1;
+        return VP.heedMachine(hr, mach, ask, how()) === 'shatter';
+      };
+      const words = [{ detail: { state: 'acquiring' } }, { detail: { state: 'live' } }, { detail: { state: 'denied' } }, { detail: {} }, {}, null].map((e) => shownAfter(e));
+      ok(VP && VP !== V0 && globalThis.TimbreValentine === V0 && listen.length === 1 && heard.length === 1 && JSON.stringify(words) === JSON.stringify([false, true, true, true, true, true]),
+        'on the page the module listens for the capture\'s word that it is opening the mic: a peak just after \'acquiring\' is not shown, after \'live\', \'denied\', a word with no state or none at all it is');
+    }
+
+  }
+
   // THE HEART THROUGH THE SCENE'S OWN build() AND update()
   {
     // three.js, the canvas and the document stood in for by a do-nothing stand-in and the page's globals set as audio-capture.js sets them, at
