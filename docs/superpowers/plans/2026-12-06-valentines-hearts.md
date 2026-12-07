@@ -566,3 +566,12 @@ the way the finding names (never the worktree) and to pass on the round's code. 
   voices' gold 0.382 and 0.797, the crimson still 68.4 (234, 22, 48), item 4's 4 and 8 columns, then
   8 and 6.
 - Breaking it on purpose, the second round: the 13 breaks above, each caught by its check.
+- After the third review's round: `npm run verify` 2031/2031 passed on 1343eab (the round's checks
+  and comments; the Valentine's Day section 117/117), its first run on that code; then
+  `npm run verify:render` 1355/1355 passed on it, its first run, nothing run again. The render
+  block's figures are the second round's (above; the scene's behaviour did not change) but for the
+  frame its programs are made in, 97.4 ms, the longest frame of script after it, 1.5 ms, and the
+  cost, the better of two passes (as above, in ms): the hearts 0.54/1.55, then 0.56/0.90/1.54;
+  beside them the lanterns 0.95/2.28, then 1.14/1.80/2.56. No still was rendered again.
+- Breaking it on purpose, the third round: the 10 breaks above, each caught by its check, and the
+  first review's five breaks of the reading, each failing check 107 on the module as it is now.
