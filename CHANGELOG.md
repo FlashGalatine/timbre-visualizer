@@ -32,24 +32,28 @@ into Streamer.bot.
   backdrop is your stream's own. Your voice turns the paper hearts on their threads: each column of
   the heart hears one part of the sound, from about 84 Hz at the left lobe to 4.4 kHz at the right,
   so how loud you are and your syllables say how many columns turn to their gold, and the shape of
-  your voice says which; your pitch sets how high in the heart the gold sits (measured under Node,
-  the gold's mean height 0.371 of the heart's under a voice at 150 Hz and 0.772 at 220 Hz), and a
-  column voiced for long tires and gives way, so the gold wanders over a minute of talk. Music turns
-  both lobes (measured under Node: 6.00 and 7.00 columns turned on the mean in the left and the
-  right). A loud syllable spins hearts right over, winding their thread, and in a pause they unwind
-  back to crimson. The ruby beats at 60 a minute in silence and quickens as you talk (up to 96); its
-  light pulses at most twice in any second (counted from every rendered frame in the render suite).
-  A thump of the mic looses Cupid's arrow: it flies in from an upper corner, pushing apart the
-  threads it passes, lodges through the ruby, and the heart falls in love: it races, rings of gold go
-  out from the window and turn every heart they pass to gold, then the arrow dissolves into gold
-  dust and the gold drains back ring by ring; the voice is answered again 9.5 s after the thump. A
-  peak during that, or in the 10 s after, is an accent (a ring of gold and confetti; at most one each
-  1.5 s and six in all) instead of another arrow, and the first peak heard after that looses the
-  next; a peak in the first 0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing
-  reaches the edge of the source, the crimson and the gold read over a bright backdrop as well as a
-  dark one, and on the 300x220 page the heart is laid out with fewer, larger hearts. The scene keeps
-  its own colours (the palette never applied to the 2D effect either). The effect's name and id are
-  unchanged.
+  your voice says which; your pitch sets how high in the heart the gold sits, read above what sounds
+  under your voice, so that music playing under it, or a hum or a hiss in the room, does not drag
+  the gold down (measured under Node through the scene's own `update()`: made-up voices at 150 Hz
+  and 220 Hz lead the gold to 0.346 and 0.754 of the heart's height alone and 0.345 and 0.753 with
+  music 24 dB under them; music only 12 dB under still drags it down); and a column voiced for long
+  tires and gives way, so the gold wanders over a minute of talk. Music turns both lobes (measured
+  in the render suite over twenty-four seconds of the recorded music: both lobes gold in every look
+  a second, 872 hearts gold in the left lobe and 1015 in the right, summed). A loud syllable spins
+  hearts right over, winding their thread, and in a pause they unwind back to crimson. The ruby
+  beats at 60 a minute in silence and quickens as you talk (up to 96); its light pulses at most
+  twice in any second (counted from every rendered frame in the render suite), and its rings of
+  warmth light any one place of the paper at most twice in any second too. A thump of the mic looses
+  Cupid's arrow: it flies in from an upper corner, pushing apart the threads it passes, lodges
+  through the ruby, and the heart falls in love: it races, rings of gold go out from the window and
+  turn every heart they pass to gold, then the arrow dissolves into gold dust and the gold drains
+  back ring by ring; the voice is answered again 9.5 s after the thump. A peak during that, or in
+  the 10 s after, is an accent (a ring of gold and confetti; at most one each 1.5 s and six in all)
+  instead of another arrow, and the first peak heard after that looses the next; a peak in the first
+  0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing reaches the edge of the
+  source, the crimson and the gold read over a bright backdrop as well as a dark one, and on the
+  300x220 page the heart is laid out with fewer, larger hearts. The scene keeps its own colours (the
+  palette never applied to the 2D effect either). The effect's name and id are unchanged.
 - **Valentine's Day's settings, for saved profiles**: `heartDensity`, `pulseStrength` and
   `cupidChance` stay, with their dock labels, any saved values and their defaults (50, 50 and 40),
   but what they do has changed. Heart density is now how many paper hearts hang: the outline alone
@@ -64,8 +68,10 @@ into Streamer.bot.
   opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
 - **Valentine's Day hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists
   three seasonal 2D effects that read `slices`, and `tools/input-readers.mjs` has the heart's eight
-  voices as a group of their own (14). The render suite's guard on the slices takes the Easter eggs
-  as its seasonal effect, where it took Valentine's hearts.
+  voices as a group of their own (14). The render suite's guard on the slices takes the Día de
+  Muertos skull as its seasonal effect, where it took Valentine's hearts (the Easter eggs' frame,
+  measured, does not change when the slices are broken, so with them the guard could not see a
+  break); one line of `tools/input-expectations.json` changes with it.
 
 ## [1.0.406] — 2026-12-06
 

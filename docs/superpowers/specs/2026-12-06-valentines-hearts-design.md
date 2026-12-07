@@ -66,10 +66,23 @@ high (the 300x220 page), 89 larger hearts on 21 threads in two layers, 46 at 50.
   gold wanders over a minute of talk. A voiced column turns its hearts toward their gold, top first
   (a heart takes up its column's turn over 0.05 s and 0.6 s more for each whole of the thread above
   it), and holds them there while its band sounds (the owner's ruling). How high in the heart the
-  gold sits is the voice's pitch: at the kit's pitch 0.41 the gold sits 0.35 of the way up the
-  heart, 1.2 higher for each whole of pitch, held to 0.2 to 0.8; a heart turns in full within 0.16
-  of that height and not at all past 0.36. The hearts at the outline turn only once their column is
-  voiced past 0.35, wholly by 0.85, so the silhouette stays crisp.
+  gold sits is the voice's pitch: at a pitch of 0.41 the gold sits 0.35 of the way up the heart,
+  1.2 higher for each whole of pitch, held to 0.2 to 0.8; a heart turns in full within 0.16 of that
+  height and not at all past 0.36. The hearts at the outline turn only once their column is voiced
+  past 0.35, wholly by 0.85, so the silhouette stays crisp.
+- **The pitch is read above what sounds under the voice.** The scene reads it from the 12 lowest log
+  bands (60 to 438 Hz) itself, not with the kit's `pitchOf`, which weighs the bands as they come, in
+  decibels, so that music 24 dB under the voice, or a hum or a hiss at -60 dBFS, weighs nearly as
+  much as the voice and draws the gold down to the tip. Each band is taken back to its power (the
+  sampler's 0 to 255 span 70 dB), less its floor taken 6 dB over (the floor the quietest the band
+  has lately been: down at once to a quieter look, up 16 of the 255 a second), and weighs as what is
+  left, cubed. A look is read only if its loudest band, so taken, comes within 40 of the loudest of
+  late (which comes down 16 a second), so that the quiet ends of a syllable, where the sound under
+  the voice is as loud as it, are passed over; and only with as much in those bands as the kit's own
+  test asks. The weight's middle 2.56 bands up is a pitch of 0, and 6.94 bands more a pitch of 1, so
+  that the made-up voices at 150 Hz and 220 Hz (`tools/input-replay.mjs`'s) read alone as the kit's
+  pitch reads them. The kit's `pitchOf` still says when there is a pitch to tell, for how clearly
+  the sound is a voice.
 - **Music turns both lobes.** A sound with no clear voice in it (the kit's clearness of the log
   bands under 0.25; wholly a voice from 0.6) is not taken for a voice: it turns as many columns in
   each lobe, by a mark of each lobe's own, and the gold is not held to a height.
@@ -89,44 +102,60 @@ high (the 300x220 page), 89 larger hearts on 21 threads in two layers, 46 at 50.
   strength, is in the ruby's swell only. No two lubs come nearer than 0.55 s, whatever asks for
   one, so the light pulses at most twice in any second. On each lub a ring of warmth in the paper's
   own colour goes out from the window, as far as Pulse strength says, nudging the hearts outward as
-  it passes. The core's glow follows the syllables slowly (0.25 in silence, 0.65 more for the kit's
-  flame, up at 1.2 a second and down at 0.5), so the syllables never flash it. The ruby turns slowly
-  on its thread with the level.
+  it passes. Every ring goes at one pace, stopping where it reaches: out from the window as one going
+  all the way to the rim in 1 s would (fast, then slower), in from the rim as one going all the way
+  into the core in 0.6 s would; so rings going the same way pass any place of the paper as far apart
+  as the lubs that sent them, and a ring that would pass some place sooner than 0.65 s after one
+  going the other way is not sent then (below), so that no place of the paper is warmed more than
+  twice in any second either. The core's glow follows the syllables slowly (0.25 in silence, 0.65
+  more for the kit's flame, up at 1.2 a second and down at 0.5), so the syllables never flash it.
+  The ruby turns slowly on its thread with the level.
 - **A thump is Cupid's arrow.** A hard peak of the mic (the shatter machine, as every thump scene
   hears it, its threshold Cupid chance by DNA's rule) looses the arrow, from the upper left and then
-  the upper right by turns, its tail starting 0.86 of the way out across the canvas as it is seen.
-  The threads quiver, the core dims (0.55, going at 6 a second: the heart holds its breath, no lub
-  while the arrow flies), and the arrow flies a shallow descending arc in front of the curtain for
-  0.5 s, a solid gold streak and gold motes behind it; the threads its head passes are pushed out of
-  its way and swing back (below). At 0.55 s it strikes and lodges through the ruby (fletching out at
-  the upper outer side, head at the lower inner side), fixed in the ruby's frame: a white-gold flash
-  that is also the first lub of the racing heart, a ring of 30 gold motes, the ruby jolted back and
-  sideways, a heart-shaped shockwave through the paper, and confetti hearts (12, 36 and 72 at Heart
-  density 0, 50 and 100). The heart races at 108, never faster; on its lubs five rings of gold go
+  the upper right by turns, its tail, as drawn, starting 0.86 of the way out across the canvas as it
+  is seen. The threads quiver, the core dims (0.55, going at 6 a second: the heart holds its breath,
+  no lub while the arrow flies), and the arrow flies a shallow descending arc in front of the curtain
+  for 0.5 s, a solid gold streak and gold motes behind it; the threads its head passes are pushed out
+  of its way and swing back (below). Its way is worked out afresh each step, into the lodge as the
+  ruby swings: from where it set off toward a point half its way back along its aim from the lodge,
+  0.25 higher and 0.15 nearer the camera, and in along its aim, never further back than the lodge.
+  At 0.55 s it strikes and lodges through the ruby the way it flew (fletching out at the upper outer
+  side, head at the lower inner side), fixed in the ruby's frame as the ruby is turned then: a
+  white-gold flash that is also the first lub of the racing heart, a ring of 30 gold motes, the ruby
+  jolted back and sideways, a heart-shaped shockwave through the paper, and confetti hearts (12, 36
+  and 72 at Heart density 0, 50 and 100). On the small page the arrow is drawn 2.4 times as wide, so
+  that it reads there, and lodges further forward (0.2 in front of the ruby's middle, not 0.11) with
+  a smaller jolt back, so that its head, out over the paper, stays clear of the front hearts as they
+  turn and the ruby swings. The heart races at 108, never faster; on its lubs five rings of gold go
   out from the window (from 1.05 s, a lub's least gap apart), the k-th to k fifths of the way to the
-  rim, and every heart a ring passes swings over to its gold; the heart is all gold by 3.6 s. The
-  arrow stays lodged (the owner's ruling) until 5.4 s, then dissolves into gold dust from the
-  fletching to the head by 7.6 s; from 6.0 s the gold drains back on the slowing beats, ring by ring
-  from the rim, each heart turning on round the same way to crimson, all of it by 8.5 s, the last
-  ring sinking into the core with one warm glow; the voice is eased back in and answered again by
-  9.5 s.
+  rim, and every heart a ring passes swings over to its gold; the last ring is at the rim 4.32 s
+  after the thump and the heart is all gold at 4.45 s (4.37 s on the small page; every heart past a
+  quarter turn, measured under Node). The arrow stays lodged (the owner's ruling) until 5.4 s, then
+  dissolves into gold dust from the fletching to the head by 7.6 s; from 6.0 s the gold drains back
+  on the slowing beats, ring by ring from the rim, each heart turning on round the same way to
+  crimson, all of it by 8.5 s, the last ring sinking into the core with one warm glow; the voice is
+  eased back in and answered again by 9.5 s.
 - **Peaks.** A peak while the set piece is on, or in the 10 s after the voice is answered again (its
   rest), is an accent: on the next lub a ring of gold from the window, a puff of eight confetti
   hearts from the ruby, the hearts round the window spun; at most one each 1.5 s and six to a set
-  piece and its rest. A peak while the arrow flies is owed and is its accent as it strikes (our
-  call, below). The first peak heard after the rest looses the next arrow, however long since the
-  last. A peak in the first 0.4 s the mic is on is not heard (DNA's rule, kept for each machine),
-  and one under 0.6 s after a peak heard is not heard (the machine's own rule). With the mic turned
-  off midway and Idle animation on, the set piece plays out; with Idle animation off as well, the
-  heart stops where it is, as every kit scene does with the mic and Idle animation both off, and
-  plays out from there once the mic is back.
+  piece and its rest. An accent on a fill's lub makes that fill's ring all gold; one whose ring would
+  pass a place of the paper too soon after a ring going the other way waits a lub or so (the heart
+  sending none of its own meanwhile), or, if it would wait longer (as the gold drains), is its light
+  alone. A peak while the arrow flies is owed and is its accent as it strikes (our call, below).
+  The first peak heard after the rest looses the next arrow, however long since the last. A peak in
+  the first 0.4 s the mic is on is not heard (DNA's rule, kept for each machine), and one under 0.6 s
+  after a peak heard is not heard (the machine's own rule). With the mic turned off midway and Idle
+  animation on, the set piece plays out; with Idle animation off as well, the heart stops where it
+  is, as every kit scene does with the mic and Idle animation both off, and plays out from there
+  once the mic is back.
 - **In silence** the curtain hangs face-on, all crimson, the ruby glowing softly at 60, the room's
   air turning a heart now and then; the camera drifts slowly.
 
 With the mic off and Idle animation on, a slow wave of half-turns crosses the heart from left to
-right every 6 s, the right lobe's columns 2.45 s after the left's (each column turned 0.139 to
-0.142 of the time, measured under Node), the core beats at 60 with a glow of 0.3, and no arrow ever
-comes. With the mic and Idle animation both off, nothing moves, not even the camera.
+right every 6 s, from its left edge to its right in 2.45 s and from the middle of its left lobe to
+the middle of its right in 1.16 s (each column turned 0.139 to 0.142 of the time, measured under
+Node), the core beats at 60 with a glow of 0.3, and no arrow ever comes. With the mic and Idle
+animation both off, nothing moves, not even the camera.
 
 ## Colours
 
@@ -142,15 +171,16 @@ blush `#e98aa3` and gold; the motes and dust gold `#d9a846` and pale gold `#eec8
 
 | Setting | Range, default | What it does |
 |---|---|---|
-| `heartDensity` | 0 to 100, 50 | How many hearts hang: at 0 only the front layer's top and bottom hearts, which draw the outline (34), more with every step to 50 (279, the two front layers), the third layer growing in above 50, all 420 at 100 (measured under Node: 34, 164, 279, 356 and 420 at 0, 25, 50, 75 and 100); moved, the hearts grow in or out on their threads at 4 a second. The confetti at the strike: 12, 36 and 72 at 0, 50 and 100. Kept, with any saved value (it was how many hearts bubbled up). |
+| `heartDensity` | 0 to 100, 50 | How many hearts hang: at 0 only the front layer's top and bottom hearts, which draw the outline (34), more with every step to 50 (279, the two front layers), the third layer growing in above 50, all 420 at 100 (measured under Node: 34, 164, 279, 356 and 420 at 0, 25, 50, 75 and 100); moved, the hearts grow in or out on their threads at 4 a second, and over 50 every heart is smaller, a tenth by 100, the standing hearts easing to their size at 2 a second (moved in one go, they change size by at most 0.72% in a frame, measured under Node). The confetti at the strike: 12, 36 and 72 at 0, 50 and 100. Kept, with any saved value (it was how many hearts bubbled up). |
 | `pulseStrength` | 0 to 100, 50 | How strongly the heart beats, never how fast: the heart's own ring of warmth on each lub goes out none, 0.25, 0.5, 0.75 and the whole way from the window to the rim at 0, 25, 50, 75 and 100, and the ruby swells 0, 3, 6, 9 and 12% (measured under Node). Kept, with any saved value (it was how much the centre heart swelled). |
 | `cupidChance` | 0 to 100, 40 | How readily a knock on the mic looses the arrow, by DNA's rule (`TimbreHelix.threshold`): never at 0, a peak of 0.92 at 40, 0.9 at 50, 0.5 at 100. Kept, with any saved value (it was the chance of an arrow on a strong bass jump; a bass line no longer looses one). |
 | `cameraDrift` | 0 to 100, 50 | How far the camera drifts round the frame's middle: none at 0, two slow waves (0.085 radians at 0.11 a second and 0.035 at 0.27) at 50, twice as far at 100, never further than 0.24. New. |
 
 Pulse strength moved in one go is followed at 6 a second, Camera drift at 0.3; Heart density is
-taken at once and the hearts grow in or out; Cupid chance, a threshold, is taken at once. The old
-effect had no other setting, so none is retired. Trail veil, which set the old effect's veil, no
-longer changes this one (it asks the kit for no afterglow).
+taken at once, the hearts growing in or out and the standing ones easing to their size; Cupid
+chance, a threshold, is taken at once. The old effect had no other setting, so none is retired.
+Trail veil, which set the old effect's veil, no longer changes this one (it asks the kit for no
+afterglow).
 
 ## How it is made
 
@@ -177,76 +207,96 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
 1. **Music turns both lobes.** The spike ranked every column against one mark over the whole heart,
    so the runs music filled most decided where the gold went. Now a sound with no clear voice in it
    is ranked by a mark in each lobe, as many columns turned in each. Measured under Node on the
-   recorded music: on the mean 6.00 columns turned in the left lobe and 7.00 in the right, and every
-   run's columns turned some of the time (left to right 0.35, 0.40, 0.31, 0.35, 0.43, 0.40, 0.39 and
-   0.29 of it); how much the sound is a voice, 0 for the music and 1 for the recorded speech.
-   Measured in the render suite over twenty-four seconds of the recorded music (from its second
-   pass), a look a second: 873 hearts gold on the canvas in the left lobe and 1015 in the right,
-   summed, both lobes gold in every look, 33.2% of the hearts gold on the mean. In the music still,
-   11 columns turned in the left lobe and 9 in the right.
+   suite's stand-in for the recorded music (each run as loud and as spread as the recording's, its
+   clearness set to 0): on the mean 6.00 columns turned in the left lobe and 7.00 in the right, and
+   every run's columns turned some of the time (left to right 0.35, 0.40, 0.31, 0.35, 0.43, 0.40,
+   0.39 and 0.29 of it). How much the sound is a voice: 0 under `tools/input-replay.mjs`'s music and
+   1 under its speech (from 4 s on), measured under Node through the scene's own `update()` with the
+   sampler's analysis copied (below, 2); the suite's stand-ins have their clearness set to 0 and 1,
+   so the suite's own 0 and 1 are those passed through. Measured in the render suite over
+   twenty-four seconds of the recorded music (from its second pass), a look a second: 872 hearts
+   gold on the canvas in the left lobe and 1015 in the right, summed, both lobes gold in every look,
+   33.2% of the hearts gold on the mean. In the music still, 11 columns turned in the left lobe and
+   10 in the right.
 2. **150 Hz and 220 Hz look different in one still.** In the spike the gold sat wherever its runs
    were, so the two voices differed mostly at the left lobe's outer edge. Now the voice's pitch sets
-   how high in the heart its gold sits. Measured under Node on the two recorded voices: the gold's
-   mean height (0 the heart's tip, 1 the top of its lobes) 0.371 and 0.772, and the share of the
-   hearts turned in each fifth of the height, tip to lobes, 0.21, 0.32, 0.24, 0.01 and 0.00 against
-   0.00, 0.00, 0.10, 0.29 and 0.31. Measured in the render suite through twenty-four seconds of each:
-   0.36 against 0.78, by fifths 0.23, 0.38, 0.26, 0.00, 0.00 against 0.00, 0.00, 0.10, 0.30, 0.34;
-   in one still of each, 12 s in, 0.37 against 0.78. Gain changes how many turn, not where: 7.2%,
-   14.6% and 17.3% of the hearts gold on the mean at Gain 50%, 100% and 200%, their mean height
-   0.35, 0.36 and 0.38. The side-by-side still shows the 150 Hz gold in the lower half and the
-   220 Hz gold in the lobes.
+   how high in the heart its gold sits, and the pitch is read above what sounds under the voice.
+   Measured under Node on the suite's stand-ins for the two voices (their pitch set to what the
+   scene reads from each alone, 0.41 and 0.745): the gold's mean height (0 the heart's tip, 1 the
+   top of its lobes) 0.371 and 0.772, and the share of the hearts turned in each fifth of the
+   height, tip to lobes, 0.21, 0.32, 0.24, 0.01 and 0.00 against 0.00, 0.00, 0.10, 0.29 and 0.31.
+   Measured under Node through the scene's own `update()`, with the sampler's analysis copied (a
+   2048-point Blackman window, smoothing 0.7, a look each 33 ms, the 32 log bands), on
+   `tools/input-replay.mjs`'s made-up voices for 20 s (from 4 s on): the gold's mean height 0.366
+   and 0.780 alone, and where the voice leads it 0.346 and 0.754 alone; 0.345 and 0.753 with the
+   replay's music 24 dB under the voice, 0.346 and 0.754 with it 36 dB under, 0.346 and 0.754 with
+   pink noise at -60 dBFS and 0.347 and 0.754 with a 60 Hz hum at -60 dBFS. With the kit's pitch, as
+   the gold first followed it, the same sounds led it to 0.345 and 0.750 alone, but 0.200 and 0.200
+   (the lowest it goes) with the music 24 dB under, 0.209 and 0.313 with it 36 dB under, 0.238 and
+   0.385 with the pink noise and 0.200 and 0.231 with the hum. Music alone turns both lobes as it
+   did (the same figures with either reading). Measured in the render suite through twenty-four
+   seconds of each: 0.37 against 0.79, by fifths 0.22, 0.38, 0.26, 0.00, 0.00 against 0.00, 0.00,
+   0.09, 0.30, 0.35; in one still of each, 12 s in, 0.37 against 0.80. Gain changes how many turn,
+   not where: 7.3%, 14.7% and 17.2% of the hearts gold on the mean at Gain 50%, 100% and 200%, their
+   mean height 0.35, 0.37 and 0.38. The side-by-side still shows the 150 Hz gold in the lower half
+   and the 220 Hz gold in the lobes.
 3. **The threads visibly part.** The spike's arrow gave the threads it passed a push on their two
    swing modes, within 0.35 of its path, so they swayed but did not part. Now each thread within
-   0.55 of the arrow's head, across the picture, is bent out of its way (toward 0.3, more the nearer,
-   by the power 0.6), a bend 0.45 wide along the thread, pushed there at 4 a second as an angle and
-   critically damped, that springs back at 1.4 a second with a damping ratio of 0.35 once the head
-   has passed, the hearts there spun in its wake. Measured under Node on the 1920 page: from the
-   left, 29 threads bent over half a pixel, the most 22.8, 18.9 and 18.1 px, the widest gap at the
-   head 25.8 px against 17.0 at rest; from the right, 29, the most 22.8, 18.8 and 18.4 px, 24.8 px
-   against 16.4; still again 1.12 s after the strike. Measured in the render suite: 27 threads bent
-   over half a pixel on the canvas, the most 19.4, 19.3 and 19.1 px, the widest gap between
-   neighbouring threads of the two front layers at the head 25.1 px against 16.1 px at rest (30
-   frames of flight).
+   0.55 of the arrow's head, across the picture, is bent out of its way (toward 0.3, more the
+   nearer, by the power 0.6), a bend 0.45 wide along the thread, pushed there at 4 a second as an
+   angle and critically damped, that springs back at 1.4 a second with a damping ratio of 0.35 once
+   the head has passed, the hearts there spun in its wake. Measured under Node on the 1920 page:
+   from the left, 29 threads bent over half a pixel, the most 24.4, 20.6 and 17.7 px, the widest gap
+   at the head 25.9 px against 17.0 at rest; from the right, 29, the most 24.3, 20.4 and 18.1 px,
+   24.3 px against 16.4; still again 1.13 s after the strike. Measured in the render suite: 28
+   threads bent over half a pixel on the canvas, the most 17.7, 17.3 and 17.1 px, the widest gap
+   between neighbouring threads of the two front layers at the head 25.5 px against 16.1 px at rest
+   (30 frames of flight).
 4. **The gold wanders.** In the spike a column's score was its run's row, its own mark and a slow
    wander, so the same columns held the gold for as long as the voice was the same. Now a column
-   voiced for long tires and gives way. Measured under Node on the recorded speech (a six-second
-   recording, looped): 13 columns turned 10 s in and 10 at 60 s, 2 of them the same (on the mean
-   over the five seconds round each, 11.7 and 10.6); over 34 pairs of moments 50 s apart, 0.304 of
-   the later moment's turned columns were turned at the earlier on the mean, and in 82% of the pairs
-   most were not. In the two stills, 4 and 8 columns turned in the left and right lobes at 10 s and
-   8 and 6 at 60 s. The weakest of the seven: where the recording comes round to the same moment
-   (pairs a whole number of passes apart), more of the same columns are turned (below, in the known
-   items).
+   voiced for long tires and gives way. Measured under Node on the suite's made-up speech (63 s of
+   syllables, each its own loudness and shape, never repeating): 13 columns turned 10 s in and 10 at
+   60 s, 2 of them the same (on the mean over the five seconds round each, 11.7 and 10.6); over 34
+   pairs of moments 50 s apart, 0.304 of the later moment's turned columns were turned at the
+   earlier on the mean, and in 82% of the pairs most were not. On the recorded speech (a six-second
+   recording, looped), by the same arithmetic, 13 columns turned 10 s in and 13 at 60 s, 3 of them
+   the same. In the two stills, 4 and 8 columns turned in the left and right lobes at 10 s and
+   8 and 6 at 60 s. The weakest of the seven: where a looped recording comes round to the same
+   moment (pairs a whole number of passes apart), more of the same columns are turned (below, in the
+   known items).
 5. **Crimson of about 70 over grey 30, not pink.** The spike's key light was 1.7 and its fill 1.1,
    and its deep rose `#c43a55` read pink. The key is now 2.2 and the fill 1.43, and the deep rose
    `#b8294f`, fewer than "most crimson" asks (16 in a hundred). Measured in the render suite, the
    middles of face-on hearts: a median luminance of 67.2 over a dark grey (30), their median colour
    230, 20, 48 (hue 352, saturation 0.84, lightness 0.49; green 0.09 and blue 0.21 of red: crimson,
    where pink is pale, its green and blue half its red or more; 279 hearts), and 67.2 over a light
-   grey (217); the gold backs 155.4 (192, 154, 65; 183 hearts) on both. In the still over grey 30,
-   68.4 (234, 22, 48). On the 300x220 page, the faces 50 over the dark grey and 70 over the light,
-   the gold 141 and 152.
+   grey (217); the gold backs 148.7 (186, 147, 60; 233 hearts, 4.65 s after the thump) on both. In
+   the still over grey 30, 68.4 (234, 22, 48). On the 300x220 page, the faces 50 over the dark grey
+   and 70 over the light, the gold 137 and 149.
 6. **The motion.** The spin's cadence: no heart turns faster than 1.25 turns a second (1.250 at the
-   most in loud talk); through 30 s of talk under Node the hearts spin 0.462 radians a second on the
-   median and 2.667 at the tenth fastest, and a loud syllable winds a thread one to three whole turns,
-   never more. No column flashes in step: each heart has its own inertia, a column's turn travels
-   down its thread (its foot half turned 0.32 s after its top on the median, 0.18 to 5.55 s), and a
-   syllable's kick reaches each heart at its own moment; through 30 s of talk, of 1713 crossings
-   between crimson and gold, on the median 0.200 of the heart's column crosses the same way within
-   50 ms of it, and half or more of it for 2.2% of them. By a probe over the recorded speech, 0.222
-   and 5.2% of 1627 crossings (the hearts spinning 0.289 radians a second on the median, 2.807 at
-   the tenth fastest); with the turn taken up by every heart of a column at once, as in the spike,
-   0.286 and 16.9% of 2215. At most two light pulses a second: the
-   light pulses on the lub only and no two lubs come nearer than 0.55 s, so the race is 108, not the
+   most in loud talk); through 30 s of the suite's made-up talk under Node the hearts spin 0.462
+   radians a second on the median and 2.667 at the tenth fastest, and a loud syllable winds a thread
+   one to three whole turns, never more. No column flashes in step: each heart has its own inertia,
+   a column's turn travels down its thread (its foot half turned 0.32 s after its top on the median,
+   0.18 to 5.55 s), and a syllable's kick reaches each heart at its own moment; through 30 s of
+   talk, of 1713 crossings between crimson and gold, on the median 0.200 of the heart's column
+   crosses the same way within 50 ms of it, and half or more of it for 2.2% of them. By a probe over
+   the recorded speech, 0.222 and 5.8% of 1669 crossings (the hearts spinning 0.292 radians a second
+   on the median, 2.809 at the tenth fastest); with the turn taken up by every heart of a column at
+   once, as in the spike, 0.286 and 16.3% of 2205. At most two light pulses a second: the light
+   pulses on the lub only and no two lubs come nearer than 0.55 s, so the race is 108, not the
    brief's 120. Counted under Node: quiet 1 a second at the most (the nearest 1.00 s apart), talk 2
-   (0.80 s), loud talk 2 (0.75 s), music 2 (0.72 s), idle 1 (1.00 s), the set piece 2 (0.52 s);
-   counted in the render suite from every rendered frame, over the window round the ruby and over
-   the whole heart on a dark grey: quiet 1 and 0, talk 2 and 2, music 2 and 2, the set piece 2 and
-   2, the set piece with peaks 2 and 2, idle 1 and 1, and WCAG's general flashes at most 1 and its
-   red flashes at most 2 in any second. The drift's parallax: the spike drifted 0.04 radians at
-   Camera drift 50; now two waves of 0.085 and 0.035, so from one end of the swing to the other the
-   front layer moves 8.9 px across the 1920 page and the back layer 1.7 px, parting by 10.6 px (21.0
-   px at Camera drift 100).
+   (0.80 s), loud talk 2 (0.75 s), music 2 (0.72 s), idle 1 (1.00 s), the set piece 2 (0.50 s); the
+   rings of warmth, place by place (53 places from 0.4 to 1.05 of the heart's radius out, the warmth
+   the paper's shader sums, through 45 s of talk and peaks on both pages at 30, 60 and 144 frames a
+   second and Pulse strength 0, 50 and 100), at most 2 at a place in any second, none nearer
+   together than 0.533 s; counted in the render suite from every rendered frame, over the window
+   round the ruby and over the whole heart on a dark grey: quiet 1 and 0, talk 2 and 2, music 2 and
+   2, the set piece 2 and 2, the set piece with peaks 2 and 2, idle 1 and 1, and WCAG's general
+   flashes at most 1 and its red flashes at most 2 in any second. The drift's parallax: the spike
+   drifted 0.04 radians at Camera drift 50; now two waves of 0.085 and 0.035, so from one end of the
+   swing to the other the front layer moves 8.9 px across the 1920 page and the back layer 1.7 px,
+   parting by 10.6 px (21.0 px at Camera drift 100).
 7. **What the spike never exercised.** Each measured in the render suite: twelve thumps 3.5 s apart
    all heard, the first the arrow, ten accents, none held, the first after the rest the next arrow
    (2 arrows); a peak in flight, through a frame of 0.35 s 0.3 s into the flight, held to the strike
@@ -257,17 +307,17 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
    density at once, its 420 hung half a second later; Pulse strength at 6 a second, Camera drift at
    0.3); the mic off with Idle animation on (12 columns turned by the wave at the most, 12 lubs in
    12 s, 60.0 a minute, no arrow) and both off (nothing moves, not the camera; it goes on when the
-   mic is back); at 30, 48 and 165 frames a second the heart it is at 60 (560 steps, 13 lubs, golden,
-   each heart turned alike to 0.0001 radians at the most); the page stopped for thirty seconds mid
-   set piece (the machine starts again, counted, and the set piece plays out); the small page over a
-   light backdrop (above, 5); and the 26 ms frame: it was the spike's arrow, hidden until loosed, so
-   that three.js made its three programs in the frame it was loosed. Every part is now drawn from the
-   first frame (the arrow, until loosed, dissolved whole in its shader): at Heart density 100, 17
-   programs made on the first frame (a frame of 115.4 ms) and none after it, and the longest frame of
-   script after the first, through the thump, the flight and the gold, 1.4 ms. The cost, the better
-   of two passes with every setting at its heaviest (script and whole frame talking, then script
-   mean, 99th percentile and whole frame through the set piece, in ms): the hearts 0.63/1.41, then
-   0.67/1.10/1.46; beside them the lanterns 1.22/2.23, then 1.41/2.00/2.52.
+   mic is back); at 30, 48 and 165 frames a second the heart it is at 60 (560 steps, 13 lubs,
+   golden, each heart turned alike to 0.0001 radians at the most); the page stopped for thirty
+   seconds mid set piece (the machine starts again, counted, and the set piece plays out); the small
+   page over a light backdrop (above, 5); and the 26 ms frame: it was the spike's arrow, hidden
+   until loosed, so that three.js made its three programs in the frame it was loosed. Every part is
+   now drawn from the first frame (the arrow, until loosed, dissolved whole in its shader): at Heart
+   density 100, 17 programs made on the first frame (a frame of 113.2 ms) and none after it, and the
+   longest frame of script after the first, through the thump, the flight and the gold, 1.7 ms. The
+   cost, the better of two passes with every setting at its heaviest (script and whole frame
+   talking, then script mean, 99th percentile and whole frame through the set piece, in ms): the
+   hearts 0.63/1.53, then 0.68/0.90/1.52; beside them the lanterns 1.18/2.28, then 1.42/1.90/2.55.
 
 ## Decisions that were ours, not the owner's
 
@@ -285,8 +335,34 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   never further than 0.24, so the layers part by 10.6 px on the 1920 page.
 - The parting rule: a bend pushed out of the head's way and springing back, not a push on the
   threads' swing (numbers above, 3).
-- The pitch's lead (the gold's height from the kit's pitch), and music ranked by a mark in each
-  lobe.
+- The pitch's lead (the gold's height from the pitch), and music ranked by a mark in each lobe.
+- The pitch read above a floor each band learns (asked for in review; its numbers are ours): 6 dB
+  over a floor that rises 16 of the 255 a second, what is left weighed cubed, from looks within 40 of
+  the loudest of late (above, What the sound does; measured, above, 2).
+- The rings' one pace (out from the window to the rim in 1 s, in from the rim into the core in
+  0.6 s, fast and then slower) and their waiting: a ring that would pass a place of the paper within
+  0.55 s and 0.1 s more of a ring going the other way (or 0.1 either side of it) is not sent then: a
+  drain waits for a later lub, an accent's ring a lub or so (or, as the gold drains, the accent is
+  its light alone), and the heart's own is not sent. The fills, which went to their reach in 0.55 s
+  however far it was, go at the one pace too, so the last ring of gold reaches the rim 1 s after its
+  lub, not 0.55 s, and the heart is all gold 4.45 s after the thump, where it was at 4.07 s (4.37 s
+  and 4.03 s on the small page; measured under Node). Every ring out at the fills' old pace would
+  keep 4.07 s but send the heart's own rings out 1.8 times as fast; we kept the heart's own pace.
+- The arrow's way: worked out afresh each step into the lodge as the ruby swings, setting off toward
+  a point 0.25 higher and 0.15 nearer the camera than half its way back along its aim and coming in
+  along its aim, so that it never dips behind the curtain and lodges pointing the way it flew.
+  Measured under Node: in 40 flights with the voice turning the ruby (-0.44 to 0.55 radians at the
+  thump), no paper in front of any of 43 points along the arrow at any step; in the step it lodges
+  it turns 0.00 to 1.39 degrees, against up to 1.28 to 3.52 degrees in its flight's steps.
+- On the small page the arrow is drawn 2.4 times as wide (as long as on the larger pages), lodges 0.2
+  in front of the ruby's middle (0.11 there) and is jolted back 0.3 (1.25 there), and its streak, its
+  motes, its dust and the threads it parts work from it as drawn. Measured under Node: lodged, its
+  head crossed a front paper heart in none of 429 lodged steps in each of eight set pieces; its tail
+  starts 0.8600 of the way out across the canvas; through its first lodged second at least 34% of the
+  drawn arrow's line lies inside the drawn ruby (45% on the 1920 page); its shaft 2.2 px across on
+  the 260x130 canvas and its head 10.3 px.
+- Over Heart density 50 the hearts are smaller (a tenth by 100), the standing hearts easing to their
+  size at 2 a second, so that a setting moved in one go never pops them.
 - A peak while the arrow flies is owed and is an accent as it strikes, where the brief said it is
   not heard. In practice the shatter machine itself holds most such peaks out: a peak within 0.6 s
   of the thump that loosed the arrow is not heard at all, and the strike comes 0.55 s after it, so
@@ -296,21 +372,31 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   ring the further out it is, so the heart's light swells with the lub, not a third of a second
   later as the ring reaches the rim.
 - The drain in three or four rings (on lubs from 6.0 s, the last the rest of the way by 8.5 s).
-- The Easter eggs take the render guard's seasonal slot on the slices, where the Valentine's hearts
-  held it.
+- The Día de Muertos skull (`dia-de-muertos-calavera`) takes the render guard's seasonal slot on
+  the slices, where the Valentine's hearts held it. The Easter eggs were put there first, but their
+  frame does not change when the slices are broken: under nine ways of breaking them (none, all
+  full, twice, half, the bass or the mids at 0, the two swapped, the treble at 0 or full), rendered
+  as `tools/compare-input.mjs` renders the guard's frame, the eggs' used at most 0.142 of what the
+  guard allows, where the skull's went past it under seven of them (up to 2.15 times), as the
+  shamrocks' does.
 - The arrow is drawn from the first frame (dissolved whole until loosed), so no program is made
   mid-performance.
 - Where the ruby hangs: 0.05 below its thread's end, in the window, its outline swelled as far as
   Pulse strength 100 takes it 0.036 inside the window's on the 1920 page and 0.005 on the small one
-  (where it is drawn larger, 1.12 of the window).
-- Confetti and dust shrink away by how far up the picture they are drawn: whole down to 12% of the
-  way up from the canvas's foot, gone by 5%, so nothing of them reaches the outer 4.5% the canvas's
-  own fade takes (measured under Node on the three pages, drifting its furthest, through a set piece
-  and two accents: 12418 confetti hearts drawn, 1438 of them shrinking, the lowest 5.0% of the way
-  up, the dust 4.7%). Confetti flies toward the camera and falls in front of the curtain (falling
-  past the heart's lower half, 0.90 in front of it on the median, 0.55 to 1.36 for nine pieces in
-  ten, measured under Node through three set pieces), where shrinking it by its height in the world
-  left a faint pixel near the small page's foot.
+  (where it is drawn larger, 1.12 of the window); swinging from two strikes it keeps 0.137 and 0.160
+  from where the paper starts (measured under Node), so that where a strike's swing takes it a hair
+  past the window's outline (no edge is drawn there) it is still clear of the paper.
+- Confetti and dust shrink away by how far up the picture they are drawn: the picture's own height,
+  worked out with no Scene placement, so that the band slides and scales with Scene placement as the
+  picture does (as Lunar's and the fireworks' fades do). With the scene placed as it is by default
+  they are whole down to 12% of the way up from the canvas's foot and gone by 5%, so nothing of them
+  reaches the outer 4.5% the canvas's own fade takes (measured under Node on the three pages,
+  drifting its furthest, through a set piece and two accents: 12410 confetti hearts drawn, 1430 of
+  them shrinking, the lowest 5.0% of the way up, the dust 4.7%). Confetti flies toward the camera
+  and falls in front of the curtain (falling past the heart's lower half, 0.62 in front of its front
+  layer on the median, 0.30 to 1.05 for nine pieces in ten, at a depth of 0.90 in the world;
+  measured under Node with three seeds, a set piece and two accents each), where shrinking it by its
+  height in the world left a faint pixel near the small page's foot.
 - Heart density at 0 is 34 hearts (the brief said about 36) and at 100 is 420 (the brief said about
   550): the three layers' columns 0.212 apart and hearts 0.24 down each, kept clear of the outline
   and the window, come to that.
@@ -328,6 +414,18 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   live voice does not repeat to the frame.
 - A peak while the arrow flies reaches the heart only through a long frame (above, our calls): the
   owed accent at the strike is driven in the render suite through a frame of 0.35 s.
+- The pitch read above the floor has its limits (measured under Node through the scene's own
+  `update()`, as in 2). Music only 12 dB under the voice still draws the gold down: the 150 Hz and
+  220 Hz voices led to 0.217 and 0.414 of the heart's height (0.346 and 0.754 alone; with the kit's
+  pitch, 0.200 and 0.200). Chords with no bass 12 dB under lift the 150 Hz voice to 0.423 (0.506
+  with the kit's pitch), the 220 Hz one reading 0.740. Voices 24 dB quieter than the made-up ones
+  over a hum at -60 dBFS are led to 0.282 and 0.480 (0.337 and 0.747 alone, in the suite's check),
+  lower than alone but still 0.198 apart.
+- The kit's own pitch (`pitchOf`), which Ink and Metaball follow (through `createPitch`), still
+  weighs the bands in decibels, so music under the voice, or a hum or a hiss, draws their pitch down
+  as it drew the gold down here (above, 2, the kit's pitch); they are not changed here.
+- Lodged on the 1920 page, the arrow's head can go behind a front paper heart for a moment as the
+  ruby swings from the strike: up to 23 px of it, for up to 10 frames (measured under Node).
 - The pools are sized for room: two minutes of loud talk at Heart density 100 and Pulse strength
   100 with a thump every 2.5 s (6 arrows, 36 accents) use 262 of the 1400 motes and 88 of the 220
   confetti hearts at the most (our call).
