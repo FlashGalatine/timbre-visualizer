@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.424] — 2026-12-07
+
 Valentine's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
 `overlay/valentine.js`; changed: `overlay/factories/valentines-hearts.js`, the three overlay pages
 and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to re-paste
@@ -1469,7 +1471,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...main
+[1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424
 [1.0.406]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...v1.0.406
 [1.0.372]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...v1.0.372
 [1.0.326]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.268...v1.0.326
