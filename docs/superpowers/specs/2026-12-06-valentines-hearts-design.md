@@ -75,17 +75,17 @@ high (the 300x220 page), 89 larger hearts on 21 threads in two layers, 46 at 50.
   decibels, so that music 24 dB under the voice, or a hum or a hiss at -60 dBFS, weighs nearly as
   much as the voice and draws the gold down to the tip. Each band is taken back to its power (the
   sampler's 0 to 255 span 70 dB), less its floor taken 6 dB over (the floor the quietest the band
-  has lately been: down at once to a quieter look, up 16 of the 255 a second, but never under a
-  voice: while a look the kit calls a voice is read, a band within 20 of its loudest keeps its floor,
-  so that a note held or talk with no pause in it is never taken for the room; on the first 0.5 s of
-  sound that is not a voice the floor is the band itself), and weighs as what is left, cubed. A look
-  is read only if its loudest band, so taken, comes within 40 of the loudest of late (which comes
-  down 16 a second), so that the quiet ends of a syllable, where the sound under
-  the voice is as loud as it, are passed over; and only with as much in those bands as the kit's own
-  test asks. The weight's middle 2.56 bands up is a pitch of 0, and 6.94 bands more a pitch of 1, so
-  that the made-up voices at 150 Hz and 220 Hz (`tools/input-replay.mjs`'s) read alone as the kit's
-  pitch reads them. The kit's `pitchOf` still says when there is a pitch to tell, for how clearly
-  the sound is a voice.
+  has lately been: down at once to a quieter look, up 16 of the 255 a second, but not under a voice:
+  while a look the kit calls a voice is read, a band within 20 of its loudest keeps its floor, so
+  that a note held, or talk with its ordinary pauses, is not taken for the room (talk with no break
+  at all for long still is: below, Left alone, and known); on the first 0.5 s of sound that is not a
+  voice the floor is the band itself), and weighs as what is left, cubed. A look is read only if its
+  loudest band, so taken, comes within 40 of the loudest of late (which comes down 16 a second), so
+  that the quiet ends of a syllable, where the sound under the voice is as loud as it, are passed
+  over; and only with as much in those bands as the kit's own test asks. The weight's middle 2.56
+  bands up is a pitch of 0, and 6.94 bands more a pitch of 1, so that the made-up voices at 150 Hz
+  and 220 Hz (`tools/input-replay.mjs`'s) read alone as the kit's pitch reads them. The kit's
+  `pitchOf` still says when there is a pitch to tell, for how clearly the sound is a voice.
 - **Music turns both lobes.** A sound with no clear voice in it (the kit's clearness of the log
   bands under 0.25; wholly a voice from 0.6) is not taken for a voice: it turns as many columns in
   each lobe, by a mark of each lobe's own, and the gold is not held to a height.
@@ -136,12 +136,13 @@ high (the 300x220 page), 89 larger hearts on 21 threads in two layers, 46 at 50.
   0.65 s after the strike, as its light peaks later than a lub's, the rest a lub's least gap apart),
   the k-th to k fifths of the way to the rim, and every heart a ring passes swings over to its gold;
   the last ring is at the rim 4.42 s after the thump and the heart is all gold from 4.55 s to 6.93 s
-  (from 4.47 s to 6.97 s on the small page; every heart past a quarter turn, in silence, measured
-  under Node). The arrow stays lodged (the owner's ruling) until 5.4 s, then dissolves into gold
-  dust from the fletching to the head by 7.6 s; from 6.0 s the gold drains back on the slowing
-  beats, ring by ring from the rim, each heart turning on round the same way to crimson, all of it
-  by 8.5 s, the last ring sinking into the core with one warm glow; the voice is eased back in and
-  answered again by 9.5 s.
+  (from 4.47 s to 6.97 s on the small page; every heart past a quarter turn, in silence, with the
+  thump 1 or 2 s into a fresh page, measured under Node; a step either way with it at other times,
+  below, Left alone, and known). The arrow stays lodged (the owner's ruling) until 5.4 s, then
+  dissolves into gold dust from the fletching to the head by 7.6 s; from 6.0 s the gold drains back
+  on the slowing beats, ring by ring from the rim, each heart turning on round the same way to
+  crimson, all of it by 8.5 s, the last ring sinking into the core with one warm glow; the voice is
+  eased back in and answered again by 9.5 s.
 - **Peaks.** A peak while the set piece is on, or in the 10 s after the voice is answered again (its
   rest), is an accent: on the next lub a ring of gold from the window, a puff of eight confetti
   hearts from the ruby, the hearts round the window spun; at most one each 1.5 s and six to a set
@@ -353,15 +354,16 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   threads' swing (numbers above, 3).
 - The pitch's lead (the gold's height from the pitch), and music ranked by a mark in each lobe.
 - The pitch read above a floor each band learns (asked for in review; its numbers are ours): 6 dB
-  over a floor that rises 16 of the 255 a second, what is left weighed cubed, from looks within 40 of
-  the loudest of late (above, What the sound does; measured, above, 2). The floor does not learn a
-  voice (asked for in the second review: a note held 40 s had drawn the gold to the tip): a band
-  within 20 of the loudest keeps its floor while a look the kit calls a voice (0.6) is read, and the
-  first 0.5 s of sound that is not a voice sets it. Measured in the suite's check on its own made-up
-  voices: a note sung 40 s at 220 Hz over the room put the gold at 0.682 from 4 s to 8 s and at 0.677
-  from 36 s to 40 s, where on b9284a8 it fell to 0.281 (at 150 Hz over a hum, 0.295 and 0.294, where
-  it fell to 0.200), and talk with no pause at 150 Hz and 220 Hz at 0.345 and 0.749, then 0.334 and
-  0.741.
+  over a floor that rises 16 of the 255 a second, what is left weighed cubed, from looks within 40
+  of the loudest of late (above, What the sound does; measured, above, 2). The floor does not learn
+  a held note or talk with its ordinary pauses (asked for in the second review: a note held 40 s had
+  drawn the gold to the tip; talk with no break at all for long still drifts, below, Left alone, and
+  known): a band within 20 of the loudest keeps its floor while a look the kit calls a voice (0.6)
+  is read, and the first 0.5 s of sound that is not a voice sets it. Measured in the suite's check
+  on its own made-up voices: a note sung 40 s at 220 Hz over the room put the gold at 0.682 from 4 s
+  to 8 s and at 0.677 from 36 s to 40 s, where on b9284a8 it fell to 0.281 (at 150 Hz over a hum,
+  0.295 and 0.294, where it fell to 0.200), and talk with no pause at 150 Hz and 220 Hz at 0.345 and
+  0.749, then 0.334 and 0.741.
 - The rings' one pace (out from the window to the rim in 1 s, in from the rim into the core in
   0.6 s, fast and then slower) and their waiting: a ring that would pass a place of the paper within
   0.55 s and 0.1 s more of a ring going the other way (or 0.1 either side of it) is not sent then: a
@@ -414,7 +416,8 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
 - A ring of gold for the set piece is as bright in all as it goes, its warmth spread round a longer
   ring the further out it is, so the heart's light swells with the lub, not a third of a second
   later as the ring reaches the rim.
-- The drain in three or four rings (on lubs from 6.0 s, the last the rest of the way by 8.5 s).
+- The drain in three or four rings (on lubs from 6.0 s, the last, the rest of the way, sent by 8.5 s
+  and into the window 0.6 s later: 8.65 s with the thump 1 or 2 s into a fresh page, in silence).
 - The Día de Muertos skull (`dia-de-muertos-calavera`) takes the render guard's seasonal slot on
   the slices, where the Valentine's hearts held it. The Easter eggs were put there first, but their
   frame does not change when the slices are broken: under nine ways of breaking them (none, all
@@ -469,6 +472,21 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   lift the 150 Hz voice to 0.397 (0.506 with the kit's pitch), the 220 Hz one reading 0.746. In the
   suite's check, on its own made-up voices (0.337 and 0.747 alone), voices 24 dB quieter over a hum
   at -60 dBFS are led to 0.331 and 0.608, lower than alone but still 0.277 apart.
+- The floor still learns a voice that never pauses for long (measured under Node through the scene's
+  own `update()`, on the suite's talk with no pause at 220 Hz over the room, by the third review and
+  again here). Held notes, and talk with its ordinary pauses, hold the gold (0.733 to 0.764 over a
+  fan 20 dB under the voice); but talk with no break at all for 12 to 26 s over a steady sound
+  already there when it starts (the review's fan, a rumble with blade tones at 105 and 210 Hz: 20 dB
+  under the voice from 12 s, 25 dB under from 26 s; its hiss, pink noise at -40 dBFS, from 24 s,
+  where the suite's own pink noise at -40 dBFS held for 40 s, so it depends on the sound), or for
+  about two minutes in a quiet room (from 130 s here, 110 to 140 s with the review's voices), draws
+  the 220 Hz voice's gold to the top (0.796 to 0.799, against 0.73 to 0.77 without it), and it stays
+  there until the speaker pauses: a 1 s pause brought it back (0.734 to 0.784 for the next 15 s),
+  and with no other pause it went to the top again. A 250 ms pause every 5 s holds it (0.740 to
+  0.776 over the fan 20 dB under); a 100 ms stop every 3 s does not (0.780 to 0.799). A band the
+  voice moves out of comes more than 20 under the look's loudest, so its floor rises, and the sound
+  under it keeps it from dipping back. b9284a8, before the floor was held, did the same sooner:
+  0.800 from 16 s in a quiet room (the review's figure).
 - The kit's own pitch (`pitchOf`), which Ink and Metaball follow (through `createPitch`), still
   weighs the bands in decibels, so music under the voice, or a hum or a hiss, draws their pitch down
   as it drew the gold down here (above, 2, the kit's pitch); they are not changed here.
@@ -476,11 +494,29 @@ to the last digit, and what three.js is handed to what the arithmetic dressed.
   the arrow's head can cross a front paper heart's middle surface for a frame, at most 0.040 inside
   its outline, in 1 or 2 of 12 arrows at Heart density 50, with no pixel of the head covered
   (measured under Node, a ray through each pixel, in the runs above, our calls).
-- The last drain is sent a lub's least gap after the lub before it, 8.05 s after the thump in
-  silence, so its ring sinks into the window at 8.65 s, after the 8.5 s at which every heart still
-  turned is sent on round to crimson: 3 of the 279 hearts on the 1920 page are sent round by that a
-  moment before the ring reaches them (none on the small page, and none before the strike's later
-  light, above; measured under Node).
+- Every heart still turned at 8.5 s is sent on round to crimson then, and the last drain is sent a
+  lub's least gap after the lub before it (if that is past 7.9 s), so some hearts are sent round
+  before the last drain's ring reaches them. Measured under Node through the module's own steps, on
+  the 1920 page (279 hearts) and the small one (46): in silence, 0 to 7 of 279 by which step the
+  thump lands on (3, two of them not yet reached by the ring, with the thump 1 or 2 s into a fresh
+  page, its ring into the window at 8.65 s; 7 with it 3 to 7.5 s in; none on the small page); with a
+  steady loud sound, the kit's slow level at 0.80 and up, 36 of 279 (2 of 46), the last drain at
+  8.42 to 8.43 s and its ring gone by 9.03 s; with peaks through the set piece (accents), up to 109
+  of 279 (16 of 46). Those sent round are the inner hearts (0.44 to 0.69 of the way out), which turn
+  back together up to about 0.4 s ahead of the ring (0.41 s at the most in these runs), and the
+  drain's ring is still drawn for up to 31 frames after the voice begins to be answered again at
+  8.5 s. There is no pop: no heart's gold changes by more than 0.0654 in a step, as for every heart.
+  It is older than the second review's round: on b9284a8, 36 of 279 with a steady loud sound and up
+  to 109 with peaks.
+- The light's two pulses in a second at the most are checked for the rings' warmth at each place of
+  the paper (under Node) and for the window and the whole heart (in the render suite); the core's
+  light through the paper and the drain's last warm glow are not counted place by place. Measured
+  under Node by the third review's verifier on what is drawn (`update()`'s own paper matrices, six
+  points on each heart's side to the camera, the paper's shader worked out on the CPU): at the end
+  of the drain a few points get three rises driven by the light within 0.92 to 0.98 s (the drain's
+  rings, then the warm glow), 5 of 1674 sampled points on 3 of the 279 hearts after a thump in
+  silence, and dozens of points in talk with peaks, most of them small (the glow adds about 10% at a
+  point 0.7 of the way out). Left as it is (our call).
 - The pools are sized for room: two minutes of loud talk at Heart density 100 and Pulse strength
   100 with a thump every 2.5 s (6 arrows, 36 accents) use 262 of the 1400 motes and 84 of the 220
   confetti hearts at the most (our call).

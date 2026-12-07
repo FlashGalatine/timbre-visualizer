@@ -34,16 +34,18 @@ into Streamer.bot.
   so how loud you are and your syllables say how many columns turn to their gold, and the shape of
   your voice says which; your pitch sets how high in the heart the gold sits, read above what sounds
   under your voice, so that music well under it, or a low hum or hiss in the room, does not drag the
-  gold down, and a note you hold or talk with no pause in it is not taken for the room (measured
-  under Node through the scene's own `update()`, on made-up voices at 150 Hz and 220 Hz, with "dB
-  under" against each voice's level with its pauses, which is about 2.7 dB under its level while it
-  sounds: the gold led to 0.346 and 0.754 of the heart's height alone; with music under them 0.345
-  and 0.753 at 24 dB under, 0.334 and 0.741 at 21 dB, 0.298 and 0.663 at 18 dB, 0.257 and 0.554 at
-  15 dB and 0.225 and 0.453 at 12 dB, so music within about 21 dB of the voice still drags it down;
-  with a hiss, pink noise at -60 dBFS (about 36 dB under the voices while they sound), 0.346 and
-  0.754; with a 60 Hz hum at -60 dBFS (about 36 dB under) 0.346 and 0.754, at -50 dBFS (about 26 dB
-  under) 0.348 and 0.754 and at -40 dBFS (about 16 dB under) 0.334 and 0.713, so a hum that loud
-  draws the higher voice down; and in the suite's check, on its own made-up voice, a note sung at
+  gold down, and a note you hold, or talk with its ordinary pauses, is not taken for the room; talk
+  with no break at all for long (12 to 26 s over a steady sound such as a fan, about two minutes in
+  a quiet room) can still lift a high voice's gold to the top until you pause (measured under Node
+  through the scene's own `update()`, on made-up voices at 150 Hz and 220 Hz, with "dB under"
+  against each voice's level with its pauses, which is about 2.7 dB under its level while it sounds:
+  the gold led to 0.346 and 0.754 of the heart's height alone; with music under them 0.345 and 0.753
+  at 24 dB under, 0.334 and 0.741 at 21 dB, 0.298 and 0.663 at 18 dB, 0.257 and 0.554 at 15 dB and
+  0.225 and 0.453 at 12 dB, so music within about 21 dB of the voice still drags it down; with a
+  hiss, pink noise at -60 dBFS (about 36 dB under the voices while they sound), 0.346 and 0.754;
+  with a 60 Hz hum at -60 dBFS (about 36 dB under) 0.346 and 0.754, at -50 dBFS (about 26 dB under)
+  0.348 and 0.754 and at -40 dBFS (about 16 dB under) 0.334 and 0.713, so a hum that loud draws the
+  higher voice down; and in the suite's check, on its own made-up voice, a note sung at
   220 Hz for 40 s read 0.682 in its first seconds and 0.677 at its end); and a column voiced for
   long tires and gives way, so the gold wanders over a minute of talk. Music turns both lobes
   (measured in the render suite over twenty-four seconds of the recorded music: both lobes gold in

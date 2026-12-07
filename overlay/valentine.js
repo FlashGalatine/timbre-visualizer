@@ -131,9 +131,12 @@
   // the bands as they come, in decibels, so a sound far under the voice (music 24 dB under it, a hum or a hiss at -60 dBFS) weighs nearly
   // as much as the voice and draws the gold down to the tip. Here each band is taken back to its power (the sampler's 0 to 255 span 70 dB,
   // BYTE_DB each), less its floor taken HEAR[1] dB over, and weighs as what is left to the power HEAR[2]. The floor is the quietest the
-  // band has lately been: down at once to a quieter look, and up HEAR[0] of the 255 a second, but never under a voice: in a look that is
+  // band has lately been: down at once to a quieter look, and up HEAR[0] of the 255 a second, but not under a voice: in a look that is
   // read and that the kit calls a voice (its clearOf at EVEN[1] or more), a band within FLOOR_HOLD[0] of the look's loudest band keeps its
-  // floor, so a note held or talk with no pause in it is never taken for the room. On the first FLOOR_HOLD[1] seconds of sound that is not a
+  // floor, so a note held, or talk with its ordinary pauses, is not taken for the room. Talk with no break at all for long still is
+  // (measured, the spec's known items: 12 to 26 s over a steady sound already there, about two minutes in a quiet room, and a 220 Hz voice's
+  // gold is at the top until the speaker pauses): a band the voice moves out of comes more than FLOOR_HOLD[0] under the look's loudest and
+  // rises, and the sound under it keeps it from dipping back. On the first FLOOR_HOLD[1] seconds of sound that is not a
   // voice the floor is the band itself (the sampler's smoothing starts from nothing, so its first looks are quieter than the room). A look
   // is read only if its loudest band, so taken, comes within HEAR[3] of the loudest that has lately been (which comes down HEAR[4] a
   // second), so the quiet ends of a syllable, where the background is as loud as the voice, are passed over; and only with as much in

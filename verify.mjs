@@ -13746,6 +13746,18 @@ await import('./overlay/valentine.js');
     const ks = Array.from(pr6.rK).join(); let on6 = 0; for (let i = 0; i < V.NRING; i++) on6 += pr6.rOn[i];
     ok(V.NRING === 6 && on6 === 6 && ks === '6,1,2,3,4,5',
       'six rings at most: a seventh takes the oldest\'s place (the rings now ' + ks + ')');
+    // Each fill and drain comes in over its first RING_FADE[0], 0.08 s, by its age, as the heart's own ring does, however short its life: at
+    // each step of those 0.08 s the paper is handed its strength times its age over 0.08 (and its spread round a longer ring the further out
+    // it is), never all of it at once. The design's figures written out here, for a fill to the rim and a short one, a drain into the core
+    // and a short one.
+    const fi = mk(), fading = [[V.RHO_W, 1.02, V.FILL], [V.RHO_W, V.RHO_W + 0.01, V.FILL], [1.02, V.RHO_W - 0.02, V.DRAIN], [1.02, 1.01, V.DRAIN]];
+    for (const [a, b, k] of fading) V.ring(fi, a, b, 0.9, 0.5, k, 1);
+    let fadeOff = 0, fadeN = 0; const firstOf = [];
+    for (let i = 0; i < 12; i++) { fi.clock += STEP; V.ringStep(fi);
+      for (let r = 0; r < fading.length; r++) if (fi.rOn[r] && fi.rAge[r] < 0.08 - 1e-9) { const whole = 0.9 * Math.min(1, V.RHO_W / fi.rR[r]);
+        fadeOff = Math.max(fadeOff, Math.abs(fi.rA[r] - whole * fi.rAge[r] / 0.08)); fadeN++; if (i === 0) firstOf.push(fi.rA[r] / whole); } }
+    ok(fadeOff < 1e-12 && fadeN === 16 && firstOf.length === 4,
+      'each fill and drain comes in over its first 0.08 s, however short its life: at each step of it the paper is handed its strength times its age over 0.08 (to the last digit over ' + fadeN + ' steps of a fill to the rim, a short fill, a drain into the core and a short drain; at the first step ' + firstOf.map((v) => v.toFixed(3)).join(', ') + ' of it), never all of it at once');
   }
 
   // THE SET PIECE
@@ -14429,8 +14441,9 @@ await import('./overlay/valentine.js');
     // 0.55 s, pushing only); five fills of gold from the window at the rings' pace (each living until that pace, written out here, gets it
     // where it was sent, and 0.23 s at the least), the k-th to 0.385 + 0.635 k / 5, 0.6 gold; then the drain,
     // rings going in from the outline (1.02) at the rings' pace in, the j-th to 1.02 - 0.635 j / 4 - 0.02, 0.4 gold, the last into the window
-    // (0.365) by 8.5 s however few have gone; none of the heart's own until the drain is done (before it, at Pulse strength 50, halfway to the
-    // outline). The drain's last warm glow comes on the lub as its last ring sinks into the window.
+    // (0.365), sent by 8.5 s however few have gone (that is what is asked; it reaches the window 0.6 s later, 8.65 s with the thump here,
+    // in silence); none of the heart's own from the thump until 8.5 s (before it, at Pulse strength 50, halfway to the outline). The
+    // drain's last warm glow comes on the lub as its last ring sinks into the window.
     {
       const hr = mk(), born = [], was = new Float64Array(6), wasOn = new Uint8Array(6); let glowAt = -1;
       for (let i = 0; i < 60 * 13; i++) {
@@ -15685,7 +15698,7 @@ await import('./overlay/valentine.js');
     };
     const meanOf = (lead, a, b) => { let s = 0, n = 0; for (let f = Math.ceil(a * 60); f < b * 60 && f <= lead.length; f++) { s += lead[f - 1]; n++; } return s / n; };
     const goldOver = (looks) => meanOf(leadOver(looks, LEN), 4, LEN + 1 / 60);
-    const HELD = 40, held = [], notes = [];
+    const HELD = 40, held = [], notes = [], late = {};
     const gold = {}, BG = { 'music 24 dB under': (x) => under(x, music(), rmsOf(x) * Math.pow(10, -24 / 20)), 'hum at -60 dBFS': (x) => under(x, hum(), 1e-3), 'pink noise at -60 dBFS': (x) => under(x, pink(), 1e-3) };
     let why = '';
     try {
@@ -15711,6 +15724,17 @@ await import('./overlay/valentine.js');
       }
       const nx = sung(220, HELD, 0.02, 8, 0.4), lead = leadOver(looksWhole(under(nx, music(HELD), rmsOf(nx) * Math.pow(10, -24 / 20))), HELD);
       for (let s = 0; s < 8; s++) { let sum = 0, n = 0; for (let k = 1; 0.5 + (k + 1) * 8.4 <= HELD; k++) { sum += meanOf(lead, 0.5 + k * 8.4 + s, 0.5 + k * 8.4 + s + 1); n++; } notes.push(sum / n); }
+      // A hum at -40 dBFS switched on 8 s in (coming in over 50 ms), under the voices with their ordinary pauses (their harmonics up to
+      // 5.2 kHz) over the room: the first FLOOR_HOLD[1] seconds of sound that is not a voice are long gone, so only the floor's rise in
+      // the voice's pauses can learn it. The gold's height before it (4 s to 8 s), while it is new (10 s to 16 s) and from 24 s to 40 s;
+      // and with the same hum there from the start, before the voice (which comes in at 0.5 s), from 4 s to 24 s.
+      const LATE = 40, hummed = (x, secs, from) => { const y = hum(secs), k = 1e-2 / rmsOf(y), z = Float32Array.from(x), n0 = Math.floor(from * SR);
+        for (let i = n0; i < z.length; i++) z[i] += k * y[i] * Math.min(1, (i - n0) / (0.05 * SR)); return z; };
+      for (const f0 of [150, 220]) {
+        const lead = leadOver(looksWhole(hummed(under(speech(f0, LATE, 1, 5200), pink(LATE), Math.pow(10, -70 / 20)), LATE, 8)), LATE);
+        const start = leadOver(looksWhole(hummed(under(speech(f0, 24, 1, 5200), pink(24), Math.pow(10, -70 / 20)), 24, 0)), 24);
+        late[f0] = { before: meanOf(lead, 4, 8), fresh: meanOf(lead, 10, 16), after: meanOf(lead, 24, LATE + 1 / 60), start: meanOf(start, 4, 24 + 1 / 60) };
+      }
     } catch (e) { why = String(e && e.stack || e); } finally { names.forEach((n, i) => { if (kept[i]) Object.defineProperty(globalThis, n, kept[i]); else delete globalThis[n]; }); }
     const loud = [...Object.keys(BG), 'quieter, pink'], all = ['alone', ...loud, 'quieter, hum'];
     const off = why ? Infinity : Math.max(...loud.flatMap((bg) => ['150', '220'].map((v) => Math.abs(gold[v + ' ' + bg] - gold[v + ' alone'])))),
@@ -15728,6 +15752,36 @@ await import('./overlay/valentine.js');
       'the floor each band learns does not learn a voice: a note held 40 s, and talk with no pause in it, put the gold at the end where they put it in their first seconds (from 4 s to 8 s, then from 36 s to 40 s: '
       + held.map((h) => h.name + ' ' + h.first.toFixed(3) + ' then ' + h.last.toFixed(3)).join('; ') + '; no 4 s further than ' + heldMost.toFixed(3) + ' from the first), and 8 s notes sung with 0.4 s breaths over the music 24 dB under them hold the gold through each note ('
       + notes.map((v) => v.toFixed(3)).join(', ') + ' in its seconds, the notes after the first)' + (why ? ' (' + why.split('\n')[0] + ')' : ''));
+    const vs = [150, 220], lateOff = why ? Infinity : Math.max(...vs.map((f) => Math.abs(late[f].after - late[f].before))),
+      drawn = why ? -Infinity : Math.min(...vs.map((f) => late[f].before - late[f].fresh)), startOff = why ? Infinity : Math.max(...vs.map((f) => Math.abs(late[f].start - late[f].before)));
+    ok(!why && lateOff < 0.1 && drawn > 0.1,
+      'the floor learns a sound that starts once the mic has settled, in the voice\'s pauses: a hum at -40 dBFS switched on 8 s in, under the 150 Hz and 220 Hz voices with their ordinary pauses over the room, draws the gold down while it is new (from '
+      + (why ? '?' : vs.map((f) => late[f].before.toFixed(3) + ' to ' + late[f].fresh.toFixed(3)).join(' and ')) + ', from 4 s to 8 s then from 10 s to 16 s) and from 24 s to 40 s has it back where it was before the hum ('
+      + (why ? '?' : vs.map((f) => late[f].after.toFixed(3)).join(' and ') + ', no further than ' + lateOff.toFixed(3) + ' from it') + ')' + (why ? ' (' + why.split('\n')[0] + ')' : ''));
+    ok(!why && startOff < 0.1,
+      'the floor learns a sound there before the voice in its first half-second: with the same hum from the start, the voice coming in at 0.5 s, the gold sits from 4 s to 24 s at '
+      + (why ? '?' : vs.map((f) => late[f].start.toFixed(3)).join(' and ') + ', no further than ' + startOff.toFixed(3) + ' from where the voices sit over the room before the late hum') + (why ? ' (' + why.split('\n')[0] + ')' : ''));
+    // The floor's rule step by step (pitchAbove, 0.125 s a step, so a floor rises HEAR[0] times that, 2 of the 255, a step): on the first
+    // FLOOR_HOLD[1] seconds of sound that is not a voice it is the band itself; after them it rises at HEAR[0] a second toward a louder
+    // band; in a look that is read and that the kit calls a voice the bands within FLOOR_HOLD[0] of its loudest keep their floors and the
+    // rest rise; in a look that is read but is not a voice, and in one the kit calls a voice that is not read (too quiet for HEAR_LEAST
+    // times Gain squared, or more than HEAR[3] under the loudest of late), every band rises.
+    const fl = V.createHeart(1), dt = 0.125, up = V.HEAR[0] * dt, lk = (o) => Array.from({ length: 32 }, (_, b) => (b in o ? o[b] : 30));
+    const run = (n, look, gain, clear) => { const got = []; for (let i = 0; i < n; i++) got.push(V.pitchAbove(fl, look, gain, dt, clear)); return got; };
+    for (const v of [60, 80, 100, 120]) run(1, lk({ 3: v }), 1, 0);
+    const settled = fl.floor[3];
+    run(4, lk({ 3: 200 }), 1, 0);
+    const rose = fl.floor[3], voiced = lk({ 0: 120, 5: 210, 6: 220, 7: 210 }), fl4 = () => [5, 6, 7, 0].map((b) => fl.floor[b]);
+    const hRead = run(4, voiced, 1, 1), hF = fl4(), nRead = run(4, voiced, 1, 0.3), nF = fl4(), qRead = run(4, voiced, 0.05, 1), qF = fl4();
+    const uRead = run(4, lk({ 6: 120 }), 1, 1), uF = fl.floor[6], at = (v, n) => Math.abs(v - (30 + n * up)) < 1e-9;
+    const ruleOk = V.EVEN[1] === 0.6 && V.FLOOR_HOLD[0] === 20 && V.FLOOR_HOLD[1] === 0.5 && settled === 120 && Math.abs(rose - (120 + 4 * up)) < 1e-9
+      && hRead.every((p) => p >= 0) && hF.slice(0, 3).every((v) => at(v, 0)) && at(hF[3], 4) && nRead.every((p) => p >= 0) && nF.slice(0, 3).every((v) => at(v, 4)) && at(nF[3], 8)
+      && qRead.every((p) => p === -1) && qF.slice(0, 3).every((v) => at(v, 8)) && at(qF[3], 12) && uRead.every((p) => p === -1) && at(uF, 12);
+    ok(ruleOk,
+      'the floor\'s rule, a step of 0.125 s at a time: on the first half-second of sound that is not a voice it is the band itself (' + settled + ' with the band at 120), then it rises 16 of the 255 a second toward a louder band ('
+      + rose + ' half a second later); under a voice that is read the bands within 20 of its loudest keep their floors and a band further under rises (' + hF.join(', ')
+      + ' after half a second); in a look that is read but not a voice every band rises (' + nF.join(', ') + '), and in one the kit calls a voice that is not read, too quiet for the Gain ('
+      + qF.join(', ') + ') or far under the loudest of late (' + uF + ')');
   }
 
   // THE FILES AND THE SETTINGS

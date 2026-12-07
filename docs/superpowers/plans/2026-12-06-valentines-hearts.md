@@ -188,10 +188,14 @@ check, shown to fail on a scratch copy of the module broken on purpose (never th
   150 Hz and 220 Hz voices were led to 0.200 and 0.235 with the music 24 dB under, 0.200 and 0.228
   with the hum, 0.235 and 0.389 with the pink noise, and 0.200 and 0.200 when 24 dB quieter over the
   noise or the hum; now 0.336 and 0.747, 0.337 and 0.747, 0.337 and 0.747, 0.330 and 0.730, and
-  0.282 and 0.480, against 0.337 and 0.747 alone. Six breaks of the reading each fail it: the test
-  against the loudest of late left out, no floor, weight not cubed, the kit's line from the weight's
-  middle to a pitch, a floor that never rises, the kit's pitch again. The limits are in the spec's
-  known items, with the kit's own pitch as Ink and Metaball follow it (not changed here).
+  0.282 and 0.480, against 0.337 and 0.747 alone. Five breaks of the reading each fail it, measured
+  again in the third review's round: the test against the loudest of late left out, no floor, weight
+  not cubed, the kit's line from the weight's middle to a pitch, the kit's pitch again. A floor that
+  never rises failed it too until the second review's round, which set the floor from the first
+  half-second of sound that is not a voice; the sounds here are all there from the start, so that
+  break now passes it and fails the check of a hum switched on once the mic has settled (the third
+  review, below). The limits are in the spec's known items, with the kit's own pitch as Ink and
+  Metaball follow it (not changed here).
 - **c2: the rings of warmth warmed one place of the paper three times in under a second.** Every
   fill lived 0.55 s whatever its reach, so a far ring passed a place sooner after its lub than a
   near one; and a drain going in could be followed at once by a ring going out. Every ring now goes
@@ -274,26 +278,27 @@ by age; the arrow's dress and its glows at the new lodge; the pinned numbers).
 
 - **1: a note held, or talk with no pause, drew the gold away.** Each band's floor rose 16 of the
   255 a second under whatever sounded, a voice too, so a voice that never paused came to be taken
-  for the room. The floor now does not learn a voice (`FLOOR_HOLD`): while a look the kit calls a
-  voice (its clearness 0.6 or more) is read, a band within 20 of the look's loudest keeps its floor,
-  and on the first 0.5 s of sound that is not a voice the floor is the band itself. The check, on
-  the suite's own made-up voices, the gold from 4 s to 8 s and then from 36 s to 40 s: on b9284a8 a
-  note held at 220 Hz over the room went from 0.682 to 0.281 (0.200 with 0.5% vibrato, and over a
-  hum), at 150 Hz over a hum from 0.294 to 0.200, talk with no pause from 0.345 to 0.353 and from
-  0.749 to 0.800, and 8 s notes with breaths over the music 24 dB under read 0.227 to 0.741 in their
-  seconds; now 0.682 and 0.677 (0.678 with 0.5% vibrato, 0.677 over the hum), 0.295 and 0.294, 0.345
-  and 0.334, 0.749 and 0.741, and 0.672 to 0.683. A slower rise (4 of the 255 a second) held the
-  note too, but drew the voices further down under music 12 to 18 dB under and under a hum at
-  -40 dBFS (the 220 Hz voice 0.308 there, against 0.479 on b9284a8), so the floor is held instead.
-  Measured under Node on `tools/input-replay.mjs`'s voices, b9284a8 against now: music 12, 15, 18,
-  21 and 24 dB under, 0.217 and 0.414, 0.246 and 0.520, 0.290 and 0.654, 0.334 and 0.740, 0.345 and
-  0.753, against 0.225 and 0.453, 0.257 and 0.554, 0.298 and 0.663, 0.334 and 0.741, 0.345 and
-  0.753; a hum at -40, -45, -50 and -60 dBFS, 0.263 and 0.479, 0.316 and 0.665, 0.348 and 0.753,
-  0.347 and 0.754, against 0.334 and 0.713, 0.353 and 0.754, 0.348 and 0.754, 0.346 and 0.754; the
-  mic opening on the voice settled in 1.68 s and 2.12 s, now 0.75 s and 1.18 s; music starting or
-  stopping mid-sentence 24 dB under within 0.002 of b9284a8's figures, and 18 dB under within 0.004,
-  either way. Sung notes held over the music 24 dB under, which fell to 0.269 by their eighth
-  second, now hold (0.657 to 0.663).
+  for the room. The floor now does not learn a held note, or talk with its ordinary pauses
+  (`FLOOR_HOLD`; talk with no break at all for long still drifts: the third review, below): while a
+  look the kit calls a voice (its clearness 0.6 or more) is read, a band within 20 of the look's
+  loudest keeps its floor, and on the first 0.5 s of sound that is not a voice the floor is the band
+  itself. The check, on the suite's own made-up voices, the gold from 4 s to 8 s and then from 36 s
+  to 40 s: on b9284a8 a note held at 220 Hz over the room went from 0.682 to 0.281 (0.200 with 0.5%
+  vibrato, and over a hum), at 150 Hz over a hum from 0.294 to 0.200, talk with no pause from 0.345
+  to 0.353 and from 0.749 to 0.800, and 8 s notes with breaths over the music 24 dB under read 0.227
+  to 0.741 in their seconds; now 0.682 and 0.677 (0.678 with 0.5% vibrato, 0.677 over the hum),
+  0.295 and 0.294, 0.345 and 0.334, 0.749 and 0.741, and 0.672 to 0.683. A slower rise (4 of the 255
+  a second) held the note too, but drew the voices further down under music 12 to 18 dB under and
+  under a hum at -40 dBFS (the 220 Hz voice 0.308 there, against 0.479 on b9284a8), so the floor is
+  held instead. Measured under Node on `tools/input-replay.mjs`'s voices, b9284a8 against now: music
+  12, 15, 18, 21 and 24 dB under, 0.217 and 0.414, 0.246 and 0.520, 0.290 and 0.654, 0.334 and
+  0.740, 0.345 and 0.753, against 0.225 and 0.453, 0.257 and 0.554, 0.298 and 0.663, 0.334 and
+  0.741, 0.345 and 0.753; a hum at -40, -45, -50 and -60 dBFS, 0.263 and 0.479, 0.316 and 0.665,
+  0.348 and 0.753, 0.347 and 0.754, against 0.334 and 0.713, 0.353 and 0.754, 0.348 and 0.754, 0.346
+  and 0.754; the mic opening on the voice settled in 1.68 s and 2.12 s, now 0.75 s and 1.18 s; music
+  starting or stopping mid-sentence 24 dB under within 0.002 of b9284a8's figures, and 18 dB under
+  within 0.004, either way. Sung notes held over the music 24 dB under, which fell to 0.269 by their
+  eighth second, now hold (0.657 to 0.663).
 - **2 and 14: the pitch's limits** (documents): the spec, `docs/EFFECTS.md` and the CHANGELOG give
   the music from 12 to 24 dB under and the hum from -60 to -40 dBFS as measured (above), that "dB
   under" is against each voice's level with its pauses (-26.6 and -27.3 dBFS, 2.7 and 2.8 dB under
@@ -312,18 +317,20 @@ by age; the arrow's dress and its glows at the new lodge; the pinned numbers).
   than 0.533 s.
 - **4 and 5: lodged on the 1920 and 1440 pages, the arrow's head went through a front paper heart**
   (above, Weakest after the round, where the figure is now the second review's). It now lodges 0.17
-  in front of the ruby's middle there, not 0.11, still going into the ruby 0.3 behind its middle and
-  out 0.3 ahead (`ARROW_PAGE`). The new check, 32 set pieces on the two pages (Heart density 50 and
-  100; in silence, talking, and talking loud with the thump where the ruby has swung furthest, 0.45
-  or more each way; from either side): on b9284a8 30 had a line down the drawn head more than 0.03
-  inside a front heart, in up to 9 steps and up to 0.141 inside its outline; now none. With a ray
-  through each pixel at 0.17, in 64 runs of 300 s on the two pages (800 arrows), no pixel of the
-  head was covered in any frame (at 0.11, in a shorter run of the same kinds, 11 to 34 px at the
-  most). In 8 of those runs (Heart density 50, the ruby turned hard one way) 1 or 2 of 12 arrows had
-  a line down the head more than 0.03 inside a heart's outline for a frame (0.036 to 0.040 at the
-  deepest in a run), past the check's margin, with no pixel covered: it is in the spec's known
-  items. Through its first lodged second at least 34% of the drawn arrow's line lies inside the
-  drawn ruby on every page (45% at 0.11). c3's, c5's and c6's checks pass.
+  in front of the ruby's middle there, not 0.11, and goes into the ruby 0.3 behind its middle and
+  out 0.3 ahead, where it went in 0.42 behind and out 0.4 ahead (`ARROW_PAGE`), so the entry and
+  exit glows, the strike's motes and its confetti, which start there, moved with them. The new
+  check, 32 set pieces on the two pages (Heart density 50 and 100; in silence, talking, and talking
+  loud with the thump where the ruby has swung furthest, 0.45 or more each way; from either side):
+  on b9284a8 30 had a line down the drawn head more than 0.03 inside a front heart, in up to 9 steps
+  and up to 0.141 inside its outline; now none. With a ray through each pixel at 0.17, in 64 runs of
+  300 s on the two pages (800 arrows), no pixel of the head was covered in any frame (at 0.11, in a
+  shorter run of the same kinds, 11 to 34 px at the most). In 8 of those runs (Heart density 50, the
+  ruby turned hard one way) 1 or 2 of 12 arrows had a line down the head more than 0.03 inside a
+  heart's outline for a frame (0.036 to 0.040 at the deepest in a run), past the check's margin,
+  with no pixel covered: it is in the spec's known items. Through its first lodged second at least
+  34% of the drawn arrow's line lies inside the drawn ruby on every page (45% at 0.11). c3's, c5's
+  and c6's checks pass.
 - **6: the arrow could vanish, never dissolve, or dissolve from its head, and no check saw it**
   (c7). The arrow block now builds each arrow material's shader on stand-ins, and asks that they
   share one cut and one fade-in, that the vertex shader hands on the model's x, and that in every
@@ -377,22 +384,112 @@ by age; the arrow's dress and its glows at the new lodge; the pinned numbers).
   peaks came within 59 frames at 60 a second (60 on b9284a8, on the edge of the check). The render
   check now asks for room too: three pulses of the window or of the whole heart never nearer
   together than 63 frames (59 on the round's code before the fix and 60 on b9284a8, each failing; 65
-  now). The fix: the first lub after the strike waits 0.1 s more (`FLASH_LATE`), so the fills go
-  out at 1.217, 1.767, 2.317, 2.867 and 3.417 s, the heart is all gold from 4.55 s to 6.93 s (4.47 s
-  to 6.97 s on the small page) and the drains are at 6.667, 7.500 and 8.050 s (measured under
-  Node). Its Node check, the set piece's fills with the first 0.65 s after the strike, failed on the
-  round's code before the fix and fails on a copy with the strike's lub on time. Reshaping the flash
-  so that its light peaks sooner was tried first and made WCAG's general flashes 2 in a second with
-  peaks through the set piece, so it was not kept. Two checks were made exact to the module: the
-  last drain is due by 7.9 s or a lub's least gap after the lub before it, if that is later (it
+  now). The fix: the first lub after the strike waits 0.1 s more (`FLASH_LATE`), so the fills go out
+  at 1.217, 1.767, 2.317, 2.867 and 3.417 s, the heart is all gold from 4.55 s to 6.93 s (4.47 s to
+  6.97 s on the small page) and the drains are at 6.667, 7.500 and 8.050 s (measured under Node,
+  with the thump 1 or 2 s into a fresh page; a step either way at other times, the third review,
+  below). Its Node check, the set piece's fills with the first 0.65 s after the strike, failed on
+  the round's code before the fix and fails on a copy with the strike's lub on time. Reshaping the
+  flash so that its light peaks sooner was tried first and made WCAG's general flashes 2 in a second
+  with peaks through the set piece, so it was not kept. Two checks were made exact to the module:
+  the last drain is due by 7.9 s or a lub's least gap after the lub before it, if that is later (it
   asked for 7.9 s and a step, which held only as the beat fell), and the turn-back check watches the
   second set piece for 5 s, not 4.5 s, to its all gold. The last drain's ring now sinks into the
-  window at 8.65 s, after the 8.5 s rule sends every heart round, and 3 of 279 hearts on the 1920
-  page are sent round by the rule a moment before it reaches them (in the spec's known items).
+  window at 8.65 s (in silence, with the thump 1 or 2 s in), after the 8.5 s rule sends every heart
+  round, so some hearts are sent round by the rule before it reaches them: 3 of 279 on the 1920 page
+  there, which is one case of many (the third review, below, and the spec's known items).
 - Breaking it on purpose, this round: 13 breaks on scratch copies of the module (five for 6, two for
   7, one each for 8 to 12, and the strike's lub on time for the strike's light), each caught by its
   check and by no other, but for the break of `ringTime`, which the set piece's rings check catches
   too.
+
+## The third review, and the round that answered it
+
+A review of bcad497 measured the held note, the rings' fade, the lodged head and `FLASH_LATE` as
+holding, and confirmed 10 more things (c0 to c9 here), none of them a fix of the scene's behaviour:
+`overlay/valentine.js` changed in its comments only, so nothing the three reviews measured moved.
+Each gap in the checks got a check in `[26h]`, shown to fail on a scratch copy of the module broken
+the way the finding names (never the worktree) and to pass on the round's code. The section passes
+117 of 117.
+
+- **c5 and c6: no check covered how the floor learns the room.** Since the second review's round the
+  first half-second of sound that is not a voice sets the floor, and every sound in the first
+  review's c1 check is there from the start, so the floor's rise was never needed there: six breaks
+  of the rise or its release passed all 113 checks (the floor never rising; no floor rising again
+  once a voice is read; every band held under a voice that is read; every band held while the kit
+  calls the sound a voice; the rise at a quarter of its rate; the half-second left out). A new check
+  switches a hum at -40 dBFS on 8 s in, under the suite's voices with their ordinary pauses over the
+  room, so that only the floor's rise in the voice's pauses can learn it: the gold is drawn down
+  while the hum is new (from 0.341 to 0.200 and from 0.753 to 0.277, from 4 s to 8 s and then from
+  10 s to 16 s) and from 24 s to 40 s is back where it was before the hum (0.331 and 0.705, no
+  further than 0.048). Each of the first five breaks fails it (from 24 s to 40 s 0.202 or 0.203 and
+  0.315 to 0.325), and the half-second left out fails the next check (below). The first review's c1
+  sentence (above) now says which check catches a floor that never rises.
+- **c1: no check guarded the half-second, or the hold's two conditions.** Two more checks. With the
+  same hum there from the start, the voice coming in at 0.5 s, the gold sits from 4 s to 24 s at
+  0.343 and 0.729, no further than 0.024 from where the voices sit over the room before the late
+  hum; with the half-second left out, 0.202 and 0.295. And the floor's rule step by step,
+  `pitchAbove` driven 0.125 s a step: through the first half-second of sound that is not a voice the
+  floor is the band itself (120); then it rises 16 of the 255 a second (128 half a second later);
+  under a voice that is read the bands within 20 of its loudest keep their floors (30, 30, 30) and a
+  band further under rises (38); every band rises in a look that is read but not a voice (38, 38,
+  38, 46), in one the kit calls a voice that is too quiet for the Gain (46, 46, 46, 54) and in one
+  far under the loudest of late (54). The half-second left out gives 66 where the band is 120; the
+  hold without its `voice` condition keeps the floors in the look that is not a voice (30, 30, 30
+  where they rise to 38), and fails the late hum's check too (0.264 and 0.358 from 24 s to 40 s);
+  without its `read` condition it keeps them in the voice too quiet to read (38, 38, 38 where they
+  rise to 46, and 38 far under the loudest where it rises to 54); and each of c5's breaks fails it
+  as well. The `read` condition moves the gold little in any sound tried (by 0.05 at the most, a hum
+  at -40 dBFS before the voice; under 0.02 with hums at -45 to -55 dBFS, pink noise at -50 dBFS,
+  music 18 dB under and a voice 12 dB quieter, each switched on 8 s in), so the rule step by step is
+  what checks it.
+- **c7: no check covered the fade-in of the fills and drains.** A new check sends a fill to the rim,
+  a short fill, a drain into the core and a short drain, and asks that at each step of their first
+  0.08 s the paper is handed their strength times their age over 0.08, to the last digit (0.208 of
+  it at the first step at 60 a second). With the fade-in left out for the fills and drains only, the
+  first step hands the paper all of it (1.000) and the check fails; with it left out for every ring,
+  the check fails, and check 30 too through the heart's own ring, as before.
+- **c0: "never under a voice" was too strong** (the comment and the documents). The floor's comment
+  in `overlay/valentine.js`, the spec, `docs/EFFECTS.md`, the CHANGELOG and this plan (above, 1) now
+  say what was measured: held notes and talk with its ordinary pauses hold; talk with no break at
+  all for 12 to 26 s over a steady sound already there, or for about two minutes in a quiet room,
+  draws the 220 Hz voice's gold to the top, where it stays until the speaker pauses; a 250 ms pause
+  every 5 s holds it. Measured again here on the suite's no-pause talk with the review's fan and
+  hiss: the gold at the top (0.796 to 0.799) from 12 s with the fan 20 dB under, from 26 s at 25 dB
+  and from 24 s with the hiss, and from 130 s in a quiet room; a 1 s pause brought it back for 15 s;
+  pauses of 250 ms every 5 s held it at 0.740 to 0.776, stops of 100 ms every 3 s did not. The
+  suite's own pink noise at -40 dBFS held for 40 s, so it depends on the sound. It is in the spec's
+  known items, with b9284a8's quiet room (0.800 from 16 s, the review's).
+- **c2 and c9: the 8.5 s rule's 3 of 279 hearts was one case.** Measured again here through the
+  module's own steps (the spec's known items): in silence 0, 2, 3 or 7 of 279 by which step the
+  thump lands on (871 thump steps from 0.5 s to 15 s; the strike at 0.550 or 0.567 s, the heart all
+  gold from 4.53 or 4.55 s to 6.90 to 6.95 s, the last drain at 8.017 to 8.067 s and the rule at
+  8.500 or 8.517 s), none of 46 on the small page; with a steady loud sound (the kit's slow level at
+  0.80 and up, 14 of 51 levels sending any) 36 of 279 and 2 of 46, the last drain at 8.42 to 8.43 s
+  and its ring gone by 9.03 s; with peaks through the set piece (180 runs on each page) up to 109 of
+  279 and 16 of 46, the hearts 0.44 to 0.69 of the way out turning back together up to 0.41 s ahead
+  of the ring, which is still drawn up to 31 frames after the voice begins to be answered again; no
+  heart's gold changing by more than 0.0654 in a step. On b9284a8 the same: 36 at the most over 23
+  of 51 levels, and up to 109 with peaks. The set piece's figures in the spec, `docs/EFFECTS.md` and
+  here now name the thump 1 or 2 s into a fresh page, or give these ranges, and "none before the
+  strike's later light" is gone.
+- **c3: the two pulses in a second at a place** are checked for the rings' warmth only (and for the
+  window and the whole heart in the render suite): the spec's known items now say so, with the
+  figures the review's verifier measured on what is drawn (a few points with three rises driven by
+  the light within 0.92 to 0.98 s at the end of the drain, mostly small). No change to the scene.
+- **c4: the arrow's entry and exit on the larger pages moved in the second review's round** (from
+  0.42 behind the ruby's middle and 0.4 ahead to 0.3 and 0.3), which its 4 and 5 (above) said were
+  "still" 0.3; they now say so.
+- **c8: "the last the rest of the way by 8.5 s"** was stale since the strike's later light: the last
+  drain is sent by 8.5 s and reaches the window 0.6 s later (8.65 s with the thump 1 or 2 s in, in
+  silence). `docs/EFFECTS.md`, the spec and the set piece's rings check's comment now say so; the
+  check asks that it is sent by 8.5 s.
+- Breaking it on purpose, this round: 10 breaks on scratch copies of the module, each run through
+  the whole section and failing only these checks: the first five of c5's six, the late hum's and
+  the rule's (115 of 117 passing); the half-second left out, the hum from the start's and the rule's
+  (115); the hold without `voice`, the late hum's and the rule's (115); without `read`, the rule's
+  (116); the fade-in left out for the fills and drains, the new one (116); and left out for every
+  ring, the new one and check 30 (115). The round's code passes all 117.
 
 ## Final figures
 

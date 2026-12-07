@@ -3635,33 +3635,36 @@ follows the Lunar New Year closely. It offers:
   so music 24 dB under the voice, or a hum or a hiss at -60 dBFS, weighs nearly as much as the
   voice): each of the 12 lowest log bands (60 to 438 Hz) taken back to its power (`BYTE_DB`, the
   sampler's 70 dB over 255), less its floor taken 6 dB over (the floor down at once to a quieter look
-  and up 16 of the 255 a second, but never under a voice: in a look that is read and that the kit's
+  and up 16 of the 255 a second, but not under a voice: in a look that is read and that the kit's
   clearness, `clear`, calls a voice (0.6), a band within 20 of the look's loudest keeps its floor,
-  and on the first 0.5 s of sound that is not a voice the floor is the band itself, `FLOOR_HOLD`),
+  so a note held, or talk with its ordinary pauses, is not taken for the room (talk with no break at
+  all for 12 to 26 s over a steady sound already there, or for about two minutes in a quiet room,
+  still draws a 220 Hz voice's gold to the top until the speaker pauses, measured under Node), and
+  on the first 0.5 s of sound that is not a voice the floor is the band itself, `FLOOR_HOLD`),
   weighed as what is left, cubed; a look read only if its loudest band so taken comes within 40 of
   the loudest of late (which comes down 16 a second), and only with as much in those bands as the
-  kit's test asks (`HEAR_LEAST`, times Gain squared); the weight's middle 2.56 bands up a pitch of 0,
-  6.94 bands more a pitch of 1 (`HEAR`). Measured under Node through the scene's own `update()` with
-  the sampler's analysis copied, on `tools/input-replay.mjs`'s made-up voices at 150 Hz and 220 Hz
-  (the decibels under them are against each voice's level with its pauses, -26.6 and -27.3 dBFS,
-  which is 2.7 and 2.8 dB under its level while it sounds): the gold led to 0.346 and 0.754 of the
-  heart's height alone; with its music under them 0.345 and 0.753 at 24 dB, 0.334 and 0.741 at 21 dB,
-  0.298 and 0.663 at 18 dB, 0.257 and 0.554 at 15 dB and 0.225 and 0.453 at 12 dB, so the reading
-  holds from about 21 dB under and fully at 24 dB; 0.346 and 0.754 with pink noise at -60 dBFS; with
-  a 60 Hz hum 0.346 and 0.754 at -60 dBFS, 0.348 and 0.754 at -50, 0.353 and 0.754 at -45 and 0.334
-  and 0.713 at -40 (with the kit's pitch: 0.200 and 0.200 with the music 24 dB under, 0.238 and 0.385
-  with the pink noise, 0.200 and 0.231 with the hum at -60 dBFS). In the suite's check, on its own
-  made-up voices (harmonics only up to 640 Hz, no noise, no hiss: 0.337 and 0.747 alone), a note
-  sung 40 s at 220 Hz over the room put the gold at 0.682 from 4 s to 8 s and at 0.677 from 36 s to
-  40 s (at 150 Hz over a hum, 0.295 and 0.294), and talk with no pause at 150 Hz and 220 Hz at 0.345
-  and 0.749, then 0.334 and 0.741; 8 s notes with breaths over the music 24 dB under them 0.672 to
-  0.683 in their seconds. `voiceStep(hr, how)`: the pitch,
-  weighed together over its first 0.1 s and then followed at 2.5 a second; the kit's clearness
-  followed at 1.2 up and 0.6 down while the kit's pitch can tell one (`CLEAR_RATE`), a voice from
-  0.25 and wholly one from 0.6 (`EVEN`): through the scene's own `update()` as above, the replay's
-  music is a voice 0 and its speech 1 (measured under Node). `leadOf(pitch)`: the gold sits 0.35 of
-  the way up the heart at a pitch of 0.41, 1.2 higher for each whole of pitch, held to 0.2 to 0.8
-  (`LEAD`), followed at 3 a second.
+  kit's test asks (`HEAR_LEAST`, times Gain squared); the weight's middle 2.56 bands up a pitch of
+  0, 6.94 bands more a pitch of 1 (`HEAR`). Measured under Node through the scene's own `update()`
+  with the sampler's analysis copied, on `tools/input-replay.mjs`'s made-up voices at 150 Hz and
+  220 Hz (the decibels under them are against each voice's level with its pauses, -26.6 and
+  -27.3 dBFS, which is 2.7 and 2.8 dB under its level while it sounds): the gold led to 0.346 and
+  0.754 of the heart's height alone; with its music under them 0.345 and 0.753 at 24 dB, 0.334 and
+  0.741 at 21 dB, 0.298 and 0.663 at 18 dB, 0.257 and 0.554 at 15 dB and 0.225 and 0.453 at 12 dB,
+  so the reading holds from about 21 dB under and fully at 24 dB; 0.346 and 0.754 with pink noise at
+  -60 dBFS; with a 60 Hz hum 0.346 and 0.754 at -60 dBFS, 0.348 and 0.754 at -50, 0.353 and 0.754 at
+  -45 and 0.334 and 0.713 at -40 (with the kit's pitch: 0.200 and 0.200 with the music 24 dB under,
+  0.238 and 0.385 with the pink noise, 0.200 and 0.231 with the hum at -60 dBFS). In the suite's
+  check, on its own made-up voices (harmonics only up to 640 Hz, no noise, no hiss: 0.337 and 0.747
+  alone), a note sung 40 s at 220 Hz over the room put the gold at 0.682 from 4 s to 8 s and at
+  0.677 from 36 s to 40 s (at 150 Hz over a hum, 0.295 and 0.294), and talk with no pause at 150 Hz
+  and 220 Hz at 0.345 and 0.749, then 0.334 and 0.741; 8 s notes with breaths over the music 24 dB
+  under them 0.672 to 0.683 in their seconds. `voiceStep(hr, how)`: the pitch, weighed together over
+  its first 0.1 s and then followed at 2.5 a second; the kit's clearness followed at 1.2 up and 0.6
+  down while the kit's pitch can tell one (`CLEAR_RATE`), a voice from 0.25 and wholly one from 0.6
+  (`EVEN`): through the scene's own `update()` as above, the replay's music is a voice 0 and its
+  speech 1 (measured under Node). `leadOf(pitch)`: the gold sits 0.35 of the way up the heart at a
+  pitch of 0.41, 1.2 higher for each whole of pitch, held to 0.2 to 0.8 (`LEAD`), followed at 3 a
+  second.
 - **The curtain.** `layOut(hr, small)`: Quilez's heart (`sdHeart`), 4.0 wide and 3.66 high round
   y 0 (`K`); the window is the big heart drawn 0.385 of its size (`RHO_W`) about the core, 0.26
   above the middle (`CORE`). On the 1920 page (`LAYOUT.big`) places for 19 threads across, 0.212
@@ -3790,23 +3793,27 @@ follows the Lunar New Year closely. It offers:
   love from the strike at 0.55 s (five rings of gold on lubs, the first 0.65 s after the strike and
   the rest 0.55 s apart, the k-th to k fifths of the way to the rim, every heart a ring passes
   turned to gold), golden from 3.6 s, going from 5.4 s (the arrow dissolving), the drain from 6.0 s
-  (rings on lubs from the rim inward, each heart turning on round to crimson, the last the rest of
-  the way by 8.5 s and one warm glow), settling from 8.5 s (the voice eased back in) and none from
-  9.5 s, the voice answered again. Measured under Node: the stages a step at most after their times;
-  the strike at 0.567 s and five rings at 1.217, 1.767, 2.317, 2.867 and 3.417 s, the fifth at the
-  rim 1.000 s after it; every heart gold (past a quarter turn) from 4.55 s after the thump to 6.93 s
-  in silence (from 4.47 s to 6.97 s on the small page), and a second after 3.6 s; drains at 6.667,
-  7.500 and 8.050 s (the last a lub's least gap after the lub before it, past 7.9 s, its ring into
-  the window at 8.65 s); 0.4% of the hearts gold a second after the voice is answered again.
-  `accent(hr)`: on the next lub a ring of gold from the window, eight confetti hearts from the ruby,
-  the hearts round the window spun; at most one each 1.5 s and six for a set piece and its rest
-  (`ACCENT`); it never makes the set piece longer. On a fill's lub its gold is that fill's ring;
-  where its ring is not yet clear (`ringClear`) it waits for the lub on which it is, if that is a
-  lub or so away (the heart sending none of its own meanwhile), or else is its light alone. Measured
-  under Node, a peak alone in the rest at 12, 12.2, 12.4 or 12.6 s is paid 0.67, 0.02, 0.02 or
-  1.03 s after, with its ring; as the fills go out, 0.47 and 0.52 s after, on the next fill's ring;
-  as the gold drains, 0.57 s after, its light alone. Peaks every half second through a set piece and
-  its rest make six accents, the rest held, and the first peak after the rest looses a new arrow.
+  (rings on lubs from the rim inward, each heart turning on round to crimson, the last, the rest of
+  the way, sent by 8.5 s and one warm glow as it sinks into the window; every heart still turned at
+  8.5 s sent on round then), settling from 8.5 s (the voice eased back in) and none from 9.5 s, the
+  voice answered again. Measured under Node, with the thump 1 or 2 s into a fresh page (with it at
+  other times each comes a step earlier or later: the strike at 0.550 or 0.567 s, the heart all gold
+  from 4.53 or 4.55 s to 6.90 to 6.95 s, the last drain at 8.017 to 8.067 s): the stages a step at
+  most after their times; the strike at 0.567 s and five rings at 1.217, 1.767, 2.317, 2.867 and
+  3.417 s, the fifth at the rim 1.000 s after it; every heart gold (past a quarter turn) from 4.55 s
+  after the thump to 6.93 s in silence (from 4.47 s to 6.97 s on the small page), and a second after
+  3.6 s; drains at 6.667, 7.500 and 8.050 s (the last a lub's least gap after the lub before it,
+  past 7.9 s, its ring into the window at 8.65 s); 0.4% of the hearts gold a second after the voice
+  is answered again. `accent(hr)`: on the next lub a ring of gold from the window, eight confetti
+  hearts from the ruby, the hearts round the window spun; at most one each 1.5 s and six for a set
+  piece and its rest (`ACCENT`); it never makes the set piece longer. On a fill's lub its gold is
+  that fill's ring; where its ring is not yet clear (`ringClear`) it waits for the lub on which it
+  is, if that is a lub or so away (the heart sending none of its own meanwhile), or else is its
+  light alone. Measured under Node, a peak alone in the rest at 12, 12.2, 12.4 or 12.6 s is paid
+  0.67, 0.02, 0.02 or 1.03 s after, with its ring; as the fills go out, 0.47 and 0.52 s after, on
+  the next fill's ring; as the gold drains, 0.57 s after, its light alone. Peaks every half second
+  through a set piece and its rest make six accents, the rest held, and the first peak after the
+  rest looses a new arrow.
 - **The shatter machine.** `heedMachine(hr, machine, ask, how)`, as Lunar's: each peak the machine
   hears is `thump()`'s; none is shown it until the mic has been on 0.4 s since it last came on
   (`MIC_REARM`, kept for each machine), so a pop as the mic opens is not heard; it starts again,
