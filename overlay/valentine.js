@@ -118,14 +118,25 @@
   const IDLE_SEA = [0.3, 0.2];              // with the mic off and Idle animation on, as if to this level and these syllables
   const LOOK_RATE = 6;                      // how fast Pulse strength is followed, a second
   const DRIFT_RATE = 0.3;                   // how fast the camera's drift follows Camera drift moved, a second (slowly, so the camera never lurches)
+  const SIZE_RATE = 2;                      // how fast the standing hearts' size follows Heart density moved (over 50 they are smaller), a second
   const FLOOR_RATE = [3, 0.05], TREBLE = 14, SPARKLE_RATE = [10, 3];   // Summer's sibilants: the treble's floor followed up and down, how far over it counts, the sparkle followed
   // A voice, or a sound with no clear voice in it: the kit's clearOf (the vowels' share and how uneven the bands are) followed while there
   // is a pitch to tell, up and down at these rates a second; a voice from the first of these, wholly from the second.
   const CLEAR_RATE = [1.2, 0.6], EVEN = [0.25, 0.6];
-  const PITCH_RATE = 2.5, PITCH_ONSET = 0.1;   // the kit's pitch, followed at this rate a second (the first 0.1 s of it weighed together first)
+  const PITCH_RATE = 2.5, PITCH_ONSET = 0.1;   // the pitch, followed at this rate a second (the first 0.1 s of it weighed together first)
   // How high in the heart a voice's gold sits (0 the tip, 1 the top of the lobes): LEAD[0] at a pitch of LEAD[1], LEAD[2] higher for each
-  // whole of the kit's pitch, held to LEAD[3] from either end; followed at LEAD[4] a second.
+  // whole of the pitch, held to LEAD[3] from either end; followed at LEAD[4] a second.
   const LEAD = [0.35, 0.41, 1.2, 0.2, 3];
+  // The pitch the gold follows is the scene's own reading of the 12 lowest log bands (60 to 438 Hz), not the kit's pitchOf: that one weighs
+  // the bands as they come, in decibels, so a sound far under the voice (music 24 dB under it, a hum or a hiss at -60 dBFS) weighs nearly
+  // as much as the voice and draws the gold down to the tip. Here each band is taken back to its power (the sampler's 0 to 255 span 70 dB,
+  // BYTE_DB each), less its floor taken HEAR[1] dB over (the floor: the quietest the band has lately been, down at once to a quieter look
+  // and up HEAR[0] of the 255 a second), and weighs as what is left to the power HEAR[2]. A look is read only if its loudest band, so taken,
+  // comes within HEAR[3] of the loudest that has lately been (which comes down HEAR[4] a second), so the quiet ends of a syllable, where the
+  // background is as loud as the voice, are passed over; and only with as much in those bands as the kit's own test asks (HEAR_LEAST, times
+  // Gain squared). The weight's middle, in bands, is a pitch of 0 at HEAR[5] and of 1 HEAR[6] bands higher: so the made-up voices at 150
+  // and 220 Hz (tools/input-replay.mjs's) read as the kit reads them with nothing under them.
+  const HEAR = [16, 6, 3, 40, 16, 2.56, 6.94], HEAR_LEAST = 0.02, BYTE_DB = 70 / 255;
   const LEAD_W = [0.16, 0.36];              // a voiced heart turns in full within this of that height, and not at all past this (of the heart's height)
   // A column voiced for long tires and gives way: its tiredness follows whether it is voiced (1 or 0), up and down at these rates a second,
   // and weighs this much against its score.
@@ -212,8 +223,11 @@
   const DUB = [0.3, 0.6];                   // the dub comes this long after the lub, this strong (in the ruby's swell only: the light pulses once a beat)
   const LUB_GAP = 0.55;                     // no two lubs nearer than this, whatever asks for one (the light pulses under twice a second, with room for a frame either way)
   const SWELL = 0.12;                       // the ruby swells this much at Pulse strength 100 (half at 50)
-  const RING = { W: 0.055, LIFE: 1.0, PUSH: 0.04 };   // a ring of warmth: its width (in heart radii), how long it takes to reach the rim, how far it nudges at Pulse strength 100
+  const RING = { W: 0.055, LIFE: 1.0, IN: 0.6, PUSH: 0.04 };   // a ring of warmth: its width (in heart radii), how long one takes to go out from the window to the rim, and one in from the rim to the core, how far it nudges at Pulse strength 100
   const NRING = 6;
+  const NHIST = 8;                          // the rings sent lately, remembered (for ringClear)
+  const RING_EXT = 0.1;                     // a ring's warmth reaches this far either side of it (past two of its widths it is under a twentieth)
+  const RING_ROOM = 0.1;                    // and its light at a place can come this much sooner or later than its middle, as it fades or swells (ringClear leaves room for it)
   const OWN = 0, FILL = 1, DRAIN = 2, SHOCK = 3; // the kinds of ring: the heart's own (and an accent's), the fill of gold, the drain, the strike's shockwave
   // While the arrow flies the heart holds its breath: no lub, and the core dims by DIM[0], going at DIM[1] a second; it is lit again with the
   // strike (at once: the strike's flash is the same pulse), or at DIM[2] if the flight is cut short.
@@ -231,6 +245,12 @@
   const ACCENT = [1.5, 6];                  // an accent at most once each this long, and at most this many for a set piece and its rest
   const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on (kept for each machine: heedMachine)
   const ARROW = { LEN: 1.7, START: 1.55, NEAR: 1.0, START_NDC: 0.86, FADE_IN: 0.1 };   // its length; it starts this far above its lodge, this far in front, its tail this far out across the canvas; it fades in over this long
+  // The arrow on each page (the 1920 and 1440 pages, then the small one): how long, wide and deep it is drawn (of the model above); how far
+  // in front of the ruby's middle it lodges; where along it (from its middle) it goes into the ruby and comes out; how hard the strike
+  // jolts the ruby back. On the small page it is drawn 2.4 times as wide, so it reads there, and it lodges further forward with less of a
+  // jolt back, so that its head, out over the paper, stays clear of the front hearts as they turn and as the ruby swings.
+  const ARROW_PAGE = [{ len: 1, wide: 1, deep: 1, z: 0.11, inAt: -0.42, outAt: 0.4, back: 1.25 }, { len: 1, wide: 2.4, deep: 1, z: 0.2, inAt: -0.3, outAt: 0.3, back: 0.3 }];
+  const LIFT = [0, 0.25, 0.15];             // the flight's arc: it sets off toward a point this much higher and nearer the camera than its aim's line
   // The threads its head passes are pushed apart: each within REACH of the head (across the picture, where it stood) is bent out of its way
   // toward MOST, more the nearer (by the power SHAPE): a bend SIGMA wide along the thread, pushed there at PUSH_W (a second, as an angle,
   // critically damped), that springs back at W with damping ratio Z, so it swings once the head has passed.
@@ -240,8 +260,10 @@
   // ── The pools ───────────────────────────────────────────────────────────────
   const SPOOL = 1400, CPOOL = 220, TRAIL = 14;   // motes and dust; confetti hearts; points of the arrow's streak
   const DEAD = 0, MOTE = 1, DUST = 2;
-  // Confetti and dust shrink away in a band of the picture's own height (as project() gives it: -1 at the canvas's foot), from FOOT[0]
-  // down to FOOT[1], gone 5% of the way up from the foot: the canvas's own fade (its outer 4.5%) never has them to fade.
+  // Confetti and dust shrink away in a band of the picture's own height (as project() gives it, with no Scene placement: -1 at the foot of
+  // the canvas as the scene is placed by default), from FOOT[0] down to FOOT[1], gone 5% of the way up from that foot, so with the scene so
+  // placed the canvas's own fade (its outer 4.5%) never has them to fade. The band slides and scales with Scene placement, as the picture
+  // does (as Lunar's and the fireworks' fades do).
   const FOOT = [-0.76, -0.9];
 
   // A heart, made from a seed.
@@ -251,7 +273,8 @@
       // the ear
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, talk: 0, hush: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES), z: new Float64Array(VOICES),
       sea: 0, lift: 0, trebleFloor: 0, sparkle: 0, lean: 0, pitch: 0, pitchFor: 0, clear: 0, voiceK: 0, leadAt: 0.5, lead: 0, tired: new Float64Array(MAXT),
-      density: 50, pulse: 0.5, drift: 1,
+      floor: new Float64Array(12), excess: new Float64Array(12), loudest: 0,
+      density: 50, pulse: 0.5, drift: 1, sizeK: 1,
       // the threads
       tx: new Float64Array(MAXT), tz: new Float64Array(MAXT), ttop: new Float64Array(MAXT), tlen: new Float64Array(MAXT), tlayer: new Uint8Array(MAXT), tfirst: new Int32Array(MAXT), tcount: new Int32Array(MAXT),
       bp: new Float64Array(MAXT), trun: new Uint8Array(MAXT), mark: new Float64Array(MAXT), ph: new Float64Array(MAXT), shPh: new Float64Array(MAXT), wind: new Float64Array(MAXT),
@@ -268,10 +291,11 @@
       bpm: BPM[0], beatPh: 0.5, lubAt: -10, lastLub: -10, lubs: 0, glow: GLOW[0], warm: GLOW[0], glowKick: 0, dim: 0, flush: 0, swell: 0, accentAt: Infinity, kickDue: Infinity, drainDue: Infinity,
       rOn: new Uint8Array(NRING), rR: new Float64Array(NRING), rA: new Float64Array(NRING), rG: new Float64Array(NRING), rAge: new Float64Array(NRING), rFrom: new Float64Array(NRING), rTo: new Float64Array(NRING),
       rLife: new Float64Array(NRING), rAmp: new Float64Array(NRING), rKind: new Uint8Array(NRING), rK: new Uint8Array(NRING),
+      hT: new Float64Array(NHIST), hFrom: new Float64Array(NHIST), hTo: new Float64Array(NHIST), hN: 0,
       // the ruby: its swing (back, sideways) and turn on its thread; where it hangs from, how far below, how large; its turn and middle now
       ax: 0, vax: 0, az: 0, vaz: 0, yaw: 0, vyaw: 0, pivot: new Float64Array(3), hang: 0, scale: 1, rubyR: new Float64Array(9), rubyP: new Float64Array(3),
       // the arrow
-      aOn: 0, lodged: 0, side: -1, p0: new Float64Array(3), p1: new Float64Array(3), p2: new Float64Array(3), apos: new Float64Array(3), adir: new Float64Array(3), avel: new Float64Array(3),
+      aOn: 0, lodged: 0, side: -1, aim: new Float64Array(3), p0: new Float64Array(3), p1: new Float64Array(3), p2: new Float64Array(3), p3: new Float64Array(3), apos: new Float64Array(3), adir: new Float64Array(3), avel: new Float64Array(3),
       lodgeP: new Float64Array(3), lodgeD: new Float64Array(3), cut: -10, inA: 0, trail: new Float64Array(3 * TRAIL), trailN: 0, trailA: 0, entry: new Float64Array(3), exit: new Float64Array(3), glowIn: 0, flashAt: -Infinity, shockAt: -Infinity,
       // the set piece
       stage: NONE, thumpAt: -Infinity, restUntil: -Infinity, answer: 1, fillK: 0, drainK: 0, arrows: 0, thumps: 0, peaks: 0, accents: 0, accentsHeld: 0, accentsNow: 0, lastAccent: -Infinity, flightPeaks: 0, owed: 0,
@@ -291,13 +315,15 @@
     hr.rand = (hr.seed * 2654435761) >>> 0; hr.clock = 0; hr.left = 0; hr.n = 0; hr.aspect = ASPECTS[0];
     hr.avg.fill(EAR0[0]); hr.spread.fill(EAR0[1]); hr.size = EAR0[2]; hr.gate = 0; hr.voice = 0; hr.talk = 0; hr.hush = 0; hr.tone.fill(0); hr.rows.fill(0); hr.z.fill(0);
     hr.sea = 0; hr.lift = 0; hr.trebleFloor = 0; hr.sparkle = 0; hr.lean = 0; hr.pitch = 0; hr.pitchFor = 0; hr.clear = 0; hr.voiceK = 0; hr.leadAt = 0.5; hr.lead = 0; hr.tired.fill(0);
-    hr.density = 50; hr.pulse = 0.5; hr.drift = 1;
+    hr.floor.fill(-1); hr.excess.fill(0); hr.loudest = 0;
+    hr.density = 50; hr.pulse = 0.5; hr.drift = 1; hr.sizeK = 1;
     hr.bpm = BPM[0]; hr.beatPh = 0.5; hr.lubAt = -10; hr.lastLub = -10; hr.lubs = 0; hr.glow = GLOW[0]; hr.warm = GLOW[0]; hr.glowKick = 0; hr.dim = 0; hr.flush = 0; hr.swell = 0;
     hr.accentAt = Infinity; hr.kickDue = Infinity; hr.drainDue = Infinity;
-    for (const a of [hr.rOn, hr.rR, hr.rA, hr.rG, hr.rAge, hr.rFrom, hr.rTo, hr.rLife, hr.rAmp, hr.rKind, hr.rK]) a.fill(0);
+    for (const a of [hr.rOn, hr.rR, hr.rA, hr.rG, hr.rAge, hr.rFrom, hr.rTo, hr.rLife, hr.rAmp, hr.rKind, hr.rK, hr.hT, hr.hFrom, hr.hTo]) a.fill(0);
+    hr.hN = 0;
     hr.ax = 0; hr.vax = 0; hr.az = 0; hr.vaz = 0; hr.yaw = 0; hr.vyaw = 0;
     hr.aOn = 0; hr.lodged = 0; hr.side = -1; hr.cut = -10; hr.inA = 0; hr.trailN = 0; hr.trailA = 0; hr.glowIn = 0; hr.flashAt = -Infinity; hr.shockAt = -Infinity;
-    for (const a of [hr.p0, hr.p1, hr.p2, hr.apos, hr.adir, hr.avel, hr.lodgeP, hr.lodgeD, hr.trail, hr.entry, hr.exit]) a.fill(0);
+    for (const a of [hr.aim, hr.p0, hr.p1, hr.p2, hr.p3, hr.apos, hr.adir, hr.avel, hr.lodgeP, hr.lodgeD, hr.trail, hr.entry, hr.exit]) a.fill(0);
     hr.adir[0] = 1;
     hr.stage = NONE; hr.thumpAt = -Infinity; hr.restUntil = -Infinity; hr.answer = 1; hr.fillK = 0; hr.drainK = 0; hr.arrows = 0; hr.thumps = 0; hr.peaks = 0;
     hr.accents = 0; hr.accentsHeld = 0; hr.accentsNow = 0; hr.lastAccent = -Infinity; hr.flightPeaks = 0; hr.owed = 0; hr.restarts = 0; hr.resumes = 0; hr.airAt = AIR[0]; hr.sibT = 0;
@@ -391,21 +417,41 @@
   }
 
   // ── The ear ─────────────────────────────────────────────────────────────────
-  // One step of the voice's pitch and how clearly it is a voice: the kit's pitch followed while there is one to tell (its first 0.1 s weighed
-  // together), the kit's clearOf followed at the same time; with the mic off, the voice stops counting. The gold's height follows the pitch.
+  // One step of the voice's pitch and how clearly it is a voice: the pitch (pitchAbove's) followed while there is one (its first 0.1 s
+  // weighed together); the kit's clearOf followed while the kit hears enough to tell a pitch (`told`; without that word, while there is a
+  // pitch); with the mic off, the voice stops counting. The gold's height follows the pitch.
   function voiceStep(hr, how) {
     if (how.mic && how.pitch >= 0) {
       if (hr.pitchFor < PITCH_ONSET - 1e-9) { hr.pitch = (hr.pitch * hr.pitchFor + how.pitch * STEP) / (hr.pitchFor + STEP); hr.pitchFor += STEP; }
       else hr.pitch = follow(hr.pitch, how.pitch, PITCH_RATE, PITCH_RATE);
-      hr.clear = follow(hr.clear, how.clear, CLEAR_RATE[0], CLEAR_RATE[1]);
-    } else if (!how.mic) hr.clear = settle(follow(hr.clear, 0, CLEAR_RATE[1], CLEAR_RATE[1]));
+    }
+    if (how.mic && (how.told === undefined ? how.pitch >= 0 : how.told)) hr.clear = follow(hr.clear, how.clear, CLEAR_RATE[0], CLEAR_RATE[1]);
+    else if (!how.mic) hr.clear = settle(follow(hr.clear, 0, CLEAR_RATE[1], CLEAR_RATE[1]));
     hr.voiceK = sstep(EVEN[0], EVEN[1], hr.clear);
     hr.lead = hr.pitchFor > 0 ? hr.voiceK : 0;
     hr.leadAt = toward(hr.leadAt, leadOf(hr.pitch), 1 - Math.exp(-LEAD[4] * STEP));
   }
-  // How high in the heart a voice of this pitch (the kit's, 0 to 1) has its gold.
+  // How high in the heart a voice of this pitch (pitchAbove's, 0 to 1) has its gold.
   function leadOf(pitch) {
     return clamp(LEAD[0] + LEAD[2] * (pitch - LEAD[1]), LEAD[3], 1 - LEAD[3]);
+  }
+  // The pitch the gold follows (see HEAR), 0 to 1, from the 32 log bands as the sampler gives them (0 to 255, without Gain), or -1 with
+  // none to read; `dt` the seconds since the last frame. Each band's floor, what is left over it and the loudest of late are kept in the heart.
+  function pitchAbove(hr, bands, gain, dt) {
+    if (!bands || bands.length < 12) return -1;
+    const over = Math.pow(10, HEAR[1] / 10), t = dt > 0 ? dt : 0;
+    let top = 0, weight = 0;
+    for (let b = 0; b < 12; b++) {
+      const v = bands[b], f = hr.floor[b];
+      hr.floor[b] = f < 0 || v < f ? v : Math.min(v, f + HEAR[0] * t);
+      const e = Math.pow(10, v * BYTE_DB / 10) - over * Math.pow(10, hr.floor[b] * BYTE_DB / 10), c = e > 1 ? 10 * Math.log10(e) / BYTE_DB : 0;
+      hr.excess[b] = c; weight += (c / 255) * (c / 255); if (c > top) top = c;
+    }
+    hr.loudest = Math.max(top, hr.loudest - HEAR[4] * t);
+    if (!(weight * gain * gain > HEAR_LEAST) || top < hr.loudest - HEAR[3]) return -1;
+    let sum = 0, moment = 0;
+    for (let b = 0; b < 12; b++) if (hr.excess[b] > 0) { const w = Math.pow(10, HEAR[2] * (hr.excess[b] - top) * BYTE_DB / 10); sum += w; moment += b * w; }
+    return clamp((moment / sum - HEAR[5]) / HEAR[6], 0, 1);
   }
   // One step of the ear: each run's z, the voice's shape and colour, and each run's row. The voice's colour counts only for a voice.
   function hear(hr, how) {
@@ -434,16 +480,19 @@
       if (want === 0) hr.rows[b] = settle(hr.rows[b]);
     }
   }
-  // The look follows the settings, one step: Heart density as it is (the hearts grow in and out), Pulse strength at LOOK_RATE, Camera drift
-  // slowly.
+  // The hearts' size at a Heart density: their own over 50 a tenth smaller by 100, so a dense curtain does not crowd.
+  function sizeOf(d) { return 1 - 0.1 * sstep(50, 100, d); }
+  // The look follows the settings, one step: Heart density as it is (the hearts grow in and out), the standing hearts' size at SIZE_RATE,
+  // Pulse strength at LOOK_RATE, Camera drift slowly.
   function looks(hr, how) {
     hr.density = clamp(how.density, 0, 100);
+    hr.sizeK = toward(hr.sizeK, sizeOf(hr.density), 1 - Math.exp(-SIZE_RATE * STEP));
     hr.pulse = toward(hr.pulse, how.pulse, 1 - Math.exp(-LOOK_RATE * STEP));
     hr.drift = toward(hr.drift, how.drift, 1 - Math.exp(-DRIFT_RATE * STEP));
   }
   // The look put on the settings as they are (when the scene starts), the hearts grown in at once.
   function snapLooks(hr, how) {
-    hr.density = clamp(how.density, 0, 100); hr.pulse = how.pulse; hr.drift = how.drift;
+    hr.density = clamp(how.density, 0, 100); hr.sizeK = sizeOf(hr.density); hr.pulse = how.pulse; hr.drift = how.drift;
     for (let t = 0; t < hr.threads; t++) hr.show[t] = 0;
     for (let h = 0; h < hr.hearts; h++) { hr.grow[h] = hr.density >= hr.thr[h] ? 1 : 0; if (hr.grow[h] > 0) hr.show[hr.ht[h]] = 1; }
   }
@@ -647,32 +696,74 @@
   }
   // A lub: the beat starts again; the set piece's ring (a fill of gold, or a drain), an accent's ring of gold, the drain's last warm glow;
   // otherwise the heart's own ring out through the paper (halfway at Pulse strength 50, to the rim at 100, none at 0; none in the set piece).
+  // A ring that would pass some place of the paper too soon after another (ringClear) waits: a drain for a later lub; an accent's for a lub
+  // or so (the heart sending none of its own meanwhile), or, if it would wait longer (as the gold drains), the accent is its light alone;
+  // the heart's own is not sent. An accent on a fill's lub is that fill's ring made all gold.
   function lub(hr, fill) {
     const t = hr.clock, since = t - hr.thumpAt, set = hr.stage !== NONE;
     hr.lubAt = t; hr.lastLub = t; hr.lubs++; hr.beatPh = 0;
     let rang = false;
-    if (fill) { hr.fillK++; ring(hr, RHO_W, RHO_W + (1.02 - RHO_W) * hr.fillK / 5, 0.55, 1.0, 0.6, FILL, hr.fillK); rang = true; }
+    let filled = -1;
+    if (fill) { hr.fillK++; filled = ring(hr, RHO_W, RHO_W + (1.02 - RHO_W) * hr.fillK / 5, 1.0, 0.6, FILL, hr.fillK); rang = true; }
     else if (set && since >= T.DRAIN0 && hr.drainK < 4) {
-      hr.drainK++;
-      const last = hr.drainK === 4 || t >= hr.drainDue, k = last ? 4 : hr.drainK;
-      ring(hr, 1.02 - (1.02 - RHO_W) * (hr.drainK - 1) / 4, last ? RHO_W - 0.02 : 1.02 - (1.02 - RHO_W) * k / 4 - 0.02, 0.6, 0.9, 0.4, DRAIN, k);
-      if (last) { hr.drainK = 4; hr.drainDue = Infinity; }
-      rang = true;
+      const last = hr.drainK === 3 || t >= hr.drainDue, k = last ? 4 : hr.drainK + 1, to = last ? RHO_W - 0.02 : 1.02 - (1.02 - RHO_W) * k / 4 - 0.02;
+      const clear = ringClear(hr, 1.02, to);
+      if (clear <= t + 1e-9) {
+        hr.drainK = k; ring(hr, 1.02, to, 0.9, 0.4, DRAIN, k);
+        if (last) hr.drainDue = Infinity;
+        rang = true;
+      } else if (hr.drainDue < Infinity) hr.drainDue = Math.max(hr.drainDue, clear);
     }
-    if (t >= hr.accentAt) { hr.accentAt = Infinity; hr.glowKick = Math.max(hr.glowKick, 0.7); ring(hr, RHO_W, RHO_W + 0.3, 0.45, 0.9, 1.0, OWN, 0); rang = true; }
+    let held = false;
+    if (t >= hr.accentAt - 1e-6) {
+      const clear = filled >= 0 ? -Infinity : ringClear(hr, RHO_W, RHO_W + 0.3, true);
+      if (clear > t + 1e-9 && clear - t <= LUB_GAP + RING_ROOM) { hr.accentAt = clear; held = true; }
+      else {
+        hr.accentAt = Infinity; hr.glowKick = Math.max(hr.glowKick, 0.7); rang = true;
+        if (filled >= 0) hr.rG[filled] = 1.0;
+        else if (clear <= t + 1e-9) ring(hr, RHO_W, RHO_W + 0.3, 0.9, 1.0, OWN, 0);
+      }
+    }
     if (t >= hr.kickDue) { hr.kickDue = Infinity; hr.glowKick = 1; }
-    if (!rang && !(set && since < T.DRAIN1)) {
+    if (!rang && !held && !(set && since < T.DRAIN1)) {
       const pk = hr.pulse, reach = (1.02 - RHO_W) * Math.min(1, pk / 0.5) * (0.5 + 0.5 * sstep(0.5, 1, pk));
-      if (reach > 0.02) ring(hr, RHO_W, RHO_W + reach, RING.LIFE * reach / (1.02 - RHO_W), 0.32 + 0.4 * pk + 0.25 * hr.lift, 0, OWN, 0);
+      if (reach > 0.02 && ringClear(hr, RHO_W, RHO_W + reach) <= t + 1e-9) ring(hr, RHO_W, RHO_W + reach, 0.32 + 0.4 * pk + 0.25 * hr.lift, 0, OWN, 0);
     }
   }
-  // A ring of warmth from `from` to `to` (in heart radii) over `life` seconds, this strong and this gold, of this kind: a free place, or the
-  // oldest.
-  function ring(hr, from, to, life, amp, gold, kind, k) {
+  // The rings' one pace: every ring out of the window goes as one going all the way to the rim in RING.LIFE would (fast, then slower), and
+  // every ring in from the rim as one going all the way into the core in RING.IN would, each stopping where it reaches; so rings going the
+  // same way pass any one place as far apart as the lubs that sent them. How far a ring has gone `age` seconds after its lub, and how long
+  // after its lub it passes `d` from where it started.
+  const SPAN_OUT = 1.02 - RHO_W, SPAN_IN = 1.04 - RHO_W;
+  function ringGone(age, inward) { const L = inward ? RING.IN : RING.LIFE, S = inward ? SPAN_IN : SPAN_OUT; return S * (1 - Math.pow(1 - Math.min(1, age / L), 1.4)); }
+  function ringTime(d, inward) { const L = inward ? RING.IN : RING.LIFE, S = inward ? SPAN_IN : SPAN_OUT; return L * (1 - Math.pow(1 - clamp(d / S, 0, 1), 1 / 1.4)); }
+  // When a ring from `from` to `to` passes the place p, after its lub (at once behind where it starts, as it stops past where it stops).
+  function passAt(from, to, p) { return ringTime(clamp(to < from ? from - p : p - from, 0, Math.abs(to - from)), to < from); }
+  // The soonest a ring from `from` to `to` may be sent: at every place it passes (and RING_EXT either side), LUB_GAP and RING_ROOM after
+  // the last ring going the other way passed it, so no place of the paper is warmed by two rings nearer together than two lubs. (Rings going
+  // the same way pass each place as far apart as their lubs; but an accent's ring, which fades fast, is also kept LUB_GAP and RING_ROOM
+  // after the last ring out, `fast`.)
+  function ringClear(hr, from, to, fast) {
+    const inward = to < from;
+    let at = -Infinity;
+    for (let n = Math.max(0, hr.hN - NHIST); n < hr.hN; n++) {
+      const j = n % NHIST, f = hr.hFrom[j], e = hr.hTo[j];
+      if ((e < f) === inward) { if (fast && hr.hT[j] !== hr.clock) at = Math.max(at, hr.hT[j] + LUB_GAP + RING_ROOM); continue; }
+      const lo = Math.max(Math.min(from, to), Math.min(f, e)) - RING_EXT, hi = Math.min(Math.max(from, to), Math.max(f, e)) + RING_EXT;
+      if (lo > hi) continue;
+      for (let s = 0; s <= 16; s++) { const p = lo + (hi - lo) * s / 16; at = Math.max(at, hr.hT[j] + passAt(f, e, p) - passAt(from, to, p) + LUB_GAP + RING_ROOM); }
+    }
+    return at;
+  }
+  // A ring of warmth from `from` to `to` (in heart radii) at the rings' pace, this strong and this gold, of this kind (the strike's shockwave
+  // out past the rim in 0.55 s): a free place, or the oldest; remembered for ringClear. Says which place.
+  function ring(hr, from, to, amp, gold, kind, k) {
     let r = -1;
     for (let i = 0; i < NRING; i++) if (!hr.rOn[i]) { r = i; break; }
     if (r < 0) { r = 0; for (let i = 1; i < NRING; i++) if (hr.rAge[i] > hr.rAge[r]) r = i; }
-    hr.rOn[r] = 1; hr.rFrom[r] = from; hr.rTo[r] = to; hr.rLife[r] = life; hr.rAmp[r] = amp; hr.rG[r] = gold; hr.rAge[r] = 0; hr.rR[r] = from; hr.rA[r] = 0; hr.rKind[r] = kind; hr.rK[r] = k;
+    hr.rOn[r] = 1; hr.rFrom[r] = from; hr.rTo[r] = to; hr.rLife[r] = kind === SHOCK ? 0.55 : passAt(from, to, to); hr.rAmp[r] = amp; hr.rG[r] = gold; hr.rAge[r] = 0; hr.rR[r] = from; hr.rA[r] = 0; hr.rKind[r] = kind; hr.rK[r] = k;
+    if (kind !== SHOCK) { const j = hr.hN % NHIST; hr.hT[j] = hr.clock; hr.hFrom[j] = from; hr.hTo[j] = to; hr.hN++; }
+    return r;
   }
   // One step of the rings: each goes out (or in), and the gold spreads (or drains) where it has passed; the drain's last, as it sinks into
   // the core, asks for one last warm glow on the next lub.
@@ -686,8 +777,8 @@
         if (kind === DRAIN && hr.rK[i] === 4) hr.kickDue = Math.max(hr.clock, hr.lastLub + LUB_GAP);
         continue;
       }
-      const e = 1 - Math.pow(1 - f, 1.4);
-      const r = hr.rR[i] = hr.rFrom[i] + (hr.rTo[i] - hr.rFrom[i]) * e;
+      const inward = hr.rTo[i] < hr.rFrom[i];
+      const r = hr.rR[i] = kind === SHOCK ? hr.rFrom[i] + (hr.rTo[i] - hr.rFrom[i]) * (1 - Math.pow(1 - f, 1.4)) : hr.rFrom[i] + (inward ? -1 : 1) * ringGone(hr.rAge[i], inward);
       // (a fill or a drain is as bright in all as it goes, its warmth spread round a longer ring the further out it is: the heart's light
       // swells with the lub, not a third of a second later as the ring reaches the rim)
       hr.rA[i] = hr.rAmp[i] * Math.min(1, hr.rAge[i] / 0.08) * (kind !== OWN ? (1 - sstep(0.8, 1, f)) * Math.min(1, RHO_W / r) : Math.pow(1 - f, 0.8));
@@ -734,37 +825,63 @@
     out[3] = R[0] * d[0] + R[1] * d[1] + R[2] * d[2]; out[4] = R[3] * d[0] + R[4] * d[1] + R[5] * d[2]; out[5] = R[6] * d[0] + R[7] * d[1] + R[8] * d[2];
     return out;
   }
-  const LODGE = new Float64Array(6);
+  const LODGE = new Float64Array(6), AR = new Float64Array(9), AF = new Float64Array(9);
+  // The arrow on this heart's page (ARROW_PAGE), and half its length as drawn.
+  const arrowPage = (hr) => ARROW_PAGE[hr.small ? 1 : 0];
+  const halfLen = (hr) => ARROW.LEN * 0.5 * arrowPage(hr).len;
   // A thump: the arrow is loosed from an upper corner (each from the other side), every thread shivers with the twang and the beat skips.
   function loose(hr, how) {
     const t = hr.clock;
     hr.stage = FLIGHT; hr.thumpAt = t; hr.arrows++; hr.accentsNow = 0; hr.fillK = 0; hr.drainK = 0; hr.drainDue = Infinity; hr.kickDue = Infinity; hr.accentAt = Infinity;
     hr.side = hr.arrows % 2 ? -1 : 1;
     for (let c = 0; c < hr.threads; c++) hr.sh[c] = 0.028 * (0.7 + 0.6 * hash01(c, hr.arrows));
-    // where it lodges: through the ruby, its fletching to the upper outer side, its head to the lower inner side, a little in front of its middle
-    const sd = hr.side;
-    hr.lodgeP[0] = 0.02 * sd; hr.lodgeP[1] = 0.05; hr.lodgeP[2] = 0.11;
-    const dl = Math.hypot(1, 0.6, 0.05);
-    hr.lodgeD[0] = -sd / dl; hr.lodgeD[1] = -0.6 / dl; hr.lodgeD[2] = -0.05 / dl;
+    // where it lodges: through the ruby, a little in front of its middle; its aim (in the world), its fletching to the upper outer side, its
+    // head to the lower inner side; it lodges along its aim, fixed in the ruby's frame as the ruby is turned when it strikes
+    const sd = hr.side, dl = Math.hypot(1, 0.6, 0.05), half = halfLen(hr);
+    hr.lodgeP[0] = 0.02 * sd; hr.lodgeP[1] = 0.05; hr.lodgeP[2] = arrowPage(hr).z;
+    hr.aim[0] = -sd / dl; hr.aim[1] = -0.6 / dl; hr.aim[2] = -0.05 / dl;
+    hr.lodgeD[0] = hr.aim[0]; hr.lodgeD[1] = hr.aim[1]; hr.lodgeD[2] = hr.aim[2];
     lodgeOf(hr, LODGE);
-    // the flight: a shallow descending arc from inside the canvas, in front of the curtain, into the lodge; its tail starts START_NDC of the
-    // way out across the canvas as it is seen now
-    const y0 = LODGE[1] + ARROW.START, z0 = ARROW.NEAR, orbit = orbitAt(t, hr.drift), aspect = how && how.aspect > 0 ? how.aspect : ASPECTS[0];
+    // the flight: a shallow descending arc from inside the canvas, in front of the curtain, into the lodge; its tail (as drawn) starts
+    // START_NDC of the way out across the canvas as it is seen now
+    const y0 = LODGE[1] + ARROW.START, orbit = orbitAt(t, hr.drift), aspect = how && how.aspect > 0 ? how.aspect : ASPECTS[0];
     let lo = 0, hi = 12;
-    for (let i = 0; i < 30; i++) { const m = 0.5 * (lo + hi); project(PR, sd * (m + ARROW.LEN * 0.5 * 0.86), y0 + 0.25, z0, orbit, aspect, hr.small); if (Math.abs(PR[0]) < ARROW.START_NDC) lo = m; else hi = m; }
-    hr.p0[0] = sd * lo; hr.p0[1] = y0; hr.p0[2] = z0;
-    hr.p2[0] = LODGE[0]; hr.p2[1] = LODGE[1]; hr.p2[2] = LODGE[2];
-    const chord = Math.hypot(hr.p2[0] - hr.p0[0], hr.p2[1] - hr.p0[1], hr.p2[2] - hr.p0[2]);
-    hr.p1[0] = LODGE[0] - LODGE[3] * chord * 0.5; hr.p1[1] = LODGE[1] - LODGE[4] * chord * 0.5 + 0.25; hr.p1[2] = LODGE[2] - LODGE[5] * chord * 0.5 + 0.15;
+    for (let i = 0; i < 40; i++) {
+      const m = 0.5 * (lo + hi);
+      hr.p0[0] = sd * m; hr.p0[1] = y0; hr.p0[2] = ARROW.NEAR; flightPath(hr); bez(hr, 0);
+      project(PR, hr.apos[0] - hr.adir[0] * half, hr.apos[1] - hr.adir[1] * half, hr.apos[2] - hr.adir[2] * half, orbit, aspect, hr.small);
+      if (Math.abs(PR[0]) < ARROW.START_NDC) lo = m; else hi = m;
+    }
+    hr.p0[0] = sd * lo; flightPath(hr);
     hr.aOn = 1; hr.lodged = 0; hr.cut = -10; hr.inA = 0; hr.trailN = 0; hr.trailA = 1; hr.glowIn = 0;
     bez(hr, 0);
   }
+  // The flight's way, worked out afresh each step: a cubic from p0 into the lodge (p3, followed as the ruby swings). It sets off toward a
+  // point half its length back along its aim from the lodge, LIFT higher and nearer the camera (a shallow arc), and comes in along its aim
+  // (p2 a third of its length back), so it lodges pointing the way it flew; every point of it is as near the camera as the lodge, or nearer.
+  function flightPath(hr) {
+    lodgeOf(hr, LODGE);
+    const a = hr.aim, chord = Math.hypot(LODGE[0] - hr.p0[0], LODGE[1] - hr.p0[1], LODGE[2] - hr.p0[2]);
+    for (let i = 0; i < 3; i++) {
+      hr.p3[i] = LODGE[i];
+      hr.p1[i] = hr.p0[i] + (2 / 3) * (LODGE[i] - a[i] * chord * 0.5 + LIFT[i] - hr.p0[i]);
+      hr.p2[i] = LODGE[i] - a[i] * chord / 3;
+    }
+  }
   // Where the arrow's middle is u of the way along its flight, and which way it points.
   function bez(hr, u) {
-    const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
-    for (let i = 0; i < 3; i++) { hr.apos[i] = a * hr.p0[i] + b * hr.p1[i] + c * hr.p2[i]; hr.adir[i] = 2 * (1 - u) * (hr.p1[i] - hr.p0[i]) + 2 * u * (hr.p2[i] - hr.p1[i]); }
+    const v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+    for (let i = 0; i < 3; i++) {
+      hr.apos[i] = a * hr.p0[i] + b * hr.p1[i] + c * hr.p2[i] + d * hr.p3[i];
+      hr.adir[i] = 3 * v * v * (hr.p1[i] - hr.p0[i]) + 6 * v * u * (hr.p2[i] - hr.p1[i]) + 3 * u * u * (hr.p3[i] - hr.p2[i]);
+    }
     const l = Math.hypot(hr.adir[0], hr.adir[1], hr.adir[2]) || 1;
     hr.adir[0] /= l; hr.adir[1] /= l; hr.adir[2] /= l;
+  }
+  // The lodged arrow's turn as it is drawn (the way it lodged, as the ruby is turned now), into R; its middle into LODGE.
+  function lodgedFrame(hr, R) {
+    lodgeOf(hr, LODGE); frameAlong(hr.lodgeD[0], hr.lodgeD[1], hr.lodgeD[2], AF);
+    return mul3(hr.rubyR, AF, R);
   }
   // One step of the arrow: in flight, along its arc (aimed at the lodge as the ruby swings), leaving gold motes and its streak, the threads it
   // passes pushed apart; it strikes at STRIKE. Lodged, it fades from the fletching to the head into gold dust from GO0 to GO1.
@@ -774,11 +891,11 @@
     if (hr.stage === FLIGHT) {
       const tau = clamp((since - T.FLIGHT0) / (T.STRIKE - T.FLIGHT0), 0, 1), u = tau * (1.2 - 0.2 * tau);
       const px = hr.apos[0], py = hr.apos[1], pz = hr.apos[2];
-      lodgeOf(hr, LODGE); hr.p2[0] = LODGE[0]; hr.p2[1] = LODGE[1]; hr.p2[2] = LODGE[2];
+      flightPath(hr);
       bez(hr, u);
       hr.avel[0] = (hr.apos[0] - px) / STEP; hr.avel[1] = (hr.apos[1] - py) / STEP; hr.avel[2] = (hr.apos[2] - pz) / STEP;
       hr.inA = clamp((since - T.FLIGHT0) / ARROW.FADE_IN, 0, 1);
-      const h = ARROW.LEN * 0.5, nx = hr.apos[0] - hr.adir[0] * h, ny = hr.apos[1] - hr.adir[1] * h, nz = hr.apos[2] - hr.adir[2] * h;
+      const h = halfLen(hr), nx = hr.apos[0] - hr.adir[0] * h, ny = hr.apos[1] - hr.adir[1] * h, nz = hr.apos[2] - hr.adir[2] * h;
       if (since >= T.FLIGHT0) {
         hr.trail.copyWithin(3, 0, 3 * (TRAIL - 1)); hr.trail[0] = nx; hr.trail[1] = ny; hr.trail[2] = nz; hr.trailN = Math.min(TRAIL, hr.trailN + 1);
         if (hr.inA > 0.3) for (let q = 0; q < 2; q++) mote(hr, nx, ny, nz, (rand(hr) - 0.5) * 0.5 + hr.avel[0] * 0.04, (rand(hr) - 0.5) * 0.5 + 0.1, (rand(hr) - 0.5) * 0.3, 0.5 + 0.5 * rand(hr), 0.016 + 0.01 * rand(hr), L_GOLD, MOTE, 2.2, 0.4, 0.8);
@@ -790,11 +907,11 @@
     const go = sstep(T.GO0, T.GO1, since), was = hr.cut;
     hr.cut = go > 0 ? -ARROW.LEN / 2 - 0.05 + (ARROW.LEN + 0.1) * go : -10;
     if (go > 0 && go < 1) {
-      lodgeOf(hr, LODGE);
-      const from = Math.max(was, -ARROW.LEN / 2);
+      // the dust comes off the arrow as it is drawn, from the stretch (of the model) the dissolving edge passed, within 0.02 of its line
+      const R = lodgedFrame(hr, AR), pg = arrowPage(hr), from = Math.max(was, -ARROW.LEN / 2);
       for (let q = 0; q < 2; q++) {
-        const a = from + (hr.cut - from) * rand(hr), b = (rand(hr) - 0.5) * 0.04, c = (rand(hr) - 0.5) * 0.04;
-        along(LODGE, a, b, c, AP);
+        const a = (from + (hr.cut - from) * rand(hr)) * pg.len, b = (rand(hr) - 0.5) * 0.04 * pg.wide, c = (rand(hr) - 0.5) * 0.04 * pg.deep;
+        for (let i = 0; i < 3; i++) AP[i] = LODGE[i] + R[3 * i] * a + R[3 * i + 1] * b + R[3 * i + 2] * c;
         mote(hr, AP[0], AP[1], AP[2], (rand(hr) - 0.5) * 0.3, -0.1 - 0.2 * rand(hr), (rand(hr) - 0.5) * 0.2 + 0.1, 30, 0.014 + 0.012 * rand(hr), rand(hr) < 0.3 ? L_GOLD2 : L_GOLD, DUST, 0.9, 0.7, 0.35);
       }
     }
@@ -824,7 +941,7 @@
   // round the head and closes behind it with a swing; the hearts it brushes spin.
   function part(hr) {
     if (hr.inA <= 0) return;
-    const hx = hr.apos[0] + hr.adir[0] * ARROW.LEN * 0.5, hy = hr.apos[1] + hr.adir[1] * ARROW.LEN * 0.5;
+    const h = halfLen(hr), hx = hr.apos[0] + hr.adir[0] * h, hy = hr.apos[1] + hr.adir[1] * h;
     for (let c = 0; c < hr.threads; c++) {
       if (hr.show[c] <= 0) continue;
       const u = (hr.ttop[c] - hy) / hr.tlen[c];
@@ -847,15 +964,18 @@
     const t = hr.clock;
     hr.stage = LOVE;
     hr.lodged = 1; hr.trailA = 1;
-    hr.vax += 1.25; hr.vaz += -hr.side * 0.9;
+    // it lodges the way it flew: its aim, in the ruby's frame as the ruby is turned now (by the turn's transpose)
+    const R = hr.rubyR, a = hr.aim, pg = arrowPage(hr);
+    hr.lodgeD[0] = R[0] * a[0] + R[3] * a[1] + R[6] * a[2]; hr.lodgeD[1] = R[1] * a[0] + R[4] * a[1] + R[7] * a[2]; hr.lodgeD[2] = R[2] * a[0] + R[5] * a[1] + R[8] * a[2];
+    hr.vax += pg.back; hr.vaz += -hr.side * 0.9;
     lodgeOf(hr, LODGE);
-    along(LODGE, -0.42, 0, 0, hr.entry); along(LODGE, 0.4, 0, 0, hr.exit);
+    along(LODGE, pg.inAt, 0, 0, hr.entry); along(LODGE, pg.outAt, 0, 0, hr.exit);
     hr.flashAt = t; hr.lubAt = t; hr.lastLub = t; hr.lubs++; hr.beatPh = 0; hr.dim = 0;
     for (let q = 0; q < 30; q++) {
       const a = q / 30 * TAU + rand(hr) * 0.2, sp = 1.4 + 0.8 * rand(hr);
       mote(hr, hr.entry[0], hr.entry[1], hr.entry[2] + 0.05, Math.cos(a) * sp, Math.sin(a) * sp + 0.2, 0.3 * (rand(hr) - 0.2), 0.7 + 0.4 * rand(hr), 0.02 + 0.01 * rand(hr), rand(hr) < 0.3 ? L_GOLD2 : L_GOLD, MOTE, 3.0, 0.5, 1);
     }
-    ring(hr, RHO_W, 1.1, 0.55, 0.0, 0, SHOCK, 0);
+    ring(hr, RHO_W, 1.1, 0.0, 0, SHOCK, 0);
     hr.shockAt = t;
     const d = hr.density, nC = Math.round(d <= 50 ? CONFETTI[0] + (CONFETTI[1] - CONFETTI[0]) * d / 50 : CONFETTI[1] + (CONFETTI[2] - CONFETTI[1]) * (d - 50) / 50);
     confettiBurst(hr, hr.entry[0], hr.entry[1], hr.entry[2] + 0.15, nC, 2.6);
@@ -968,7 +1088,8 @@
     hr.motes = w;
   }
 
-  // The camera's place and turn for the foot band (the page's frame, the canvas's shape as last stepped, the drift `orbit`), into FV.
+  // The camera's place and turn for the foot band (the page's frame, the canvas's shape as last stepped, the drift `orbit`; no Scene
+  // placement), into FV.
   const FV = new Float64Array(7);
   function footView(hr, orbit) {
     const F = frameFor(hr.small), d = Math.max(F.height / 2, F.width / 2 / hr.aspect) / TAN_V, c = FRAME.center;
@@ -1029,8 +1150,9 @@
 
   // ── The step ────────────────────────────────────────────────────────────────
   // One step. `how`: mic, idle (whether the mic is on, and Idle animation), level, flame and slow (the kit's), beat (a syllable this step),
-  // bands (each run's loudness, 0 to 1), treble (the sampler's), pitch and clear (the kit's pitchOf and clearOf of the log bands, -1 and 0
-  // with none), aspect (the canvas's shape) and the settings: density (Heart density), pulse (Pulse strength's share), drift (Camera drift's).
+  // bands (each run's loudness, 0 to 1), treble (the sampler's), pitch (pitchAbove's, -1 with none), told (whether the kit's pitchOf hears
+  // enough to tell a pitch), clear (the kit's clearOf of the log bands, 0 with none), aspect (the canvas's shape) and the settings: density
+  // (Heart density), pulse (Pulse strength's share), drift (Camera drift's).
   function stepHeart(hr, how) {
     hr.clock += STEP; hr.n++;
     hr.aspect = how.aspect > 0 ? how.aspect : ASPECTS[0];
@@ -1118,7 +1240,7 @@
     // each heart on its thread, turned, nudged out by its own rings (Pulse strength over 50) and the shockwave
     const nudgeK = RING.PUSH * sstep(0.5, 1, hr.pulse), shock = t - hr.shockAt;
     const shockR = RHO_W + (1.1 - RHO_W) * clamp(shock / 0.55, 0, 1), shockA = shock < 0.9 ? 0.07 * (1 - sstep(0.4, 0.9, shock)) : 0;
-    const sizeK = 1 - 0.1 * sstep(50, 100, hr.density);
+    const sizeK = hr.sizeK;
     out.paperN = nH; out.nudge = nudgeK; out.shockR = shockR; out.shockA = shockA;
     for (let h = 0; h < nH; h++) {
       const c = hr.ht[h], g = ease(hr.grow[h]);
@@ -1181,20 +1303,20 @@
     // the arrow went in and came out (worked out here as the ruby turns it, so dressing leaves the heart as it was), the arrow's own in flight
     const cc = out.coreC, hs = (i, x, y, z, size, r, g, b, k) => { const o = 4 * i, p = 3 * i; out.halo[o] = x; out.halo[o + 1] = y; out.halo[o + 2] = z; out.halo[o + 3] = k > 0.003 ? size : 0; out.haloC[p] = r * k; out.haloC[p + 1] = g * k; out.haloC[p + 2] = b * k; };
     hs(0, hr.rubyP[0], hr.rubyP[1], hr.rubyP[2] - 0.35, (hr.small ? 1.4 : 1.2) * (1 + 0.5 * hr.glow), cc[0], cc[1] * 1.2 + 0.02, cc[2] * 1.2 + 0.01, 0.4 * hr.glow);
-    const lodged = hr.aOn && hr.lodged, EN = lodged ? along(lodgeOf(hr, LODGE), -0.44, 0, 0, ENS) : hr.entry, EX = lodged ? along(LODGE, 0.42, 0, 0, EXS) : hr.exit;
+    const lodged = hr.aOn && hr.lodged, pg = arrowPage(hr), EN = lodged ? along(lodgeOf(hr, LODGE), pg.inAt - 0.02, 0, 0, ENS) : hr.entry, EX = lodged ? along(LODGE, pg.outAt + 0.02, 0, 0, EXS) : hr.exit;
     const fa = t - hr.flashAt;
     hs(1, EN[0], EN[1], EN[2] + 0.3, 0.45 + 0.6 * clamp(fa / 0.25, 0, 1), 1.0, 0.8, 0.5, fa >= 0 && fa < 0.45 ? 0.8 * Math.pow(1 - fa / 0.45, 1.5) : 0);
     hs(2, EN[0], EN[1], EN[2] + 0.12, 0.28, 1.0, 0.7, 0.4, lodged ? 0.5 * hr.glowIn : 0);
     hs(3, EX[0], EX[1], EX[2] + 0.12, 0.24, 1.0, 0.7, 0.4, lodged ? 0.4 * hr.glowIn : 0);
     hs(4, hr.apos[0], hr.apos[1], hr.apos[2], 0.35, 1.0, 0.8, 0.45, hr.aOn && !hr.lodged ? 0.35 * hr.inA : 0);
     hs(5, 0, 0, 0, 0, 0, 0, 0, 0);
-    // the arrow: in flight along its way, lodged as the ruby turns; on the small page thicker; hidden (all of it dissolved) when not loosed
+    // the arrow: in flight along its way, lodged as the ruby turns; drawn as long, wide and deep as its page has it (ARROW_PAGE); hidden (all of
+    // it dissolved) when not loosed
     out.arrowOn = hr.aOn;
     if (hr.aOn) {
-      if (hr.lodged) { lodgeOf(hr, LODGE); frameAlong(hr.lodgeD[0], hr.lodgeD[1], hr.lodgeD[2], RA); mul3(hr.rubyR, RA, RM); }
+      if (hr.lodged) lodgedFrame(hr, RM);
       else { frameAlong(hr.adir[0], hr.adir[1], hr.adir[2], RM); LODGE[0] = hr.apos[0]; LODGE[1] = hr.apos[1]; LODGE[2] = hr.apos[2]; }
-      const k = hr.small ? 1 : 0;
-      setMatrix(out.arrowM, 0, RM, k ? 1.3 : 1, k ? 2.4 : 1, k ? 2.4 : 1, LODGE[0], LODGE[1], LODGE[2]);
+      setMatrix(out.arrowM, 0, RM, pg.len, pg.wide, pg.deep, LODGE[0], LODGE[1], LODGE[2]);
       out.cut = hr.cut; out.inA = hr.lodged ? 1 : hr.inA;
     } else { out.cut = -10; out.inA = 0; }
     // the streak, from the nock back along the trail
@@ -1467,7 +1589,7 @@
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(VOICES);
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: cutStubs };
-    const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, beat: false, bands, treble: 0, pitch: -1, clear: 0, aspect: ASPECTS[0], density: 50, pulse: 0.5, drift: 1 };
+    const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, beat: false, bands, treble: 0, pitch: -1, told: false, clear: 0, aspect: ASPECTS[0], density: 50, pulse: 0.5, drift: 1 };
     const frame = { width: FRAME.width, height: FRAME.height, center: FRAME.center.slice() };
     let THREE = null, HX = null, machine = null, camera = null, U = null, parts = null, lastNow = null;
     let paperMesh = null, faceAttr = null, infoAttr = null, threadGeo = null, sparkGeo = null, haloGeo = null, ruby = null, rubyMat = null, arrow = null, arrowU = null, streakGeo = null, confMesh = null, coreLight = null, confWas = 0;
@@ -1794,7 +1916,9 @@
       how.mic = !!micActive; how.idle = !!cfgIdleAnim;
       const mb = typeof micBands !== 'undefined' && micBands && typeof micBands.treble === 'number' ? micBands : null;
       s.treble = how.treble = micActive ? (mb ? mb.treble : heard ? TimbreHelix.wide(heard).treble : 0) : 0;
-      s.pitch = how.pitch = heard ? TimbreScene.pitchOf(heard, typeof cfgGain === 'number' ? cfgGain : 1) : -1;
+      const gain = typeof cfgGain === 'number' ? cfgGain : 1;
+      s.pitch = how.pitch = heard ? pitchAbove(heart, heard, gain, dt) : -1;
+      how.told = !!heard && TimbreScene.pitchOf(heard, gain) >= 0;
       s.clear = how.clear = heard ? TimbreScene.clearOf(heard) : 0;
       how.aspect = s.aspect > 0 ? s.aspect : ASPECTS[0];
       readSettings();
@@ -1853,17 +1977,17 @@
 
   globalThis.TimbreValentine = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, VOICES, BAND_RUNS,
-    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
-    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, LEAD, LEAD_W, TIRE,
+    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, SIZE_RATE, sizeOf, FLOOR_RATE, TREBLE, SPARKLE_RATE,
+    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, LEAD, HEAR, HEAR_LEAST, BYTE_DB, LEAD_W, TIRE,
     HW, HMID, HTOP, K, CORE, CORE_U, RHO_W, BOW, LAYOUT, SMALL_H, MAXH, MAXT, THREAD_TOP, THREAD_FADE, GROW_RATE, FACES, FACE_SHARE, RUBY,
     W0, ZETA, INERTIA, SPIN_MAX, PULL_MAX, KICK, LOUD, RIM_TURN, AIR, TRAVEL, SHARE, SCORE, EDGE, IDLE_WAVE, LEAN,
-    BPM, DUB, LUB_GAP, DIM, SWELL, RING, NRING, OWN, FILL, DRAIN, SHOCK, GLOW,
-    NONE, FLIGHT, LOVE, GOLDEN, GOING, DRAINING, SETTLING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, ARROW, PART, CONFETTI,
+    BPM, DUB, LUB_GAP, DIM, SWELL, RING, NRING, NHIST, RING_EXT, RING_ROOM, ringGone, ringTime, passAt, ringClear, OWN, FILL, DRAIN, SHOCK, GLOW,
+    NONE, FLIGHT, LOVE, GOLDEN, GOING, DRAINING, SETTLING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, ARROW, ARROW_PAGE, LIFT, PART, CONFETTI,
     SPOOL, CPOOL, TRAIL, DEAD, MOTE, DUST, FOOT, THREAD_W, KNOT_R, HALOS, LINGER, KEY, PAPER_L, GOLD_C, GOLD_DK, THREAD_C, RING_C, RUBY_C,
     frameFor, project, orbitAt, densityOf, pulseOf, cupidOf, driftOf, runOf, loudness, settle, hash01, lin, follow,
     sdHeart, sdW, sdWin, rhoOf, heightOf, bowZ, outline,
-    createHeart, lay, layOut, fit, rand, voiceStep, leadOf, hear, looks, snapLooks, levels, rowAt, markOf, columnStep, leadShare, heartStep,
-    threadStep, bendAt, threadAt, threadSlope, lightAt, swellAt, beatStep, lub, ring, ringStep, rubyFrame, inRuby, rubyStep, lodgeOf, loose, bez, arrowStep, frameAlong, along, part, strike,
+    createHeart, lay, layOut, fit, rand, voiceStep, leadOf, pitchAbove, hear, looks, snapLooks, levels, rowAt, markOf, columnStep, leadShare, heartStep,
+    threadStep, bendAt, threadAt, threadSlope, lightAt, swellAt, beatStep, lub, ring, ringStep, rubyFrame, inRuby, rubyStep, lodgeOf, loose, flightPath, bez, lodgedFrame, arrowStep, frameAlong, along, part, strike,
     thump, accent, heedGap, micOpening, heedMachine, setStep, footView, footShare, mote, moteStep, confettiBurst, confettiStep, stepHeart, advance, warmUp,
     createSheet, setMatrix, heartTurn, mul3, axisTurn, dress, definition,
   };
