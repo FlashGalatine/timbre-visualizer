@@ -33,27 +33,38 @@ into Streamer.bot.
   the heart hears one part of the sound, from about 84 Hz at the left lobe to 4.4 kHz at the right,
   so how loud you are and your syllables say how many columns turn to their gold, and the shape of
   your voice says which; your pitch sets how high in the heart the gold sits, read above what sounds
-  under your voice, so that music playing under it, or a hum or a hiss in the room, does not drag
-  the gold down (measured under Node through the scene's own `update()`: made-up voices at 150 Hz
-  and 220 Hz lead the gold to 0.346 and 0.754 of the heart's height alone and 0.345 and 0.753 with
-  music 24 dB under them; music only 12 dB under still drags it down); and a column voiced for long
-  tires and gives way, so the gold wanders over a minute of talk. Music turns both lobes (measured
-  in the render suite over twenty-four seconds of the recorded music: both lobes gold in every look
-  a second, 872 hearts gold in the left lobe and 1015 in the right, summed). A loud syllable spins
-  hearts right over, winding their thread, and in a pause they unwind back to crimson. The ruby
-  beats at 60 a minute in silence and quickens as you talk (up to 96); its light pulses at most
-  twice in any second (counted from every rendered frame in the render suite), and its rings of
-  warmth light any one place of the paper at most twice in any second too. A thump of the mic looses
-  Cupid's arrow: it flies in from an upper corner, pushing apart the threads it passes, lodges
-  through the ruby, and the heart falls in love: it races, rings of gold go out from the window and
-  turn every heart they pass to gold, then the arrow dissolves into gold dust and the gold drains
-  back ring by ring; the voice is answered again 9.5 s after the thump. A peak during that, or in
-  the 10 s after, is an accent (a ring of gold and confetti; at most one each 1.5 s and six in all)
-  instead of another arrow, and the first peak heard after that looses the next; a peak in the first
-  0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing reaches the edge of the
-  source, the crimson and the gold read over a bright backdrop as well as a dark one, and on the
-  300x220 page the heart is laid out with fewer, larger hearts. The scene keeps its own colours (the
-  palette never applied to the 2D effect either). The effect's name and id are unchanged.
+  under your voice, so that music well under it, or a low hum or hiss in the room, does not drag the
+  gold down, and a note you hold or talk with no pause in it is not taken for the room (measured
+  under Node through the scene's own `update()`, on made-up voices at 150 Hz and 220 Hz, with "dB
+  under" against each voice's level with its pauses, which is about 2.7 dB under its level while it
+  sounds: the gold led to 0.346 and 0.754 of the heart's height alone; with music under them 0.345
+  and 0.753 at 24 dB under, 0.334 and 0.741 at 21 dB, 0.298 and 0.663 at 18 dB, 0.257 and 0.554 at
+  15 dB and 0.225 and 0.453 at 12 dB, so music within about 21 dB of the voice still drags it down;
+  with a hiss, pink noise at -60 dBFS (about 36 dB under the voices while they sound), 0.346 and
+  0.754; with a 60 Hz hum at -60 dBFS (about 36 dB under) 0.346 and 0.754, at -50 dBFS (about 26 dB
+  under) 0.348 and 0.754 and at -40 dBFS (about 16 dB under) 0.334 and 0.713, so a hum that loud
+  draws the higher voice down; and in the suite's check, on its own made-up voice, a note sung at
+  220 Hz for 40 s read 0.682 in its first seconds and 0.677 at its end); and a column voiced for
+  long tires and gives way, so the gold wanders over a minute of talk. Music turns both lobes
+  (measured in the render suite over twenty-four seconds of the recorded music: both lobes gold in
+  every look a second, 871 hearts gold in the left lobe and 1015 in the right, summed). A loud
+  syllable spins hearts right over, winding their thread, and in a pause they unwind back to
+  crimson. The ruby beats at 60 a minute in silence and quickens as you talk (up to 96); its light
+  pulses at most twice in any second, and no three pulses come within about 1.08 s (counted from
+  every rendered frame in the render suite; the first beat after the arrow strikes waits a tenth of
+  a second longer, as the strike's flash is brightest a little later than a beat's light), and its
+  rings of warmth light any one place of the paper at most twice in any second too. A thump of the
+  mic looses Cupid's arrow: it flies in from an upper corner, pushing apart the threads it passes,
+  lodges through the ruby, and the heart falls in love: it races, rings of gold go out from the
+  window and turn every heart they pass to gold, then the arrow dissolves into gold dust and the
+  gold drains back ring by ring; the voice is answered again 9.5 s after the thump. A peak during
+  that, or in the 10 s after, is an accent (a ring of gold and confetti; at most one each 1.5 s and
+  six in all) instead of another arrow, and the first peak heard after that looses the next; a peak
+  in the first 0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing reaches the
+  edge of the source, the crimson and the gold read over a bright backdrop as well as a dark one,
+  and on the 300x220 page the heart is laid out with fewer, larger hearts. The scene keeps its own
+  colours (the palette never applied to the 2D effect either). The effect's name and id are
+  unchanged.
 - **Valentine's Day's settings, for saved profiles**: `heartDensity`, `pulseStrength` and
   `cupidChance` stay, with their dock labels, any saved values and their defaults (50, 50 and 40),
   but what they do has changed. Heart density is now how many paper hearts hang: the outline alone

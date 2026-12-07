@@ -176,20 +176,22 @@ check, shown to fail on a scratch copy of the module broken on purpose (never th
 - **c0: Heart density moved in one go popped every standing heart.** Their size (a tenth smaller by
   100) followed the setting at once; it now eases at 2 a second (`SIZE_RATE`). The check, at 30, 60
   and 144 frames a second, 50 to 100, 100 to 50, 100 to 0 and 0 to 100: on bcf87bb the standing
-  hearts changed size by 11.11% in a frame (10.00% from 50 to 100); now at most 0.72%, and 3 s on
-  they are within 0.028% of their new size.
+  hearts changed size by 11.11% in a frame (10.00% from 50 to 100); now at most 0.72% (at 30 frames
+  a second; 0.36% at 60 and 144), and 3 s on they are within 0.028% of their new size.
 - **c1: the gold's height followed whatever sounded in 60 to 438 Hz.** The kit's `pitchOf` weighs
   the bands in decibels, so music 24 dB under the voice led both voices' gold to the lowest it goes.
   The scene now reads the pitch above a floor each band learns (`pitchAbove`, `HEAR`). The check
-  drives `build()` and `update()` with the sampler's analysis copied, over made-up voices with
-  music, a hum and pink noise under them: on bcf87bb the 150 Hz and 220 Hz voices were led to 0.200
-  and 0.235 with the music 24 dB under, 0.200 and 0.228 with the hum, 0.235 and 0.389 with the pink
-  noise, and 0.200 and 0.200 when 24 dB quieter over the noise or the hum; now 0.336 and 0.747,
-  0.337 and 0.747, 0.337 and 0.747, 0.330 and 0.730, and 0.282 and 0.480, against 0.337 and 0.747
-  alone. Six breaks of the reading each fail it: the test against the loudest of late left out, no
-  floor, weight not cubed, the kit's line from the weight's middle to a pitch, a floor that never
-  rises, the kit's pitch again. The limits are in the spec's known items, with the kit's own pitch
-  as Ink and Metaball follow it (not changed here).
+  drives `build()` and `update()` with the sampler's analysis copied, over the suite's own made-up
+  voices (harmonics only up to 640 Hz, with no noise and no hiss, so its figures are its own:
+  `tools/input-replay.mjs`'s voices, whose figures the spec, `docs/EFFECTS.md` and the CHANGELOG
+  give, read 0.346 and 0.754 alone) with music, a hum and pink noise under them: on bcf87bb the
+  150 Hz and 220 Hz voices were led to 0.200 and 0.235 with the music 24 dB under, 0.200 and 0.228
+  with the hum, 0.235 and 0.389 with the pink noise, and 0.200 and 0.200 when 24 dB quieter over the
+  noise or the hum; now 0.336 and 0.747, 0.337 and 0.747, 0.337 and 0.747, 0.330 and 0.730, and
+  0.282 and 0.480, against 0.337 and 0.747 alone. Six breaks of the reading each fail it: the test
+  against the loudest of late left out, no floor, weight not cubed, the kit's line from the weight's
+  middle to a pitch, a floor that never rises, the kit's pitch again. The limits are in the spec's
+  known items, with the kit's own pitch as Ink and Metaball follow it (not changed here).
 - **c2: the rings of warmth warmed one place of the paper three times in under a second.** Every
   fill lived 0.55 s whatever its reach, so a far ring passed a place sooner after its lub than a
   near one; and a drain going in could be followed at once by a ring going out. Every ring now goes
@@ -242,13 +244,155 @@ check, shown to fail on a scratch copy of the module broken on purpose (never th
   speech are a voice was the suite's stand-ins' clearness passed through (now measured through the
   scene's own `update()`); the idle wave's 2.45 s is from the heart's left edge to its right (1.16 s
   lobe to lobe); the foot band is the picture's own and slides and scales with Scene placement.
-- **Weakest after the round.** Lodged on the 1920 page, the arrow's head can go behind a front paper
-  heart for up to 10 frames (up to 23 px of it) as the ruby swings from the strike. On the small
-  page the jolt back is a quarter of the larger pages', and the share of the drawn arrow's line
-  inside the ruby there is 34% (45% on the 1920 page). The pitch's limits (music 12 dB under the
-  voice, chords with no bass, quiet voices over a hum) are in the spec's known items. The heart is
-  all gold 0.38 s later than before the round (above, c2), so it stands wholly gold for 1.55 s
-  before the drain begins at 6.0 s, where it stood 1.93 s.
+- **Weakest after the round.** Lodged on the 1920 and 1440 pages, the arrow's head went through a
+  front paper heart as the ruby swung from the strike, on nearly every arrow: measured again in the
+  second review on b9284a8, a ray through each pixel, up to 39 px of it covered for up to 10 frames
+  (of 2 px or more) on the 1920 page and 42 px for up to 11 on the 1440 page, 49 and 51 px with the
+  ruby turned hard at the thump, where this list said up to 23 px for up to 10 frames, on the 1920
+  page alone (answered in the second round, below). On the small page the jolt back is a quarter of
+  the larger pages', and the share of the drawn arrow's line inside the ruby there is 34% (45% on
+  the 1920 page). The pitch's limits (music 12 dB under the voice, chords with no bass, quiet voices
+  over a hum) are in the spec's known items. The heart is all gold 0.48 s later than before the
+  round (0.38 s from c2's one pace, above, and 0.1 s from the strike's later light, in the second
+  round, below), and for a shorter time: measured under Node in silence, from 4.55 s to 6.93 s after
+  the thump (2.38 s) where it was from 4.07 s to 6.92 s (2.85 s), and on the small page from 4.47 s
+  to 6.97 s (2.50 s) where it was from 4.03 s to 7.03 s (3.00 s); before the strike's later light,
+  from 4.45 s to 6.80 s and from 4.37 s to 6.82 s. The first ring of the drain is sent on the first
+  lub after 6.0 s (at 6.67 s; 6.53 s before), and it goes in at the one pace, fast at first.
+
+## The second review, and the round that answered it
+
+A review of b9284a8 measured c0, c1, c2, c3, c5, c6 and c21 as holding, and found 18 more things (1
+to 18 here), each measured again by a second reader and ruled on. As in the first round, each fix of
+the scene's behaviour began with a check in `[26h]` that fails on b9284a8 for the reason found, then
+the fix and the check passing; each gap in the checks got a check, or a tighter one, shown to fail
+on a scratch copy of the module broken on purpose (never the worktree). The section passes 113 of
+113 on the round's code and 103 of 113 on b9284a8: the new checks for 1, 3 and 4 fail there for
+their reasons, the set piece's fills (the first now 0.65 s after the strike, below), and six whose
+figures the fixes moved (the rings' strength, their pace and the set piece's rings, which now fade
+by age; the arrow's dress and its glows at the new lodge; the pinned numbers).
+
+- **1: a note held, or talk with no pause, drew the gold away.** Each band's floor rose 16 of the
+  255 a second under whatever sounded, a voice too, so a voice that never paused came to be taken
+  for the room. The floor now does not learn a voice (`FLOOR_HOLD`): while a look the kit calls a
+  voice (its clearness 0.6 or more) is read, a band within 20 of the look's loudest keeps its floor,
+  and on the first 0.5 s of sound that is not a voice the floor is the band itself. The check, on
+  the suite's own made-up voices, the gold from 4 s to 8 s and then from 36 s to 40 s: on b9284a8 a
+  note held at 220 Hz over the room went from 0.682 to 0.281 (0.200 with 0.5% vibrato, and over a
+  hum), at 150 Hz over a hum from 0.294 to 0.200, talk with no pause from 0.345 to 0.353 and from
+  0.749 to 0.800, and 8 s notes with breaths over the music 24 dB under read 0.227 to 0.741 in their
+  seconds; now 0.682 and 0.677 (0.678 with 0.5% vibrato, 0.677 over the hum), 0.295 and 0.294, 0.345
+  and 0.334, 0.749 and 0.741, and 0.672 to 0.683. A slower rise (4 of the 255 a second) held the
+  note too, but drew the voices further down under music 12 to 18 dB under and under a hum at
+  -40 dBFS (the 220 Hz voice 0.308 there, against 0.479 on b9284a8), so the floor is held instead.
+  Measured under Node on `tools/input-replay.mjs`'s voices, b9284a8 against now: music 12, 15, 18,
+  21 and 24 dB under, 0.217 and 0.414, 0.246 and 0.520, 0.290 and 0.654, 0.334 and 0.740, 0.345 and
+  0.753, against 0.225 and 0.453, 0.257 and 0.554, 0.298 and 0.663, 0.334 and 0.741, 0.345 and
+  0.753; a hum at -40, -45, -50 and -60 dBFS, 0.263 and 0.479, 0.316 and 0.665, 0.348 and 0.753,
+  0.347 and 0.754, against 0.334 and 0.713, 0.353 and 0.754, 0.348 and 0.754, 0.346 and 0.754; the
+  mic opening on the voice settled in 1.68 s and 2.12 s, now 0.75 s and 1.18 s; music starting or
+  stopping mid-sentence 24 dB under within 0.002 of b9284a8's figures, and 18 dB under within 0.004,
+  either way. Sung notes held over the music 24 dB under, which fell to 0.269 by their eighth
+  second, now hold (0.657 to 0.663).
+- **2 and 14: the pitch's limits** (documents): the spec, `docs/EFFECTS.md` and the CHANGELOG give
+  the music from 12 to 24 dB under and the hum from -60 to -40 dBFS as measured (above), that "dB
+  under" is against each voice's level with its pauses (-26.6 and -27.3 dBFS, 2.7 and 2.8 dB under
+  its level while it sounds), and the CHANGELOG's hum and hiss with their levels in plain words.
+- **3: the first ring of gold was cut off.** At the one pace the first fill lives 0.147 s, so its
+  fade over the last fifth of its life never ran and it was let go at a third of its strength. Every
+  ring now fades by its age (`RING_FADE`): in over 0.08 s and out over its last 0.15 s (a fill or a
+  drain over its last fifth if that is longer), a fill or a drain living 0.23 s at the least and
+  resting where it stops as it fades. The new check, on both pages at 60 and 144 frames a second and
+  at 30 with each frame's time jittered, in quiet and talk at three Pulse strengths: on b9284a8 the
+  last strength the paper was handed for a ring 0.3561 at 60 and 144 and 0.8155 at 30 jittered, and
+  the warmth at a place falling by 0.4711 in a frame at 60 and 144 and 0.8132 at 30 jittered; now
+  0.0309, 0.1222, 0.2244 and 0.5858 (on bcf87bb 0.0473, 0.2639, 0.3607 and 0.7241; at 30 jittered
+  0.1731 before the strike's later light, below). At 30 jittered the largest fall is a ring passing
+  a place, not one ending. c2's result holds: at most 2 pulses at a place in a second, none nearer
+  than 0.533 s.
+- **4 and 5: lodged on the 1920 and 1440 pages, the arrow's head went through a front paper heart**
+  (above, Weakest after the round, where the figure is now the second review's). It now lodges 0.17
+  in front of the ruby's middle there, not 0.11, still going into the ruby 0.3 behind its middle and
+  out 0.3 ahead (`ARROW_PAGE`). The new check, 32 set pieces on the two pages (Heart density 50 and
+  100; in silence, talking, and talking loud with the thump where the ruby has swung furthest, 0.45
+  or more each way; from either side): on b9284a8 30 had a line down the drawn head more than 0.03
+  inside a front heart, in up to 9 steps and up to 0.141 inside its outline; now none. With a ray
+  through each pixel at 0.17, in 64 runs of 300 s on the two pages (800 arrows), no pixel of the
+  head was covered in any frame (at 0.11, in a shorter run of the same kinds, 11 to 34 px at the
+  most). In 8 of those runs (Heart density 50, the ruby turned hard one way) 1 or 2 of 12 arrows had
+  a line down the head more than 0.03 inside a heart's outline for a frame (0.036 to 0.040 at the
+  deepest in a run), past the check's margin, with no pixel covered: it is in the spec's known
+  items. Through its first lodged second at least 34% of the drawn arrow's line lies inside the
+  drawn ruby on every page (45% at 0.11). c3's, c5's and c6's checks pass.
+- **6: the arrow could vanish, never dissolve, or dissolve from its head, and no check saw it**
+  (c7). The arrow block now builds each arrow material's shader on stand-ins, and asks that they
+  share one cut and one fade-in, that the vertex shader hands on the model's x, and that in every
+  frame the shader is handed the sheet's cut and fade-in. Broken on purpose: the fade-in held at 0
+  or never set (488 of 1320 frames wrong), the cut held at -10 or never set (168), the model's x
+  handed on with its sign turned (the vertex shader's rule): each fails it.
+- **7: leaving out the wrap at the end of a set piece passed** (c8). The check now runs two set
+  pieces (thumps 2 s and 24 s in) and asks that each turns over 99% of the shown hearts gold: with
+  the wrap left out, or made only past a whole turn, the second turns none.
+- **8: a beat never cleared passed** (c13). The check now asks that no frame with no beat in it or
+  the one before sets a new kick: 0 of 426 now, 422 with the beat never cleared.
+- **9: a piece of confetti taking another's tumble passed** (c16). The check now counts the steps
+  where a piece's axis changes: 0 now, 97 with the copy of its axis left out.
+- **10: the confetti's foot band seen without the drift passed** (c18). The check now finds, by
+  halving, where a piece of confetti standing still is let go and asks that it is drawn at the
+  band's foot as the picture is seen with the camera drifted: 108 pieces within 1e-6 of it now; with
+  the band taken from the view without the drift, -0.9788 to -0.8243 of the way up (-0.9 the foot).
+- **11: the rings' pace check took where a ring stops from the module's own `ringTime`** (check 31).
+  It now works that out from the design's pace by its own arithmetic and asks that each ring is
+  drawn last there: with `ringTime`'s power made 1/1.2 (`ringGone` as it is), the rings are drawn
+  last at 0.217, 0.400, 0.433, 0.983, 0.217 and 0.583 s, the rim and the core never reached, and it
+  fails (with the set piece's rings check).
+- **12: the beat between slow 0 and 1 was unchecked** (c14). The check now asks that a minute at
+  slow 0.25, 0.5 and 0.75 beats 69, 78 and 87 a minute (60 and 36 times it) within 0.01: 69.00,
+  78.00 and 87.00 now; 62.25, 69.00 and 80.25 with the slow level squared.
+- **13: the guard's comment** in `tools/input-replay.mjs` said every group of readers is guarded. It
+  now says what is true: at least two effects of each of groups 1 to 6, and none of groups 7 and up,
+  which read differently on purpose with no limit to hold them to. No guards were added: there is no
+  limit to hold those groups to.
+- **15: how long the heart is all gold** (above, Weakest after the round): the measured times
+  replace 1.55 s and 1.93 s, which ran from when it is all gold to 6.0 s, not to when it stops being
+  all gold; here, in the spec and in `docs/EFFECTS.md`.
+- **16: two comments in `overlay/valentine.js` said the heart is gold by 3.6 s** (`GOLDEN`). They
+  now say the last fill is at the rim 1 s after its lub, so the heart is all gold 4.55 s after the
+  thump, and that from `GOLDEN` a heart not yet sent a fill is turned to its gold; a comment in the
+  check, and the pinned check's words, likewise.
+- **17: the size easing figure** is given with its frame rate (0.364% in a frame at 60 and 144
+  frames a second, 0.666% at 48, 0.717% at 30, 0.982% at 25 and 24, 1.057% at 20, 1.387% at 15 and
+  2.014% at 10, measured under Node), here (c0), in the spec and in `docs/EFFECTS.md`.
+- **18: two sets of figures for made-up voices**: each is now labelled with the voices it measures,
+  the suite's check's own (harmonics only to 640 Hz, no noise, no hiss: 0.337 and 0.747 alone) or
+  `tools/input-replay.mjs`'s (0.346 and 0.754 alone), here (c1), in the CHANGELOG,
+  `docs/EFFECTS.md`, the spec and the check's comment. The render block's remake of the pitch calls
+  the module's own `pitchAbove`, and its comment now says so, so that nobody takes it for a second
+  opinion.
+- **The render suite's one failure: the strike's light.** `npm run verify:render` on the round's
+  code failed one check of 1355: through the set piece the light of the window round the ruby
+  pulsed 3 times in a second. The strike's light peaks about 11 frames (0.18 s) after it, against
+  about 4 frames (0.07 s) for a lub's, as its flash grows while the flush comes in, so with the
+  first fill's lub a lub's least gap after the strike and the second's 0.55 s after that, the three
+  peaks came within 59 frames at 60 a second (60 on b9284a8, on the edge of the check). The render
+  check now asks for room too: three pulses of the window or of the whole heart never nearer
+  together than 63 frames (59 on the round's code before the fix and 60 on b9284a8, each failing; 65
+  now). The fix: the first lub after the strike waits 0.1 s more (`FLASH_LATE`), so the fills go
+  out at 1.217, 1.767, 2.317, 2.867 and 3.417 s, the heart is all gold from 4.55 s to 6.93 s (4.47 s
+  to 6.97 s on the small page) and the drains are at 6.667, 7.500 and 8.050 s (measured under
+  Node). Its Node check, the set piece's fills with the first 0.65 s after the strike, failed on the
+  round's code before the fix and fails on a copy with the strike's lub on time. Reshaping the flash
+  so that its light peaks sooner was tried first and made WCAG's general flashes 2 in a second with
+  peaks through the set piece, so it was not kept. Two checks were made exact to the module: the
+  last drain is due by 7.9 s or a lub's least gap after the lub before it, if that is later (it
+  asked for 7.9 s and a step, which held only as the beat fell), and the turn-back check watches the
+  second set piece for 5 s, not 4.5 s, to its all gold. The last drain's ring now sinks into the
+  window at 8.65 s, after the 8.5 s rule sends every heart round, and 3 of 279 hearts on the 1920
+  page are sent round by the rule a moment before it reaches them (in the spec's known items).
+- Breaking it on purpose, this round: 13 breaks on scratch copies of the module (five for 6, two for
+  7, one each for 8 to 12, and the strike's lub on time for the strike's light), each caught by its
+  check and by no other, but for the break of `ringTime`, which the set piece's rings check catches
+  too.
 
 ## Final figures
 
@@ -294,3 +438,34 @@ check, shown to fail on a scratch copy of the module broken on purpose (never th
   that were real, or broke what `lay()` promises, are each caught now. In the review's round, on
   scratch copies of the module: 28 breaks (c0's and c2's fixes undone, and each of c7 to c20
   broken), all caught, and c1's reading broken six ways, each caught.
+- After the second review's round: `npm run verify` 2027/2027 passed on the round's code and checks
+  (the Valentine's Day section 113/113), its first run on that code. `npm run verify:render` on the
+  round's code before the strike's later light failed one check of 1355 (the light's pulses, above);
+  with it, its first run failed one check of 1355, Summer's stillness with the mic and Idle
+  animation off (1013 pixels a level or up to 7 off in its first look; Summer is not changed here,
+  and the check's stray pixels are known), and run again whole, 1355/1355 passed, nothing else run
+  again.
+- The render block's figures from that run: under the recorded music 871 hearts gold in the left
+  lobe and 1015 in the right, summed over a look a second, both lobes gold in 100% of the looks,
+  33.2% gold on the mean; the 150 Hz and 220 Hz voices' gold at 0.37 and 0.79 of the heart's height
+  (0.37 and 0.80 in one still of each); Gain 50%, 100% and 200% 7.3%, 14.7% and 17.2% gold; the
+  parting 28 threads bent, the most 17.7, 17.5 and 17.1 px, the widest gap at the head 25.5 px
+  against 16.1 px; 278 of 279 hearts gold on the canvas 4.65 s after the thump; the crimson faces
+  67.2 (230, 20, 48) over grey 30 and over grey 217, the gold backs 147.8 (186, 146, 60; 238
+  hearts); the light's pulses in any second, the window's and the whole heart's, quiet 1 and 0,
+  talk, music, the set piece and the set piece with peaks 2 and 2, idle 1 and 1, and no three
+  pulses nearer together than 65 frames; twelve thumps all heard, 10 accents and 2 arrows; the small
+  page 89 hearts on 21 threads, the faces 50 and 70, the gold 132 and 148 (46 of 46 gold); 17
+  programs made on the first frame (a frame of 100.4 ms) and none after, the longest frame of script
+  after it 1.6 ms. The cost, the better of two passes (as above, in ms): the hearts 0.51/1.59, then
+  0.57/1.00/1.53; beside them the lanterns 0.99/2.29, then 1.15/1.70/2.62.
+- The final stills, rendered again on the round's code, 65 of them: the 35 before, and for 3 and 4
+  the strike at 0.60 s, the arrow lodged at 0.97 s and 2.45 s and the first ring of gold at 1.30 s
+  and 1.40 s on the 1920, 1440 and 300x220 pages, each whole and close up. The fifteen close-ups
+  were looked at enlarged (twice, six times on the small page), and the small page's golden heart
+  four times: the arrow goes through the ruby with its head in front of the paper in every lodged
+  close-up, the first ring of gold glows as it goes out, and the small page's heart is all gold
+  4.65 s after the thump. Their figures are those before: the music still 11 and 10 columns, the
+  voices' gold 0.382 and 0.797, the crimson still 68.4 (234, 22, 48), item 4's 4 and 8 columns, then
+  8 and 6.
+- Breaking it on purpose, the second round: the 13 breaks above, each caught by its check.
