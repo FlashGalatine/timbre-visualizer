@@ -8118,12 +8118,16 @@ async function main() {
               for (let k = 1; k < x0.length; k++) if (Math.abs((x0[k][1] + x0[k - 1][1]) / 2 - hx) < 0.6) rest = Math.max(rest, x0[k][0] - x0[k - 1][0]);
               partFrames++;
             }
-            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it, the settings, then each peak
-            // the machine heard (and a restart of it) as thump()'s and heedGap()'s, the steps, and the heart dressed.
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here as
+            // update() reads it, above the floor the heart made again keeps, and whether the kit tells a pitch), the settings, then each
+            // peak the machine heard (and a restart of it) as thump()'s and heedGap()'s, the steps, and the heart dressed.
             K.fit(m.hr, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
             for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
             how.level = live.level; how.flame = live.flame; how.slow = live.slow; if (live.beat) how.beat = true;
-            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.pitch = live.pitch; how.clear = live.clear;
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.hr, heardNow, gainNow, dt) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
             how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
             if (day.restarts > m.hr.restarts) K.heedGap(m.hr, true);
             if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.hr, how); }
@@ -8288,9 +8292,9 @@ async function main() {
     // The thump: Cupid's arrow through the real shatter machine, inside the picture, no part made at the thump: it flies (the threads parting
     // round its head), lodges through the ruby and the heart turns gold ring by ring, then the arrow dissolves, the gold drains back and the
     // voice is answered again.
-    const cel = await vnRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(0.6, { part: true })), watch(hush(1)), watch(hush(2.5, { hearts: true })), watch(hush(2)), watch(hush(2)), watch(hush(2)), ...talkingS(3).map(watch)], still);
-    const celEnd = cel[cel.length - 1], celStages = cel.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join(), strikeV = cel[10], goldenV = cel[12];   // (4.15 s after the thump)
-    check('a thump of the mic looses Cupid\'s arrow: it flies, strikes and lodges through the ruby, the heart turns gold (' + goldSeen(goldenV) + ' of ' + goldenV.hearts.length + ' hearts gold on the canvas 4.15 s after the thump), confetti hearts fly from the strike (' + strikeV.confettiMost + ') with ' + Math.max(...cel.map((r) => r.motesMost)) + ' gold motes at the most; then the arrow dissolves, the gold drains back and the voice is answered again (' + celStages + '); all inside the picture, no part made at the thump',
+    const cel = await vnRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(0.6, { part: true })), watch(hush(1)), watch(hush(3, { hearts: true })), watch(hush(1.5)), watch(hush(2)), watch(hush(2)), ...talkingS(3).map(watch)], still);
+    const celEnd = cel[cel.length - 1], celStages = cel.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join(), strikeV = cel[10], goldenV = cel[12];   // (4.65 s after the thump: the last ring of gold, at one pace, is at the rim 4.32 s after it)
+    check('a thump of the mic looses Cupid\'s arrow: it flies, strikes and lodges through the ruby, the heart turns gold (' + goldSeen(goldenV) + ' of ' + goldenV.hearts.length + ' hearts gold on the canvas 4.65 s after the thump), confetti hearts fly from the strike (' + strikeV.confettiMost + ') with ' + Math.max(...cel.map((r) => r.motesMost)) + ' gold motes at the most; then the arrow dissolves, the gold drains back and the voice is answered again (' + celStages + '); all inside the picture, no part made at the thump',
       celStages === 'none,flight,love,golden,going,drain,settle,none' && celEnd.state.thumpsHeard === 1 && celEnd.state.arrows === 1 && celEnd.state.resumes === 1 && celEnd.state.phase === 'pieces'
       && goldSeen(goldenV) >= 0.95 * goldenV.hearts.length && goldenV.state.goldShare === 1 && strikeV.confettiMost === 36 && cel.every((r) => r.edge === 0 && r.edgeFrames === 0) && cel.slice(1).every((r) => r.programsMost === cel[0].programs)
       && Math.max(...cel.slice(-6).map((r) => r.turnedMost)) > 0,
@@ -8431,7 +8435,7 @@ async function main() {
     // The small page (300x220): the heart laid out for it (fewer, larger hearts on fewer threads, a larger ruby, a closer frame), drawn across
     // its canvas, nothing at the edges through an arrow and its gold; its hearts read over a light page as over a dark one; a mote never
     // under a pixel and a half across.
-    const smallV = await vnRun([hush(1, { hearts: true }), watch(thumpS), watch(hush(1)), watch(hush(3.2, { hearts: true })), watch(hush(6))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const smallV = await vnRun([hush(1, { hearts: true }), watch(thumpS), watch(hush(1)), watch(hush(3.7, { hearts: true })), watch(hush(5.5))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
     const sv0 = smallV[0], svGold = smallV[3], smallFace = faceOn(sv0), smallGold = turnedTo(svGold);
     const smallC = { canvas: sv0.canvas, screen: sv0.state.screen, small: sv0.state.small, hearts: sv0.state.hearts, threads: sv0.state.threads, shown: sv0.state.shown, lit: sv0.lit, radius: median(sv0.hearts.map((q) => q[9])),
       face: [median(smallFace.map((q) => q[4])), median(smallFace.map((q) => q[5]))], gold: [median(smallGold.map((q) => q[4])), median(smallGold.map((q) => q[5]))], goldSeen: [goldSeen(svGold), svGold.hearts.length], minR: sv0.minR,
