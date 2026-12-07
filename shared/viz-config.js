@@ -32,6 +32,7 @@
     'rose', 'winter-aurora', 'thanksgiving-harvest',
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns',
+    'valentines-hearts',
   ];
 
   // Effects built on the scene kit (overlay/scene-kit.js); all of them are 3D.
@@ -40,7 +41,7 @@
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink',
     'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
-    'new-year-fireworks', 'lunar-new-year-lanterns',
+    'new-year-fireworks', 'lunar-new-year-lanterns', 'valentines-hearts',
   ];
 
   // The name the control panel shows, where the id no longer says what the effect
@@ -115,7 +116,7 @@
     'halloween-jack':     { batCount: 50, candleGlow: 50, blowOutSensitivity: 50, relightSeconds: 3, cameraDrift: 50 },
     'christmas-tree':     { lightDensity: 60, starGlow: 50, snowfall: 50, shakeSensitivity: 50, resettleSeconds: 3, cameraDrift: 50 },
     'new-year-fireworks': { burstChance: 60, particleCount: 50, gravity: 40, trailFade: 30, finaleSensitivity: 50, relaunchSeconds: 0, cameraDrift: 50 },
-    'valentines-hearts':  { heartDensity: 50, pulseStrength: 50, cupidChance: 40 },
+    'valentines-hearts':  { heartDensity: 50, pulseStrength: 50, cupidChance: 40, cameraDrift: 50 },
     'easter-eggs':              { eggCount: 50, patternStyle: 75, bunnyChance: 50 },
     'st-patricks-shamrocks':    { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50 },
     'july-fourth-stripes':      { wind: 50, starTwinkle: 50, burstChance: 50, cameraDrift: 50 },
