@@ -8118,14 +8118,15 @@ async function main() {
               for (let k = 1; k < x0.length; k++) if (Math.abs((x0[k][1] + x0[k - 1][1]) / 2 - hx) < 0.6) rest = Math.max(rest, x0[k][0] - x0[k - 1][0]);
               partFrames++;
             }
-            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here as
-            // update() reads it, above the floor the heart made again keeps, and whether the kit tells a pitch), the settings, then each
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by
+            // the module's own pitchAbove, so this is the module's reading again and not a second opinion of it: above the floor the heart
+            // made again keeps, with the kit's clearOf of the page's frame, and whether the kit tells a pitch), the settings, then each
             // peak the machine heard (and a restart of it) as thump()'s and heedGap()'s, the steps, and the heart dressed.
             K.fit(m.hr, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
             for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
             how.level = live.level; how.flame = live.flame; how.slow = live.slow; if (live.beat) how.beat = true;
             const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
-            how.pitch = heardNow ? K.pitchAbove(m.hr, heardNow, gainNow, dt) : -1;
+            how.pitch = heardNow ? K.pitchAbove(m.hr, heardNow, gainNow, dt, live.clear) : -1;
             how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
             how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
             how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
@@ -8317,7 +8318,10 @@ async function main() {
 
     // Item 6 of the build: the light pulses at most twice a second. Read from the rendered frames, every frame: the mean relative luminance of
     // the window round the ruby and of the whole heart, over a dark grey (30). A pulse counted at a rise and fall of 0.01 (a tenth of WCAG's
-    // step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 of its red measure each way) counted too.
+    // step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 of its red measure each way) counted too. And room to
+    // spare: three pulses never nearer together than 63 frames (a second and three frames), as the lubs keep three frames either way, so
+    // a light that peaks a frame or two later than another does not make three in a second (the strike's did, on the frame).
+    const nearest3 = (at) => { let m = Infinity; for (let i = 0; i + 2 < at.length; i++) m = Math.min(m, at[i + 2] - at[i]); return m; };
     const flashRuns = {
       quiet: [hush(0.5), hush(8, { boxes: true })],
       talk: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksV.speech, boxes: true }))],
@@ -8330,10 +8334,10 @@ async function main() {
     for (const [name, seq] of Object.entries(flashRuns)) {
       const r = await vnRun(seq, still), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
       const coreS = joined('core'), heartS = joined('heart'), redS = joined('red'), count = (s, h) => mostInASecond(pulsesOf(s, h));
-      flashV[name] = { frames: coreS.length, core: count(coreS, 0.01), heart: count(heartS, 0.01), wcag: Math.max(count(coreS, 0.1), count(heartS, 0.1)), red: count(redS, 20), coreSwing: [Math.min(...coreS), Math.max(...coreS)].map((v) => +v.toFixed(4)), pulsesCore: pulsesOf(coreS, 0.01).length, ok: r.every(remade), stages: r.map((x) => x.stages).join() };
+      flashV[name] = { frames: coreS.length, core: count(coreS, 0.01), heart: count(heartS, 0.01), three: Math.min(nearest3(pulsesOf(coreS, 0.01)), nearest3(pulsesOf(heartS, 0.01))), wcag: Math.max(count(coreS, 0.1), count(heartS, 0.1)), red: count(redS, 20), coreSwing: [Math.min(...coreS), Math.max(...coreS)].map((v) => +v.toFixed(4)), pulsesCore: pulsesOf(coreS, 0.01).length, ok: r.every(remade), stages: r.map((x) => x.stages).join() };
     }
-    check('the light pulses at most twice in any second, read from every rendered frame (the window round the ruby, and the whole heart, over a dark grey): ' + Object.entries(flashV).map(([k, v]) => k + ' ' + v.core + ' and ' + v.heart + ' (' + v.pulsesCore + ' pulses of the window in ' + (v.frames / 60).toFixed(1) + ' s)').join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.red)) + ' in any second',
-      Object.values(flashV).every((v) => v.core <= 2 && v.heart <= 2 && v.wcag <= 1 && v.red <= 2 && v.ok) && flashV.setPiece.stages.includes('golden') && flashV.setPiecePeaks.stages.includes('golden'), JSON.stringify(flashV));
+    check('the light pulses at most twice in any second, read from every rendered frame (the window round the ruby, and the whole heart, over a dark grey): ' + Object.entries(flashV).map(([k, v]) => k + ' ' + v.core + ' and ' + v.heart + ' (' + v.pulsesCore + ' pulses of the window in ' + (v.frames / 60).toFixed(1) + ' s)').join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(flashV).map((v) => v.red)) + ' in any second; three pulses of the window or of the whole heart never nearer together than ' + Math.min(...Object.values(flashV).map((v) => v.three)) + ' frames (63 asked, at 60 a second)',
+      Object.values(flashV).every((v) => v.core <= 2 && v.heart <= 2 && v.three >= 63 && v.wcag <= 1 && v.red <= 2 && v.ok) && flashV.setPiece.stages.includes('golden') && flashV.setPiecePeaks.stages.includes('golden'), JSON.stringify(flashV));
 
     // The settings, each from end to end while talking for six seconds.
     const settingV = async (key, v, seq) => { const r = await vnRun(seq || [hush(0.5), ...talkingS(6)], { knobs: { cameraDrift: 0, [key]: v }, gain: 1 }); const end = r[r.length - 1]; return { shown: end.state.shown, hearts: end.state.hearts, drawn: end.state.drawn.hearts, threads: end.state.drawn.threads, turned: Math.max(...r.map((x) => x.turnedMost)), swell: Math.max(...r.map((x) => x.swellMost)), glow: Math.max(...r.map((x) => x.glowMost)), lubs: end.state.lubs, looks: end.state.looks, solid: end.solid, lit: end.lit, ok: r.every(remade) }; };

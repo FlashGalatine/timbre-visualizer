@@ -130,13 +130,18 @@
   // The pitch the gold follows is the scene's own reading of the 12 lowest log bands (60 to 438 Hz), not the kit's pitchOf: that one weighs
   // the bands as they come, in decibels, so a sound far under the voice (music 24 dB under it, a hum or a hiss at -60 dBFS) weighs nearly
   // as much as the voice and draws the gold down to the tip. Here each band is taken back to its power (the sampler's 0 to 255 span 70 dB,
-  // BYTE_DB each), less its floor taken HEAR[1] dB over (the floor: the quietest the band has lately been, down at once to a quieter look
-  // and up HEAR[0] of the 255 a second), and weighs as what is left to the power HEAR[2]. A look is read only if its loudest band, so taken,
-  // comes within HEAR[3] of the loudest that has lately been (which comes down HEAR[4] a second), so the quiet ends of a syllable, where the
-  // background is as loud as the voice, are passed over; and only with as much in those bands as the kit's own test asks (HEAR_LEAST, times
-  // Gain squared). The weight's middle, in bands, is a pitch of 0 at HEAR[5] and of 1 HEAR[6] bands higher: so the made-up voices at 150
-  // and 220 Hz (tools/input-replay.mjs's) read as the kit reads them with nothing under them.
+  // BYTE_DB each), less its floor taken HEAR[1] dB over, and weighs as what is left to the power HEAR[2]. The floor is the quietest the
+  // band has lately been: down at once to a quieter look, and up HEAR[0] of the 255 a second, but never under a voice: in a look that is
+  // read and that the kit calls a voice (its clearOf at EVEN[1] or more), a band within FLOOR_HOLD[0] of the look's loudest band keeps its
+  // floor, so a note held or talk with no pause in it is never taken for the room. On the first FLOOR_HOLD[1] seconds of sound that is not a
+  // voice the floor is the band itself (the sampler's smoothing starts from nothing, so its first looks are quieter than the room). A look
+  // is read only if its loudest band, so taken, comes within HEAR[3] of the loudest that has lately been (which comes down HEAR[4] a
+  // second), so the quiet ends of a syllable, where the background is as loud as the voice, are passed over; and only with as much in
+  // those bands as the kit's own test asks (HEAR_LEAST, times Gain squared). The weight's middle, in bands, is a pitch of 0 at HEAR[5] and
+  // of 1 HEAR[6] bands higher: so the made-up voices at 150 and 220 Hz (tools/input-replay.mjs's) read as the kit reads them with nothing
+  // under them.
   const HEAR = [16, 6, 3, 40, 16, 2.56, 6.94], HEAR_LEAST = 0.02, BYTE_DB = 70 / 255;
+  const FLOOR_HOLD = [20, 0.5];
   const LEAD_W = [0.16, 0.36];              // a voiced heart turns in full within this of that height, and not at all past this (of the heart's height)
   // A column voiced for long tires and gives way: its tiredness follows whether it is voiced (1 or 0), up and down at these rates a second,
   // and weighs this much against its score.
@@ -222,8 +227,10 @@
   const BPM = [60, 36, 0.25, 0.08, 108];    // in silence, more for the slow level, rising and falling at these rates, never faster than this (the race)
   const DUB = [0.3, 0.6];                   // the dub comes this long after the lub, this strong (in the ruby's swell only: the light pulses once a beat)
   const LUB_GAP = 0.55;                     // no two lubs nearer than this, whatever asks for one (the light pulses under twice a second, with room for a frame either way)
+  const FLASH_LATE = 0.1;                   // and the first after the strike this much more, as the strike's light peaks this much after a lub's
   const SWELL = 0.12;                       // the ruby swells this much at Pulse strength 100 (half at 50)
   const RING = { W: 0.055, LIFE: 1.0, IN: 0.6, PUSH: 0.04 };   // a ring of warmth: its width (in heart radii), how long one takes to go out from the window to the rim, and one in from the rim to the core, how far it nudges at Pulse strength 100
+  const RING_FADE = [0.08, 0.15];           // a ring fades in over its first 0.08 s and out over its last 0.15 s, by its age (a fill or a drain over its last fifth if that is longer, and living both at the least)
   const NRING = 6;
   const NHIST = 8;                          // the rings sent lately, remembered (for ringClear)
   const RING_EXT = 0.1;                     // a ring's warmth reaches this far either side of it (past two of its widths it is under a twentieth)
@@ -238,8 +245,9 @@
   const NONE = 0, FLIGHT = 1, LOVE = 2, GOLDEN = 3, GOING = 4, DRAINING = 5, SETTLING = 6;
   const STAGE_NAMES = ['none', 'flight', 'love', 'golden', 'going', 'drain', 'settle'];
   // The set piece, in seconds from the thump: the arrow comes in, strikes (the first racing lub), the five rings of gold go out on lubs from
-  // LOVE, the heart is gold by GOLDEN; the arrow dissolves from GO0 to GO1; the gold drains on lubs from DRAIN0, all of it by DRAIN1, and
-  // the voice is answered again by SETTLE. A peak in the REST after that is an accent.
+  // LOVE, the first LUB_GAP and FLASH_LATE after the strike (the last at the rim 1 s after its lub, so the heart is all gold 4.55 s after the
+  // thump, measured under Node), the race eases at GOLDEN; the arrow dissolves from GO0 to GO1; the gold drains on lubs from DRAIN0, all of
+  // it by DRAIN1, and the voice is answered again by SETTLE. A peak in the REST after that is an accent.
   const T = { FLIGHT0: 0.05, STRIKE: 0.55, LOVE: 1.05, GOLDEN: 3.6, GO0: 5.4, GO1: 7.6, DRAIN0: 6.0, DRAIN1: 8.5, SETTLE: 9.5 };
   const REST = 10;
   const ACCENT = [1.5, 6];                  // an accent at most once each this long, and at most this many for a set piece and its rest
@@ -247,9 +255,9 @@
   const ARROW = { LEN: 1.7, START: 1.55, NEAR: 1.0, START_NDC: 0.86, FADE_IN: 0.1 };   // its length; it starts this far above its lodge, this far in front, its tail this far out across the canvas; it fades in over this long
   // The arrow on each page (the 1920 and 1440 pages, then the small one): how long, wide and deep it is drawn (of the model above); how far
   // in front of the ruby's middle it lodges; where along it (from its middle) it goes into the ruby and comes out; how hard the strike
-  // jolts the ruby back. On the small page it is drawn 2.4 times as wide, so it reads there, and it lodges further forward with less of a
-  // jolt back, so that its head, out over the paper, stays clear of the front hearts as they turn and as the ruby swings.
-  const ARROW_PAGE = [{ len: 1, wide: 1, deep: 1, z: 0.11, inAt: -0.42, outAt: 0.4, back: 1.25 }, { len: 1, wide: 2.4, deep: 1, z: 0.2, inAt: -0.3, outAt: 0.3, back: 0.3 }];
+  // jolts the ruby back. It lodges far enough forward that its head, out over the paper, stays clear of the front hearts as they turn and
+  // as the strike swings the ruby back. On the small page it is drawn 2.4 times as wide, so it reads there, with less of a jolt back.
+  const ARROW_PAGE = [{ len: 1, wide: 1, deep: 1, z: 0.17, inAt: -0.3, outAt: 0.3, back: 1.25 }, { len: 1, wide: 2.4, deep: 1, z: 0.2, inAt: -0.3, outAt: 0.3, back: 0.3 }];
   const LIFT = [0, 0.25, 0.15];             // the flight's arc: it sets off toward a point this much higher and nearer the camera than its aim's line
   // The threads its head passes are pushed apart: each within REACH of the head (across the picture, where it stood) is bent out of its way
   // toward MOST, more the nearer (by the power SHAPE): a bend SIGMA wide along the thread, pushed there at PUSH_W (a second, as an angle,
@@ -273,7 +281,7 @@
       // the ear
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, talk: 0, hush: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES), z: new Float64Array(VOICES),
       sea: 0, lift: 0, trebleFloor: 0, sparkle: 0, lean: 0, pitch: 0, pitchFor: 0, clear: 0, voiceK: 0, leadAt: 0.5, lead: 0, tired: new Float64Array(MAXT),
-      floor: new Float64Array(12), excess: new Float64Array(12), loudest: 0,
+      floor: new Float64Array(12), excess: new Float64Array(12), loudest: 0, floorFor: 0,
       density: 50, pulse: 0.5, drift: 1, sizeK: 1,
       // the threads
       tx: new Float64Array(MAXT), tz: new Float64Array(MAXT), ttop: new Float64Array(MAXT), tlen: new Float64Array(MAXT), tlayer: new Uint8Array(MAXT), tfirst: new Int32Array(MAXT), tcount: new Int32Array(MAXT),
@@ -315,7 +323,7 @@
     hr.rand = (hr.seed * 2654435761) >>> 0; hr.clock = 0; hr.left = 0; hr.n = 0; hr.aspect = ASPECTS[0];
     hr.avg.fill(EAR0[0]); hr.spread.fill(EAR0[1]); hr.size = EAR0[2]; hr.gate = 0; hr.voice = 0; hr.talk = 0; hr.hush = 0; hr.tone.fill(0); hr.rows.fill(0); hr.z.fill(0);
     hr.sea = 0; hr.lift = 0; hr.trebleFloor = 0; hr.sparkle = 0; hr.lean = 0; hr.pitch = 0; hr.pitchFor = 0; hr.clear = 0; hr.voiceK = 0; hr.leadAt = 0.5; hr.lead = 0; hr.tired.fill(0);
-    hr.floor.fill(-1); hr.excess.fill(0); hr.loudest = 0;
+    hr.floor.fill(-1); hr.excess.fill(0); hr.loudest = 0; hr.floorFor = 0;
     hr.density = 50; hr.pulse = 0.5; hr.drift = 1; hr.sizeK = 1;
     hr.bpm = BPM[0]; hr.beatPh = 0.5; hr.lubAt = -10; hr.lastLub = -10; hr.lubs = 0; hr.glow = GLOW[0]; hr.warm = GLOW[0]; hr.glowKick = 0; hr.dim = 0; hr.flush = 0; hr.swell = 0;
     hr.accentAt = Infinity; hr.kickDue = Infinity; hr.drainDue = Infinity;
@@ -436,19 +444,29 @@
     return clamp(LEAD[0] + LEAD[2] * (pitch - LEAD[1]), LEAD[3], 1 - LEAD[3]);
   }
   // The pitch the gold follows (see HEAR), 0 to 1, from the 32 log bands as the sampler gives them (0 to 255, without Gain), or -1 with
-  // none to read; `dt` the seconds since the last frame. Each band's floor, what is left over it and the loudest of late are kept in the heart.
-  function pitchAbove(hr, bands, gain, dt) {
+  // none to read; `dt` the seconds since the last frame, `clear` the kit's clearOf of these bands (a voice at EVEN[1] or more). Each band's
+  // floor, what is left over it, the loudest of late and how long the floor has settled are kept in the heart.
+  function pitchAbove(hr, bands, gain, dt, clear) {
     if (!bands || bands.length < 12) return -1;
-    const over = Math.pow(10, HEAR[1] / 10), t = dt > 0 ? dt : 0;
-    let top = 0, weight = 0;
+    const over = Math.pow(10, HEAR[1] / 10), t = dt > 0 ? dt : 0, voice = clear >= EVEN[1];
+    let top = 0, weight = 0, any = 0;
+    for (let b = 0; b < 12; b++) if (bands[b] > any) any = bands[b];
+    const settling = !voice && any > 0 && hr.floorFor < FLOOR_HOLD[1];
+    if (settling) hr.floorFor += t;
     for (let b = 0; b < 12; b++) {
-      const v = bands[b], f = hr.floor[b];
-      hr.floor[b] = f < 0 || v < f ? v : Math.min(v, f + HEAR[0] * t);
+      const v = bands[b];
+      if (settling || hr.floor[b] < 0 || v < hr.floor[b]) hr.floor[b] = v;
       const e = Math.pow(10, v * BYTE_DB / 10) - over * Math.pow(10, hr.floor[b] * BYTE_DB / 10), c = e > 1 ? 10 * Math.log10(e) / BYTE_DB : 0;
       hr.excess[b] = c; weight += (c / 255) * (c / 255); if (c > top) top = c;
     }
     hr.loudest = Math.max(top, hr.loudest - HEAR[4] * t);
-    if (!(weight * gain * gain > HEAR_LEAST) || top < hr.loudest - HEAR[3]) return -1;
+    const read = weight * gain * gain > HEAR_LEAST && top >= hr.loudest - HEAR[3];
+    // then each floor rises toward its band, but not where a voice is being read
+    for (let b = 0; b < 12; b++) {
+      if (read && voice && hr.excess[b] > 0 && hr.excess[b] >= top - FLOOR_HOLD[0]) continue;
+      hr.floor[b] = Math.min(bands[b], hr.floor[b] + HEAR[0] * t);
+    }
+    if (!read) return -1;
     let sum = 0, moment = 0;
     for (let b = 0; b < 12; b++) if (hr.excess[b] > 0) { const w = Math.pow(10, HEAR[2] * (hr.excess[b] - top) * BYTE_DB / 10); sum += w; moment += b * w; }
     return clamp((moment / sum - HEAR[5]) / HEAR[6], 0, 1);
@@ -731,8 +749,9 @@
     }
   }
   // The rings' one pace: every ring out of the window goes as one going all the way to the rim in RING.LIFE would (fast, then slower), and
-  // every ring in from the rim as one going all the way into the core in RING.IN would, each stopping where it reaches; so rings going the
-  // same way pass any one place as far apart as the lubs that sent them. How far a ring has gone `age` seconds after its lub, and how long
+  // every ring in from the rim as one going all the way into the core in RING.IN would, each stopping where it reaches (a fill or a drain
+  // that gets there sooner than RING_FADE's two together rests there as it fades); so rings going the same way pass any one place as far
+  // apart as the lubs that sent them. How far a ring has gone `age` seconds after its lub, and how long
   // after its lub it passes `d` from where it started.
   const SPAN_OUT = 1.02 - RHO_W, SPAN_IN = 1.04 - RHO_W;
   function ringGone(age, inward) { const L = inward ? RING.IN : RING.LIFE, S = inward ? SPAN_IN : SPAN_OUT; return S * (1 - Math.pow(1 - Math.min(1, age / L), 1.4)); }
@@ -756,12 +775,13 @@
     return at;
   }
   // A ring of warmth from `from` to `to` (in heart radii) at the rings' pace, this strong and this gold, of this kind (the strike's shockwave
-  // out past the rim in 0.55 s): a free place, or the oldest; remembered for ringClear. Says which place.
+  // out past the rim in 0.55 s), living until it stops (a fill or a drain RING_FADE's two together at the least, so it can fade in and out
+  // whole): a free place, or the oldest; remembered for ringClear. Says which place.
   function ring(hr, from, to, amp, gold, kind, k) {
     let r = -1;
     for (let i = 0; i < NRING; i++) if (!hr.rOn[i]) { r = i; break; }
     if (r < 0) { r = 0; for (let i = 1; i < NRING; i++) if (hr.rAge[i] > hr.rAge[r]) r = i; }
-    hr.rOn[r] = 1; hr.rFrom[r] = from; hr.rTo[r] = to; hr.rLife[r] = kind === SHOCK ? 0.55 : passAt(from, to, to); hr.rAmp[r] = amp; hr.rG[r] = gold; hr.rAge[r] = 0; hr.rR[r] = from; hr.rA[r] = 0; hr.rKind[r] = kind; hr.rK[r] = k;
+    hr.rOn[r] = 1; hr.rFrom[r] = from; hr.rTo[r] = to; hr.rLife[r] = kind === SHOCK ? 0.55 : kind === OWN ? passAt(from, to, to) : Math.max(passAt(from, to, to), RING_FADE[0] + RING_FADE[1]); hr.rAmp[r] = amp; hr.rG[r] = gold; hr.rAge[r] = 0; hr.rR[r] = from; hr.rA[r] = 0; hr.rKind[r] = kind; hr.rK[r] = k;
     if (kind !== SHOCK) { const j = hr.hN % NHIST; hr.hT[j] = hr.clock; hr.hFrom[j] = from; hr.hTo[j] = to; hr.hN++; }
     return r;
   }
@@ -778,10 +798,13 @@
         continue;
       }
       const inward = hr.rTo[i] < hr.rFrom[i];
-      const r = hr.rR[i] = kind === SHOCK ? hr.rFrom[i] + (hr.rTo[i] - hr.rFrom[i]) * (1 - Math.pow(1 - f, 1.4)) : hr.rFrom[i] + (inward ? -1 : 1) * ringGone(hr.rAge[i], inward);
+      const r = hr.rR[i] = kind === SHOCK ? hr.rFrom[i] + (hr.rTo[i] - hr.rFrom[i]) * (1 - Math.pow(1 - f, 1.4))
+        : hr.rFrom[i] + (inward ? -1 : 1) * Math.min(Math.abs(hr.rTo[i] - hr.rFrom[i]), ringGone(hr.rAge[i], inward));
       // (a fill or a drain is as bright in all as it goes, its warmth spread round a longer ring the further out it is: the heart's light
-      // swells with the lub, not a third of a second later as the ring reaches the rim)
-      hr.rA[i] = hr.rAmp[i] * Math.min(1, hr.rAge[i] / 0.08) * (kind !== OWN ? (1 - sstep(0.8, 1, f)) * Math.min(1, RHO_W / r) : Math.pow(1 - f, 0.8));
+      // swells with the lub, not a third of a second later as the ring reaches the rim; the heart's own fades as it goes. Each comes in and
+      // goes out by its age, so the last the paper is handed of it is a twentieth of it or less, however short its life)
+      const fade = Math.min(1, hr.rAge[i] / RING_FADE[0]) * sstep(0, kind === OWN ? RING_FADE[1] : Math.max(0.2 * hr.rLife[i], RING_FADE[1]), hr.rLife[i] - hr.rAge[i]);
+      hr.rA[i] = hr.rAmp[i] * fade * (kind !== OWN ? Math.min(1, RHO_W / r) : Math.pow(1 - f, 0.8));
       if (kind === FILL) { for (let h = 0; h < hr.hearts; h++) if (hr.rho[h] <= r && hr.R[h] < Math.PI) { hr.R[h] = Math.PI; hr.om[h] += 1.5; } }
       else if (kind === DRAIN) { for (let h = 0; h < hr.hearts; h++) if (hr.rho[h] >= r && hr.R[h] >= Math.PI && hr.R[h] < TAU) { hr.R[h] = TAU; hr.om[h] += 1.5; } }
     }
@@ -970,7 +993,8 @@
     hr.vax += pg.back; hr.vaz += -hr.side * 0.9;
     lodgeOf(hr, LODGE);
     along(LODGE, pg.inAt, 0, 0, hr.entry); along(LODGE, pg.outAt, 0, 0, hr.exit);
-    hr.flashAt = t; hr.lubAt = t; hr.lastLub = t; hr.lubs++; hr.beatPh = 0; hr.dim = 0;
+    // (the strike is a lub; its light peaks FLASH_LATE after a lub's, so the next lub's gap is counted from there)
+    hr.flashAt = t; hr.lubAt = t; hr.lastLub = t + FLASH_LATE; hr.lubs++; hr.beatPh = 0; hr.dim = 0;
     for (let q = 0; q < 30; q++) {
       const a = q / 30 * TAU + rand(hr) * 0.2, sp = 1.4 + 0.8 * rand(hr);
       mote(hr, hr.entry[0], hr.entry[1], hr.entry[2] + 0.05, Math.cos(a) * sp, Math.sin(a) * sp + 0.2, 0.3 * (rand(hr) - 0.2), 0.7 + 0.4 * rand(hr), 0.02 + 0.01 * rand(hr), rand(hr) < 0.3 ? L_GOLD2 : L_GOLD, MOTE, 3.0, 0.5, 1);
@@ -1036,9 +1060,10 @@
     }
     return event;
   }
-  // One step of the set piece: the voice is not answered through it, and eased back in over a second at its end; the stages; the heart is all
-  // gold by GOLDEN; the last of the gold drains at DRAIN1 - 0.6 (on the next lub); at SETTLE the voice is answered again, and for REST a peak
-  // is an accent.
+  // One step of the set piece: the voice is not answered through it, and eased back in over a second at its end; the stages; from GOLDEN
+  // every heart is turned to its gold if a fill has not been sent by then (the five are sent by 3.42 s, so the heart is all gold as the last
+  // passes the rim, 4.55 s after the thump); the last of the gold drains at DRAIN1 - 0.6 (or a lub's least gap after the lub before it, if
+  // that is later); at SETTLE the voice is answered again, and for REST a peak is an accent.
   function setStep(hr) {
     const t = hr.clock, since = t - hr.thumpAt;
     if (hr.stage === NONE) { hr.answer = settle(follow(hr.answer, 1, 1.6, 1.6) - 1) + 1; return; }
@@ -1917,9 +1942,9 @@
       const mb = typeof micBands !== 'undefined' && micBands && typeof micBands.treble === 'number' ? micBands : null;
       s.treble = how.treble = micActive ? (mb ? mb.treble : heard ? TimbreHelix.wide(heard).treble : 0) : 0;
       const gain = typeof cfgGain === 'number' ? cfgGain : 1;
-      s.pitch = how.pitch = heard ? pitchAbove(heart, heard, gain, dt) : -1;
-      how.told = !!heard && TimbreScene.pitchOf(heard, gain) >= 0;
       s.clear = how.clear = heard ? TimbreScene.clearOf(heard) : 0;
+      s.pitch = how.pitch = heard ? pitchAbove(heart, heard, gain, dt, how.clear) : -1;
+      how.told = !!heard && TimbreScene.pitchOf(heard, gain) >= 0;
       how.aspect = s.aspect > 0 ? s.aspect : ASPECTS[0];
       readSettings();
 
@@ -1978,10 +2003,10 @@
   globalThis.TimbreValentine = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, SIZE_RATE, sizeOf, FLOOR_RATE, TREBLE, SPARKLE_RATE,
-    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, LEAD, HEAR, HEAR_LEAST, BYTE_DB, LEAD_W, TIRE,
+    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, LEAD, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, LEAD_W, TIRE,
     HW, HMID, HTOP, K, CORE, CORE_U, RHO_W, BOW, LAYOUT, SMALL_H, MAXH, MAXT, THREAD_TOP, THREAD_FADE, GROW_RATE, FACES, FACE_SHARE, RUBY,
     W0, ZETA, INERTIA, SPIN_MAX, PULL_MAX, KICK, LOUD, RIM_TURN, AIR, TRAVEL, SHARE, SCORE, EDGE, IDLE_WAVE, LEAN,
-    BPM, DUB, LUB_GAP, DIM, SWELL, RING, NRING, NHIST, RING_EXT, RING_ROOM, ringGone, ringTime, passAt, ringClear, OWN, FILL, DRAIN, SHOCK, GLOW,
+    BPM, DUB, LUB_GAP, FLASH_LATE, DIM, SWELL, RING, RING_FADE, NRING, NHIST, RING_EXT, RING_ROOM, ringGone, ringTime, passAt, ringClear, OWN, FILL, DRAIN, SHOCK, GLOW,
     NONE, FLIGHT, LOVE, GOLDEN, GOING, DRAINING, SETTLING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, ARROW, ARROW_PAGE, LIFT, PART, CONFETTI,
     SPOOL, CPOOL, TRAIL, DEAD, MOTE, DUST, FOOT, THREAD_W, KNOT_R, HALOS, LINGER, KEY, PAPER_L, GOLD_C, GOLD_DK, THREAD_C, RING_C, RUBY_C,
     frameFor, project, orbitAt, densityOf, pulseOf, cupidOf, driftOf, runOf, loudness, settle, hash01, lin, follow,
