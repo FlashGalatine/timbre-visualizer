@@ -53,8 +53,7 @@ rounded and ornamental, never an anatomical skull.
   with tiny leaves over each brow; a layered flower on the forehead (never a name, a letter or any
   text); a lace of scallops and dots along the crown. A scalloped deep-rose border (`#b8285e`) runs
   round the face's whole outline: the skull's solid edge over a light page. On the 1920 page there
-  are 136 lines (counting the dots), on the small page 70 (designed figures; the final counts are
-  under Final figures in the plan).
+  are 130 lines (counting the dots; about 140 asked), on the small page 66 (about 70 asked).
 - **Foil and sequins.** The sockets are crinkled rose-magenta metallic foil and the nose turquoise
   foil: many small facets that catch the candles, so the eyes are bright and jewelled, never dark
   holes. 24 sequins (gold, rose, turquoise) are pressed into the icing; on the small page only the
@@ -73,7 +72,9 @@ rounded and ornamental, never an anatomical skull.
 - **The light.** A warm soft key from above front left (40 degrees up), a faint cool fill from above
   right, the four flames; never strong light from below. One 512 shadow map, from the key only.
 - **The camera** looks 8 degrees down with a field of view of 30 degrees at a frame 4.0 wide and 2.6
-  high round (0, 0.85, 0) (3.4 by 2.25 on the small page).
+  high round (0, 0.85, 0); on the small page 3.4 by 2.6 round (0, 0.75, 0), so the bed's front and
+  the monarch keep clear of its edges (which page it is, is read from the canvas as the scene is
+  built).
 
 The skull never acts as a character: no jaw, no eyes, no turning of the head. Only the camera
 drifts.
@@ -95,16 +96,17 @@ it.
   by its run, 0.22 more while it is voiced, less 0.6 of its tiredness (Valentine's: 0.15 a second up
   while voiced, 0.06 down). So a voice ices one side and then the other, and the work moves round
   the face over a minute.
-- **The piping hand.** When a place is voiced, its lines are piped in turn, as a decorator works:
-  a glossy wet front sets off along each line from that line's start, the next line starting when
-  the one before is 0.6 of its own length along, if there are more of them (our call: below, weak
-  point 1). A front covers its line in 1.2 s in quiet talk and 0.4 s when loud (1.2 - 0.8 x the
-  level). At the travelling tip of every front sits the nozzle's bead, 1.45 times the line; just
-  behind it the freshest icing is glossiest. Behind the front the line is wet: deeper colour,
-  glossy (the candles' highlights run in it), raised 15%, with a soft glow in added light. While
-  the place stays voiced, each syllable sends a fresh gloss over its lines; no point of a line is
-  passed by a front more often than once each 0.6 s. Let go, a line dries back to pastel over
-  2.5 s, oldest end first. The outline border hears only the level, as a gentle overall gloss.
+- **The piping hand.** When a place is voiced, one hand pipes its lines one after another, as a
+  decorator works: a glossy wet front sets off along the first line from its start and, as it
+  reaches the line's end, the next line's front sets off, each line taking its share of the place's
+  time by its length (a dot as a line 0.03 long). The hand goes over the whole place in 1.6 times
+  the brief's time for a line: 1.92 s in quiet talk and 0.64 s when loud ((1.2 - 0.8 x the level) x
+  1.6; our call: below, weak point 1). At the hand's tip sits the nozzle's bead, 1.45 times the
+  line; just behind it the freshest icing is glossiest. Behind the front the line is wet: deeper
+  colour, glossy (the candles' highlights run in it), raised 15%, with a soft glow in added light.
+  While the place stays voiced, each syllable sends a fresh gloss over its lines; no point of a line
+  is passed by a front more often than once each 0.6 s. Let go, a line dries back to pastel over 2.5
+  s, oldest end first. The outline border hears only the level, as a gentle overall gloss.
 - **The syllables are squeezes of the bag.** Each beat swells every line's tip being piped into a
   bead, 1.3 times the line over 0.12 s, then settling; the bead stays until the line dries.
 - **The pitch is the icing's temperature.** Read with Valentine's `pitchAbove` (the 12 lowest log
@@ -163,7 +165,8 @@ visit. Times from the knock:
   glide) up the skull's left side, in front of the tall left candle at about 1.8 s (its wing glows
   through once like stained glass), and a loop over the crown (on the small page within 0.15 of the
   crown's top).
-- **2.4 to 2.7 s, alighting** on the middle marigold (a side head on later visits).
+- **2.4 to 2.7 s, alighting** on the middle marigold (a side head on later visits; on the small
+  page the side head on its path's side, so its wings are seen against the backdrop).
 - **2.7 to 3.9 s, the welcome.** The four flames stand up tall in one swell (its peak at 2.9 s, the
   light rising at most 25%, once). A single wet front runs down every line from the crown to the
   chin in 1.2 s, all four colours at full whatever the pitch, as much colour as Pattern intensity
@@ -175,7 +178,9 @@ visit. Times from the knock:
 - **5.9 to 8.4 s, the clearing.** The icing dries back to pastel from the chin up; the path loosens,
   its petals hopping back into the bed; the flames return to the voice.
 - **6.2 to 7.4 s, the leave-taking.** The monarch lifts off and flutters away to the upper right,
-  fading out well inside the canvas.
+  fading out well inside the canvas (and fading wherever its wings' tips would near the canvas's
+  faded edge, 0.85 to 0.9 of the way out). It turns at most 0.12 radians in a step, so its heading
+  never snaps.
 - **8.4 s**: the voice is eased back in, and by 8.9 s it is answered fully again (0.8 s sooner than
   the brief, by the shortened hold).
 
@@ -225,11 +230,12 @@ for no afterglow, since falling petals and the wings would comb).
 
 ## On the small page and over a light backdrop
 
-On a canvas under 520 px high (the 300x220 page): the frame comes in to 3.4 by 2.25; the icing is
-drawn 1.6 times as thick (at least 1.5 px) and simplified to 70 lines (six loops a socket, one
-scroll a cheek, the forehead flower in one layer), the 16 places kept; the crown is five heads 1.3
-times as large; only the two tall candles stand; the petals are a third as many and 1.8 times as
-large; the monarch is 2.4 times as large (weak point 4); only the forehead sequin is kept. Nothing
+On a canvas under 520 px high (the 300x220 page): the frame is 3.4 by 2.6 round (0, 0.75, 0); the
+icing is drawn 1.6 times as thick (at least 1.5 px) and simplified to 66 lines (six loops a socket,
+one scroll a cheek, the forehead flower in one layer), the 16 places kept; the crown is five heads
+1.3 times as large; only the two tall candles stand; the petals are a third as many and 1.8 times
+as large; the monarch is 3 times as large and lands on a side head (weak point 4); only the
+forehead sequin is kept. Nothing
 is cut by the canvas edge: everything is clear of the outer 1% at the sides and 1.5% at the top and
 foot and comes in over 2.5% and 3% more (Lunar's rule), at every drift and Scene placement.
 
@@ -257,32 +263,39 @@ handed to what the arithmetic dressed.
 
 1. **The piping at full view read as patches, not a piping hand.** In the spike every line of a
    voiced place was piped at once from its start, so a place went glossy as a patch, and the bead
-   came only on a syllable and was small (the tip 1.16 times the line). Now a place's lines are
-   piped in turn (the next starting when the one before is 0.6 of its way along), and the nozzle's
-   bead, 1.45 times the line, rides the tip of every travelling front, with the freshest stretch
-   behind it glossiest. Measured: (in the plan's Final figures) how many lines of a voiced place are
-   being piped at once, and the bead's size on the 1920 canvas.
+   came only on a syllable and was small (the tip 1.16 times the line). Now one hand goes over a
+   place's lines one after another, and the nozzle's bead, 1.45 times the line, rides its tip, with
+   the freshest stretch behind it glossiest. Measured under Node in made-up quiet speech: a place
+   being re-piped has one line under the hand at a time (15% of its lines on the mean; the spike's
+   100%), 4 hands going over the face at once on the median, the bead 8.7 px across on the 1920
+   page.
 2. **The idle wave was faint**: a band 0.07 tall in the face map, only the lines of one temperature
-   coloured, at 0.85. Now a band twice as tall at full strength, both temperatures coloured (the
-   leading one fully, the other at 0.6), with a wake that dries over about a second behind it.
-   Measured: the face's colour change between the wave and none, against the spike's numbers run
-   the same way.
+   coloured, at 0.85. Now a band 0.14 tall at full strength with a wake 0.4 long drying below it,
+   the leading temperature's lines at the most colour Pattern intensity allows and the other's at
+   0.75 of it. Measured under Node, at its middle it wets 38% of the icing's length past half (the
+   spike's band, worked out the same way, 1%); in the render suite, halfway up the face has 2367
+   more pixels of deep colour than between waves.
 3. **The flames leaned less than the brief asks** at Candle flicker 50 (10 to 14 degrees against 15
-   to 25). The puff is now strong enough: measured, the lean of each syllable in a loud phrase at 50
-   and its most at 100.
+   to 25). The puff is now strong enough. Measured under Node in loud made-up talk: 22.0 degrees on
+   the median syllable at 50 and 24.7 at the ninetieth percentile, 40 at 100 (never past it); in
+   the render suite talking leans them 26.0 degrees at the most at 50.
 4. **The monarch on the small page** was about 26 px across, orange against the orange crown. It is
-   now 2.4 times as large there (about 35 px across when landed, as the brief asks), perches with
-   its wings held up above the crown, so most of it is seen against the backdrop, and its veins and
-   margin are drawn bolder there. Measured: its span on the canvas and the share of it above the
-   crown.
+   now 3 times as large there, lands on the side head on its path's side with its wings held up,
+   so most of it is seen against the backdrop, and its veins and margin are drawn bolder there.
+   Measured in the render suite at 4.8 s into a visit: 37 px across as drawn (35 asked), 86% of it
+   over the backdrop.
 5. **The first knock cost one 6.5 ms frame**, its code running for the first time (laying the path
-   2.9 ms of it). The bed's search grid is now made once with the bed, and `build()` runs the
-   visit's code once on a scratch skull, so the first knock is like any other. Measured: the longest
-   frame of script after the first through two visits at Petal density 100.
+   2.9 ms of it). The bed's search grid is now made once with the bed, the path's slots are filled
+   a few at a time, and `build()` runs the visit's code once on the scene's own skull (which is then
+   laid again), so the first knock is like any other. Measured in the render suite at Petal density
+   100: the longest frame of script after the first, through two visits, 3.1 ms, the better of
+   two passes (single passes in other runs came to 2.6 to 5.9 ms, on a machine busy with two other
+   builds' suites).
 6. **At 0.8 s into the knock the two petals were edge-on** and read as one shape: they rose closed
    with the body turned side-on to the camera. Now they open as a V with the body turned to look
-   away from the camera, so the two are always seen apart. Measured: how far apart their middles
-   are on the canvas through the birth, against their own size.
+   away from the camera, so the two are always seen apart. Measured under Node through the birth:
+   their middles at least 0.79 of a petal's own width apart on the 1920 page and 0.77 on the small
+   one (0.96 at 0.8 s); the spike's, worked out the same way, 0.13.
 
 ## Where this departs from the brief
 
@@ -290,24 +303,46 @@ handed to what the arithmetic dressed.
 - The hold is 2.0 s, not until 6.7 s, and the clearing runs 5.9 to 8.4 s, so the voice is answered
   again by 8.9 s, not 9.7 s (ruling 2).
 - No papel picado and no copal smoke (ruling 3).
-- A place's lines are piped in turn, not all at once (weak point 1; our call, not the owner's).
+- One hand goes over a place's lines one after another, in 1.6 times the brief's time for one line
+  (1.92 s quiet, 0.64 s loud), where the brief sent a front along every line at once, each in 1.2 s
+  quiet and 0.4 s loud (weak point 1; our call, not the owner's). A single line is piped faster
+  than the brief's front, a whole place a little slower.
 - The monarch is born from the two petals at the path's rim end (the spike's reading of "far end"),
   and rises past the front-left candle to the tall left candle.
 - The monarch is 1.3 times the brief's size at 1920 (the spike's, so the landed visitor reads as
-  the still's hero) and 2.4 times on the small page (the brief said 1.8, which measured 26 px, not
-  the 35 it asked for).
+  the still's hero) and 3 times on the small page (the brief said 1.8, which measured 26 px, not the
+  35 it asked for), where it lands on the side head on its path's side.
+- On the small page the frame is 3.4 by 2.6 round (0, 0.75, 0), not 3.4 by 2.25 round the 1920
+  page's middle: with the brief's frame the bed's front, the path and the monarch's way crossed the
+  canvas's edge.
 - The flames lean out to their sides as well as away from the viewer (a lean along the view alone
   cannot be seen from the camera).
 - The path's petals are a deeper orange (`#f26a04`, mixed 0.55) and 1.2 times as large, so the path
   reads against the bed.
 - The idle wave has a wake and colours both temperatures (weak point 2).
+- The monarch fades wherever its wings' tips would near the canvas's faded edge, and turns at most
+  0.12 radians in a step.
 
 ## Decisions that were ours, not the owner's
 
-(Filled in as the build makes them; see the plan's "Found during the build".)
+- One hand per place, each line its share of the place's time by its length (a dot as a line 0.03
+  long), and 1.6 times the brief's line time for the whole place (weak point 1).
+- The cheeks keep one spiral scroll each with its dots and leaves: a smaller counter-scroll below it
+  crossed the teeth and was taken out.
+- A petal shed from a head that would start inside the dome starts on the sugar's surface.
+- The small page's frame and the monarch's size there, above.
+- Which page it is (the frame's middle) is read from the canvas as the scene is built; the frame's
+  size follows the page as it is drawn.
 
 ## Left alone, and known
 
 - The pitch rests on `pitchAbove`'s known limits (Valentine's spec): music within about 21 dB under
   the voice, a held hum, and talk with no pause for long.
-- (More as the build finds them.)
+- The cool pair reads lighter than the warm pair at the same share: the colours are mixed over the
+  white in linear light and lit by a warm key, so at music's 0.8 turquoise and violet come out mint
+  and lilac where rose and marigold are deep (in the render suite, under the recorded music the
+  cool pair's pixels of any colour are 20 times silence's, and its deep ones barely more). The
+  brief's numbers are kept; a mix in the eye's own steps would change the pastel at rest the owner
+  approved.
+- A page that changes from the 1920 or 1440 size to the small one (or back) after the scene is built
+  keeps the frame's middle it was built with until the scene is built again.
