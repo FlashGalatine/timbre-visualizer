@@ -45,7 +45,7 @@ refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
   instead; a peak in the first 0.4 s the mic is on is not heard. Nothing reaches the edge of the
   source, every egg keeps its outline over a bright backdrop as well as a dark one, the light never
   pulses more than twice a second, and on the 300x220 page the egg is ruled in fewer, larger
-  cells so its ornament reads there. The scene keeps its own colours (the palette never applied to
+  cells and drawn in bolder strokes so its ornament reads there. The scene keeps its own colours (the palette never applied to
   the 2D effect either). The effect's name and id are unchanged.
 - **The Easter Eggs settings, for saved profiles**: `eggCount`, `patternStyle` and `bunnyChance` stay,
   with their dock labels, any saved values and their defaults (50, 75 and 50), but what they do has

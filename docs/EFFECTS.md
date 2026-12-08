@@ -3914,8 +3914,9 @@ Valentine's Day. It offers:
   edge); the collar glides there on a damped spring (3 Hz, damping ratio 0.6, `COLLAR`) and the pen
   lifts while it travels, writing nothing. A voice is placed after 1 s of it (`PLACE_AFTER`) and writes
   a turn in its home course, then a turn in the course beside it on the side of it the pitch sits on,
-  and back (`beltCourse`), so the arm is never more than a course from where the pitch asks and a
-  higher voice's arm never under a lower one's, however long the talk. The motif (`scoreOf`): low runs lead a
+  and back (`beltCourse`), so the arm is never more than a course from where the pitch asks, and of two
+  voices more than two courses apart the higher's arm is never under the lower's, however long the
+  talk (closer voices can write in each other's courses: the arm shows a pitch to within a course). The motif (`scoreOf`): low runs lead a
   band of lozenges, mid runs wolf's teeth, high runs wheat ears; it lasts at least 0.5 s and changes
   only at a gap or after 1.5 s (`MOTIF`). The ornament is 0.35 of its course quiet and 0.92 loud
   (`HEIGHT`, `heightOf`). The belt's bend (`bendOf`) is the fine pitch's departure from the drone,
@@ -3929,11 +3930,14 @@ Valentine's Day. It offers:
   is held as it is, and the finished egg keeps it. With the mic off and Idle animation on the pen writes an endless line half a turn in each
   course in turn (`IDLE`). Measured under Node on made-up voices: 150 Hz writes all of its first
   12 s in course 2 and 220 Hz in course 5, the arm 0.49 higher, and in three minutes courses 2 and 3
-  against 4 and 5; a lively voice's belt bends 0.148 of a course on the mean, a monotone's none, one
+  against 4 and 5 (two voices half a course apart cross in 44% of the steps); a lively voice's belt
+  bends 0.148 of a course on the mean, a monotone's none, one
   jittering 0.04 from syllable to syllable 0.025. The bead (`BEAD`) is the level followed twice over,
   up at 3 a second and down at 1.5, from 0.25 in silence to 1 loud (63% of the way in 0.72 s), so no
-  syllable, kick or beat pulses its light; the fresh trail cools over 0.8 s written quietly to 1.6 s
-  loud (`COOL`); the key light goes from 0.8 to 1.25 with the kit's slow level.
+  syllable, kick or beat pulses its light (its glow and its light on the shell follow it, not the
+  level); the fresh trail cools over 0.8 s written quietly to 1.6 s
+  loud (`COOL`); the key light goes from 0.8 to 1.25 with the kit's slow level (`debug().lights`
+  shows it in the scene).
 - **The set piece.** `thump(st)` brings the reveal (`reveal`), or while it is on or in the 10 s after
   (`REST`) an accent (`accent`, at most one each 1.5 s and six to a set piece and its rest:
   `ACCENT`). From the knock (`T`): the lathe stops in 0.15 s; the last dip in the knock's ground
@@ -3957,11 +3961,16 @@ Valentine's Day. It offers:
   two eggs come nearer than 0.91 of two radii at their ends. The hare (`hareStep`, `hareHears`):
   ears in its form, a hop (at most one each 6 s, each 3 s at Bunny chance 100: `HOP_GAP`), sitting
   up 1.5 s at Bunny chance 100 only (at most once each 10 s: `SIT`), darkened to 0.45 and rim-lit, the
-  bolt at the knock in three bounds of 0.4 s from 0.3 s (`BOLT`), gathering from wherever it was (in
-  its form, part way through a hop, sitting up), back in the tuft at 7.6 s with its ears at rest. The
+  bolt at the knock in three bounds of 0.4 s from 0.3 s (`BOLT`), its ears shooting up on their spring
+  as it gathers from wherever it was (in its form, part way through a hop, sitting up), back in the
+  tuft at 7.6 s with its ears at rest. In its form and on a hop only its ears are drawn. The
   long grass runs from its tuft along the bolt's way (`BOLT_PATH`), and the hare is not drawn under
-  its tops (`BOLT_GRASS`, a cut in its shader), so on the bolt only its back, ears and scut rise over
-  them; at Bunny chance 100 the third bound clears the grass, the whole hare seen. Its body is one mesh worked out
+  its tops (`BOLT_GRASS`, `grassTop`: a cut in its shader that follows the grass, a little lower toward
+  the end of the way), so on the bolt only its back, ears and scut rise over them; at Bunny chance 100
+  the third bound leaps clear of the grass, the whole hare seen at its top, rising out of it and
+  dropping back in (it never pops into view). On the small page the long grass and the bounds are
+  1.35 times as high (`BOLT_SMALL`, as the hare is larger there) and the grass's blades 150, so the
+  grass is seen past the nest's larger eggs. Its body is one mesh worked out
   from its pose each frame (`hareMesh`): a tube of elliptic sections swept along an 11-point spine
   from the rump to the nose, long spoon-shaped ears, forelegs, hind legs and a scut, posed from four
   key spines (`HARE_POSES`: alert, sit, gather, stretch); 324 points, 588 triangles. The catkins are
@@ -3972,18 +3981,21 @@ Valentine's Day. It offers:
   gleam; clip, live, fade and warmth; the style it fades from and how far), the rig, the bead and
   its halos, the melt's ring, the hare's points and normals, the catkins' matrices. The matrices are
   three.js's own arithmetic (`compose`, `qEuler`, `qUnit`, `qSlerp`), so the scene is dressed under
-  Node too. The eggs' shadow is three's depth material with each egg's fade and clip put on it, so the
-  fresh egg's shadow fades in with it. The shell is one shader on one lathe mesh, instanced for every egg: the four hands as
+  Node too. The eggs' shadow is three's depth material with each egg's fade and clip put on it (a 4x4
+  ordered dither of the shadow map's texels under the fade, which the soft shadow's filter smooths), so
+  the fresh egg's shadow fades in with it, evenly. The shell is one shader on one lathe mesh, instanced for every egg: the four hands as
   signed-distance shapes from the texture, anti-aliased and raised as wax relief, never a stroke
-  under 1.5 px (2 px on the small page: `MIN_PX`); on the small page stripes are 4 rings, ears 3
+  under 1.5 px (2 px on the small page: `MIN_PX`; `minPxOf(small, scale)` is the floor in the shader's
+  own pixels, the kit drawing the small page 4 times over); on the small page stripes are 4 rings, ears 3
   grains, teeth solid, the rosette a bold drop flower, no ruling rings. Pattern style moved fades
   from one hand to the other over 0.6 s (`STYLE_FADE`). A pale shell's lit limb and a dark egg's
   last rows are drawn down, and a dark egg's edge is kept free of highlights, so every egg keeps its
   outline over a dark page and a light one (while the varnish's gloss is part way the edge is kept
-  off the sky further in, and revealed lines darken toward a dark egg's outline): measured in the
+  off the sky further in, the varnish's gleam is kept off a dark egg's outer half, and revealed lines
+  darken toward a dark egg's outline): measured in the
   render suite (CIE76 dE of the outline, the least of twenty rows), the fresh ivory 22.0 over grey 30
   and 28.2 over 217, the madder red 14.2 and 25.1, the wet dark egg of the knock 16.4 over 30 (30.9
-  over 217), mid-melt 13.6 over 217, through the varnish's gloss 15.2, the finished egg 21.0 over 217
+  over 217), mid-melt 13.6 over 217, through the varnish 15.2 (14.7 on the small page; every frame), the finished egg 21.0 over 217
   (21.6 over 30), eggs written for 36 s and 84 s 21.3 and 20.4 over 217. The scene asks the kit for no afterglow (`LINGER`), so Trail veil does not
   change it, and the palette does not recolour it.
 - **What each setting does.** Egg count: how many finished eggs lie in the nest (above); at 0 there
@@ -3993,11 +4005,11 @@ Valentine's Day. It offers:
   Pattern style: the hand the whole of the hero's writing is drawn in (the cells keep the voice, not
   drawn wax); a finished egg keeps the hand it was finished in. Bunny chance: no hare at 0; above it
   the ears, the hops and the bolt (its back, ears and scut over the long grass); at 100 only, sitting
-  up and the bolt's third bound clearing the grass. Reveal sensitivity and Camera drift: above. The dock's labels for the kept three are the
+  up and the bolt's third bound leaping clear of the grass. Reveal sensitivity and Camera drift: above. The dock's labels for the kept three are the
   old effect's, with their keys and any saved values.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (ten nest eggs, Bunny chance 100): script and whole frame talking, then script mean,
-  99th percentile and whole frame through the set piece, in ms: 1.20/2.44, then 1.13/1.70/2.30.
+  99th percentile and whole frame through the set piece, in ms: 1.04/2.15, then 1.01/1.50/2.04.
   Every program is made on the first frame (18) and none after it.
 
 ## When Streamer.bot is away (the `offline` class)
