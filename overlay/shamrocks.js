@@ -207,6 +207,8 @@
   const KNOCK = [TAU * 4, 0.25];            // a plant on a damped spring: 4 Hz, damping ratio 0.25
   // After DOZE[0] seconds of quiet the leaflets fold over DOZE[1] (a wave from the strip's ends), to DOZE[2], breathing DOZE[3] at DOZE[4] Hz.
   const DOZE = [6, 4, 0.7, 0.05, 0.2];
+  const IDLE_DOZE = 1;                     // with the mic off and Idle animation on, the clover starts to fold this long behind each light shower (a 9 s cycle leaves under 5 s of quiet)
+
   const WAKE = 0.6;                         // and open again over this long
   const FOUR_LEAF = 1 / 300;                // the share of plants with four leaflets, hidden among the rest
   const LUCK = { big: 1.5, small: 2.2, rise: 0.12, riseSmall: 0.19 };   // the luck sprig: this much larger on each page, rising this far
@@ -795,7 +797,7 @@
       fd.vz[i] += (-w0 * w0 * fd.tz[i] - 2 * zeta * w0 * fd.vz[i]) * STEP; fd.tz[i] += fd.vz[i] * STEP;
       if (shiver > 0 && rand(fd) < 0.08) { fd.vx[i] += (rand(fd) - 0.5) * 3 * shiver; fd.vz[i] += (rand(fd) - 0.5) * 3 * shiver; }
       const delay = (1 - Math.abs(fd.pu[i]) / SHALF[0]) * (DOZE[1] * 0.5);
-      const fw = DOZE[2] * sstep(0, DOZE[1] * 0.5, fd.quiet - DOZE[0] - delay);
+      const fw = DOZE[2] * sstep(0, DOZE[1] * 0.5, fd.quiet - (idle ? IDLE_DOZE : DOZE[0]) - delay);
       let ft = fw > 0 ? fw + DOZE[3] * sstep(0.5, 0.7, fw) * Math.sin(TAU * DOZE[4] * t + fd.pu[i] * 0.9) : 0;
       if (fd.pkind[i] === 2 && fd.luck === i) ft = 0;
       fd.fold[i] = ft > fd.fold[i] ? ft : follow(fd.fold[i], ft, 3 / WAKE, 3 / WAKE);
@@ -807,8 +809,8 @@
     }
     if (t >= fd.beadAt) {
       fd.beadAt = t + 1.6 + 0.8 * rand(fd);
-      const i = Math.floor(rand(fd) * fd.plants);
-      if (fd.grow[i] > 0.5 && t - fd.twAt[i] > 0.6) { fd.tw[i] = 0.8; fd.twAt[i] = t; fd.vx[i] += 0.8; }
+      // off a plant that has grown (a few tries: at Shamrock density 0 most have not)
+      for (let q = 0; q < 8; q++) { const i = Math.floor(rand(fd) * fd.plants); if (fd.grow[i] > 0.5 && t - fd.twAt[i] > 0.6) { fd.tw[i] = 0.8; fd.twAt[i] = t; fd.vx[i] += 0.8; break; } }
     }
     fd.shown = shown; fd.doze = foldSum / Math.max(1, shown);
     for (let j = 0; j < fd.heads; j++) { const on = fd.density >= fd.hdThr[j] ? 1 : 0; fd.hdGrow[j] += (on - fd.hdGrow[j]) * k; if (Math.abs(on - fd.hdGrow[j]) < 1e-3) fd.hdGrow[j] = on; }
@@ -852,10 +854,17 @@
     fd.lcSt[j] = SLIDE; fd.lcT[j] = 0; fd.lcSlot[j] = -1; fd.lcDur[j] = 0.5 + 0.25 * rand(fd);
     const fz = fd.small ? 0.4 : 1, dl = Math.hypot(Math.cos(a), fz * Math.sin(a)), dx = Math.cos(a) / dl, dz = fz * Math.sin(a) / dl;   // on the small page more to the sides than to the front
     fd.lcDir[2 * j] = dx; fd.lcDir[2 * j + 1] = dz;
-    const r0 = POT_MOUTH * potK * 0.9, r1 = (POT_R + 0.06 + (fd.small ? 0.1 : 0.22) * rand(fd)) * potK;
+    const r0 = POT_MOUTH * potK * 0.9, rMin = (POT_R + 0.06) * potK;
+    let r1 = rMin + (fd.small ? 0.1 : 0.22) * potK * rand(fd), roll = 0.04 + 0.1 * rand(fd);
+    // where it comes to rest (where it lands and rolls to) is kept on the solid turf: drawn back toward the pot while the turf there is less
+    // than 0.8 of itself (its feathered rim, the bare page past it); at the spill's nearest reach it is at least 0.85 on both pages
+    const reach = r1 + roll;
+    let fit = reach;
+    while (fit > rMin + 1e-9 && alphaOf(toU(P[0] + dx * fit, P[2] + dz * fit), toV(P[0] + dx * fit, P[2] + dz * fit)) < 0.8) fit = Math.max(rMin, fit - 0.01);
+    if (fit < reach) { const k = (fit - rMin) / (reach - rMin); r1 = rMin + (r1 - rMin) * k; roll *= k; }
     fd.lcP[3 * j] = P[0] + dx * r0; fd.lcP[3 * j + 1] = P[1] + (POT_H + 0.03) * potK; fd.lcP[3 * j + 2] = P[2] + dz * r0;
     fd.lcB[3 * j] = P[0] + dx * r1; fd.lcB[3 * j + 2] = P[2] + dz * r1; fd.lcB[3 * j + 1] = groundY(fd.lcB[3 * j], fd.lcB[3 * j + 2]);
-    fd.lcRoll[j] = 0.04 + 0.1 * rand(fd); fd.lcAng[j] = rand(fd) * TAU; fd.lcTilt[j] = rand(fd);
+    fd.lcRoll[j] = roll; fd.lcAng[j] = rand(fd) * TAU; fd.lcTilt[j] = rand(fd);
     fd.lcSide[j] = dx >= 0 ? 1 : -1;     // which way it lies: its face tilted toward the camera
     fd.lcSinkAt[j] = Infinity;
     fd.spilled++;
@@ -1258,7 +1267,10 @@
       if (i === fd.turnCoin) { const f = clamp((t - fd.turnStart) / 1.4, 0, 1), s = Math.sin(Math.PI * f); axisTurn(0.9578, 0, 0.2873, s * 0.7, RA); mul3(RB, RA, RM); for (let q = 0; q < 9; q++) RB[q] = RM[q]; glint = s * 0.7; }
       const sc = fd.hidden[i] ? 0 : cr;
       setMatrix(out.coinM, 16 * n, RB, sc, sc, sc, P[0] + fd.heapP[3 * i] * pk, P[1] + fd.heapP[3 * i + 1] * pk, P[2] + fd.heapP[3 * i + 2] * pk);
-      const tw = fd.sparkle > 0.25 && hash01(i, Math.floor(t * 5)) < 0.12 * fd.sparkle ? 0.8 : 0;
+      // the treble glints its rim: a coin is picked for a fifth of a second (none picked in the two before it, so at most once each 0.6 s),
+      // and its glint eases in and out over it, as bright as the sparkle allows
+      const q5 = Math.floor(t * 5), pick = (q) => hash01(i, q) < 0.12;
+      const tw = pick(q5) && !pick(q5 - 1) && !pick(q5 - 2) ? 0.8 * Math.sin(Math.PI * (t * 5 - q5)) * sstep(0.25, 0.6, fd.sparkle) : 0;
       out.coinA[4 * n] = Math.max(glint, tw, fd.glintCoin === i ? Math.max(0, 1 - (t - fd.glintAt) / 0.5) : 0); out.coinA[4 * n + 1] = 1; out.coinA[4 * n + 2] = 0; out.coinA[4 * n + 3] = hash01(i, 5);
       n++;
     }
@@ -2160,8 +2172,8 @@
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
     CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, LEAD, CROWN, STOP, STOP_RATE,
     SC, SA, SN, SHALF, FEATHER, RISE, WA, WB, WLEN, WD, WN, WALL_H, WALL_T, COURSES, STONE_LEN, COPE_T, MAXSTONES, HEARTING, COPE, COURSED,
-    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, FOOT_L, FOOT_R, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RKIND, VOICE_RAIN, SQUALL, PATTERED,
-    MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
+    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, FOOT_L, FOOT_R, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
+    MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, IDLE_DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
     BOW, LOOK, KEY, RUN, WET, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
     STOP_HEX, STOPS, FOG, RAIN_C, RAIN_SILVER, WARM_BAND, HALOS, VEIL_SEG, LINGER, KEY_DIR,
     frameFor, project, unproject, orbitAt, densityOf, saturationOf, goldOf, showerOf, driftOf, runOf, loudness, settle, hash01, lin, follow,

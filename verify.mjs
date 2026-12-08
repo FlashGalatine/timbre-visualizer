@@ -16049,7 +16049,28 @@ await import('./overlay/shamrocks.js');
     steps(c, 36, how({ level: 0.5, slow: 0.4 }));
     ok(awake < 1e-3 && endAt > 6 && endAt < midAt && midAt < 6 + 5 && breathe > 0.08 && breathe < 0.11 && Math.max(...folds) <= 0.7 + 0.05 + 1e-9 && c.doze < 0.05,
       'the clover sleeps as white clover does: after 6 s of quiet it folds in a wave from the strip\'s ends (a plant at the end half folded ' + endAt.toFixed(2) + ' s into the quiet, one in the middle ' + midAt.toFixed(2) + ' s), to 0.7 folded, breathing (' + breathe.toFixed(3) + ' between its deepest and shallowest); talking, it opens again within 0.6 s');
-    // the wall remembers: wet at 0.15 a second under the loud shower's rain, dry at 0.03
+    // a streak that lands on a plant knocks it, and it swings back on its damped spring (4 Hz, damping ratio 0.25); the squall shivers the
+    // clover even where no streak lands
+    {
+      const f = mk(how()); f.beadAt = 1e9;
+      let p = -1; for (let i = 0; i < f.plants; i++) if (f.grow[i] === 1 && f.pkind[i] === 0) { p = i; break; }
+      for (let i = 0; i < f.plants; i++) f.tx[i] = f.tz[i] = f.vx[i] = f.vz[i] = 0;
+      f.R.fill(0, 0, S.RF); f.R[S.RX] = f.px[p]; f.R[S.RZ] = f.pz[p]; f.R[S.RLAND] = f.py[p]; f.R[S.RKIND] = S.VOICE_RAIN;
+      S.land(f, 0);
+      const knocked = Math.hypot(f.vx[p], f.vz[p]);
+      for (let i = 0; i < f.plants; i++) f.tx[i] = f.tz[i] = f.vx[i] = f.vz[i] = 0;
+      f.vx[p] = 1;
+      const swing = []; for (let i = 0; i < 90; i++) { S.cloverStep(f, how()); swing.push(f.tx[p]); }
+      const peaks = []; for (let i = 1; i < swing.length - 1; i++) if (swing[i] > swing[i - 1] && swing[i] >= swing[i + 1] && swing[i] > 0) peaks.push([i, swing[i]]);
+      const ratio = peaks.length > 1 ? peaks[1][1] / peaks[0][1] : 1, period = peaks.length > 1 ? (peaks[1][0] - peaks[0][0]) / 60 : 0, want = Math.exp(-2 * Math.PI * 0.25 / Math.sqrt(1 - 0.0625));
+      const sq = mk(how()); sq.beadAt = 1e9; sq.stage = S.SQUALLING; sq.squallK = 1; sq.rn = 0;
+      for (let i = 0; i < sq.plants; i++) sq.tx[i] = sq.tz[i] = sq.vx[i] = sq.vz[i] = 0;
+      for (let i = 0; i < 15; i++) S.cloverStep(sq, how());
+      let shown = 0, moving = 0; for (let i = 0; i < sq.plants; i++) if (sq.grow[i] > 0) { shown++; if (Math.hypot(sq.vx[i], sq.vz[i]) > 1e-3) moving++; }
+      ok(knocked > 0.5 && Math.abs(period - 0.25) < 0.02 && Math.abs(ratio - want) < 0.06 && moving > 0.5 * shown,
+        'a streak landing on a plant knocks it (' + knocked.toFixed(2) + ' a second), and it swings back on its spring every ' + period.toFixed(3) + ' s, each swing ' + ratio.toFixed(3) + ' of the one before (a damping ratio of 0.25: ' + want.toFixed(3) + '); the squall shivers ' + moving + ' of the ' + shown + ' plants in a quarter of a second with no streak landing');
+    }
+    // the wall remembers: wet at 0.035 a second under the loud shower's rain, dry at 0.01
     const w = mk(how()); w.rainNow = 500; S.wallStep(w); const wet1 = w.wet[5];
     w.rainNow = 0; for (let i = 0; i < 300; i++) S.wallStep(w);
     const w2 = mk(how()); steps(w2, 3600, along(sound('low', 900, { loud: 0.8 })));
@@ -16070,10 +16091,25 @@ await import('./overlay/shamrocks.js');
     }
     ok(runsAt.every((g) => g >= 0.55 - 1e-9) && hopsBy[0].hops === 0 && hopsBy[0].glints > 30 && hopsBy[50].hops > 15 && hopsBy[50].hops < hopsBy[50].runs * 1.2 && hopsBy[50].hopGap >= 0.7 - 1e-9 && hopsBy[100].hops > 2 * hopsBy[100].runs * 0.9 && hopsBy[100].hopGap >= 1 / 3 - 1e-9 && hopsBy[0].glints >= hopsBy[0].runs - 1,
       'loud syllables send runs of colour down the bow\'s right leg, never two within 0.55 s (' + hopsBy[50].runs + ' in a minute of loud talk); at the foot the gold stirs: at Gold rate 0 a coin only glints (' + hopsBy[0].glints + ' glints, no hop), at 50 ' + hopsBy[50].hops + ' hops, at most one each 0.7 s, at 100 ' + hopsBy[100].hops + ', two or three a run');
-    // silence is alive: a bead drops every 2 s or so, a coin turns to the light every 3 to 5 s
-    const al = mk(how()); let beads = 0, turns = 0, turnWas = al.turnStart, beadWas = al.beadAt;
-    steps(al, 3600, how(), (q) => { if (q.beadAt !== beadWas) { beads++; beadWas = q.beadAt; } if (q.turnStart !== turnWas) { turns++; turnWas = q.turnStart; } });
-    ok(beads >= 24 && beads <= 38 && turns >= 12 && turns <= 20, 'silence is never blank: in a minute a bead drops off a leaf ' + beads + ' times and a coin turns slowly to catch the light ' + turns + ' times');
+    // the treble glints the heap's coins' rims: each glint eases in and out, and a coin glints at most once each 0.6 s (the dew's rule), with
+    // the sparkle held at its most for two minutes
+    {
+      const f = mk(how()), sh = S.createSheet(), was = new Float64Array(S.HEAPMAX), onAt = Array.from({ length: S.HEAPMAX }, () => []);
+      let jump = 0, glints = 0, gapLeast = Infinity, lit = 0;
+      for (let i = 0; i < 7200; i++) { f.clock += STEP; f.sparkle = 1; f.turnCoin = -1; S.dress(sh, f);
+        for (let c = 0; c < f.heapN; c++) { const g = sh.coinA[4 * c]; jump = Math.max(jump, Math.abs(g - was[c])); if (g > 0.05 && was[c] <= 0.05) { glints++; const l = onAt[c]; if (l.length) gapLeast = Math.min(gapLeast, f.clock - l[l.length - 1]); l.push(f.clock); } if (g > 0.05) lit++; was[c] = g; } }
+      ok(glints > 300 && jump < 0.3 && gapLeast >= 0.6 - 1e-9 && lit > 0,
+        'the treble glints the heap\'s coins: in two minutes of the most sparkle ' + glints + ' glints, each easing in and out (the most a coin\'s glint moves in a step ' + jump.toFixed(2) + '), a coin\'s glints at least ' + gapLeast.toFixed(2) + ' s apart (the dew\'s 0.6 s)');
+    }
+    // silence is alive: a bead drops every 2 s or so (a grown plant's bead glints and the leaf nods), a coin turns to the light every 3 to
+    // 5 s (as drawn: its face turned at the middle of its turn); counted by what they do, not by their timers
+    const al = mk(how()), shA = S.createSheet(), twWas = new Float64Array(al.plants), vxWas = new Float64Array(al.plants);
+    let beads = 0, turns = 0, turned = 0, turnMid = -1;
+    steps(al, 3600, how(), (q) => {
+      for (let i = 0; i < q.plants; i++) { if (q.grow[i] > 0.5 && q.tw[i] > twWas[i] + 0.3 && q.vx[i] > vxWas[i] + 0.5) beads++; twWas[i] = q.tw[i]; vxWas[i] = q.vx[i]; }
+      if (q.turnCoin >= 0 && turnMid !== q.turnStart && q.clock - q.turnStart >= 0.7 - 1e-9) { turnMid = q.turnStart; turns++; S.dress(shA, q); const c = q.turnCoin, o = 16 * c, sc = Math.hypot(shA.coinM[o + 4], shA.coinM[o + 5], shA.coinM[o + 6]);
+        if (sc > 0 && (shA.coinM[o + 4] * q.heapR[9 * c + 1] + shA.coinM[o + 5] * q.heapR[9 * c + 4] + shA.coinM[o + 6] * q.heapR[9 * c + 7]) / sc < Math.cos(0.5)) turned++; } });
+    ok(beads >= 24 && beads <= 38 && turns >= 12 && turns <= 20 && turned === turns, 'silence is never blank: in a minute a bead drops off a grown leaf ' + beads + ' times (its bead glints and the leaf nods) and a coin turns slowly to catch the light ' + turned + ' times (its face turned ' + (turned === turns ? 'each time' : 'only ' + turned + ' of ' + turns + ' times') + ')');
   }
 
   // THE THUMP
@@ -16082,7 +16118,7 @@ await import('./overlay/shamrocks.js');
       const fd = mk(how({ gold, density })); steps(fd, 180, along(sound('low', 180, { gold, density })));
       S.thump(fd);
       const log = [];
-      steps(fd, secs * 60, how({ gold, density }), (q) => log.push({ t: q.clock - q.thumpAt, stage: S.STAGE_NAMES[q.stage], key: q.key, bow: q.bow, draw: q.draw, foot: q.footK, glow: q.potGlow, out: q.coinsOut, spilled: q.spilled, sec: q.sec, luck: q.luckK, luckI: q.luck, sun: q.sunFront, squall: q.squallK, wet: q.wet[20], answer: q.answer, rn: q.rn }));
+      steps(fd, secs * 60, how({ gold, density }), (q) => log.push({ t: q.clock - q.thumpAt, stage: S.STAGE_NAMES[q.stage], key: q.key, bow: q.bow, draw: q.draw, foot: q.footK, glow: q.potGlow, out: q.coinsOut, spilled: q.spilled, sec: q.sec, luck: q.luckK, luckI: q.luck, sun: q.sunFront, ahead: q.sunAhead, band: q.sunBand, hop: q.hopping, squall: q.squallK, wet: q.wet[20], answer: q.answer, rn: q.rn }));
       return { fd, log };
     };
     const { fd, log } = run();
@@ -16094,6 +16130,32 @@ await import('./overlay/shamrocks.js');
       'a thump brings the sun-shower: the squall\'s front crosses in 0.6 s (' + at(0.5).rn + ' streaks), the light dims to 0.4 and the bow drains while its foot is moved onto the pot; the sun breaks from the left at 1.4 s (its front only ever moving on), the bow is drawn from its left foot 1.8 to 2.6 s, the gold lights at 2.6 s (rising once), ' + fd.spilled + ' coins spill from 2.7 s and lie in the clover, the secondary bow comes in, the luck unfolds 3.4 to 4.0 s (once), and over the clearing the coins sink and the foot steps back off the pot; the voice is answered again at 9.5 s (' + stagesSeen + ')');
     const g0 = run(0).fd.spilled, g100 = run(100).fd.spilled;
     ok(g0 === 0 && fd.spilled === 40 && g100 === 110, 'the knock spills ' + g0 + ', ' + fd.spilled + ' and ' + g100 + ' coins at Gold rate 0, 50 and 100 (none, about 40, about 110)');
+    // the sun-shower's own motion: the coins jolt at the knock; the sun breaks behind a front sweeping from the left (ahead of it the light
+    // stays the squall's, a warm band at it, gone by 2.3 s); over the clearing the spilled coins sink one by one, each over 1.2 s
+    const outs = log.filter((x) => x.t >= 6.9 && x.t <= 9.3).map((x) => x.out), sinks = []; for (let i = 1; i < outs.length; i++) if (outs[i] < outs[i - 1]) sinks.push(outs[i - 1] - outs[i]);
+    ok(at(0.1).hop >= 4 && near(at(1.7).ahead, S.KEY.squall / S.KEY.sun, 1e-12) && at(1.7).band === 1 && at(1.7).sun > -1 && at(1.7).sun < 1 && at(2.15).band > 0 && at(2.4).band === 0 && at(2.4).ahead === 1 && sinks.length >= 30 && Math.max(...sinks) <= 2,
+      'through the sun-shower: the heap\'s coins jolt at the knock (' + at(0.1).hop + ' in the air); at 1.7 s the sun has broken over the left half of the strip (its front at ' + at(1.7).sun.toFixed(2) + ' along it), ahead of it the light still the squall\'s (' + at(1.7).ahead.toFixed(2) + ' of the sun\'s), a warm band at the front, gone by 2.3 s; over the clearing the spilled coins sink one by one (' + sinks.length + ' steps of it, at most ' + Math.max(...sinks) + ' at once)');
+    // a spilled coin rolls a little on edge before it topples, and lies with its face leaned toward the camera
+    {
+      const f = mk(how({ gold: 100, drift: 0 })); S.thump(f); steps(f, 6.9 * 60, how({ gold: 100, drift: 0 }));
+      const cam = camOf(0, WIDE).cam, P3 = new Float64Array(3), R9 = new Float64Array(9);
+      let lying = 0, rolled = 0, sideways = 0, leaned = 0;
+      for (let j = 0; j < S.LOOSE; j++) { if (f.lcSt[j] !== S.LIE) continue; lying++;
+        if (Math.hypot(f.lcRoll[j]) > 0.03) rolled++;
+        S.coinPose(f, j, P3, R9); const to = [cam[0] - P3[0], cam[1] - P3[1], cam[2] - P3[2]], tl = Math.hypot(...to);
+        if (Math.abs(f.lcDir[2 * j]) > 0.5) { sideways++; if ((R9[1] * to[0] + R9[4] * to[1] + R9[7] * to[2]) / tl > to[1] / tl + 0.05) leaned++; } }
+      ok(lying === 110 && rolled > 0.75 * lying && sideways > 20 && leaned === sideways,
+        'a spilled coin rolls a little on edge before it topples (' + rolled + ' of the ' + lying + ' lying coins rolled at least 0.03), and lies with its face leaned toward the camera (every one of the ' + sideways + ' spilled to the sides)');
+    }
+    // every spilled coin comes to rest on the solid turf (where it is at least 0.8 of itself, not on its feathered rim or the bare page), on
+    // both pages at Gold rate 100, the place it rolls to included
+    const restOn = (small) => { const al = []; const P3 = new Float64Array(3), R9 = new Float64Array(9);
+      for (let k = 0; k < 4; k++) { const f = S.createField(S.SEED + k); if (small) S.layOut(f, 1); S.snapLooks(f, how({ gold: 100, drift: 0 })); S.warmUp(f); steps(f, 60, how({ gold: 100, drift: 0 })); S.thump(f); steps(f, 6.5 * 60, how({ gold: 100, drift: 0 }));
+        for (let j = 0; j < S.LOOSE; j++) if (f.lcSt[j] === S.LIE) { S.coinPose(f, j, P3, R9); al.push(S.alphaOf(S.toU(P3[0], P3[2]), S.toV(P3[0], P3[2]))); } }
+      return { n: al.length, low: Math.min(...al), under: al.filter((v) => v < 0.8).length }; };
+    const restBig = restOn(false), restSmall = restOn(true);
+    ok(restBig.n > 400 && restSmall.n > 400 && restBig.low >= 0.8 - 1e-9 && restSmall.low >= 0.8 - 1e-9,
+      'the spilled coins come to rest on the solid turf, never on its feathered rim or the bare page: at Gold rate 100, four sun-showers on each page, the turf under the ' + restBig.n + ' and ' + restSmall.n + ' lying coins is at least ' + restBig.low.toFixed(2) + ' and ' + restSmall.low.toFixed(2) + ' of itself (' + restBig.under + ' and ' + restSmall.under + ' under 0.8)');
     // the squall soaks each stone as its front passes; the shower passes off to the right and steam rises behind it
     let steamSeen = 0; const sf = mk(how()); S.thump(sf); steps(sf, 7 * 60, how(), (q) => { let n = 0; for (let j = S.SPLASH_POOL; j < S.SPOOL; j++) if (q.spA[4 * j + 3] > 0) n++; steamSeen = Math.max(steamSeen, n); });
     const soaked = (() => { const f = mk(how()); S.thump(f); steps(f, 45, how()); let n = 0, all = 0; for (let i = 0; i < f.stones; i++) if (f.stoneKind[i] !== S.HEARTING) { all++; if (f.wet[i] >= 0.9) n++; } return n / all; })();
@@ -16108,10 +16170,12 @@ await import('./overlay/shamrocks.js');
     const ac = mk(how()); S.thump(ac);
     const accentAt = [];
     let accWas = 0, nextShower = -1;
-    for (let i = 0; i < 60 * 25; i++) { if (i % 30 === 0) S.thump(ac); S.stepField(ac, how()); if (ac.showers === 2 && nextShower < 0) nextShower = ac.clock; if (ac.accents > accWas) { if (nextShower < 0) accentAt.push(ac.clock); accWas = ac.accents; } }
+    let accRuns = 0, accSpat = 0;
+    const potU = S.toU(S.POT[0], S.POT[1]), nearPot = () => { let n = 0; for (let i = 0; i < ac.rn; i++) { const o = i * S.RF; if (ac.R[o + S.RKIND] === S.PATTERED && Math.abs(S.toU(ac.R[o + S.RX], ac.R[o + S.RZ]) - potU) < 1.2) n++; } return n; };
+    for (let i = 0; i < 60 * 25; i++) { const runsWas = ac.runs, spatWas = nearPot(); if (i % 30 === 0) S.thump(ac); if (ac.accents > accWas && nextShower < 0) { if (ac.runs > runsWas) accRuns++; if (nearPot() >= spatWas + 10) accSpat++; } S.stepField(ac, how()); if (ac.showers === 2 && nextShower < 0) nextShower = ac.clock; if (ac.accents > accWas) { if (nextShower < 0) accentAt.push(ac.clock); accWas = ac.accents; } }
     let gap = Infinity; for (let i = 1; i < accentAt.length; i++) gap = Math.min(gap, accentAt[i] - accentAt[i - 1]);
-    ok(ac.showers === 2 && accentAt.length === 6 && gap >= 1.5 - 1e-9 && nextShower > 19.5 && nextShower < 20.2 && ac.accentsHeld > 20,
-      'peaks each half second through a set piece and its rest are accents, ' + accentAt.length + ' of them at most one each 1.5 s (' + ac.accentsHeld + ' held back); the first after the rest brings the next sun-shower (' + nextShower.toFixed(2) + ' s in)');
+    ok(ac.showers === 2 && accentAt.length === 6 && gap >= 1.5 - 1e-9 && nextShower > 19.5 && nextShower < 20.2 && ac.accentsHeld > 20 && accRuns === 6 && accSpat === 6,
+      'peaks each half second through a set piece and its rest are accents, ' + accentAt.length + ' of them at most one each 1.5 s (' + ac.accentsHeld + ' held back), each a run down the right leg and a spatter by the pot (' + accRuns + ' and ' + accSpat + '); the first after the rest brings the next sun-shower (' + nextShower.toFixed(2) + ' s in)');
     // the machine: a peak in the first 0.4 s the mic is on is not heard, nor one under 0.6 s after a heard one (DNA's rule)
     const hm = mk(how()), mach = HXs.createShatter({ random: HXs.rng(17) }), ask = { now: 0, dt: STEP, live: true, peak: 0, threshold: 0.9, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: () => [{ cx: 500, cy: 500 }, { cx: 500, cy: 500 }] };
     const heardAt = [];
@@ -16121,6 +16185,50 @@ await import('./overlay/shamrocks.js');
     ok(HXs.threshold(0) === Infinity && near(HXs.threshold(50), 0.9, 1e-12) && near(HXs.threshold(100), 0.5, 1e-12), 'Shower sensitivity is the machine\'s threshold by DNA\'s rule: never at 0, a peak of 0.9 at 50, 0.5 at 100');
   }
 
+  // THE SMALL LIVING DETAILS, each by what it does
+  {
+    const kindN = (f, kind) => { let n = 0; for (let i = 0; i < f.rn; i++) if (f.R[i * S.RF + S.RKIND] === kind) n++; return n; };
+    // the treble: the dew twinkles, the clover heads tremble; while the bow is up the beads by its right foot glint in its colours (a dewbow)
+    {
+      const f = mk(how()), sh = S.createSheet(), twWas = new Float64Array(f.plants);
+      let twinkles = 0, tremble = 0;
+      steps(f, 240, (i) => how({ level: 0.6, flame: 0.6, slow: 0.5, burst: 0.5, treble: i % 60 < 30 ? 0.55 : 0.1 }), (q) => {
+        for (let i = 0; i < q.plants; i++) { if (q.tw[i] > 0.95 && twWas[i] <= 0.95) twinkles++; twWas[i] = q.tw[i]; }
+        if (q.sparkle > 0.3) { S.dress(sh, q); for (let j = 0; j < q.heads; j++) tremble = Math.max(tremble, Math.abs(sh.headState[4 * j + 1] - 0.7 * q.tx[q.hdPlant[j]])); } });
+      const talkDew = S.dress(S.createSheet(), f).dewBow[3], still = mk(how()); steps(still, 60, how());
+      const quietDew = S.dress(S.createSheet(), still).dewBow[3], fogF = mk(how({ sat: 0 })); steps(fogF, 240, how({ level: 0.6, flame: 0.6, slow: 0.5, sat: 0 }));
+      const fogDew = S.dress(S.createSheet(), fogF).dewBow[3];
+      ok(twinkles > 20 && tremble > 0.01 && talkDew > 0.9 && quietDew === 0 && fogDew === 0,
+        'the treble twinkles the dew (' + twinkles + ' beads in four seconds of sibilants) and trembles the clover heads (by up to ' + tremble.toFixed(3) + '); while the bow stands the beads by its right foot glint in its colours (the dewbow at ' + talkDew.toFixed(2) + ', none for the ghost nor the fogbow)');
+    }
+    // the rain: crowns splash off the coping; each beat a patter of 30 to 80 heavier, wider drops by its loudness; the squall falls 1.4 times
+    // as fast; at Shamrock density 0 the patter shows as small splashes on the bare turf
+    {
+      const f = mk(how()); steps(f, 600, how({ level: 0.95, flame: 0.95, slow: 0.9, burst: 1 }));
+      let coping = 0; for (let i = 0; i < f.spN; i++) { const x = f.spA[4 * i], y = f.spA[4 * i + 1], z = f.spA[4 * i + 2]; if (y - S.groundY(x, z) > 0.4) coping++; }
+      const patterOf = (level) => { const g = mk(how()); steps(g, 30, how()); const before = kindN(g, S.PATTERED); S.stepField(g, how({ level, flame: level, slow: level, beat: true })); return kindN(g, S.PATTERED) - before; };
+      const loudP = patterOf(0.9), quietP = patterOf(0.3);
+      let wPat = 0, wVoice = 0; for (let i = 0; i < f.rn; i++) { const o = i * S.RF; if (f.R[o + S.RKIND] === S.PATTERED) wPat = f.R[o + S.RW]; else if (f.R[o + S.RKIND] === S.VOICE_RAIN) wVoice = f.R[o + S.RW]; }
+      if (!wPat) { const g = mk(how()); S.stepField(g, how({ level: 0.9, beat: true })); for (let i = 0; i < g.rn; i++) if (g.R[i * S.RF + S.RKIND] === S.PATTERED) wPat = g.R[i * S.RF + S.RW]; }
+      const sq = mk(how()); S.thump(sq); steps(sq, 20, how()); let spS = 0, nS = 0, spV = 0, nV = 0; for (let i = 0; i < sq.rn; i++) { const o = i * S.RF; if (sq.R[o + S.RKIND] === S.SQUALL) { spS += sq.R[o + S.RSP]; nS++; } else if (sq.R[o + S.RKIND] === S.VOICE_RAIN) { spV += sq.R[o + S.RSP]; nV++; } }
+      const splashRate = (density) => { const g = mk(how({ density })); const s0 = g.splashes; steps(g, 600, how({ density, level: 0.95, flame: 0.95, slow: 0.9, burst: 1 })); return (g.splashes - s0) / 10; };
+      const bare = splashRate(0), lush = splashRate(50);
+      ok(coping > 5 && loudP >= 75 && quietP <= 45 && quietP >= 30 && near(wPat, 1.7 * wVoice, 1e-12) && Math.abs(spS / nS / (spV / nV) - 1.4) < 0.06 && bare > 2.5 * lush,
+        'the rain: crowns splash off the coping (' + coping + ' at once in a loud phrase); a beat\'s patter is ' + loudP + ' heavier drops when loud and ' + quietP + ' when quiet, each 1.7 times as wide; the squall falls ' + (spS / nS / (spV / nV)).toFixed(2) + ' times as fast as the voice\'s rain; at Shamrock density 0 the drops splash on the bare turf (' + bare.toFixed(0) + ' splashes a second in a loud phrase, ' + lush.toFixed(0) + ' at 50, where they knock the clover)');
+    }
+    // the found: the bow's colours pool on the coins, a light in the pot; the leaflets 10% smaller at Shamrock density 100
+    {
+      const f = mk(how()); steps(f, 120, along(sound('low', 120))); S.thump(f); steps(f, 3.5 * 60, how());
+      const sh = S.dress(S.createSheet(), f);
+      const d50 = mk(how()), d100 = mk(how({ density: 100 })), s50 = S.dress(S.createSheet(), d50), s100 = S.dress(S.createSheet(), d100);
+      let i0 = -1; for (let i = 0; i < d50.plants; i++) if (d50.grow[i] === 1 && d100.grow[i] === 1 && d50.pkind[i] === 0) { i0 = i; break; }
+      const rainAt = (sat) => Array.from(S.dress(S.createSheet(), mk(how({ sat }))).rainC);
+      const silver = rainAt(0), plain = rainAt(0.6);
+      ok(sh.pool > 0.05 && sh.potLight > 0.1 && near(s100.leafFx[4 * i0] / s50.leafFx[4 * i0], 0.9, 1e-6) && silver.every((v, c) => near(v, S.RAIN_SILVER[c], 1e-12)) && plain.every((v, c) => near(v, S.RAIN_C[c], 1e-12)),
+        'when the bow lands in the pot its colours pool on the coins (' + sh.pool.toFixed(3) + ') and a light comes on in the pot (' + sh.potLight.toFixed(2) + '); at Shamrock density 100 the leaflets are 10% smaller; at Rainbow saturation 0 the rain is silvery');
+    }
+  }
+
   // IDLE, THE MIC OFF, THE SMALL PAGE
   {
     const id = mk(how()); const showerS = [], wave = [];
@@ -16128,6 +16236,12 @@ await import('./overlay/shamrocks.js');
     steps(id, 60 * 36, how({ mic: false, idle: true }), (q, i) => { showerS.push(q.idleShower); wave.push(q.stopS[0]); if (q.hops > hopsWas) { hopsAt.push(q.clock); hopsWas = q.hops; } });
     const crests = []; for (let i = 1; i < showerS.length - 1; i++) if (showerS[i] > showerS[i - 1] && showerS[i] >= showerS[i + 1] && showerS[i] > 0.9) crests.push(i / 60);
     let hopGap = Infinity; for (let i = 1; i < hopsAt.length; i++) hopGap = Math.min(hopGap, hopsAt[i] - hopsAt[i - 1]);
+    // the clover wakes under each idle shower and dozes behind it (over 45 s, after the first shower has woken it)
+    const idz = mk(how()), dozeAt = [];
+    steps(idz, 60 * 45, how({ mic: false, idle: true }), (q) => dozeAt.push([q.clock, q.doze, q.idleShower]));
+    const cyc = [1, 2, 3, 4].map((c) => { const inC = dozeAt.filter(([t]) => t >= 9 * c && t < 9 * (c + 1)); return { deep: Math.max(...inC.filter(([t]) => (t % 9) < 2.5 || (t % 9) > 7).map((x) => x[1])), crest: Math.min(...inC.filter(([t]) => Math.abs((t % 9) - 4.5) < 0.6).map((x) => x[1])) }; });
+    ok(cyc.every((c) => c.deep > 0.5 && c.crest < 0.05),
+      'with the mic off and Idle animation on the clover wakes under each light shower and dozes behind it: folded ' + cyc.map((c) => c.deep.toFixed(2)).join(', ') + ' at the most between the showers of four 9 s cycles, ' + cyc.map((c) => c.crest.toFixed(2)).join(', ') + ' under their crests');
     const id0 = mk(how({ gold: 0 })); steps(id0, 60 * 20, how({ mic: false, idle: true, gold: 0 }));
     ok(crests.length === 4 && crests.every((c, i) => i === 0 || near(c - crests[i - 1], 9, 0.05)) && rises(wave, 1e-4) >= 5 && hopsAt.length >= 5 && hopGap >= 5 - 1e-9 && id0.hops === 0 && id.showers === 0,
       'with the mic off and Idle animation on a light shower comes and goes every 9 s (crests ' + crests.map((c) => c.toFixed(2)).join(', ') + ' s), a wave of strength runs through the stops every 6 s, a coin hops every 5 s or so (' + hopsAt.length + ' in 36 s, none at Gold rate 0), and no sun-shower comes');
