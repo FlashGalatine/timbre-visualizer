@@ -16002,8 +16002,9 @@ await import('./overlay/easter.js');
     let at10 = null;
     steps(st, v.length, along(v), (s, i) => { if (i === 600) at10 = { stage: s.stage, courses: written(s).filter((n) => n > 0).length, n: s.written }; });
     const at60 = { stage: st.stage, courses: written(st).filter((n) => n > 0).length, n: st.written };
-    ok(at10.stage === 0 && at10.courses === 1 && at60.stage >= 2 && at60.courses >= 3 && st.dips === at60.stage,
-      'ten seconds of talk leave an ivory egg with one belt (' + at10.n + ' cells), a minute leaves it dyed ' + ['ivory', 'yellow', 'orange', 'red'][at60.stage] + ' (' + st.dips + ' dips, one each 16 s of writing) with belts in ' + at60.courses + ' courses round the voice\'s own');
+    const used60 = written(st).map((n, c) => (n > 0 ? c : -1)).filter((c) => c >= 0);
+    ok(at10.stage === 0 && at10.courses === 1 && at60.stage >= 2 && JSON.stringify(used60) === '[2,3]' && st.dips === at60.stage,
+      'ten seconds of talk leave an ivory egg with one belt (' + at10.n + ' cells), a minute leaves it dyed ' + ['ivory', 'yellow', 'orange', 'red'][at60.stage] + ' (' + st.dips + ' dips, one each 16 s of writing) with belts in its own course and the one beside it toward its pitch (courses ' + used60.join(' and ') + ' for a 150 Hz voice, whose pitch sits in the upper part of course 2)');
     const dips = [], s2 = mk(), v2 = voice(60 * 120, { pitch: () => 0.41, gap: 0 }), dipAt = [];
     steps(s2, v2.length, along(v2), (s) => { if (dips[dips.length - 1] !== s.stage) dips.push(s.stage); if (s.dips > dipAt.length) dipAt.push(s.written); });
     ok(JSON.stringify(dips) === '[0,1,2,3]' && s2.stage === 3 && JSON.stringify(dipAt) === '[64,128,192]', 'the dips come each 64 cells of writing, 16 s (at ' + dipAt.join(', ') + ' cells), and step ivory, yellow, orange, red and hold at red through two minutes of talk (' + dips.join(' ') + ')');
@@ -16037,8 +16038,8 @@ await import('./overlay/easter.js');
     const id = mk(), courses = new Set();
     steps(id, 60 * 70, how({ mic: false, idle: true }), (s) => courses.add(s.course));
     const ic = cellsOf(id);
-    ok(ic.length > 0 && ic.every((c) => c.motif === 4) && courses.size >= 5 && id.dips >= 1 && id.reveals === 0 && E.thump(E.createWax(1)) === true,
-      'with the mic off and Idle animation on, the collar writes a calm endless line half a turn in each course in turn (' + courses.size + ' courses in 70 s, ' + ic.length + ' cells), the egg is dipped as usual (' + id.dips + ') and no reveal comes');
+    ok(ic.length > 0 && ic.every((c) => c.motif === 4) && courses.size >= 5 && id.dips >= 1,
+      'with the mic off and Idle animation on, the collar writes a calm endless line half a turn in each course in turn (' + courses.size + ' courses in 70 s, ' + ic.length + ' cells) and the egg is dipped as usual (' + id.dips + '); that no peak is heard with the mic off is checked with the real machine below (PEAKS)');
   }
 
   // THE THUMP: the last dip and the reveal
@@ -16073,20 +16074,21 @@ await import('./overlay/easter.js');
     ok(worst < 1e-9 && fast <= TAU / 6 + 1e-9 && late <= 5.7 + 0.02, 'in 40 set pieces the most-written quarter comes face-on (' + worst.toExponential(1) + ' of a turn off), by ' + late.toFixed(2) + ' s at the latest, never faster than a turn in 6 s (' + (fast / TAU).toFixed(4) + ')');
   }
 
-  // FLASH SAFETY, by the arithmetic: the dip's darkening and the melt's brightening more than 1 s apart at every place of the shell; the
-  // glisten and the varnish's gleam at least 0.6 s apart
+  // FLASH SAFETY, read from the scene as it steps: the dip's darkening and the melt's brightening more than 1 s apart at every place of the
+  // shell; the glisten and the varnish's gleam at least 0.6 s apart (the dip's waterline from dipState, the shell dark whole once its stage is
+  // the knock's ground; the melt's front; the gleam and where it is, each step)
   {
     const st = mk(); E.thump(st);
-    const melt = [], warm = [];
-    steps(st, Math.round(7 * 60), how(), (s) => { melt.push([s.clock - s.thumpAt, s.melt]); warm.push(s.warmK); });
-    let worstPair = Infinity, worstGleam = Infinity;
+    const rec = [];
+    steps(st, Math.round(8 * 60), how(), (s) => { const d = E.dipState(s, s.clock); rec.push({ t: s.clock - s.thumpAt, wl: s.dipOn ? d[0] : -1, dark: s.stage === 4, melt: s.melt, gx: s.gleamX, gleam: s.gleam }); });
+    let worstPair = Infinity, worstGleam = Infinity, seen = 0;
     for (let v = 0; v <= 1.0001; v += 0.01) {
-      const dipT = E.T.DIP0 + (E.T.DIP1 - E.T.DIP0) * (v + 0.03) / 1.08;
-      const meltT = melt.find(([, m]) => m <= v)[0];
-      worstPair = Math.min(worstPair, meltT - dipT);
-      for (let x = -1; x <= 1.0001; x += 0.05) { const gleamT = E.T.VARN0 + (x + 1.6) / 3.2 * (E.T.VARN1 - E.T.VARN0); worstGleam = Math.min(worstGleam, gleamT - meltT); }
+      const dark = rec.find((r) => r.dark || r.wl >= v), bright = rec.find((r) => r.melt <= v);
+      if (!dark || !bright) { worstPair = -Infinity; continue; }
+      worstPair = Math.min(worstPair, bright.t - dark.t);
+      for (let x = -1; x <= 1.0001; x += 0.05) { const g = rec.find((r) => r.gleam > 0 && r.gx >= x); if (!g) { worstGleam = -Infinity; continue; } worstGleam = Math.min(worstGleam, g.t - bright.t); seen++; }
     }
-    ok(worstPair > 1 && worstGleam >= 0.6, 'at every height of the shell the dip darkens it more than a second before the melt brightens it (' + worstPair.toFixed(2) + ' s at the least) and the glisten passes at least 0.6 s before the varnish\'s gleam (' + worstGleam.toFixed(2) + ' s)');
+    ok(worstPair > 1 && worstGleam >= 0.6 && seen > 0, 'at every height of the shell the dip darkens it more than a second before the melt brightens it (' + worstPair.toFixed(2) + ' s at the least) and the glisten passes at least 0.6 s before the varnish\'s gleam (' + worstGleam.toFixed(2) + ' s), read from the scene each step');
   }
 
   // PEAKS: accents, the rest, the next reveal, the mic opening
@@ -16204,14 +16206,29 @@ await import('./overlay/easter.js');
     ok(s2.slotStyle[fin] === E.TEETH && s2.style === E.STRIPES, 'a finished egg keeps the style it was finished in (wolf\'s teeth, though the style is now stripes)');
   }
 
-  // FRAME RATES: 30, 60 and 165 frames a second agree
+  // FRAME RATES: 30, 60 and 165 frames a second agree. The sound is made at each rate as the kit hears it (one look a frame, its envelope
+  // stepped by the frame, a beat on the frame it falls in), and handed to one `how` that keeps a beat until a step takes it, as update() does.
   {
-    const snap = (st) => ['phi', 'stage', 'written', 'course', 'collarY', 'bead', 'piece', 'reveals', 'hops', 'eggHops', 'hareMode', 'catShivers'].map((k) => (typeof st[k] === 'number' ? +st[k].toFixed(9) : st[k])).join('|') + '|' + Array.from(st.DATA.subarray(0, 64 * 7 * 16 * 4)).reduce((x, v) => x + v, 0).toFixed(6);
-    const v = voice(60 * 26, { pitch: (t) => 0.41 + 0.05 * Math.sin(t), gap: 4 });
-    const runAt = (fps) => { const st = mk(); let t = 0, f = 0; const end = 26; while (t < end - 1e-9) { const dt = 1 / fps; t += dt; f++; const i = Math.min(v.length - 1, Math.floor(t * 60 - 1e-6)); const h = Object.assign({}, v[i]); if (Math.abs(t - 12) < dt / 2) E.thump(st); E.advance(st, dt, h); } return snap(st); };
-    const a = runAt(30), b = runAt(60), c = runAt(165);
-    ok(b.split('|').slice(0, 9).join() !== '' && a.split('|')[0] !== '' && b === runAt(60) && Number(a.split('|')[2]) > 0 && near(Number(a.split('|')[0]), Number(b.split('|')[0]), 0.08) && near(Number(c.split('|')[0]), Number(b.split('|')[0]), 0.08) && a.split('|')[6] === b.split('|')[6] && c.split('|')[6] === b.split('|')[6],
-      'the scene steps at 1/60 s whatever the frame rate: a run of talk with a thump at 30, 60 and 165 frames a second ends in the same stage of the same set piece with the lathe within ' + Math.max(Math.abs(Number(a.split('|')[0]) - Number(b.split('|')[0])), Math.abs(Number(c.split('|')[0]) - Number(b.split('|')[0]))).toFixed(4) + ' radians; one rate twice gives the very same scene');
+    const clamp01 = (x) => Math.max(0, Math.min(1, x)), m8 = [0.6, 0.75, 0.62, 0.65, 0.72, 0.68, 0.58, 0.52];
+    const voiceAt = (fps, secs, pitch) => {
+      const env = KIT.createEnvelope(), out = [], dt = 1 / fps;
+      for (let i = 0; i < Math.round(secs * fps); i++) {
+        const t = i * dt, syl = Math.floor(t / 0.3 + 1e-9), k = t - syl * 0.3, r = lcg(1000 + syl), own = m8.map(() => 2 * r() - 1), loud = 0.62 + 0.33 * r(), sylP = r() - 0.5;
+        const on = k < 0.2 - 1e-9 && syl % 4 !== 3, a = env.step(on ? loud * (k < 2 / 60 ? 0.6 : 1) : 0.02, 100000 + t * 1000, dt, true);
+        out.push({ level: a.level, flame: a.flame, slow: a.slow, beat: a.beat, bands: Float64Array.from(m8, (v, b) => (on ? clamp01(v + 0.12 * own[b]) : 0.03 * v)), treble: on ? 0.3 : 0.02, pitch: on ? clamp01(pitch(t) + 0.01 * sylP) : -1, clear: on ? 1 : 0, told: on });
+      }
+      return out;
+    };
+    const runAt = (fps) => {
+      const st = mk(), H = how(), v = voiceAt(fps, 26, (t) => 0.41 + 0.05 * Math.sin(t)), dt = 1 / fps;
+      let beats = 0;
+      for (let f = 0; f < v.length; f++) { const t = (f + 1) * dt; if (v[f].beat) beats++; Object.assign(H, v[f], { beat: H.beat || v[f].beat }); if (Math.abs(t - 12) < dt / 2) E.thump(st); E.advance(st, dt, H); }
+      return { phi: st.phi, piece: st.piece, stage: st.stage, written: st.written, hops: st.hops, eggHops: st.eggHops, beats, sum: Array.from(st.DATA.subarray(0, 64 * 7 * 16 * 4)).reduce((x, q) => x + q, 0), again: 0 };
+    };
+    const a = runAt(30), b = runAt(60), c = runAt(165), b2 = runAt(60);
+    const agree = (x) => x.piece === b.piece && x.stage === b.stage && Math.abs(x.phi - b.phi) <= 0.01 && Math.abs(x.written - b.written) <= 1 && Math.abs(x.eggHops - b.eggHops) <= 1 && Math.abs(x.hops - b.hops) <= 1 && Math.abs(x.sum - b.sum) <= 0.02 * b.sum;
+    ok(JSON.stringify(b) === JSON.stringify(b2) && b.written > 20 && b.eggHops > 0 && a.beats > 10 && c.beats > 10 && agree(a) && agree(c),
+      'the scene steps at 1/60 s whatever the frame rate: a run of talk with a thump, heard at 30, 60 and 165 frames a second (' + [a, b, c].map((x) => x.beats).join(', ') + ' beats), ends in the same stage of the same set piece with the lathe within ' + Math.max(Math.abs(a.phi - b.phi), Math.abs(c.phi - b.phi)).toFixed(4) + ' radians, the nest hops within one (' + [a, b, c].map((x) => x.eggHops).join(', ') + '), the cells written within one (' + [a, b, c].map((x) => x.written).join(', ') + ') and the writing within 2% (' + [a, c].map((x) => (100 * Math.abs(x.sum - b.sum) / b.sum).toFixed(2) + '%').join(' and ') + '); one rate twice gives the very same scene');
   }
 
   // WHAT IS DRAWN
@@ -16221,8 +16238,8 @@ await import('./overlay/easter.js');
     E.dress(sheet, st);
     const finite = [sheet.eggM, sheet.iA, sheet.iB, sheet.iC, sheet.iD, sheet.iE, sheet.armM, sheet.stylusM, sheet.harePos, sheet.hareNor, sheet.catM, sheet.halo, sheet.haloC].every((a) => Array.from(a).every(Number.isFinite));
     const vTip = (sheet.tip[1] - (E.EGG.Y - E.EGG.H / 2)) / E.EGG.H, limb = E.EGG.X - E.eggR(vTip);
-    ok(finite && sheet.eggN === 1 + st.nestN && Math.abs(sheet.tip[0] - limb) < 0.06 && sheet.tip[0] <= limb && sheet.ring[2] === 0 && sheet.beadE > 0.25,
-      'what is drawn is all numbers: the hero and its ' + st.nestN + ' nest eggs, the stylus\'s tip at the shell\'s left limb (' + (limb - sheet.tip[0]).toFixed(3) + ' off it as the pen lifts between words), the bead glowing, the melt\'s ring dark until a knock');
+    ok(finite && Number.isFinite(sheet.beadE) && sheet.eggN === 1 + st.nestN && Math.abs(sheet.tip[0] - limb) < 0.06 && sheet.tip[0] <= limb && sheet.ring[2] === 0 && sheet.beadE > 0.25 + 1.6 * 0.4,
+      'what is drawn is all numbers: the hero and its ' + st.nestN + ' nest eggs, the stylus\'s tip at the shell\'s left limb (' + (limb - sheet.tip[0]).toFixed(3) + ' off it as the pen lifts between words), the bead glowing with the voice (' + sheet.beadE.toFixed(2) + ', 0.65 at rest), the melt\'s ring dark until a knock');
     // the writing is sent a course at a time: a written cell marks only its course's row
     const s2 = mk(), v2 = voice(60 * 3, { pitch: () => 0.41, gap: 0 }); steps(s2, v2.length, along(v2));
     s2.dirty.fill(0); s2.dirtyN = 0;
@@ -16233,6 +16250,229 @@ await import('./overlay/easter.js');
     const sm = mk(how(), true), cellW = TAU * E.eggR(0.5) / sm.ncell, course = (E.V1 - E.V0) * E.EGG.H / sm.nc;
     ok(sm.nc === 5 && sm.ncell === 24 && E.MIN_PX[1] * 2 === 2 && E.MIN_PX[0] * 2 === 1.5 && pxOf(2 * cellW, true, 130) > 9 && pxOf(course, true, 130) > 10,
       'on the small page the egg is ruled in 5 courses of 24 cells (a unit motif ' + pxOf(2 * cellW, true, 130).toFixed(1) + ' px wide on its belly, a course ' + pxOf(course, true, 130).toFixed(1) + ' px high), and no stroke is drawn under 2 px (1.5 px on the 1920 page)');
+  }
+
+  // THE BEAD: the level followed twice over, so the bead swells with the voice and no syllable or beat pulses it; the fresh trail's cooling;
+  // the key light with the slow level
+  {
+    const st = mk(); steps(st, 120, how());
+    const rest = st.bead, loud = how({ level: 0.9, flame: 0.9, slow: 0.9 });
+    let t63 = -1, t90 = -1;
+    steps(st, 240, loud, (s, i) => { const f = (s.bead - rest) / (1 - rest); if (t63 < 0 && f >= 0.63) t63 = (i + 1) / 60; if (t90 < 0 && f >= 0.9) t90 = (i + 1) / 60; });
+    const top = st.bead;
+    // a level beating (on a third of each beat, 0.75 against 0.06, so the bead's own breath in silence is out of it) from 2.2 to 8 times a
+    // second: how far the bead's glow swings once settled
+    let ripple = 0;
+    for (const hz of [2.2, 3, 4, 5, 6, 8]) { const s2 = mk(), per = 60 / hz, seen = []; steps(s2, 60 * 8, (i) => how({ level: i % per < per / 3 ? 0.75 : 0.06 }), (s, i) => { if (i >= 300) seen.push(s.bead); }); ripple = Math.max(ripple, Math.max(...seen) - Math.min(...seen)); }
+    ok(near(rest, 0.25, 0.06) && top > 0.97 && t63 > 0.5 && t63 < 1 && t90 < 1.6 && ripple < 0.035,
+      'the bead is the level, followed twice over (up at 3 a second, down at 1.5): from ' + rest.toFixed(2) + ' in silence it swells to ' + top.toFixed(2) + ' for a loud voice, 63% of the way in ' + t63.toFixed(2) + ' s and 90% in ' + t90.toFixed(2) + ' s, and a level beating 2.2 to 8 times a second swings it ' + ripple.toFixed(3) + ' at the most once settled (a pulse of its light wants about 0.04)');
+    // the fresh trail cools longer when loud: a cell keeps how long it cools, 0.8 s quiet to 1.6 s loud
+    const coolOf = (lv) => { const s = mk(), m = [0.6, 0.75, 0.62, 0.65, 0.72, 0.68, 0.58, 0.52]; steps(s, 60 * 8, how({ level: lv, flame: lv, slow: lv, bands: Float64Array.from(m), pitch: 0.41, clear: 1, told: true, treble: 0.3 })); const c = []; for (let k = 0; k < s.ncell; k++) { const o = E.at(s.hero, 2, k, 0); if (s.DATA[o + 8] > 0) c.push(s.DATA[o + 12]); } return c; };
+    const quiet = coolOf(0.2), hot = coolOf(0.95);
+    // the key light: 0.8 with no slow level, 1.25 with it
+    const sheet = E.createSheet(), k0 = mk(); E.stepWax(k0, how({ slow: 0 })); E.dress(sheet, k0); const key0 = sheet.key; E.stepWax(k0, how({ slow: 0.85 })); E.dress(sheet, k0); const key1 = sheet.key;
+    ok(quiet.length > 10 && hot.length > 10 && quiet.every((c) => near(c, 0.8, 1e-6)) && hot.every((c) => near(c, 1.6, 1e-6)) && near(key0, 0.8, 1e-9) && near(key1, 1.25, 1e-9),
+      'the fresh trail cools over 0.8 s written quietly and 1.6 s loud (' + quiet.length + ' cells at ' + quiet[0].toFixed(2) + ', ' + hot.length + ' at ' + hot[0].toFixed(2) + '); the key light goes from ' + key0.toFixed(2) + ' to ' + key1.toFixed(2) + ' with the kit\'s slow level');
+  }
+
+  // THE ARM: the collar glides to a new course on its spring with one small overshoot, and the pen writes nothing while it travels
+  {
+    const st = mk(); steps(st, 60 * 7.5, how({ mic: false, idle: true }));
+    const from = st.collarY, to = E.courseY(4, 7), ys = [];
+    steps(st, 90, how({ mic: false, idle: true }), (s) => { if (s.course === 4 || ys.length) ys.push(s.collarY); });
+    const span = to - from, over = (Math.max(...ys) - to) / span, half = ys.findIndex((y) => (y - from) / span >= 0.5) / 60;
+    let settled = 0; for (let i = 0; i < ys.length; i++) if (Math.abs(ys[i] - to) > 0.05 * Math.abs(span)) settled = (i + 1) / 60;
+    // a voice moving from 150 Hz to 220 Hz: its home moves, the collar travels three courses, and no cell is written while it does
+    const sv = mk(), v = voice(60 * 16, { pitch: (t) => (t < 8 ? 0.41 : 0.745), gap: 0 });
+    let duringTravel = 0, lifted = 0, travelled = 0;
+    steps(sv, v.length, along(v), (s) => { if (s.travel) travelled++; if (s.written !== (sv.wasW || 0)) { if (s.travel) duringTravel++; if (s.lift > 0.5) lifted++; } sv.wasW = s.written; });
+    ok(Math.abs(span) > 0.1 && over > 0.02 && over < 0.15 && half > 0.04 && half < 0.2 && settled < 0.5 && travelled > 10 && duringTravel === 0 && lifted === 0,
+      'the collar glides to a new course on its spring (3 Hz, damping ratio 0.6): half way in ' + half.toFixed(2) + ' s, over by ' + (100 * over).toFixed(1) + '% of the way, settled within 5% by ' + settled.toFixed(2) + ' s; a voice gliding from 150 Hz to 220 Hz sends it up course by course (' + travelled + ' steps travelling) and no cell is written while it travels or while the pen is lifted');
+  }
+
+  // THE ARM'S HEIGHT SHOWS THE PITCH, however long the talk: a 150 Hz and a 220 Hz voice talking for three minutes, each written in its own
+  // course and the one beside it toward its pitch, the higher voice's arm never under the lower one's, on both pages
+  {
+    for (const small of [false, true]) {
+      const low = mk(how(), small), high = mk(how(), small), nc = small ? 5 : 7;
+      const v1 = voice(60 * 30, { pitch: () => 0.41, gap: 9 }), v2 = voice(60 * 30, { pitch: () => 0.745, gap: 9 });
+      let crossed = 0, far = 0, n = 0;
+      for (let k = 0; k < 6; k++) for (let i = 0; i < v1.length; i++) {
+        E.stepWax(low, v1[i]); E.stepWax(high, v2[i]);
+        if (low.home >= 0 && high.home >= 0) { n++; if (high.course < low.course || high.tipY < low.tipY - 0.01) crossed++; for (const s of [low, high]) if (Math.abs(s.course - E.courseOf(s.pitch, nc)) > 1 + 1e-9) far++; }
+      }
+      const usedL = written(low).map((w, c) => (w > 0 ? c : -1)).filter((c) => c >= 0), usedH = written(high).map((w, c) => (w > 0 ? c : -1)).filter((c) => c >= 0);
+      ok(n > 60 * 150 && crossed === 0 && far === 0 && Math.max(...usedL) < Math.min(...usedH),
+        'the arm\'s height shows the pitch however long the talk (' + (small ? 'the small page' : 'the 1920 page') + ', three minutes): a 150 Hz voice writes in courses ' + usedL.join(' and ') + ', a 220 Hz voice in ' + usedH.join(' and ') + ', the arm never more than a course from where the pitch asks and the higher voice\'s never under the lower one\'s (' + crossed + ' steps of ' + n + ')');
+    }
+  }
+
+  // MUSIC OR A VOICE: the pen takes a sound as music while its clearness, as followed, is under about 0.43 (where the kit's clearness puts
+  // it half a voice), and as a voice from there
+  {
+    const at = (clear, secs) => { const s = mk(); s.clear = clear; steps(s, 60 * secs, (i) => { const on = i % 18 < 12; return how({ level: on ? 0.7 : 0.02, flame: on ? 0.7 : 0.02, slow: 0.5, bands: Float64Array.from([0.6, 0.75, 0.62, 0.65, 0.72, 0.68, 0.58, 0.52], (x) => (on ? x : 0.03)), pitch: on ? 0.745 : -1, clear: on ? clear : 0, told: on, treble: 0.2 }); }); return written(s); };
+    const w40 = at(0.4, 40), w45 = at(0.45, 14);
+    ok(w40[3] > 60 && w40.reduce((x, y) => x + y, 0) === w40[3] && w45[5] > 30 && w45.reduce((x, y) => x + y, 0) === w45[5],
+      'a 220 Hz sound followed at a clearness of 0.40 is written as music, in the middle course and only there, however long (40 s: ' + w40.join(' ') + '), and at 0.45 as a voice, in its own course 5 (' + w45.join(' ') + ')');
+  }
+
+  // RULING 2, the data: every cell keeps the stage the egg was at when it was written (across the dips); each knock's ground is the next of
+  // black, forest, indigo and oxblood
+  {
+    const st = mk(), v = voice(60 * 75, { pitch: () => 0.41, gap: 0 });
+    let wrong = 0, checked = 0;
+    const stagesSeen = new Set();
+    for (let i = 0; i < v.length; i++) {
+      const was = st.stage, wasW = st.written; E.stepWax(st, v[i]);
+      if (st.written !== wasW) { const now = E.phase(st.clock, 1000); for (let c = 0; c < st.nc; c++) for (let k = 0; k < st.ncell; k++) { const o = E.at(st.hero, c, k, 0); if (st.DATA[o + 8] > 0 && Math.abs(st.DATA[o + 11] - now) < 1e-3) { checked++; const sg = Math.round(st.DATA[o + 10] - 4 * Math.floor(st.DATA[o + 10] / 4 + 0.01)); stagesSeen.add(sg); if (sg !== was) wrong++; } } }
+    }
+    const g = mk(), grounds = [];
+    for (let k = 0; k < 4; k++) { steps(g, 60 * 21, how()); E.thump(g); grounds.push(g.ground[g.hero]); }
+    ok(checked > 200 && wrong === 0 && stagesSeen.size === 4 && JSON.stringify(grounds.slice().sort()) === '[0,1,2,3]' && grounds.every((x, k) => k === 0 || x === (grounds[k - 1] + 1) % 4),
+      'each cell keeps the dye stage the egg was at when it was written (' + checked + ' cells through 75 s of talk and three dips, stages ' + Array.from(stagesSeen).join(' ') + ' seen, ' + wrong + ' wrong), and four knocks dye four grounds in turn (' + grounds.map((x) => ['black', 'forest', 'indigo', 'oxblood'][x]).join(', ') + ')');
+  }
+
+  // THE WEAR AT THE KNOCK: the finished egg keeps the wear it had at the knock (its clock held there in the ring, in flight and in the nest),
+  // and nothing is cleared from it through the set piece
+  {
+    const st = mk(), v = voice(60 * 30, { pitch: () => 0.41, gap: 7 });
+    steps(st, v.length, along(v)); steps(st, 60 * 165, how());
+    const slot = st.hero, sheet = E.createSheet(), now0 = E.phase(st.clock, 1000);
+    let fading = 0; for (let c = 0; c < st.nc; c++) for (let i = 0; i < st.ncell; i++) { const o = E.at(slot, c, i, 2); if (st.DATA[o] > 0) { const a0 = ((now0 - st.DATA[o + 3]) % 1000 + 1000) % 1000, a = a0 > 999 ? 0 : a0; if (a >= E.WEAR[0] && a < E.WEAR[1]) fading++; } }
+    E.thump(st);
+    const knock = E.phase(st.thumpAt, 1000), clocks = new Set(), cells0 = []; let lost = 0, drawnAs = 0;
+    for (let c = 0; c < st.nc; c++) for (let i = 0; i < st.ncell; i++) { const o = E.at(slot, c, i, 2); if (st.DATA[o] > 0) cells0.push(o); }
+    steps(st, 60 * 12, how(), (s) => { E.dress(sheet, s); for (let n = 0; n < sheet.eggN; n++) if (sheet.iA[4 * n] === slot) { drawnAs++; clocks.add(+sheet.iE[4 * n + 2].toFixed(4)); } for (const o of cells0) if (!(s.DATA[o] > 0)) lost++; });
+    const src = (await import('node:fs')).readFileSync(resolve(__dirname, 'overlay/easter.js'), 'utf8'), wearLine = src.split('\n').find((l) => /float wear = /.test(l)) || '';
+    ok(fading > 0 && drawnAs > 600 && clocks.size === 1 && near([...clocks][0], knock, 1e-3) && lost === 0 && st.kind[slot] === 2 && /vE\.z/.test(wearLine) && !/live/.test(wearLine),
+      'the finished egg keeps the wear it had at the knock (30 s of words, then 165 s of silence): in the ring, in flight and in the nest the shell is handed its wear\'s clock held at the knock (' + [...clocks].join() + ' against ' + knock.toFixed(4) + '), the shell wears it by that clock alone, and none of its ' + cells0.length + ' cells (' + fading + ' wearing away at the knock) is cleared through the set piece');
+  }
+
+  // EGG COUNT moved quickly: the nest is never left short (Egg count lowered and raised again while the eggs it lowered still sink); eggs
+  // rise and sink at 4 a second as it moves, the oldest sinking over 1.2 s when the nest makes room for a finished egg
+  {
+    const full = (s) => { const seats = new Set(); let n = 0; for (let k = 0; k < E.SLOTS; k++) if ((s.kind[k] === 2 || s.kind[k] === 5) && s.neSeat[k] >= 0 && s.neSink[k] === 0) { n++; seats.add(s.neSeat[k]); } return n === seats.size && n === s.nestN ? n : -n; };
+    const moves = (seq, small) => { const s = mk(how({ eggCount: 100 }), small); steps(s, 30, how({ eggCount: 100 })); for (const [count, secs] of seq) steps(s, Math.round(secs * 60), how({ eggCount: count })); steps(s, 120, how({ eggCount: seq[seq.length - 1][0] })); return full(s); };
+    const drag = [...Array.from({ length: 11 }, (_, k) => [100 - 10 * k, 0.05]), ...Array.from({ length: 11 }, (_, k) => [10 * k, 0.05])];
+    const r = [moves([[0, 0.3], [100, 0.3]]), moves([[0, 1], [100, 1]]), moves([[50, 0.3], [100, 0.3]]), moves(drag), moves(drag, true)];
+    // the rates: raised, every egg risen 0.25 s after; lowered, every egg gone 0.25 s after (and a step's slack)
+    const s = mk(how({ eggCount: 50 })); steps(s, 30, how({ eggCount: 50 }));
+    let risen = -1; steps(s, 60, how({ eggCount: 100 }), (q, i) => { if (risen < 0 && full(q) === 10 && Array.from(q.neRise).every((x, k) => !(q.kind[k] === 2) || x >= 1)) risen = (i + 1) / 60; });
+    let gone = -1; steps(s, 90, how({ eggCount: 50 }), (q, i) => { if (gone < 0 && Array.from(q.kind).filter((x) => x === 2).length === 5) gone = (i + 1) / 60; });
+    const z = mk(); E.thump(z); let sinkFrom = -1, sinkTo = -1; const sinker = () => Array.from(z.neSink).findIndex((x) => x > 0);
+    steps(z, Math.round(9.5 * 60), how(), (q) => { const k = sinker(); if (k >= 0 && sinkFrom < 0) sinkFrom = q.clock; if (sinkFrom >= 0 && sinkTo < 0 && k < 0) sinkTo = q.clock; });
+    ok(JSON.stringify(r) === '[10,10,10,10,6]' && risen > 0 && risen <= 0.25 + 2 / 60 && gone > 0 && gone <= 0.25 + 2 / 60 && near(sinkTo - sinkFrom, 1.2, 0.04),
+      'Egg count moved quickly leaves the nest full: 100, 0 and 100 again 0.3 s and 1 s apart, 100, 50 and 100, and the slider dragged from 100 to 0 and back in steps of 10 (and on the small page) leave ' + r.map(Math.abs).join(', ') + ' eggs, one to a seat; moved, the eggs rise in ' + risen.toFixed(2) + ' s and sink in ' + gone.toFixed(2) + ' s (4 a second); the oldest egg sinks over ' + (sinkTo - sinkFrom).toFixed(2) + ' s as the nest makes room for a finished one');
+  }
+
+  // THE ACCENTS: in the rest the bead is pressed once and the pen's rosette waits at most 2 s for the voice (and a reveal lets it go), sized by
+  // the voice like the cells round it; during the set piece the nest eggs jump with one gleam and the hare's ears flick
+  {
+    const s = mk(); E.thump(s); steps(s, Math.round(9.3 * 60), how());
+    E.thump(s); const press0 = s.beadPress, stamp0 = s.stamp; steps(s, 60, how()); const press1 = s.beadPress, stamp1 = s.stamp; steps(s, 66, how()); const stamp2 = s.stamp;
+    const vq = voice(60 * 4, { pitch: () => 0.41, gap: 0 }); steps(s, vq.length, along(vq));
+    const lateRosette = cellsOf(s).filter((q) => q.motif === 3).length;
+    const r2 = mk(); r2.stamp = 1; r2.stampAt = r2.clock; E.thump(r2);
+    // sized by the voice: a rosette stamped under a low-led voice and one under a high-led voice
+    const rosette = (m) => { const q = mk(), vv = voice(60 * 30, { m, pitch: () => 0.41, gap: 0 }); E.thump(q); steps(q, Math.round(9.3 * 60), how()); steps(q, 120, along(vv)); E.thump(q); steps(q, 120, along(vv)); const c = cellsOf(q).find((x) => x.motif === 3); if (!c) return null; const o = E.at(q.hero, c.c, c.i, 0); return [q.DATA[o + 13], q.DATA[o + 14], q.DATA[o + 15]]; };
+    const lowR = rosette([0.95, 0.95, 0.95, 0.35, 0.35, 0.35, 0.3, 0.3]), highR = rosette([0.3, 0.3, 0.3, 0.35, 0.35, 0.35, 0.95, 0.95]);
+    ok(press0 === 1 && stamp0 === 1 && press1 > 0.15 && press1 < 0.3 && stamp1 === 1 && stamp2 === 0 && lateRosette === 0 && r2.stamp === 0 && lowR && highR && lowR[0] > lowR[2] && highR[2] > highR[0] && highR[2] - lowR[2] > 0.1,
+      'a peak in the rest presses the bead once (' + press0 + ', ' + press1.toFixed(2) + ' a second later) and holds a rosette for the pen at most 2 s: with no one talking it is let go (none written after), and a reveal lets it go too; the rosette\'s three pairs are the voice\'s low, mid and high shares (' + (lowR ? lowR.map((x) => x.toFixed(2)).join('/') : '-') + ' under a low-led voice, ' + (highR ? highR.map((x) => x.toFixed(2)).join('/') : '-') + ' under a high-led one)');
+    const p = mk(how({ bunny: 50 })); E.thump(p); steps(p, Math.round(8 * 60), how({ bunny: 50 }));
+    const before = { gleams: p.gleams, l: p.earLV, r: p.earRV, mode: p.hareMode }, kicked = [];
+    E.thump(p);
+    for (let k = 0; k < E.SLOTS; k++) if ((p.kind[k] === 2 || p.kind[k] === 5) && p.neSeat[k] >= 0) kicked.push(p.neKickAt[k] >= p.clock && near(p.neKickAmp[k], 0.9) && p.neHopV[k] >= 0.9);
+    ok(before.mode === 'ears' && p.accents === 1 && p.gleams === before.gleams + 1 && kicked.length >= 5 && kicked.every(Boolean) && near(p.earLV - before.l, 5) && near(p.earRV - before.r, -5),
+      'a peak during the set piece makes the nest eggs jump (' + kicked.length + ' kicked and lifted) with one gleam, and flicks the hare\'s ears once they are back in the tuft');
+  }
+
+  // THE EARS AT REST while the hare is away: no knock or accent winds up their swing while there is no hare, or while it has bolted
+  {
+    const s = mk(how({ bunny: 0 }));
+    for (let k = 0; k < 3; k++) { E.thump(s); for (let q = 0; q < 8; q++) { steps(s, 100, how({ bunny: 0 })); E.thump(s); } steps(s, 60 * 12, how({ bunny: 0 })); }
+    const wound = Math.max(Math.abs(s.earLV), Math.abs(s.earRV), Math.abs(s.earUpV));
+    let most = 0; steps(s, 60 * 4, how({ bunny: 50 }), (q) => { if (q.hareFade > 0.1) most = Math.max(most, Math.abs(q.earL), Math.abs(q.earR)); });
+    const b = mk(how({ bunny: 50 })); E.thump(b); for (let q = 0; q < 5; q++) { steps(b, 92, how({ bunny: 50 })); E.thump(b); }
+    let most2 = 0; steps(b, 60 * 6, how({ bunny: 50 }), (q) => { if (q.hareMode === 'ears' && q.hareFade > 0.1) most2 = Math.max(most2, Math.abs(q.earL), Math.abs(q.earR)); });
+    ok(wound < 1e-9 && most < 1.2 && most2 < 1.2, 'the hare\'s ears are at rest while it is away: three set pieces of knocks and accents with no hare leave their swing at ' + wound.toFixed(3) + ', and when it comes (Bunny chance raised to 50), or comes back after a set piece of accents, they swivel no further than a twitch (' + (most / RAD).toFixed(0) + ' and ' + (most2 / RAD).toFixed(0) + ' degrees)');
+  }
+
+  // THE NEST, THE HARE AND THE CATKINS hear the sound and the knock, each at its own pace
+  {
+    // a beat kicks every nest egg by the level times the low rows (each after its own delay); the knock jolts them 1.6; one beat is heard once
+    const s = mk(); steps(s, 60, how());
+    const low = (s.sm01[0] + s.sm01[1] + s.sm01[2]) / 3, H = how({ level: 0.6, beat: true });
+    E.stepWax(s, H);
+    const amps = []; for (let k = 0; k < E.SLOTS; k++) if (s.kind[k] === 2) amps.push(s.neKickAmp[k]);
+    const s3 = mk(); steps(s3, 60, how()); E.stepWax(s3, how({ level: 0.3, beat: true })); const amp3 = s3.neKickAmp[Array.from(s3.kind).indexOf(2)];
+    const most = new Float64Array(E.SLOTS); steps(s, 10, how(), (q) => { for (let k = 0; k < E.SLOTS; k++) most[k] = Math.max(most[k], Math.abs(q.neRollV[k])); });
+    let jumped = 0; for (let k = 0, j = 0; k < E.SLOTS; k++) if (s.kind[k] === 2) { if (most[k] > 0.8 * amps[j]) jumped++; j++; }
+    const k1 = mk(); E.thump(k1); const jolt = []; for (let k = 0; k < E.SLOTS; k++) if (k1.kind[k] === 2) jolt.push(k1.neKickAmp[k]);
+    let back = 0; steps(k1, Math.round(7.9 * 60), how(), (q) => { if (q.clock - q.thumpAt > 0.5) back = Math.max(back, q.back); });
+    ok(H.beat === false && amps.length === 5 && amps.every((a) => near(a, E.KICK[1] * 0.6 * (E.KICK[2] + E.KICK[3] * low), 1e-9)) && near(amp3 / amps[0], 0.5, 1e-9) && jumped === 5 && jolt.every((a) => a === 1.6) && jolt.length === 5 && back > 0.9,
+      'a beat is heard once (its flag taken) and kicks each nest egg by the level times the low rows (' + amps[0].toFixed(3) + ' at a level of 0.6, half that at 0.3), each after its own delay; the knock jolts them by 1.6 and swings the arm back (' + back.toFixed(2) + ')');
+    // treble-rich talk: the catkins shiver, and a nest egg's varnish gleams, each at most each 0.6 s (a gleam anywhere at most each 0.25 s)
+    const t = mk(), shiverAt = [], gleamAt = [], perEgg = {}; let was = 0, wasG = 0;
+    steps(t, 60 * 30, (i) => { const k = i % 24, on = k < 15; return how({ level: on ? 0.6 : 0.03, flame: on ? 0.6 : 0.03, bands: Float64Array.from({ length: 8 }, (_, b) => (on ? 0.4 + 0.05 * b : 0.02)), treble: on ? (k < 6 ? 0.75 : 0.25) : 0.02, pitch: on ? 0.41 : -1, clear: on ? 1 : 0, told: on }); },
+      (q) => { if (q.catShivers > was) { was = q.catShivers; shiverAt.push(q.clock); } if (q.gleams > wasG) { wasG = q.gleams; gleamAt.push(q.clock); for (let k = 0; k < E.SLOTS; k++) if (q.neGleamAt[k] === q.clock) (perEgg[k] = perEgg[k] || []).push(q.clock); } });
+    const gap = (a) => { let g = Infinity; for (let k = 1; k < a.length; k++) g = Math.min(g, a[k] - a[k - 1]); return g; };
+    const eggGap = Math.min(...Object.values(perEgg).map(gap));
+    ok(shiverAt.length >= 20 && gap(shiverAt) >= 0.6 - 1e-9 && gleamAt.length >= 8 && gap(gleamAt) >= 0.25 - 1e-9 && eggGap >= 0.6 - 1e-9,
+      'treble-rich talk shivers the catkins (' + shiverAt.length + ' times in 30 s, the nearest ' + gap(shiverAt).toFixed(2) + ' s apart) and slides a gleam across a nest egg\'s varnish (' + gleamAt.length + ', the nearest two ' + gap(gleamAt).toFixed(2) + ' s apart, on one egg ' + eggGap.toFixed(2) + ' s)');
+  }
+
+  // THE HARE ON THE BOLT (ruling 3): its back, ears and scut over the long grass, never its legs (the whole hare clearing it only on the third
+  // bound at Bunny chance 100); its whole body drawn from the first bound; a sitting hare dark against the light
+  {
+    const topo = E.hareTopology(), sheet = E.createSheet();
+    const bolt = (bunny) => {
+      const b = mk(how({ bunny })); E.thump(b);
+      const r = { full: true, frames: 0, legsShown: 0, backShown: 0, earsShown: 0, scutShown: 0, legsClear: 0, cut: new Set() };
+      steps(b, Math.round(1.9 * 60), how({ bunny }), (s) => {
+        E.dress(sheet, s);
+        if (s.hareMode !== 'bolt' || s.clock < s.hareAt || sheet.hareA <= 0.02) return;
+        r.frames++; if (sheet.hareCount !== topo.index.length) r.full = false; r.cut.add(sheet.hareCut);
+        const y = (p) => sheet.harePos[3 * p + 1];
+        let legs = 0, back = 0, ears = 0, scut = 0;
+        for (let p = 0; p < topo.count; p++) { const part = topo.part[p]; if (part === 3) { if (topo.along[p] > 0.3 && y(p) > sheet.hareCut - 0.02) legs++; } else if (y(p) > sheet.hareCut + 0.02) { if (part === 2) back++; else if (part === 1) ears++; else scut++; } }
+        if (legs) { if (sheet.hareCut < -1) r.legsClear++; else r.legsShown++; } if (back) r.backShown++; if (ears) r.earsShown++; if (scut) r.scutShown++;
+      });
+      return r;
+    };
+    const b50 = bolt(50), b100 = bolt(100);
+    const sit = mk(how({ bunny: 100 })); sit.hareMode = 'sit'; sit.sitAt = sit.clock - 0.75; E.dress(sheet, sit);
+    ok(b50.frames > 50 && b50.full && b50.legsShown === 0 && b50.legsClear === 0 && b50.backShown > 10 && b50.earsShown > 10 && b50.scutShown > 3 && b100.full && b100.legsShown === 0 && b100.legsClear > 5 && near(sheet.hareDark, 0.45, 1e-9) && near(sheet.hareRim, 1, 1e-9) && sheet.hareCount === topo.index.length,
+      'on the bolt the hare\'s whole body is drawn from the first bound, but under the long grass\'s tops (' + [...b50.cut].filter((c) => c > -1).join() + ') none of it is: at Bunny chance 50 its back, ears and scut rise over the grass (' + b50.backShown + ', ' + b50.earsShown + ' and ' + b50.scutShown + ' of ' + b50.frames + ' frames) and its legs never; at 100 the third bound clears the grass and the whole hare is seen (its legs in ' + b100.legsClear + ' frames); sitting up it is darkened to ' + sheet.hareDark + ' and rim-lit');
+  }
+
+  // THE HARE GATHERS TO BOLT from where it was: knocked while sitting up or part way through a hop, it is drawn whole and moves smoothly
+  // into its first bound (no point jumps more than 0.1 in a frame from the knock to the bound's first frame, where its legs start their stroke, its darkness eases back), not
+  // dropped to its ears and snapped back to where the hop began
+  {
+    const sheet = E.createSheet(), topo = E.hareTopology();
+    const knockAt = (prep) => {
+      const s = mk(how({ bunny: 100 })); steps(s, 60, how({ bunny: 100 })); prep(s);
+      E.dress(sheet, s); let prev = Float32Array.from(sheet.harePos), prevN = sheet.hareCount, prevDark = sheet.hareDark, jump = 0, darkStep = 0, least = Infinity;
+      E.thump(s);
+      steps(s, 50, how({ bunny: 100 }), (q) => { if (q.clock > q.hareAt + 1.5 / 60) return; E.dress(sheet, q); const n = Math.min(prevN, sheet.hareCount), pts = new Set(); for (let t = 0; t < n; t++) pts.add(topo.index[t]); for (const p of pts) jump = Math.max(jump, Math.hypot(sheet.harePos[3 * p] - prev[3 * p], sheet.harePos[3 * p + 1] - prev[3 * p + 1], sheet.harePos[3 * p + 2] - prev[3 * p + 2]));
+        darkStep = Math.max(darkStep, Math.abs(sheet.hareDark - prevDark)); least = Math.min(least, sheet.hareCount); prev = Float32Array.from(sheet.harePos); prevN = sheet.hareCount; prevDark = sheet.hareDark; });
+      return { jump, darkStep, least };
+    };
+    const fromSit = knockAt((s) => { s.hareMode = 'sit'; s.sitAt = s.clock - 0.75; });
+    const fromHop = knockAt((s) => { s.hareMode = 'hop'; s.hopAt = s.clock - 0.5; s.hopFrom[0] = s.hareX; s.hopFrom[1] = s.hareZ; s.hopTo[0] = s.hareX + 0.22; s.hopTo[1] = s.hareZ - 0.05; });
+    ok(fromSit.least === topo.index.length && fromSit.jump < 0.1 && fromSit.darkStep < 0.1 && fromHop.jump < 0.1,
+      'knocked while it sits up, the hare stays whole (at least ' + fromSit.least + ' indices drawn) and gathers to bolt smoothly (no point moving more than ' + fromSit.jump.toFixed(3) + ' in a frame, its darkness easing back by at most ' + fromSit.darkStep.toFixed(3) + ' a frame); knocked part way through a hop it bolts from where it is (' + fromHop.jump.toFixed(3) + ')');
+  }
+
+  // A HOT MIC OR GAIN does not change the pattern: the same voice 6 dB hotter or quieter (every log band 21.9 of 255 more or less) is stored
+  // with the same rows once the ear has its measure (its first 20 s set aside); with the level half or twice, the very same rows
+  {
+    const rowsOf = (shift, gain) => { const s = mk(), v = voice(60 * 60, { pitch: () => 0.41, gap: 0, gain }).map((h) => Object.assign({}, h, { bands: Float64Array.from(h.bands, (x) => Math.max(0, Math.min(1, x + shift))) })); const out = new Map(); steps(s, v.length, along(v), (q) => { if (q.clock > 20 && q.written !== q.wasW) { const o = E.at(q.hero, q.course, (q.cell + q.ncell - 1) % q.ncell, 0); out.set(q.course * 100 + (q.cell + q.ncell - 1) % q.ncell, Array.from(q.DATA.subarray(o, o + 8))); } q.wasW = q.written; }); return out; };
+    const dB6 = 6 / (70 / 255) / 255, base = rowsOf(0, 1), hot = rowsOf(dB6, 1), cold = rowsOf(-dB6, 1), loud = rowsOf(0, 1.4), soft = rowsOf(0, 0.7);
+    const diff = (a, b) => { let sum = 0, n = 0; for (const [k, r] of a) { const q = b.get(k); if (!q) continue; for (let j = 0; j < 8; j++) { sum += Math.abs(r[j] - q[j]); n++; } } return n ? sum / n : Infinity; };
+    const dHot = diff(base, hot), dCold = diff(base, cold), dLoud = diff(base, loud), dSoft = diff(base, soft);
+    ok(base.size > 100 && dHot < 0.03 && dCold < 0.03 && dLoud < 0.03 && dSoft < 0.03,
+      'a hot mic or Gain does not change the pattern: the same voice 6 dB hotter or quieter is stored with rows ' + dHot.toFixed(3) + ' and ' + dCold.toFixed(3) + ' different on the mean, and with its level 1.4 or 0.7 times ' + dLoud.toFixed(3) + ' and ' + dSoft.toFixed(3) + ' (' + base.size + ' cells, after the first 20 s)');
   }
 }
 

@@ -169,13 +169,16 @@
   const DIP_EVERY = 16, DIP = [1.0, 0.6];   // a dip each 16 s of writing; its waterline climbs in 1.0 s, its film drains in 0.6 s
   const WEAR = [180, 200];                  // a cell this old (s) starts to wear away, and is gone by this
   const COOL = [0.8, 0.8, 0.2, 0.9];        // the fresh wax cools over 0.8 s, 0.8 more loud (the level from 0.2 to 0.9)
-  const BELTS = [0, 1, -1, 2, -2, 3, -3];   // a voice's belts round its home course, a turn of writing each
+  const BELTS = [0, 1, -1, 2, -2, 3, -3];   // Idle animation's courses by turns, round the middle
   const IDLE = [8, 0.6, 9];                 // Idle animation: half a turn (8 s) in each course; its meander's bend and its period
-  const BEAD = [0.25, 0.75, 4, 1.5, 0.05, 0.25, 0.3, 0.1];   // the bead: rest, more loud, up and down rates; its breath (either way, Hz) in silence and its rest and breath with Idle animation
+  // the bead: rest, more loud; up and down rates, a second, followed twice over (so it swells with the voice in about 0.7 s and no syllable or
+  // beat pulses it); its breath (either way, Hz) in silence and its rest and breath with Idle animation; the level under which it rests
+  const BEAD = [0.25, 0.75, 3, 1.5, 0.07, 0.25, 0.3, 0.15, 0.05];
 
   // ── The nest, the hare, the catkins ─────────────────────────────────────────
   const NEST = [1.3, 0.15], NEST_EGG = 0.32;   // where the nest lies, and a nest egg's size (of the hero's)
   const NEST_RATE = 4;                      // eggs rise out of and sink into the lining at this rate a second as Egg count moves
+  const NEST_SINK = 1 / 1.2;                // the oldest egg sinks into the lining at this rate a second when the nest makes room for a finished one
   const ROCK = [1.6, 0.15];                 // a nest egg's rocking spring: Hz, damping ratio
   const KICK = [0.12, 0.5, 0.4, 1.2];       // a beat kicks the nest eggs, each after up to this delay; by this, times the level, times (this + this times the low rows)
   const HOP = [0.06, 0.12, 0.5, 0.55, 0.5]; // a hop: this high, up to this more; at most one each 0.5 s; for a beat over this level with the low rows over this
@@ -188,6 +191,10 @@
   const SIT = [1.5, 10, 0.65, 0.5];         // at Bunny chance 100 it sits up 1.5 s, at most once each 10 s, on a beat with the level over 0.65, half the time
   const LOUD_SYL = 0.6;                     // a strong syllable: a beat with the level over this
   const BOLT = [0.3, 0.4, 0.8];             // the bolt starts this long after the knock, each of its three bounds this long; the grass's wake closes over this
+  // the bolt's way, from the tuft (each bound's end); the long grass it runs through, this high (the hare is not drawn under its tops, so
+  // only its back, ears and scut rise over them), and how high a bound in it goes (by its legs' reach, so they stay under); the third bound
+  // clears the grass at Bunny chance 100, this high
+  const BOLT_PATH = [0.32, -0.3, 0.5, -0.62, 0.675, -0.95], BOLT_GRASS = [0.5, 0.2, 0.62];
   const CAT = [1.1, 0.22, 0.45, 0.6, 1.6];  // a catkin's spring (Hz, damping ratio); the treble that shivers them, at most each this long, this hard
   const CAT_N = [14, 8];                    // catkins on the 1920 and 1440 pages and on the small one
 
@@ -202,6 +209,7 @@
   const FRESH_FALL = [0.45, 0.45];          // the fresh egg is lowered from this far above its seat, fading in over this share of the way
   const REST = 10;
   const ACCENT = [1.5, 6];                  // an accent at most once each this long, and at most this many for a set piece and its rest
+  const STAMP_FOR = 2;                      // a rosette the pen has not written this long after its accent is let go
   const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on
 
   // ── The ground ──────────────────────────────────────────────────────────────
@@ -343,26 +351,26 @@
       // the lathe and the pen
       phi: 0, omega: TAU / TURN_S, omega0: 0, rock: 0, course: 3, coursePos: 3, home: -1, beltK: 0, beltCells: 0, voicedFor: 0, soundFor: 0,
       collarY: 0, collarV: 0, tipY: 0, tipV: 0, lift: 1, back: 0, travel: 0,
-      cell: -1, accN: 0, accGate: 0, accW: 0, accBeat: 0, accFine: 0, accFineN: 0, word: 0, wordMotif: 0, motifCells: 0, written: 0, dipFor: 0, stamp: 0,
+      cell: -1, accN: 0, accGate: 0, accW: 0, accBeat: 0, accFine: 0, accFineN: 0, word: 0, wordMotif: 0, motifCells: 0, written: 0, dipFor: 0, stamp: 0, stampAt: -Infinity, beltSide: 1,
       sm01: new Float64Array(VOICES), stage: 0, dipOn: 0, dipFrom: 0, dipTo: 0, dipAt: 0, dipClimb: 0, dipDrain: 0, dips: 0,
-      bead: BEAD[0], beadPress: 0, beadGather: 1,
+      bead: BEAD[0], beadAim: BEAD[0], beadPress: 0, beadGather: 1,
       // the set piece
       piece: NONE, thumpAt: -Infinity, restUntil: -Infinity, thumps: 0, reveals: 0, accents: 0, accentsHeld: 0, accentsNow: 0, lastAccent: -Infinity, resumes: 0, restarts: 0,
       groundTurn: 0, phiStop: 0, phiAim: 0, aimAt: 0, turned: 0, turnD: T.TURN_D[0], melt: 2, gloss: 0, gleam: 0, gleamX: -3, warmK: 0, dipped: 0, drained: 0, flown: 0, freshDone: 0,
       hero: 0, fresh: -1, flying: -1, flyPhi: 0, laidSlot: -1, made: 0,
       // the eggs' slots: 0 free, 1 the hero, 2 in the nest, 3 flying, 4 fresh, 5 laid in the moss (Egg count 0)
-      kind: new Uint8Array(SLOTS), ground: new Uint8Array(SLOTS), slotStyle: new Int8Array(SLOTS),
+      kind: new Uint8Array(SLOTS), ground: new Uint8Array(SLOTS), slotStyle: new Int8Array(SLOTS), wearAt: new Float64Array(SLOTS),
       DATA: new Float32Array(TW * TH * 4), dirty: new Uint8Array(TH), dirtyN: 0, full: 1, rowsSent: 0,
       // nest eggs, by slot
       neSeat: new Int8Array(SLOTS), neX: new Float64Array(SLOTS), neY: new Float64Array(SLOTS), neZ: new Float64Array(SLOTS), neYaw: new Float64Array(SLOTS), neSpin: new Float64Array(SLOTS),
       neFx: new Float64Array(SLOTS), neFy: new Float64Array(SLOTS), neFz: new Float64Array(SLOTS), neFyaw: new Float64Array(SLOTS), neMove: new Float64Array(SLOTS),
-      neRoll: new Float64Array(SLOTS), neRollV: new Float64Array(SLOTS), neHop: new Float64Array(SLOTS), neHopV: new Float64Array(SLOTS), neSink: new Float64Array(SLOTS), neRise: new Float64Array(SLOTS),
+      neRoll: new Float64Array(SLOTS), neRollV: new Float64Array(SLOTS), neHop: new Float64Array(SLOTS), neHopV: new Float64Array(SLOTS), neSink: new Float64Array(SLOTS), neSinkRate: new Float64Array(SLOTS), neRise: new Float64Array(SLOTS),
       neKickAt: new Float64Array(SLOTS), neKickAmp: new Float64Array(SLOTS), neGleamAt: new Float64Array(SLOTS), neDelay: new Float64Array(SLOTS),
       nestN: 0, seatN: 0, seatX: new Float64Array(NEST_MOST[0]), seatY: new Float64Array(NEST_MOST[0]), seatZ: new Float64Array(NEST_MOST[0]), seatYaw: new Float64Array(NEST_MOST[0]), seatLayer: new Uint8Array(NEST_MOST[0]),
       nestR: 0.56, nestK: 1, lastEggHop: -Infinity, nextSettle: 6, lastGleam: -Infinity, eggHops: 0, gleams: 0,
       // the hare
       hareMode: 'ears', hareAt: 0, hareX: TUFT[0], hareZ: TUFT[1], hareFade: 1, earL: 0, earR: 0, earLV: 0, earRV: 0, earLT: 0, earRT: 0, earUp: 1, earUpV: 0, earsTurned: -Infinity, nextTwitch: 4,
-      lastHop: -Infinity, lastSit: -Infinity, sitAt: -Infinity, hopAt: -Infinity, hopFrom: new Float64Array(2), hopTo: new Float64Array(2), boltPath: new Float64Array(8), boltHigh: 0, shiver: 0,
+      lastHop: -Infinity, lastSit: -Infinity, sitAt: -Infinity, hopAt: -Infinity, hopFrom: new Float64Array(2), hopTo: new Float64Array(2), boltPath: new Float64Array(8), boltHigh: 0, boltFrom: 0, boltLift0: 0, boltUp: 0, shiver: 0,
       hops: 0, sits: 0, bolts: 0, twitches: 0,
       // the catkins
       catN: 0, catX: new Float64Array(CAT_N[0]), catY: new Float64Array(CAT_N[0]), catZ: new Float64Array(CAT_N[0]), catAx: new Float64Array(CAT_N[0]), catAz: new Float64Array(CAT_N[0]),
@@ -476,16 +484,16 @@
   function layOut(st, small) {
     st.small = small ? 1 : 0; st.laid++;
     st.nc = COURSES[st.small]; st.ncell = CELLS[st.small]; st.cellDur = TURN_S / st.ncell;
-    st.kind.fill(0); st.ground.fill(0); st.slotStyle.fill(-1);
+    st.kind.fill(0); st.ground.fill(0); st.slotStyle.fill(-1); st.wearAt.fill(-1);
     st.DATA.fill(0); st.dirty.fill(0); st.dirtyN = 0; st.full = 1;
     st.hero = 0; st.kind[0] = 1; st.ground[0] = 0; st.stage = 0; st.dipOn = 0; st.dipFor = 0; st.dips = 0; st.fresh = -1; st.flying = -1; st.laidSlot = -1;
     st.course = Math.floor(st.nc / 2); st.coursePos = st.course; st.home = -1; st.beltK = 0; st.beltCells = 0; st.voicedFor = 0; st.soundFor = 0;
     st.collarY = courseY(st.course, st.nc); st.tipY = st.collarY; st.collarV = 0; st.tipV = 0; st.lift = 1; st.back = 0; st.travel = 0;
-    st.cell = -1; st.word = 0; st.wordMotif = 0; st.motifCells = 0; st.written = 0; st.stamp = 0; st.sm01.fill(0.5);
+    st.cell = -1; st.word = 0; st.wordMotif = 0; st.motifCells = 0; st.written = 0; st.stamp = 0; st.stampAt = -Infinity; st.beltSide = 1; st.sm01.fill(0.5);
     st.accN = st.accGate = st.accW = st.accBeat = st.accFine = st.accFineN = 0;
-    st.bead = BEAD[0]; st.beadPress = 0; st.beadGather = 1;
+    st.bead = BEAD[0]; st.beadAim = BEAD[0]; st.beadPress = 0; st.beadGather = 1;
     st.piece = NONE; st.melt = 2; st.gloss = 0; st.gleam = 0; st.warmK = 0;
-    for (const a of [st.neX, st.neY, st.neZ, st.neYaw, st.neSpin, st.neFx, st.neFy, st.neFz, st.neFyaw, st.neMove, st.neRoll, st.neRollV, st.neHop, st.neHopV, st.neSink, st.neRise, st.neKickAmp, st.neGleamAt, st.neDelay]) a.fill(0);
+    for (const a of [st.neX, st.neY, st.neZ, st.neYaw, st.neSpin, st.neFx, st.neFy, st.neFz, st.neFyaw, st.neMove, st.neRoll, st.neRollV, st.neHop, st.neHopV, st.neSink, st.neSinkRate, st.neRise, st.neKickAmp, st.neGleamAt, st.neDelay]) a.fill(0);
     st.neSeat.fill(-1); st.neKickAt.fill(-1); st.neGleamAt.fill(-10);
     layNest(st, nestOf(st.eggCount, st.small), true);
     layGrass(st);
@@ -559,12 +567,12 @@
   }
   function addNestEgg(st, seat, full) {
     const slot = freeSlot(st); if (slot < 0) return -1;
-    st.kind[slot] = 2; st.ground[slot] = st.groundTurn % 4; st.groundTurn++;
+    st.kind[slot] = 2; st.ground[slot] = st.groundTurn % 4; st.groundTurn++; st.wearAt[slot] = -1;
     synthEgg(st, slot, 5 + 13 * st.made++);
     seatOf(st, seat, SEAT);
     st.neSeat[slot] = seat; st.neX[slot] = st.neFx[slot] = SEAT[0]; st.neY[slot] = st.neFy[slot] = SEAT[1]; st.neZ[slot] = st.neFz[slot] = SEAT[2]; st.neYaw[slot] = st.neFyaw[slot] = SEAT[3];
     st.neSpin[slot] = hash01(slot + 31 * st.made, 3) * TAU; st.neMove[slot] = 1; st.neRoll[slot] = 0; st.neRollV[slot] = 0; st.neHop[slot] = 0; st.neHopV[slot] = 0;
-    st.neSink[slot] = 0; st.neRise[slot] = full ? 1 : 0; st.neKickAt[slot] = -1; st.neKickAmp[slot] = 0; st.neGleamAt[slot] = -10; st.neDelay[slot] = KICK[0] * hash01(slot, 11);
+    st.neSink[slot] = 0; st.neSinkRate[slot] = NEST_SINK; st.neRise[slot] = full ? 1 : 0; st.neKickAt[slot] = -1; st.neKickAmp[slot] = 0; st.neGleamAt[slot] = -10; st.neDelay[slot] = KICK[0] * hash01(slot, 11);
     return slot;
   }
   // The nest's twigs for its size: birch and willow twigs woven round, dry grass through them, a few loose ends (no closures, as Egg count
@@ -628,6 +636,14 @@
       const back = clamp(0.5 - (z - TUFT[1]) / 0.6, 0, 1);
       const h = (0.42 + 0.38 * r()) * (0.7 + 0.45 * back) * (1 - 0.45 * (rr / 0.42));
       put(x, z, r() * TAU, h, (0.02 + 0.012 * r()) * (small ? 1.7 : 1), (Math.cos(a) * 0.3 + (r() - 0.5) * 0.3) * (rr / 0.42 + 0.3), r() < 0.22 ? 1 : 0, r());
+    }
+    // the long grass the hare bolts through: from its tuft along the three bounds of its way, a little lower toward the end
+    const nRun = small ? 90 : 220, way = [0, 0, BOLT_PATH[0], BOLT_PATH[1], BOLT_PATH[2], BOLT_PATH[3], BOLT_PATH[4] * (small ? 0.55 / 0.75 : 1), BOLT_PATH[5]];
+    for (let j = 0; j < nRun; j++) {
+      const u = r() * 3, k = Math.min(2, Math.floor(u)), w = u - k, ax = way[2 * k], az = way[2 * k + 1], bx = way[2 * k + 2], bz = way[2 * k + 3];
+      const side = (r() - 0.5) * 0.32 * (1 - 0.25 * u / 3), dl = Math.hypot(bx - ax, bz - az) || 1, x = TUFT[0] + mix(ax, bx, w) - (bz - az) / dl * side, z = TUFT[1] + mix(az, bz, w) + (bx - ax) / dl * side;
+      const h = (BOLT_GRASS[0] + 0.12 * r()) * (1 - 0.5 * Math.abs(side) / 0.16) * (1 - 0.15 * u / 3);
+      put(x, z, r() * TAU, h, (0.02 + 0.012 * r()) * (small ? 1.7 : 1), (r() - 0.5) * 0.3, r() < 0.22 ? 1 : 0, r());
     }
     st.grassN = n;
   }
@@ -783,12 +799,12 @@
 
   // ── The pen ─────────────────────────────────────────────────────────────────
   function resetAcc(st) { st.accN = 0; st.accGate = 0; st.accW = 0; st.accBeat = 0; st.accFine = 0; st.accFineN = 0; }
+  // A voice's belt: a turn in its home course, then a turn in the course beside it on the side of it the pitch sits on (taken as that belt
+  // starts), and back; so the arm is never more than a course from where the pitch asks, and a higher voice's never under a lower one's.
   function beltCourse(st) {
-    for (let q = 0; q < BELTS.length; q++) {
-      const k = (st.beltK + q) % BELTS.length, c = st.home + BELTS[k];
-      if (c >= 0 && c < st.nc) { st.beltK = k; return c; }
-    }
-    return st.home;
+    if (st.beltK % 2 === 0) return st.home;
+    const c = st.home + st.beltSide;
+    return c >= 0 && c < st.nc ? c : st.home;
   }
   // The bend a cell is written with, from its fine pitch (the mean over the cell) against the voice's drone, in courses of seven (so the
   // small page's five courses bend as far for the same voice), as a share of the page's own course.
@@ -818,7 +834,7 @@
     if (!idle && st.sinceVoice > PITCH_REST[0]) { home = -1; if (st.gate < 0.5) { st.voicedFor = 0; st.soundFor = 0; } }
     else if (home < 0) { if (placed) home = clamp(Math.round(st.voiceK > 0.5 ? courseOf(st.fine, nc) : mid), 0, nc - 1); }
     else home = clamp(heldPlace(want, home), 0, nc - 1);
-    if (home !== st.home) { st.home = home; st.beltK = 0; st.beltCells = 0; }
+    if (home !== st.home) { st.home = home; st.beltK = 0; st.beltCells = 0; st.beltSide = courseOf(st.pitch, nc) >= home ? 1 : -1; }
     if (idle || st.home < 0 || music) st.course = clamp(Math.round(want), 0, nc - 1);
     else st.course = beltCourse(st);
     // the collar glides there on a damped spring; the tip follows it with a little play
@@ -864,14 +880,14 @@
     let bend = 0;
     if (idle) bend = BEND[0] * IDLE[1] * Math.sin(TAU * t / IDLE[2]);
     else if (st.accFineN > 0 && st.voiceK > 0.5 && !music) bend = bendOf(st.accFine / st.accFineN, st.drone);
-    if (motif === 3) { lo = 0.75; mi = 0.65; hi = 0.6; w = 1; bend = 0; }
+    if (motif === 3) { w = 1; bend = 0; }
     const cool = COOL[0] + COOL[1] * sstep(COOL[2], COOL[3], st.level);
     const stamp = phase(t, 1000);
     writeCell(st, st.hero, st.course, prev, sm, Math.max(0.02, w), bend, motif, st.stage, stamp, cool, lo, mi, hi);
     unifyPair(st, st.hero, st.course, prev);
     if (motif === 3) { if ((prev & 1) === 0) writeCell(st, st.hero, st.course, (prev + 1) % st.ncell, sm, 1, 0, 3, st.stage, stamp, cool, lo, mi, hi); st.stamp = 0; }
     st.written++; st.dipFor += st.cellDur;
-    if (!idle && !music && ++st.beltCells >= st.ncell) { st.beltK++; st.beltCells = 0; }
+    if (!idle && !music && ++st.beltCells >= st.ncell) { st.beltK++; st.beltCells = 0; st.beltSide = courseOf(st.pitch, nc) >= st.home ? 1 : -1; }
     if (st.dipFor >= DIP_EVERY && st.stage < 3 && !st.dipOn) { st.dipFor = 0; startDip(st, st.stage, st.stage + 1, t, DIP[0], DIP[1], 0); }
     resetAcc(st);
   }
@@ -902,7 +918,7 @@
   function ageOf(now, stamp) { const a = ((now - stamp) % 1000 + 1000) % 1000; return a > 999 ? 0 : a; }
   // The wear: once a second, a cell older than WEAR[1] (it wore away in the shader over the 20 s before) is cleared.
   function wearStep(st) {
-    if (Math.floor(st.clock) === Math.floor(st.clock - STEP)) return;
+    if (st.piece !== NONE || Math.floor(st.clock) === Math.floor(st.clock - STEP)) return;
     const now = phase(st.clock, 1000), D = st.DATA;
     for (let c = 0; c < st.nc; c++) for (let i = 0; i < st.ncell; i++) {
       const o = at(st.hero, c, i, 2);
@@ -920,13 +936,17 @@
   // The last dip and the reveal, from now: the lathe stops, the dip, the melt, the varnish, the flight to the nest, the fresh egg.
   function reveal(st) {
     const t = st.clock;
-    st.piece = STOP; st.thumpAt = t; st.reveals++; st.accentsNow = 0; st.dipped = 0; st.drained = 0; st.flown = 0; st.freshDone = 0; st.turned = 0;
+    st.piece = STOP; st.thumpAt = t; st.reveals++; st.accentsNow = 0; st.dipped = 0; st.drained = 0; st.flown = 0; st.freshDone = 0; st.turned = 0; st.stamp = 0;
     st.ground[st.hero] = st.groundTurn % 4; st.groundTurn++;
+    // the wear is held as it is at the knock, for good (the finished egg keeps it); what has worn away whole is let go
+    const now = phase(t, 1000), D = st.DATA;
+    st.wearAt[st.hero] = now;
+    for (let c = 0; c < st.nc; c++) for (let i = 0; i < st.ncell; i++) { const o = at(st.hero, c, i, 2); if (D[o] > 0 && ageOf(now, D[o + 3]) >= WEAR[1]) { D[o] = 0; markRow(st, st.hero * MAXC + c); } }
     st.omega0 = st.omega;
     if (st.dipOn) { if (t - st.dipAt >= st.dipClimb) st.stage = st.dipTo; st.dipOn = 0; }
     // the most-written side: the quarter turn with the most wax; it comes face-on when the turn from T.TURN ends (turnD)
     let best = -1, bestAt = 0;
-    const win = Math.round(st.ncell / 4), D = st.DATA;
+    const win = Math.round(st.ncell / 4);
     for (let i = 0; i < st.ncell; i++) {
       let sum = 0;
       for (let q = -win / 2; q < win / 2; q++) for (let c = 0; c < st.nc; c++) sum += D[at(st.hero, c, ((i + q) % st.ncell + st.ncell) % st.ncell, 2)];
@@ -935,8 +955,7 @@
     st.aimAt = TAU * (bestAt + 0.5) / st.ncell - Math.PI / 2;
     // the nest jolts; the hare's ears shoot up, and it bolts as Bunny chance says
     for (let k = 0; k < SLOTS; k++) if (isNest(st, k)) { st.neKickAt[k] = t + st.neDelay[k]; st.neKickAmp[k] = 1.6; }
-    st.earUpV += 6;
-    if (st.bunny > 0 && (st.hareMode === 'ears' || st.hareMode === 'hop' || st.hareMode === 'sit')) startBolt(st);
+    if (hareShown(st)) { st.earUpV += 6; startBolt(st); }
     st.shiver = 1;
   }
   // A peak while the set piece is on or in its rest: during it the nest eggs jump with one gleam and the ears flick; in the rest the pen
@@ -950,8 +969,8 @@
       for (let k = 0; k < SLOTS; k++) if (isNest(st, k)) { st.neKickAt[k] = t + st.neDelay[k]; st.neKickAmp[k] = 0.9; st.neHopV[k] = Math.max(st.neHopV[k], 0.9); n++; }
       if (n) { let q = Math.floor(rand(st) * n); for (let k = 0; k < SLOTS; k++) if (isNest(st, k) && q-- === 0) pick = k; }
       if (pick >= 0) { st.neGleamAt[pick] = t; st.gleams++; }
-      st.earLV += 5; st.earRV -= 5;
-    } else { st.stamp = 1; st.beadPress = 1; }
+      if (hareShown(st)) { st.earLV += 5; st.earRV -= 5; }
+    } else { st.stamp = 1; st.stampAt = t; st.beadPress = 1; }
   }
   // A speed profile with eased ends, a quarter each: the share of the way gone by f of the time (its peak speed 4/3 of the way over the
   // time).
@@ -996,7 +1015,7 @@
     if (since >= T.FRESH0 && !st.freshDone) {
       const slot = freeSlot(st);
       st.freshDone = 1;
-      if (slot >= 0) { clearSlot(st, slot); st.kind[slot] = 4; st.ground[slot] = 0; st.slotStyle[slot] = -1; st.fresh = slot; }
+      if (slot >= 0) { clearSlot(st, slot); st.kind[slot] = 4; st.ground[slot] = 0; st.slotStyle[slot] = -1; st.wearAt[slot] = -1; st.fresh = slot; }
     }
     if (since >= T.FLY1 && st.flying >= 0) landFlight(st);
     if (since >= T.FRESH1 && st.fresh >= 0) { st.hero = st.fresh; st.kind[st.hero] = 1; st.fresh = -1; st.stage = 0; st.cell = -1; st.word = 0; st.dipFor = 0; st.beltK = 0; st.beltCells = 0; }
@@ -1015,10 +1034,10 @@
   function makeRoom(st) {
     for (let k = 0; k < SLOTS; k++) {
       if (!isNest(st, k) || st.neSink[k] > 0) continue;
-      if (st.nestN === 0) { st.neSink[k] = 1e-4; continue; }
+      if (st.nestN === 0) { st.neSink[k] = 1e-4; st.neSinkRate[k] = NEST_SINK; continue; }
       st.neSeat[k]++;
       if (st.neSeat[k] < st.seatN) { st.neFx[k] = st.neX[k]; st.neFy[k] = st.neY[k]; st.neFz[k] = st.neZ[k]; st.neFyaw[k] = st.neYaw[k]; st.neMove[k] = 0; }
-      else st.neSink[k] = 1e-4;
+      else { st.neSink[k] = 1e-4; st.neSinkRate[k] = NEST_SINK; }
     }
   }
   // The flight lands: the finished egg lies at the front of the nest (or in the moss), keeping the style it was finished in.
@@ -1028,7 +1047,7 @@
     seatOf(st, 0, SEAT);
     st.neSeat[slot] = 0; st.neX[slot] = st.neFx[slot] = SEAT[0]; st.neY[slot] = st.neFy[slot] = SEAT[1]; st.neZ[slot] = st.neFz[slot] = SEAT[2]; st.neYaw[slot] = st.neFyaw[slot] = SEAT[3];
     st.neSpin[slot] = st.flyPhi + (T.FLY1 - T.HOLD1) * TAU / HOLD_TURN - SEAT[3];
-    st.neMove[slot] = 1; st.neRoll[slot] = 0; st.neRollV[slot] = 1.2; st.neHop[slot] = 0; st.neHopV[slot] = 0; st.neSink[slot] = 0; st.neRise[slot] = 1;
+    st.neMove[slot] = 1; st.neRoll[slot] = 0; st.neRollV[slot] = 1.2; st.neHop[slot] = 0; st.neHopV[slot] = 0; st.neSink[slot] = 0; st.neSinkRate[slot] = NEST_SINK; st.neRise[slot] = 1;
     st.neKickAt[slot] = -1; st.neKickAmp[slot] = 0; st.neGleamAt[slot] = -10; st.neDelay[slot] = KICK[0] * hash01(slot, 11);
     if (st.nestN === 0) st.laidSlot = slot;
   }
@@ -1044,10 +1063,16 @@
       for (let k = 0; k < SLOTS; k++) {
         if (!isNest(st, k) || st.neSink[k] > 0) continue;
         if (j < want) { st.kind[k] = 2; st.neSeat[k] = j; st.neFx[k] = st.neX[k]; st.neFy[k] = st.neY[k]; st.neFz[k] = st.neZ[k]; st.neFyaw[k] = st.neYaw[k]; st.neMove[k] = 0; j++; }
-        else st.neSink[k] = 1e-4;
+        else { st.neSink[k] = 1e-4; st.neSinkRate[k] = NEST_RATE; }
       }
-      for (; j < want; j++) if (addNestEgg(st, j, 0) < 0) break;
       st.laidSlot = -1;
+    }
+    // every seat of the nest holds an egg: one not yet filled (Egg count raised while the eggs it lowered still sink and hold their slots) is
+    // filled as soon as a slot is free
+    if (st.piece === NONE && st.nestN > 0) {
+      let held = 0;
+      for (let k = 0; k < SLOTS; k++) if (isNest(st, k) && st.neSink[k] === 0 && st.neSeat[k] < st.nestN) held |= 1 << st.neSeat[k];
+      for (let j = 0; j < st.nestN; j++) if (!(held & (1 << j)) && addNestEgg(st, j, 0) < 0) break;
     }
     for (let k = 0; k < SLOTS; k++) {
       if (!isNest(st, k)) continue;
@@ -1067,7 +1092,7 @@
         st.neX[k] = mix(st.neFx[k], SEAT[0], f); st.neY[k] = mix(st.neFy[k], SEAT[1], f) + 0.08 * Math.sin(Math.PI * f); st.neZ[k] = mix(st.neFz[k], SEAT[2], f); st.neYaw[k] = mix(st.neFyaw[k], SEAT[3], f);
       }
       if (st.neRise[k] < 1) st.neRise[k] = Math.min(1, st.neRise[k] + STEP * NEST_RATE);
-      if (st.neSink[k] > 0) { st.neSink[k] += STEP / 1.2; if (st.neSink[k] >= 1) { st.kind[k] = 0; st.neSeat[k] = -1; st.neSink[k] = 0; if (st.laidSlot === k) st.laidSlot = -1; } }
+      if (st.neSink[k] > 0) { st.neSink[k] += STEP * st.neSinkRate[k]; if (st.neSink[k] >= 1) { st.kind[k] = 0; st.neSeat[k] = -1; st.neSink[k] = 0; if (st.laidSlot === k) st.laidSlot = -1; } }
     }
     // a nest egg settles with a tiny rock every 5 to 8 s
     if (t > st.nextSettle) {
@@ -1096,14 +1121,32 @@
   const HOP_G = 9.8 * 0.55;                 // a hop's fall: a little slower than the world's, so it reads
 
   // ── The hare ────────────────────────────────────────────────────────────────
+  const hareShown = (st) => st.bunny > 0 && (st.hareMode === 'ears' || st.hareMode === 'hop' || st.hareMode === 'sit');
+  // Where a hop has the hare at time t: x, z, how low (its lift) and how far through it (0 to 1).
+  const HOPQ = new Float64Array(4);
+  function hopAt(st, t, out) {
+    const e = clamp((t - st.hopAt) / HOP_GAP[2], 0, 1), down = e < 0.3 ? ease(e / 0.3) : e > 0.7 ? 1 - ease((e - 0.7) / 0.3) : 1;
+    out[0] = mix(st.hopFrom[0], st.hopTo[0], sstep(0.25, 0.75, e)); out[1] = mix(st.hopFrom[1], st.hopTo[1], sstep(0.25, 0.75, e)); out[2] = -0.35 * down; out[3] = e;
+    return out;
+  }
+  // How far up a sitting hare is at time t (0 to 1).
+  function sitUp(st, t) { const e = (t - st.sitAt) / SIT[0]; return e < 0.2 ? ease(e / 0.2) : e > 0.8 ? 1 - ease((e - 0.8) / 0.2) : 1; }
+  // The bolt, from wherever the hare is (in its form, part way through a hop, or sitting up: it gathers from there over BOLT[0]), along its
+  // way through the long grass.
   function startBolt(st) {
+    const from = st.hareMode === 'sit' ? 2 : st.hareMode === 'hop' ? 1 : 0;
+    st.boltFrom = from; st.boltLift0 = 0; st.boltUp = 0;
+    if (from === 1) { hopAt(st, st.clock, HOPQ); st.hareX = HOPQ[0]; st.hareZ = HOPQ[1]; st.boltLift0 = HOPQ[2]; }
+    if (from === 2) st.boltUp = sitUp(st, st.clock);
     st.hareMode = 'bolt'; st.hareAt = st.clock + BOLT[0]; st.bolts++;
-    const x0 = st.hareX, z0 = st.hareZ, reach = st.small ? 0.55 : 0.75, P = st.boltPath;
-    P[0] = x0; P[1] = z0; P[2] = x0 + 0.32; P[3] = z0 - 0.3; P[4] = x0 + 0.5; P[5] = z0 - 0.62; P[6] = x0 + reach * 0.9; P[7] = z0 - 0.95;
+    const P = st.boltPath, reach = st.small ? 0.55 / 0.75 : 1;
+    P[0] = st.hareX; P[1] = st.hareZ; P[2] = TUFT[0] + BOLT_PATH[0]; P[3] = TUFT[1] + BOLT_PATH[1]; P[4] = TUFT[0] + BOLT_PATH[2]; P[5] = TUFT[1] + BOLT_PATH[3]; P[6] = TUFT[0] + BOLT_PATH[4] * reach; P[7] = TUFT[1] + BOLT_PATH[5];
     st.boltHigh = st.bunny >= 100 ? 1 : 0;
   }
+  // The ears at rest, as the hare comes (back) into its form: nothing left of their swing while it was away.
+  function earsAtRest(st) { st.earL = st.earR = st.earLV = st.earRV = st.earLT = st.earRT = 0; st.earUp = 0; st.earUpV = 0; }
   function hareReturn(st) {
-    st.hareMode = 'ears'; st.hareFade = 0; st.earUp = 0; st.earUpV = 0;
+    st.hareMode = 'ears'; st.hareFade = 0; earsAtRest(st);
     const a = st.clock * 1.7;
     st.hareX = TUFT[0] + 0.14 * Math.cos(a); st.hareZ = TUFT[1] + 0.06 * Math.sin(a);
   }
@@ -1111,7 +1154,7 @@
     const t = st.clock;
     st.shiver = settle(follow(st.shiver, 0, 2, 2));
     if (st.bunny <= 0) { if (st.hareMode !== 'bolt') { st.hareMode = 'none'; st.hareFade = 0; } }
-    else if (st.hareMode === 'none') { st.hareMode = 'ears'; st.hareFade = 0; }
+    else if (st.hareMode === 'none') { st.hareMode = 'ears'; st.hareFade = 0; earsAtRest(st); }
     if (st.hareMode === 'bolt') { if (t - st.hareAt > 3 * BOLT[1] + 0.25) { st.hareMode = 'gone'; st.hareFade = 0; } return; }
     if (st.hareMode === 'gone' || st.hareMode === 'none') return;
     st.hareFade = follow(st.hareFade, 1, 1.5, 1.5);
@@ -1169,14 +1212,15 @@
     // the egg's small rock in its ring after the stop (5 Hz, 0.02 radians)
     const since = st.clock - st.thumpAt;
     st.rock = since >= T.STOP && since < T.STOP + 1.4 ? T.ROCK[1] * Math.exp(-(since - T.STOP) * T.ROCK[2]) * Math.sin(TAU * T.ROCK[0] * (since - T.STOP)) : 0;
+    if (st.stamp && st.clock - st.stampAt > STAMP_FOR) st.stamp = 0;
     if (st.piece === NONE) penStep(st, how); else { st.cell = -1; st.word = 0; resetAcc(st); st.lift = follow(st.lift, 1, LIFT_RATE[0], LIFT_RATE[1]); }
     wearStep(st);
     // an ordinary dip finishing: the new stage (from when its waterline reaches the crown)
     if (st.dipOn === 1) { const d = dipState(st, st.clock); if (d[2]) { st.stage = st.dipTo; st.dipOn = 0; } else if (st.clock - st.dipAt >= st.dipClimb) st.stage = st.dipTo; }
-    // the bead: 0.25 in silence (breathing), 1 loud; up at 4 a second, down at 1.5; one press for an accent
+    // the bead: 0.25 in silence (breathing), 1 loud; followed twice over, up at 3 a second and down at 1.5; one press for an accent
     const breath = Math.sin(TAU * BEAD[5] * st.clock);
-    const want = mic ? (st.level < BEAD[4] ? BEAD[0] + BEAD[4] * breath : BEAD[0] + BEAD[1] * sstep(BEAD[4], 0.7, st.level)) : idle ? BEAD[6] + BEAD[7] * breath : BEAD[0] + BEAD[4] * breath;
-    st.bead = follow(st.bead, want, BEAD[2], BEAD[3]);
+    const want = mic ? (st.level < BEAD[8] ? BEAD[0] + BEAD[4] * breath : BEAD[0] + BEAD[1] * sstep(BEAD[8], 0.7, st.level)) : idle ? BEAD[6] + BEAD[7] * breath : BEAD[0] + BEAD[4] * breath;
+    st.beadAim = follow(st.beadAim, want, BEAD[2], BEAD[3]); st.bead = follow(st.bead, st.beadAim, BEAD[2], BEAD[3]);
     st.beadPress = settle(follow(st.beadPress, 0, 1.5, 1.5));
     // beats: the nest rocks (the low rows times the level); the hare hears strong syllables
     if (how.beat && mic) {
@@ -1251,7 +1295,7 @@
       eggM: new Float32Array(16 * SLOTS), iA: new Float32Array(4 * SLOTS), iB: new Float32Array(4 * SLOTS), iC: new Float32Array(4 * SLOTS), iD: new Float32Array(4 * SLOTS), iE: new Float32Array(4 * SLOTS), eggN: 0,
       standYaw: 0, collar: new Float64Array(4), armM: new Float32Array(16), stylusM: new Float32Array(16), bead: new Float64Array(4), beadE: 0, beadLight: new Float64Array(4),
       halo: new Float32Array(4 * HALOS), haloC: new Float32Array(3 * HALOS), ring: new Float64Array(5), key: 1,
-      harePos: new Float32Array(3 * HARE_V.total), hareNor: new Float32Array(3 * HARE_V.total), hareA: 0, hareDark: 1, hareRim: 0.3, hareCount: 0, hareShown: 0, wake: new Float32Array(16),
+      harePos: new Float32Array(3 * HARE_V.total), hareNor: new Float32Array(3 * HARE_V.total), hareA: 0, hareDark: 1, hareRim: 0.3, hareCut: -9, hareCount: 0, hareShown: 0, wake: new Float32Array(16),
       catM: new Float32Array(16 * 4 * CAT_N[0]), orbit: 0, clock: 0, sway: 0, shiver: 0, tex: 0,
       tip: new Float64Array(3), heroAt: new Float64Array(3), freshAt: new Float64Array(4), flyAt: new Float64Array(3),
     };
@@ -1259,14 +1303,25 @@
   const DP = new Float64Array(4), HPL = new Float64Array(3 * 4), HPF = new Float64Array(3 * 3), HSC = new Float64Array(3 * 3);
   // A pose of the hare, blended between two key poses by f: into POSE_BODY (x, y, a, b for each of its 11 spine points), HPF (the forelegs:
   // x, y, radius), HPL (the hind legs), HSC (the scut, three points round its middle).
-  const POSE_BODY = new Float64Array(4 * 11);
+  const POSE_BODY = new Float64Array(4 * 11), POSE_SCUT = new Float64Array(3);
+  function scutOf() { const sx = POSE_SCUT[0], sy = POSE_SCUT[1], sr = POSE_SCUT[2]; for (let i = 0; i < 3; i++) { HSC[3 * i] = sx - (i - 1) * sr * 0.6; HSC[3 * i + 1] = sy + (i - 1) * sr * 0.2; HSC[3 * i + 2] = sr * (i === 1 ? 1 : 0.7); } }
   function poseOf(a, b, f) {
     for (let i = 0; i < 11; i++) for (let k = 0; k < 4; k++) POSE_BODY[4 * i + k] = mix(a.body[i][k], b.body[i][k], f);
     for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) HPF[3 * i + k] = mix(a.fore[i][k], b.fore[i][k], f);
     for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) HPL[3 * i + k] = mix(a.hind[i][k], b.hind[i][k], f);
-    const sx = mix(a.scut[0], b.scut[0], f), sy = mix(a.scut[1], b.scut[1], f), sr = mix(a.scut[2], b.scut[2], f);
-    for (let i = 0; i < 3; i++) { HSC[3 * i] = sx - (i - 1) * sr * 0.6; HSC[3 * i + 1] = sy + (i - 1) * sr * 0.2; HSC[3 * i + 2] = sr * (i === 1 ? 1 : 0.7); }
+    for (let k = 0; k < 3; k++) POSE_SCUT[k] = mix(a.scut[k], b.scut[k], f);
+    scutOf();
   }
+  // The pose as it is, eased toward the key pose b by f.
+  function poseToward(b, f) {
+    for (let i = 0; i < 11; i++) for (let k = 0; k < 4; k++) POSE_BODY[4 * i + k] = mix(POSE_BODY[4 * i + k], b.body[i][k], f);
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) HPF[3 * i + k] = mix(HPF[3 * i + k], b.fore[i][k], f);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) HPL[3 * i + k] = mix(HPL[3 * i + k], b.hind[i][k], f);
+    for (let k = 0; k < 3; k++) POSE_SCUT[k] = mix(POSE_SCUT[k], b.scut[k], f);
+    scutOf();
+  }
+  // An angle turned the shorter way from a toward b by f.
+  function turnToward(a, b, f) { let d = (b - a) / TAU; d -= Math.round(d); return a + d * TAU * f; }
   // The hare's mesh is written into out.harePos and out.hareNor (world), point by point (hv the next).
   let hv = 0, hx0 = 0, hy0 = 0, hz0 = 0, hcy = 1, hsy = 0, hk0 = 1, hpos = null, hnor = null;
   function hput(lx, ly, lz, nx, ny, nz) {
@@ -1322,13 +1377,13 @@
   const HARE_TOPO = hareTopology();
   // One egg's numbers for the shell, at n: iA (slot, ground, style, stage), iB (waterline, dips to, wet, drained to), iC (melt, gloss,
   // gleam, gleam's place), iD (clip, live, fade, warmth), iE (style it fades from, how far).
-  function setEgg(out, n, slot, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3, d0, d1, d2, d3, e0, e1) {
+  function setEgg(out, n, slot, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3, d0, d1, d2, d3, e0, e1, e2) {
     const o = 4 * n;
     out.iA[o] = slot; out.iA[o + 1] = a1; out.iA[o + 2] = a2; out.iA[o + 3] = a3;
     out.iB[o] = b0; out.iB[o + 1] = b1; out.iB[o + 2] = b2; out.iB[o + 3] = b3;
     out.iC[o] = c0; out.iC[o + 1] = c1; out.iC[o + 2] = c2; out.iC[o + 3] = c3;
     out.iD[o] = d0; out.iD[o + 1] = d1; out.iD[o + 2] = d2; out.iD[o + 3] = d3;
-    out.iE[o] = e0; out.iE[o + 1] = e1; out.iE[o + 2] = 0; out.iE[o + 3] = 0;
+    out.iE[o] = e0; out.iE[o + 1] = e1; out.iE[o + 2] = e2; out.iE[o + 3] = 0;
   }
   function setHalo(out, i, x, y, z, size, c0, c1, c2, k) {
     out.halo[4 * i] = x; out.halo[4 * i + 1] = y; out.halo[4 * i + 2] = z; out.halo[4 * i + 3] = k > 0.003 ? size : 0;
@@ -1344,7 +1399,7 @@
       qEuler(Q1, st.rock, st.phi, st.rock * 0.6, 'YXZ');
       compose(out.eggM, 16 * n, Q1, 1, 1, 1, EGG.X, EGG.Y, EGG.Z);
       const live = st.piece === NONE || st.piece === STOP || st.piece === DIPPING ? 1 : 0, wet = st.dipOn === 2 ? 1 : 0;
-      setEgg(out, n++, hero, st.ground[hero], st.style, st.stage, dip[0], st.dipTo, wet, dip[1], st.melt, st.gloss, st.gleam, st.gleamX, -99, live, 1, st.warmK, st.styleFrom, st.styleMix);
+      setEgg(out, n++, hero, st.ground[hero], st.style, st.stage, dip[0], st.dipTo, wet, dip[1], st.melt, st.gloss, st.gleam, st.gleamX, -99, live, 1, st.warmK, st.styleFrom, st.styleMix, st.piece === NONE ? phase(t, 1000) : st.wearAt[hero]);
     }
     // the finished egg on its arc to the nest: lifted off its ring, along a gentle arc, laid on its side
     if (st.flying >= 0) {
@@ -1362,7 +1417,7 @@
       compose(out.eggM, 16 * n, Q1, sc, sc, sc, x, y, z);
       out.flyAt[0] = x; out.flyAt[1] = y; out.flyAt[2] = z;
       const fs = st.slotStyle[st.flying] >= 0 ? st.slotStyle[st.flying] : st.style;
-      setEgg(out, n++, st.flying, st.ground[st.flying], fs, 4, -1, 0, 0, 2, -1, 1, 0, -3, -99, 0, 1, 0, fs, 1);
+      setEgg(out, n++, st.flying, st.ground[st.flying], fs, 4, -1, 0, 0, 2, -1, 1, 0, -3, -99, 0, 1, 0, fs, 1, st.wearAt[st.flying]);
     }
     // the fresh egg, lowered into the ring from just above it, fading in
     if (st.fresh >= 0) {
@@ -1371,7 +1426,7 @@
       qEuler(Q1, 0, st.phi, 0, 'YXZ');
       compose(out.eggM, 16 * n, Q1, 1, 1, 1, EGG.X, y, EGG.Z);
       out.freshAt[0] = EGG.X; out.freshAt[1] = y; out.freshAt[2] = EGG.Z; out.freshAt[3] = a;
-      setEgg(out, n++, st.fresh, 0, st.style, 0, -1, 0, 0, 2, 2, 0, 0, -3, -99, 1, a, 0, st.style, 1);
+      setEgg(out, n++, st.fresh, 0, st.style, 0, -1, 0, 0, 2, 2, 0, 0, -3, -99, 1, a, 0, st.style, 1, -1);
     } else out.freshAt[3] = 0;
     // the nest's eggs, lying on their sides
     for (let k = 0; k < SLOTS; k++) {
@@ -1385,7 +1440,7 @@
       compose(out.eggM, 16 * n, Q3, S, S, S, NEST[0] + st.neX[k], st.neY[k] + st.neHop[k] + sinkY + riseY, NEST[1] + st.neZ[k]);
       const ge = t - st.neGleamAt[k], gl = ge >= 0 && ge < GLEAM[1] ? Math.sin(Math.PI * ge / GLEAM[1]) : 0;
       const sty = st.slotStyle[k] >= 0 ? st.slotStyle[k] : MIXED;
-      setEgg(out, n++, k, st.ground[k], sty, 4, -1, 0, 0, 2, -1, 1, gl * 0.8, -1.4 + 2.8 * clamp(ge / GLEAM[1], 0, 1), st.neSink[k] > 0 || st.neRise[k] < 1 ? 0.005 : -99, 0, 1, 0, sty, 1);
+      setEgg(out, n++, k, st.ground[k], sty, 4, -1, 0, 0, 2, -1, 1, gl * 0.8, -1.4 + 2.8 * clamp(ge / GLEAM[1], 0, 1), st.neSink[k] > 0 || st.neRise[k] < 1 ? 0.005 : -99, 0, 1, 0, sty, 1, st.wearAt[k]);
     }
     out.eggN = n;
     out.standYaw = st.phi;
@@ -1424,35 +1479,42 @@
   function dressHare(out, st) {
     const t = st.clock, small = st.small, hk = small ? 1.35 : 1, earK = small ? 1.6 : 1, earLenK = small ? 1.15 : 1;
     for (let k = 0; k < 16; k++) out.wake[k] = k % 4 === 2 ? 1 : 0;
-    out.hareShown = 0; out.hareCount = 0; out.hareA = 0; out.hareDark = 1; out.hareRim = HARE_RIM[0];
+    out.hareShown = 0; out.hareCount = 0; out.hareA = 0; out.hareDark = 1; out.hareRim = HARE_RIM[0]; out.hareCut = -9;
     if (st.hareMode === 'none' || st.hareMode === 'gone') {
       // nothing shows: the ears are put out of sight, and nothing at all is drawn of them
       poseOf(HARE_POSES.alert, HARE_POSES.alert, 0); hareMesh(out, st.hareX, -3, st.hareZ, -1.87, hk, 0, 0, 0.25, 0.32, earK, earLenK, 1); out.hareCount = HARE_TOPO.earIndex;
       return;
     }
-    let x = st.hareX, z = st.hareZ, yaw = -1.87, lift = 0, all = false, alpha = st.hareFade, earBack = 0, dark = 1, wn = 0;
+    let x = st.hareX, z = st.hareZ, yaw = -1.87, lift = 0, all = false, alpha = st.hareFade, earBack = 0, dark = 1, wn = 0, cut = -9;
     poseOf(HARE_POSES.alert, HARE_POSES.alert, 0);
     if (st.hareMode === 'hop') {
-      const e = clamp((t - st.hopAt) / HOP_GAP[2], 0, 1), down = e < 0.3 ? ease(e / 0.3) : e > 0.7 ? 1 - ease((e - 0.7) / 0.3) : 1;
-      x = mix(st.hopFrom[0], st.hopTo[0], sstep(0.25, 0.75, e)); z = mix(st.hopFrom[1], st.hopTo[1], sstep(0.25, 0.75, e));
-      lift = -0.35 * down;
-      wn = setWake(out, wn, x, z, 0.22, 0.22 * Math.sin(Math.PI * e));
+      hopAt(st, t, HOPQ); x = HOPQ[0]; z = HOPQ[1]; lift = HOPQ[2];
+      wn = setWake(out, wn, x, z, 0.22, 0.22 * Math.sin(Math.PI * HOPQ[3]));
     } else if (st.hareMode === 'sit') {
-      const e = (t - st.sitAt) / SIT[0], up = e < 0.2 ? ease(e / 0.2) : e > 0.8 ? 1 - ease((e - 0.8) / 0.2) : 1;
+      const up = sitUp(st, t);
       poseOf(HARE_POSES.alert, HARE_POSES.sit, up); all = true; yaw = Math.PI * 0.8; dark = mix(1, 0.45, up);
     } else if (st.hareMode === 'bolt') {
-      const e = t - st.hareAt;
+      const e = t - st.hareAt, P = st.boltPath;
+      if (e < 0) {
+        // the wind-up: from where it was it gathers, turns to its way and drops into the grass (the grass's tops coming up over it): sitting
+        // up, the whole hare, its darkness easing back; in its form or part way through a hop, its ears, coming up where they are
+        const w = ease(1 + e / BOLT[0]), yawB = Math.atan2(-(P[3] - P[1]), P[2] - P[0]);
+        if (st.boltFrom === 2) { poseOf(HARE_POSES.alert, HARE_POSES.sit, st.boltUp); all = true; dark = mix(mix(1, 0.45, st.boltUp), 1, w); }
+        poseToward(HARE_POSES.gather, w); yaw = turnToward(st.boltFrom === 2 ? Math.PI * 0.8 : -1.87, yawB, w); lift = st.boltLift0 * (1 - w); cut = BOLT_GRASS[0] * w;
+      }
       if (e >= 0) {
-        const bound = Math.min(2, Math.floor(e / BOLT[1])), f = clamp((e - bound * BOLT[1]) / BOLT[1], 0, 1), P = st.boltPath;
+        const bound = Math.min(2, Math.floor(e / BOLT[1])), f = clamp((e - bound * BOLT[1]) / BOLT[1], 0, 1);
         const ax = P[2 * bound], az = P[2 * bound + 1], bx = P[2 * bound + 2], bz = P[2 * bound + 3];
         x = mix(ax, bx, f); z = mix(az, bz, f);
-        const high = bound === 2 && st.boltHigh ? 0.62 : 0.4;
-        lift = high * (small ? 0.8 : 1) * Math.sin(Math.PI * f) - 0.05;
+        // in the long grass a bound keeps the legs under its tops (only the back, the ears and the scut rise over them, the rest is not drawn);
+        // at Bunny chance 100 the third bound clears it, the whole hare seen
+        const clear = bound === 2 && st.boltHigh, high = clear ? BOLT_GRASS[2] * (small ? 0.8 : 1) : BOLT_GRASS[0] - BOLT_GRASS[1] * hk;
+        lift = high * Math.sin(Math.PI * f) - 0.05; cut = clear ? -9 : BOLT_GRASS[0];
         yaw = Math.atan2(-(bz - az), bx - ax);
         if (f < 0.18) poseOf(HARE_POSES.gather, HARE_POSES.stretch, ease(f / 0.18));
         else if (f > 0.72) poseOf(HARE_POSES.stretch, HARE_POSES.gather, ease((f - 0.72) / 0.28));
         else poseOf(HARE_POSES.stretch, HARE_POSES.stretch, 0);
-        all = true; earBack = 1;
+        all = true; earBack = bound === 0 ? ease(f / 0.18) : 1;
         alpha = bound === 2 ? 1 - sstep(0.35, 0.95, f) : 1;
         for (let q = 0; q <= bound; q++) { const age = e - (q + 1) * BOLT[1]; if (age > -BOLT[1]) wn = setWake(out, wn, P[2 * q + 2], P[2 * q + 3], 0.24, 0.3 * Math.max(0, 1 - Math.max(0, age) / BOLT[2])); }
         wn = setWake(out, wn, P[0], P[1], 0.26, 0.3 * Math.max(0, 1 - e / BOLT[2]));
@@ -1462,7 +1524,7 @@
     const tilt = mix(0.25, 1.35, earBack) - 0.15 * (earUp - 1), spread = 0.32 * (1 - 0.6 * earBack);
     const baseY = all ? Math.max(0, lift) : lift;
     hareMesh(out, x, baseY, z, yaw, hk, st.earL, st.earR, tilt, spread, earK, earLenK, earUp);
-    out.hareShown = alpha > 0.003 ? 1 : 0; out.hareA = alpha; out.hareDark = dark; out.hareRim = mix(HARE_RIM[0], HARE_RIM[1], (1 - dark) / 0.55);
+    out.hareShown = alpha > 0.003 ? 1 : 0; out.hareA = alpha; out.hareDark = dark; out.hareRim = mix(HARE_RIM[0], HARE_RIM[1], (1 - dark) / 0.55); out.hareCut = cut;
     out.hareCount = all ? HARE_TOPO.index.length : HARE_TOPO.earIndex;
   }
   function dressCatkins(out, st) {
@@ -1517,7 +1579,7 @@
     }`;
   // The shell: one shader for every egg (instanced). Per egg: iA (slot, ground, style, stage: 4 the knock's ground), iB (a dip's waterline,
   // the stage it dips to, wet (the knock's dip), where its film has drained to), iC (the melt's front, gloss, the gleam, where the gleam
-  // is), iD (clip below this world height, live (glow and wear), its fade, the warm ring), iE (the style it fades from, how far). The
+  // is), iD (clip below this world height, live (the fresh trail's glow), its fade, the warm ring), iE (the style it fades from, how far, the wear's clock). The
   // writing comes from a float texture: 4 texels a cell (rows 0-3, rows 4-7, weight / bend / motif*4+stage / written at, cooling / the
   // low, mid and high shares), a row of cells a course, 7 courses an egg.
   const SHELL_VDECL = `
@@ -1579,7 +1641,9 @@
       vec4 t3 = cellAt(slot, c, i, 3);
       float age = mod(uClock - t2.w + 1000.0, 1000.0); if (age > 999.0) age = 0.0;
       glow = live * (1.0 - smoothstep(0.0, t3.x, age));
-      float wear = live * smoothstep(${glf(WEAR[0])}, ${glf(WEAR[1])}, age);
+      // the wear, by the egg's own clock (the hero's now while it is written; a finished egg's held at its knock; none on one made at build)
+      float wAge = mod(vE.z - t2.w + 1000.0, 1000.0); if (wAge > 999.0) wAge = 0.0;
+      float wear = vE.z < -0.5 ? 0.0 : smoothstep(${glf(WEAR[0])}, ${glf(WEAR[1])}, wAge);
       vec4 tl = cellAt(slot, c, i - 1, 2), tr = cellAt(slot, c, i + 1, 2);
       bool okL = joins(t2, tl, m, motifOf(tl, style)), okR = joins(t2, tr, m, motifOf(tr, style));
       float aa = 0.7 * px, minW = uMinPx * px;
@@ -1757,7 +1821,7 @@
       shell = mix(shell, shell * 0.72, wet * (1.0 - rev));
       shell = mix(shell, groundK * (0.9 + 0.1 * vnoise3(vLoc * 60.0)), rev);
       vec3 waxC = mix(uWaxC, uAmberC, glow);
-      vec3 lineC = uDye[int(lineStage + 0.5)];
+      vec3 lineC = uDye[int(lineStage + 0.5)] * (1.0 - 0.75 * smoothstep(0.72, 0.92, e) * darkG);
       diffuseColor.rgb = mix(shell, mix(waxC, lineC, rev), wax);
       diffuseColor.a *= vD.z;
       float gloss = vC.y;
@@ -1785,7 +1849,8 @@
       // a pale shell's outline: its lit limb drawn down after lighting, so it keeps an edge over a light page
       gLimb = smoothstep(0.45, 0.9, e) * (1.0 - darkG);
       gEdge = smoothstep(0.86, 0.97, e) * darkG;
-      gCut = smoothstep(0.8, 0.95, e) * darkG;
+      float ramp = 1.0 - abs(2.0 * gloss - 1.0);
+      gCut = smoothstep(0.8 - 0.3 * ramp, 0.95, e) * darkG;
     }`;
   // Turned ash: long streaks of grain that turn with the wood.
   const WOOD_COLOR = `
@@ -1882,6 +1947,15 @@
     uniform vec3 uRingC; uniform float uRingIn;
     varying float vR;
     void main() { float t = (vR - uRingIn) / (1.0 - uRingIn); float g = exp(-t * 4.0) * smoothstep(0.0, 0.08, t) * (1.0 - t); gl_FragColor = vec4(uRingC * g * canvasMask(gl_FragCoord.xy), 1.0); }`;
+  // The eggs' shadow: each egg's clip (iD.x) and fade (iD.z), a texel of the shadow map kept where a hash of it is under the fade.
+  const EGG_DEPTH_VDECL = 'attribute vec4 iD; varying vec4 vD; varying float vWy;';
+  const EGG_DEPTH_VPROJ = `{ vec4 wp = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      wp = instanceMatrix * wp;
+    #endif
+      wp = modelMatrix * wp; vWy = wp.y; vD = iD; }`;
+  const EGG_DEPTH_FDECL = 'varying vec4 vD; varying float vWy; float shadeHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }';
+  const EGG_DEPTH_CUT = 'if (vWy < vD.x || shadeHash(floor(gl_FragCoord.xy)) >= vD.z) discard;';
   const LINGER = 0.001;                     // the kit's afterglow fades the last frames' light by this many more seconds: none lingers
 
   // ── The scene ───────────────────────────────────────────────────────────────
@@ -2036,7 +2110,7 @@
         uEdgeK: { value: V3(L(COL.ivoryEdge).map((v, i) => v / L(COL.ivory)[i])) }, uWaxC: { value: V3(L(COL.wax)) }, uAmberC: { value: V3(L(COL.amber)) }, uMeltC: { value: V3(L(COL.melt)) },
         uTime: { value: 0 }, uSway: { value: 0 }, uShiver: { value: 0 }, uWake: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
         uRingC: { value: new THREE.Vector3() }, uRingIn: { value: 0.66 }, uRes: { value: new THREE.Vector2(1, 1) },
-        uHareA: { value: 0 }, uHareDark: { value: 1 }, uHareRim: { value: 1 },
+        uHareA: { value: 0 }, uHareDark: { value: 1 }, uHareRim: { value: 1 }, uHareCut: { value: -9 },
       };
       const env = envCube(k);
 
@@ -2099,6 +2173,15 @@
       eggMesh = new THREE.InstancedMesh(eggGeo, eggMat, SLOTS);
       eggMesh.instanceMatrix = dyn(sent.eggM, 16);
       eggMesh.castShadow = true; eggMesh.receiveShadow = true; eggMesh.count = 0;
+      // its shadow: three's own depth material with each egg's fade and clip put on it (a dither against the fade), so an egg fading in (the
+      // fresh one) or rising or sinking (in the nest) casts only as much shadow as it shows
+      const eggDepth = k.keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+      eggDepth.customProgramCacheKey = () => 'easter-shell-depth';
+      eggDepth.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + EGG_DEPTH_VDECL).replace('#include <project_vertex>', '#include <project_vertex>\n' + EGG_DEPTH_VPROJ);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + EGG_DEPTH_FDECL).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + EGG_DEPTH_CUT);
+      };
+      eggMesh.customDepthMaterial = eggDepth;
       // the writing the pen has changed is sent a course at a time, just before the eggs are drawn
       eggMesh.onBeforeRender = (renderer) => sendRows(renderer);
 
@@ -2150,8 +2233,8 @@
       hareGeo.setIndex(HARE_TOPO.index);
       k.keep(hareGeo);
       const hareMat = k.keep(patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true, depthWrite: true }), 'hare', {
-        vdecl: 'attribute float aGlow; varying float vEarGlow;', vbegin: 'vEarGlow = aGlow;', fdecl: 'uniform float uHareA, uHareDark, uHareRim; varying float vEarGlow;',
-        color: 'diffuseColor.rgb *= uHareDark; diffuseColor.a *= uHareA;', emissive: HARE_EMIT }));
+        vdecl: 'attribute float aGlow; varying float vEarGlow, vHy;', vbegin: 'vEarGlow = aGlow; vHy = position.y;', fdecl: 'uniform float uHareA, uHareDark, uHareRim, uHareCut; varying float vEarGlow, vHy;',
+        color: 'diffuseColor.rgb *= uHareDark; diffuseColor.a *= uHareA * smoothstep(uHareCut - 0.02, uHareCut + 0.02, vHy); if (diffuseColor.a < 0.004) discard;', emissive: HARE_EMIT }));
       hareMesh3 = new THREE.Mesh(hareGeo, hareMat); hareMesh3.renderOrder = 3;
 
       // ── Added light: the bead's halo, the melt's ring ──
@@ -2213,7 +2296,7 @@
       // the hare (always drawn, so its program is made with the rest)
       hareGeo.attributes.position.needsUpdate = true; hareGeo.attributes.normal.needsUpdate = true;
       hareGeo.setDrawRange(0, Math.max(3, sent.hareCount));
-      U.uHareA.value = sent.hareA; U.uHareDark.value = sent.hareDark; U.uHareRim.value = sent.hareRim;
+      U.uHareA.value = sent.hareA; U.uHareDark.value = sent.hareDark; U.uHareRim.value = sent.hareRim; U.uHareCut.value = sent.hareCut;
       // the catkins
       blobMesh.instanceMatrix.array.set(sent.catM.subarray(0, 16 * 4 * wax.catN));
       range(blobMesh.instanceMatrix, 4 * wax.catN);
@@ -2301,12 +2384,12 @@
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE, CLEAR_RATE, EVEN, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD,
     PITCH_ONSET, PITCH_RATE, FINE_RATE, DRONE_RATE, PITCH_REST, EGG, R0, V0, V1, TURN_S, TURN_MOST, HOLD_TURN, COURSES, CELLS, MIN_PX, SLOTS, MAXC, MAXCELL, TPC, TW, TH, RING_Y, RING_R, POST, POST_H,
     COURSE_OF, PLACE_EDGE, COLLAR, TIP, TRAVEL, PLACE_AFTER, SOUND_AFTER, LIFT_RATE, MOTIF, WEIGHT, HEIGHT, BEND, BEAT_BOLD, DIP_EVERY, DIP, WEAR, COOL, BELTS, IDLE, IDLE_LEVEL, BEAD,
-    NEST, NEST_EGG, NEST_RATE, ROCK, KICK, HOP, SETTLE_ROCK, GLEAM, TUFT, EAR_SPRING, TWITCH, HOP_GAP, SIT, LOUD_SYL, BOLT, CAT, CAT_N, STYLE_FADE, DRIFT_RATE,
+    NEST, NEST_EGG, NEST_RATE, NEST_SINK, ROCK, KICK, HOP, SETTLE_ROCK, GLEAM, TUFT, EAR_SPRING, TWITCH, HOP_GAP, SIT, LOUD_SYL, BOLT, BOLT_PATH, BOLT_GRASS, CAT, CAT_N, STYLE_FADE, DRIFT_RATE, STAMP_FOR,
     NONE, STOP, DIPPING, MELT, VARNISH, HOLD, TO_NEST, FRESH, STAGE_NAMES, T, FRESH_FALL, REST, ACCENT, MIC_REARM, MOSS, HAZEL, COL, DYES, HALOS, HARE_POSES, HARE_V, EAR, LINGER,
     frameFor, project, orbitAt, eggCountOf, nestOf, styleOf, bunnyOf, sensOf, driftOf, runOf, loudness, settle, hash01, lin, phase, follow, eggR, courseV, courseY, courseOf, heldPlace,
     mossR, mossY, catmull, qEuler, qAxis, qMul, qUnit, qSlerp, qApply, compose, hareTopology,
     createWax, lay, layOut, fit, rand, at, writeCell, unifyPair, heightOf, synthEgg, seatsFor, seatOf, addNestEgg, voiceStep, pitchAbove, hear, levels, looks, snapLooks,
-    bendOf, penStep, scoreOf, startDip, dipState, wearStep, thump, reveal, accent, trapez, pieceStep, makeRoom, landFlight, nestStep, nestBeat, startBolt, hareReturn, hareStep, hareHears,
+    bendOf, beltCourse, penStep, scoreOf, startDip, dipState, ageOf, wearStep, thump, reveal, accent, trapez, pieceStep, makeRoom, landFlight, nestStep, nestBeat, hopAt, sitUp, startBolt, hareReturn, hareStep, hareHears,
     catkinStep, stepWax, advance, micOpening, heedMachine, createSheet, poseOf, hareMesh, dress, definition,
   };
 })();
