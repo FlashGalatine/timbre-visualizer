@@ -10,6 +10,44 @@ traceability.
 
 ## [Unreleased]
 
+St Patrick's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
+`overlay/shamrocks.js`; changed: `overlay/factories/st-patricks-shamrocks.js`, the three overlay
+pages and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to
+re-paste into Streamer.bot.
+
+### Added
+
+- **St Patrick's Day settings**: `showerSensitivity` (0 to 100, default 50: how hard a thump of the
+  mic must be to bring the sun-shower; never at 0) and `cameraDrift` (0 to 100, default 50; moved in
+  one go, the camera follows slowly), and the shared Scene placement sliders. What the new effect is
+  made of is in `overlay/shamrocks.js` (`TimbreShamrocks`), loaded by all three overlay pages and by
+  `verify` under Node, and documented in `docs/EFFECTS.md` ("St Patrick's Day").
+
+### Changed
+
+- **St Patrick's Day is now the rainbow's end**, a scene on the scene kit. The falling shamrocks,
+  the flat rainbow and the pot in the corner are gone. A strip of turf runs along a short dry-stone
+  wall, white clover grows along its foot, an old black pot of gold sits at its right-hand end, a
+  fine shower falls over it and a rainbow stands in the rain; the backdrop is your stream's own. The
+  rainbow is your voice: its eight colours each hear one part of the sound, from about 84 Hz (red,
+  outside) to 4.4 kHz (violet, inside), so the shape of your voice shows as the bow's colour
+  balance; your pitch sets how high the bow stands and which colour leads (a 150 Hz voice holds a
+  low bow led by orange, a 220 Hz voice a tall one led by green), read above what sounds under your
+  voice as Valentine's Day reads it. How loud you are is the sun and the bow's strength; your
+  syllables are the shower, and the wall gets wet and stays wet a while, so a minute of talk looks
+  different from the first seconds. A loud syllable sends a swell of colour down the bow's right leg
+  and the gold stirs (Gold rate). Music is a double rainbow. In silence a drizzle falls, a ghost of
+  the bow stands and the clover folds up and dozes, as white clover does at night. A thump of the mic
+  brings the sun-shower: a squall sweeps in and drains the bow, the sun breaks through, the bow is
+  redrawn from its far foot and comes down into the pot, the gold glows and spills into the clover,
+  a four-leaf clover unfolds by the pot, and by about 10 s it has cleared and answers your voice
+  again; in ordinary talk the bow's foot stands just off the pot. Over a light backdrop the bow is
+  a watercolour band darker than the page. The settings keep their names and saved values:
+  Shamrock density is how much clover grows, Rainbow saturation how much colour the bow carries (a
+  white fogbow at 0), Gold rate how lively the gold is (how many coins hop and spill). The light
+  never pulses more than twice in any second. Trail veil no longer changes this effect, and the
+  palette does not recolour it.
+
 ## [1.0.424] — 2026-12-07
 
 Valentine's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
