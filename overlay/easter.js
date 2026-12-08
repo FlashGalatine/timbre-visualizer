@@ -924,7 +924,7 @@
     st.ground[st.hero] = st.groundTurn % 4; st.groundTurn++;
     st.omega0 = st.omega;
     if (st.dipOn) { if (t - st.dipAt >= st.dipClimb) st.stage = st.dipTo; st.dipOn = 0; }
-    // the most-written side: the quarter turn with the most wax; it comes face-on by T.TURN + T.TURN_D
+    // the most-written side: the quarter turn with the most wax; it comes face-on when the turn from T.TURN ends (turnD)
     let best = -1, bestAt = 0;
     const win = Math.round(st.ncell / 4), D = st.DATA;
     for (let i = 0; i < st.ncell; i++) {
@@ -2299,7 +2299,7 @@
   globalThis.TimbreEaster = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, SMALL_H, NEST_MOST, STRIPES, EARS, TEETH, MIXED, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE, CLEAR_RATE, EVEN, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD,
-    PITCH_ONSET, PITCH_RATE, FINE_RATE, PITCH_REST, EGG, R0, V0, V1, TURN_S, TURN_MOST, HOLD_TURN, COURSES, CELLS, MIN_PX, SLOTS, MAXC, MAXCELL, TPC, TW, TH, RING_Y, RING_R, POST, POST_H,
+    PITCH_ONSET, PITCH_RATE, FINE_RATE, DRONE_RATE, PITCH_REST, EGG, R0, V0, V1, TURN_S, TURN_MOST, HOLD_TURN, COURSES, CELLS, MIN_PX, SLOTS, MAXC, MAXCELL, TPC, TW, TH, RING_Y, RING_R, POST, POST_H,
     COURSE_OF, PLACE_EDGE, COLLAR, TIP, TRAVEL, PLACE_AFTER, SOUND_AFTER, LIFT_RATE, MOTIF, WEIGHT, HEIGHT, BEND, BEAT_BOLD, DIP_EVERY, DIP, WEAR, COOL, BELTS, IDLE, IDLE_LEVEL, BEAD,
     NEST, NEST_EGG, NEST_RATE, ROCK, KICK, HOP, SETTLE_ROCK, GLEAM, TUFT, EAR_SPRING, TWITCH, HOP_GAP, SIT, LOUD_SYL, BOLT, CAT, CAT_N, STYLE_FADE, DRIFT_RATE,
     NONE, STOP, DIPPING, MELT, VARNISH, HOLD, TO_NEST, FRESH, STAGE_NAMES, T, FRESH_FALL, REST, ACCENT, MIC_REARM, MOSS, HAZEL, COL, DYES, HALOS, HARE_POSES, HARE_V, EAR, LINGER,
