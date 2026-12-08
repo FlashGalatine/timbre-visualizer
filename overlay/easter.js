@@ -140,7 +140,10 @@
   const V0 = 0.12, V1 = 0.86;               // the ruled band, from the foot ring to the shoulder ring (of the egg's height)
   const TURN_S = 16, TURN_MOST = 6, HOLD_TURN = 24;   // the lathe: a turn in 16 s; never faster than a turn in 6 s; the finished egg's turn in its hold
   const COURSES = [7, 5], CELLS = [64, 24]; // the courses, and the cells a turn, on the 1920 and 1440 pages and on the small one
-  const MIN_PX = [0.75, 1.0];               // no stroke under twice this many pixels (half-widths): 1.5 px, and 2 px on the small page
+  const MIN_PX = [0.75, 1.0];               // no stroke under twice this many pixels of the page (half-widths): 1.5 px, and 2 px on the small page
+  // The stroke floor the shell is told, in the pixels it is drawn in: the kit draws a canvas under 520 high `scale` times over (its
+  // renderScale: 4 on the small page), so a page pixel is `scale` of them.
+  function minPxOf(small, scale) { return MIN_PX[small ? 1 : 0] * Math.max(1, scale || 1); }
   const SLOTS = 14, MAXC = 7, MAXCELL = 64, TPC = 4, TW = MAXCELL * TPC, TH = SLOTS * MAXC;   // the writing's texture: a row a course, 4 texels a cell
   const RING_Y = 0.5, RING_R = 0.36;        // the stand's ring: how high, how wide
   const POST = [-1.25, -0.25], POST_H = 1.9;   // the turned post at the left
@@ -193,8 +196,12 @@
   const BOLT = [0.3, 0.4, 0.8];             // the bolt starts this long after the knock, each of its three bounds this long; the grass's wake closes over this
   // the bolt's way, from the tuft (each bound's end); the long grass it runs through, this high (the hare is not drawn under its tops, so
   // only its back, ears and scut rise over them), and how high a bound in it goes (by its legs' reach, so they stay under); the third bound
-  // clears the grass at Bunny chance 100, this high
-  const BOLT_PATH = [0.32, -0.3, 0.5, -0.62, 0.675, -0.95], BOLT_GRASS = [0.5, 0.2, 0.62];
+  // clears the grass at Bunny chance 100, this high; on the small page the long grass and the bounds are BOLT_SMALL times as high (as the
+  // hare is larger there), so the grass is seen over the nest's larger eggs
+  const BOLT_PATH = [0.32, -0.3, 0.5, -0.62, 0.675, -0.95], BOLT_GRASS = [0.5, 0.2, 0.62], BOLT_SMALL = 1.35;
+  // The long grass's tops, where the bolting hare is cut, on the page (the small one if small), at u of the way along its three bounds (0 to
+  // 3: the grass is laid a little lower toward the end).
+  function grassTop(small, u) { return BOLT_GRASS[0] * (small ? BOLT_SMALL : 1) * (1 - 0.15 * clamp(u, 0, 3) / 3); }
   const CAT = [1.1, 0.22, 0.45, 0.6, 1.6];  // a catkin's spring (Hz, damping ratio); the treble that shivers them, at most each this long, this hard
   const CAT_N = [14, 8];                    // catkins on the 1920 and 1440 pages and on the small one
 
@@ -638,11 +645,11 @@
       put(x, z, r() * TAU, h, (0.02 + 0.012 * r()) * (small ? 1.7 : 1), (Math.cos(a) * 0.3 + (r() - 0.5) * 0.3) * (rr / 0.42 + 0.3), r() < 0.22 ? 1 : 0, r());
     }
     // the long grass the hare bolts through: from its tuft along the three bounds of its way, a little lower toward the end
-    const nRun = small ? 90 : 220, way = [0, 0, BOLT_PATH[0], BOLT_PATH[1], BOLT_PATH[2], BOLT_PATH[3], BOLT_PATH[4] * (small ? 0.55 / 0.75 : 1), BOLT_PATH[5]];
+    const nRun = small ? 150 : 220, way = [0, 0, BOLT_PATH[0], BOLT_PATH[1], BOLT_PATH[2], BOLT_PATH[3], BOLT_PATH[4] * (small ? 0.55 / 0.75 : 1), BOLT_PATH[5]];
     for (let j = 0; j < nRun; j++) {
       const u = r() * 3, k = Math.min(2, Math.floor(u)), w = u - k, ax = way[2 * k], az = way[2 * k + 1], bx = way[2 * k + 2], bz = way[2 * k + 3];
       const side = (r() - 0.5) * 0.32 * (1 - 0.25 * u / 3), dl = Math.hypot(bx - ax, bz - az) || 1, x = TUFT[0] + mix(ax, bx, w) - (bz - az) / dl * side, z = TUFT[1] + mix(az, bz, w) + (bx - ax) / dl * side;
-      const h = (BOLT_GRASS[0] + 0.12 * r()) * (1 - 0.5 * Math.abs(side) / 0.16) * (1 - 0.15 * u / 3);
+      const h = (grassTop(small, u) + 0.12 * r() * (1 - 0.15 * u / 3) * (small ? BOLT_SMALL : 1)) * (1 - 0.5 * Math.abs(side) / 0.16);
       put(x, z, r() * TAU, h, (0.02 + 0.012 * r()) * (small ? 1.7 : 1), (r() - 0.5) * 0.3, r() < 0.22 ? 1 : 0, r());
     }
     st.grassN = n;
@@ -800,7 +807,8 @@
   // ── The pen ─────────────────────────────────────────────────────────────────
   function resetAcc(st) { st.accN = 0; st.accGate = 0; st.accW = 0; st.accBeat = 0; st.accFine = 0; st.accFineN = 0; }
   // A voice's belt: a turn in its home course, then a turn in the course beside it on the side of it the pitch sits on (taken as that belt
-  // starts), and back; so the arm is never more than a course from where the pitch asks, and a higher voice's never under a lower one's.
+  // starts), and back; so the arm is never more than a course from where the pitch asks, and of two voices more than two courses apart the
+  // higher's arm is never under the lower's (voices closer than that can write in each other's courses: the arm shows a pitch to a course).
   function beltCourse(st) {
     if (st.beltK % 2 === 0) return st.home;
     const c = st.home + st.beltSide;
@@ -1150,17 +1158,19 @@
     const a = st.clock * 1.7;
     st.hareX = TUFT[0] + 0.14 * Math.cos(a); st.hareZ = TUFT[1] + 0.06 * Math.sin(a);
   }
+  // The ears coming up on their spring (2 Hz, damping ratio 0.5): out of the grass as the hare comes back, and shooting up at the knock.
+  function earUpStep(st) { const wu = TAU * 2; st.earUpV += (wu * wu * (1 - st.earUp) - 2 * 0.5 * wu * st.earUpV) * STEP; st.earUp += st.earUpV * STEP; }
   function hareStep(st) {
     const t = st.clock;
     st.shiver = settle(follow(st.shiver, 0, 2, 2));
     if (st.bunny <= 0) { if (st.hareMode !== 'bolt') { st.hareMode = 'none'; st.hareFade = 0; } }
     else if (st.hareMode === 'none') { st.hareMode = 'ears'; st.hareFade = 0; earsAtRest(st); }
-    if (st.hareMode === 'bolt') { if (t - st.hareAt > 3 * BOLT[1] + 0.25) { st.hareMode = 'gone'; st.hareFade = 0; } return; }
+    // (the knock's shoot-up plays out through the bolt's wind-up, until the first bound)
+    if (st.hareMode === 'bolt') { if (t < st.hareAt) earUpStep(st); if (t - st.hareAt > 3 * BOLT[1] + 0.25) { st.hareMode = 'gone'; st.hareFade = 0; } return; }
     if (st.hareMode === 'gone' || st.hareMode === 'none') return;
     st.hareFade = follow(st.hareFade, 1, 1.5, 1.5);
     // the ears: up, swivelling one at a time; a loud syllable turns them to the egg; they settle after 2 s
-    const wu = TAU * 2;
-    st.earUpV += (wu * wu * (1 - st.earUp) - 2 * 0.5 * wu * st.earUpV) * STEP; st.earUp += st.earUpV * STEP;
+    earUpStep(st);
     if (t > st.nextTwitch) { if (rand(st) < 0.5) st.earLT = (rand(st) - 0.5) * 1.6; else st.earRT = (rand(st) - 0.5) * 1.6; st.nextTwitch = t + TWITCH[0] + TWITCH[1] * rand(st); st.twitches++; }
     if (t - st.earsTurned > 2) { st.earLT *= Math.exp(-0.4 * STEP); st.earRT *= Math.exp(-0.4 * STEP); }
     const w = TAU * EAR_SPRING[0], z = EAR_SPRING[1];
@@ -1500,16 +1510,16 @@
         // up, the whole hare, its darkness easing back; in its form or part way through a hop, its ears, coming up where they are
         const w = ease(1 + e / BOLT[0]), yawB = Math.atan2(-(P[3] - P[1]), P[2] - P[0]);
         if (st.boltFrom === 2) { poseOf(HARE_POSES.alert, HARE_POSES.sit, st.boltUp); all = true; dark = mix(mix(1, 0.45, st.boltUp), 1, w); }
-        poseToward(HARE_POSES.gather, w); yaw = turnToward(st.boltFrom === 2 ? Math.PI * 0.8 : -1.87, yawB, w); lift = st.boltLift0 * (1 - w); cut = BOLT_GRASS[0] * w;
+        poseToward(HARE_POSES.gather, w); yaw = turnToward(st.boltFrom === 2 ? Math.PI * 0.8 : -1.87, yawB, w); lift = st.boltLift0 * (1 - w); cut = grassTop(small, 0) * w;
       }
       if (e >= 0) {
         const bound = Math.min(2, Math.floor(e / BOLT[1])), f = clamp((e - bound * BOLT[1]) / BOLT[1], 0, 1);
         const ax = P[2 * bound], az = P[2 * bound + 1], bx = P[2 * bound + 2], bz = P[2 * bound + 3];
         x = mix(ax, bx, f); z = mix(az, bz, f);
         // in the long grass a bound keeps the legs under its tops (only the back, the ears and the scut rise over them, the rest is not drawn);
-        // at Bunny chance 100 the third bound clears it, the whole hare seen
-        const clear = bound === 2 && st.boltHigh, high = clear ? BOLT_GRASS[2] * (small ? 0.8 : 1) : BOLT_GRASS[0] - BOLT_GRASS[1] * hk;
-        lift = high * Math.sin(Math.PI * f) - 0.05; cut = clear ? -9 : BOLT_GRASS[0];
+        // at Bunny chance 100 the third bound leaps clear of them, the whole hare seen at its top (it rises out of the grass and drops back in)
+        const top = grassTop(small, bound + f), clear = bound === 2 && st.boltHigh, high = clear ? BOLT_GRASS[2] * (small ? 0.8 * BOLT_SMALL : 1) : top - BOLT_GRASS[1] * hk;
+        lift = high * Math.sin(Math.PI * f) - 0.05; cut = top;
         yaw = Math.atan2(-(bz - az), bx - ax);
         if (f < 0.18) poseOf(HARE_POSES.gather, HARE_POSES.stretch, ease(f / 0.18));
         else if (f > 0.72) poseOf(HARE_POSES.stretch, HARE_POSES.gather, ease((f - 0.72) / 0.28));
@@ -1520,7 +1530,8 @@
         wn = setWake(out, wn, P[0], P[1], 0.26, 0.3 * Math.max(0, 1 - e / BOLT[2]));
       }
     }
-    const earUp = st.hareMode === 'bolt' ? 1 : clamp(st.earUp, 0, 1.3);
+    // (the ears shoot up at the knock, through the wind-up; on the bounds they are laid back)
+    const earUp = st.hareMode === 'bolt' && t >= st.hareAt ? 1 : clamp(st.earUp, 0, 1.3);
     const tilt = mix(0.25, 1.35, earBack) - 0.15 * (earUp - 1), spread = 0.32 * (1 - 0.6 * earBack);
     const baseY = all ? Math.max(0, lift) : lift;
     hareMesh(out, x, baseY, z, yaw, hk, st.earL, st.earR, tilt, spread, earK, earLenK, earUp);
@@ -1837,7 +1848,9 @@
       }
       em += vec3(0.85, 0.88, 0.92) * men * 0.22;
       float gx = (vWorld.x - vCenter.x) / (0.55 * vScale);
-      em += vec3(1.0, 0.96, 0.88) * exp(-pow((gx - vC.w) / 0.17, 2.0)) * vC.z * ndv * 0.45;
+      // (the varnish's gleam kept off a dark egg's outer half, fading out from half way to the limb, so as it passes the limb the outline
+      // holds over a light page: on the small page the outline's few pixels reach that far in)
+      em += vec3(1.0, 0.96, 0.88) * exp(-pow((gx - vC.w) / 0.17, 2.0)) * vC.z * ndv * 0.45 * (1.0 - darkG * smoothstep(0.15, 0.5, e));
       em += shell * 0.035 * (1.0 - rev);
       // a dark ground's edge: the varnish (or the wet dye) catching the pale sky at grazing angles, in a band just inside the outline, so a
       // dark egg keeps its outline over a dark page; the outline's very last rows are drawn down and no highlight is let onto them, so it
@@ -1947,15 +1960,17 @@
     uniform vec3 uRingC; uniform float uRingIn;
     varying float vR;
     void main() { float t = (vR - uRingIn) / (1.0 - uRingIn); float g = exp(-t * 4.0) * smoothstep(0.0, 0.08, t) * (1.0 - t); gl_FragColor = vec4(uRingC * g * canvasMask(gl_FragCoord.xy), 1.0); }`;
-  // The eggs' shadow: each egg's clip (iD.x) and fade (iD.z), a texel of the shadow map kept where a hash of it is under the fade.
+  // The eggs' shadow: each egg's clip (iD.x) and fade (iD.z), a texel of the shadow map kept where a 4x4 ordered (Bayer) pattern of the map's
+  // texels is under the fade, so the soft shadow's filter smooths a fading egg's shadow into an even part shadow (a hash of the texel left a
+  // grain on the ground that stayed put as the egg moved).
   const EGG_DEPTH_VDECL = 'attribute vec4 iD; varying vec4 vD; varying float vWy;';
   const EGG_DEPTH_VPROJ = `{ vec4 wp = vec4(transformed, 1.0);
     #ifdef USE_INSTANCING
       wp = instanceMatrix * wp;
     #endif
       wp = modelMatrix * wp; vWy = wp.y; vD = iD; }`;
-  const EGG_DEPTH_FDECL = 'varying vec4 vD; varying float vWy; float shadeHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }';
-  const EGG_DEPTH_CUT = 'if (vWy < vD.x || shadeHash(floor(gl_FragCoord.xy)) >= vD.z) discard;';
+  const EGG_DEPTH_FDECL = 'varying vec4 vD; varying float vWy; float bayer2(vec2 a) { a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); } float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }';
+  const EGG_DEPTH_CUT = 'if (vWy < vD.x || bayer4(gl_FragCoord.xy) + 1.0 / 32.0 >= vD.z) discard;';
   const LINGER = 0.001;                     // the kit's afterglow fades the last frames' light by this many more seconds: none lingers
 
   // ── The scene ───────────────────────────────────────────────────────────────
@@ -1976,7 +1991,7 @@
     let THREE = null, HX = null, machine = null, camera = null, U = null, parts = null, lastNow = null;
     let eggMesh = null, eggAttr = null, dataTex = null, standGroup = null, collarMesh = null, armMesh = null, stylusMesh = null, beadMesh = null, beadLight = null, key = null;
     let haloGeo = null, ringMesh = null, nestGroup = null, liningMesh = null, twigMesh = null, grassMesh = null, blobMesh = null, hareMesh3 = null, hareGeo = null, hazelMesh = null;
-    let laidWas = -1, twigWas = -1, rowSrc = null, rowAt = null;
+    let laidWas = -1, twigWas = -1, rowSrc = null, rowAt = null, drawScale = 1;
     // What the checks read. level, flame, slow, beat: the kit's this frame. clock: seconds live. steps: steps taken this frame. phase: the
     // shatter machine's state; thumps, jostles, resets: what it has said. screen and aspect: the canvas's height and shape as last drawn.
     const s = { level: 0, flame: 0, slow: 0, beat: false, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, aspect: 0, framed: 0, pitch: -1, clear: 0, treble: 0, rowsSent: 0, fullSent: 0 };
@@ -2269,13 +2284,14 @@
       dress(sent, wax);
       if (wax.laid !== laidWas) {
         laidWas = wax.laid;
-        U.uNC.value = wax.nc; U.uNCell.value = wax.ncell; U.uCellDur.value = wax.cellDur; U.uSmall.value = wax.small; U.uRelief.value = wax.small ? 0.5 : 0.35; U.uMinPx.value = MIN_PX[wax.small];
+        U.uNC.value = wax.nc; U.uNCell.value = wax.ncell; U.uCellDur.value = wax.cellDur; U.uSmall.value = wax.small; U.uRelief.value = wax.small ? 0.5 : 0.35;
         twigMesh.count = wax.twigN; twigMesh.instanceMatrix.needsUpdate = true; twigMesh.instanceColor.needsUpdate = true;
         grassMesh.geometry.instanceCount = wax.grassN; grassMesh.geometry.attributes.iBase.needsUpdate = true; grassMesh.geometry.attributes.iShape.needsUpdate = true;
         blobMesh.count = wax.blobN; blobMesh.instanceMatrix.needsUpdate = true; blobMesh.instanceColor.needsUpdate = true; blobMesh.geometry.attributes.iK.needsUpdate = true;
         const hg = hazelGeometry(wax.small); hazelMesh.geometry.dispose(); hazelMesh.geometry = hg;
         wax.full = 1;
       }
+      U.uMinPx.value = minPxOf(wax.small, drawScale);
       liningMesh.scale.set(wax.nestR / 0.86 * 0.95, wax.small ? 1.3 : 1, wax.nestR / 0.86 * 0.95);
       if (twigWas !== wax.twigV) { twigWas = wax.twigV; twigMesh.count = wax.twigN; twigMesh.instanceMatrix.needsUpdate = true; twigMesh.instanceColor.needsUpdate = true; }
       nestGroup.visible = wax.nestN > 0;
@@ -2305,7 +2321,7 @@
 
     function frameOf(cam) {
       const ch = cam.view && cam.view.fullHeight > 0 ? cam.view.fullHeight : 300, cw = cam.view && cam.view.fullWidth > 0 ? cam.view.fullWidth : 600, rs = TimbreScene.renderScale(ch);
-      s.screen = ch; s.aspect = cam.aspect;
+      s.screen = ch; s.aspect = cam.aspect; drawScale = rs;
       U.uRes.value.set(cw * rs, ch * rs);
       s.framed++;
     }
@@ -2373,7 +2389,7 @@
           drawn: { eggs: eggMesh.count, hare: sent.hareCount, catkins: wax.catN, blobs: blobMesh.count, grass: grassMesh.geometry.instanceCount, twigs: twigMesh.count },
         }, s);
         const list = (name, get) => Object.defineProperty(d, name, { get });
-        list('sent', () => sent); list('wax', () => wax); list('parts', () => parts); list('uniforms', () => U);
+        list('sent', () => sent); list('wax', () => wax); list('parts', () => parts); list('uniforms', () => U); list('lights', () => ({ key, bead: beadLight }));
         return d;
       },
     };
@@ -2382,14 +2398,14 @@
   globalThis.TimbreEaster = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, SMALL_H, NEST_MOST, STRIPES, EARS, TEETH, MIXED, VOICES, BAND_RUNS,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE, CLEAR_RATE, EVEN, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD,
-    PITCH_ONSET, PITCH_RATE, FINE_RATE, DRONE_RATE, PITCH_REST, EGG, R0, V0, V1, TURN_S, TURN_MOST, HOLD_TURN, COURSES, CELLS, MIN_PX, SLOTS, MAXC, MAXCELL, TPC, TW, TH, RING_Y, RING_R, POST, POST_H,
+    PITCH_ONSET, PITCH_RATE, FINE_RATE, DRONE_RATE, PITCH_REST, EGG, R0, V0, V1, TURN_S, TURN_MOST, HOLD_TURN, COURSES, CELLS, MIN_PX, minPxOf, SLOTS, MAXC, MAXCELL, TPC, TW, TH, RING_Y, RING_R, POST, POST_H,
     COURSE_OF, PLACE_EDGE, COLLAR, TIP, TRAVEL, PLACE_AFTER, SOUND_AFTER, LIFT_RATE, MOTIF, WEIGHT, HEIGHT, BEND, BEAT_BOLD, DIP_EVERY, DIP, WEAR, COOL, BELTS, IDLE, IDLE_LEVEL, BEAD,
-    NEST, NEST_EGG, NEST_RATE, NEST_SINK, ROCK, KICK, HOP, SETTLE_ROCK, GLEAM, TUFT, EAR_SPRING, TWITCH, HOP_GAP, SIT, LOUD_SYL, BOLT, BOLT_PATH, BOLT_GRASS, CAT, CAT_N, STYLE_FADE, DRIFT_RATE, STAMP_FOR,
+    NEST, NEST_EGG, NEST_RATE, NEST_SINK, ROCK, KICK, HOP, SETTLE_ROCK, GLEAM, TUFT, EAR_SPRING, TWITCH, HOP_GAP, SIT, LOUD_SYL, BOLT, BOLT_PATH, BOLT_GRASS, BOLT_SMALL, CAT, CAT_N, STYLE_FADE, DRIFT_RATE, STAMP_FOR,
     NONE, STOP, DIPPING, MELT, VARNISH, HOLD, TO_NEST, FRESH, STAGE_NAMES, T, FRESH_FALL, REST, ACCENT, MIC_REARM, MOSS, HAZEL, COL, DYES, HALOS, HARE_POSES, HARE_V, EAR, LINGER,
     frameFor, project, orbitAt, eggCountOf, nestOf, styleOf, bunnyOf, sensOf, driftOf, runOf, loudness, settle, hash01, lin, phase, follow, eggR, courseV, courseY, courseOf, heldPlace,
     mossR, mossY, catmull, qEuler, qAxis, qMul, qUnit, qSlerp, qApply, compose, hareTopology,
     createWax, lay, layOut, fit, rand, at, writeCell, unifyPair, heightOf, synthEgg, seatsFor, seatOf, addNestEgg, voiceStep, pitchAbove, hear, levels, looks, snapLooks,
-    bendOf, beltCourse, penStep, scoreOf, startDip, dipState, ageOf, wearStep, thump, reveal, accent, trapez, pieceStep, makeRoom, landFlight, nestStep, nestBeat, hopAt, sitUp, startBolt, hareReturn, hareStep, hareHears,
+    bendOf, beltCourse, penStep, scoreOf, startDip, dipState, ageOf, wearStep, thump, reveal, accent, trapez, pieceStep, makeRoom, landFlight, nestStep, nestBeat, hopAt, sitUp, grassTop, startBolt, hareReturn, hareStep, hareHears,
     catkinStep, stepWax, advance, micOpening, heedMachine, createSheet, poseOf, hareMesh, dress, definition,
   };
 })();
