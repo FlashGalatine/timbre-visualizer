@@ -62,9 +62,10 @@
   // ── The view ────────────────────────────────────────────────────────────────
   const FOV = 30, PITCH = 8;                // how wide the camera sees, and how far it looks down, in degrees
   const FRAME = { width: 4.0, height: 2.6, center: [0, 0.85, 0] };   // what it frames: the skull and its crown about 0.63 of its height
-  // On the small page it frames the skull a little lower and a little wider than the brief's 3.4 by 2.25 round the same middle, so that the
-  // bed's front, its path and the monarch's flight all keep clear of the canvas's faded edges (the skull with its crown 88 px tall).
-  const FRAME_SMALL = { width: 3.4, height: 2.6, center: [0, 0.75, 0] };
+  // On the small page it frames the same middle taller than the brief's 3.4 by 2.25, so that the bed's front and its path below and the
+  // monarch's wings above (its flight, its perch and its leave-taking) all keep clear of the canvas's faded edges (the skull with its crown
+  // 82 px tall).
+  const FRAME_SMALL = { width: 3.4, height: 2.8, center: [0, 0.85, 0] };
   const TAN_V = Math.tan(FOV * RAD / 2);
   const ASPECTS = [1728 / 624, 2];          // the drawing area's shape on the 1920 page, and on the 1440 and 300x220 pages
   const SWAY = [0.085, 0.11, 0.035, 0.27, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
@@ -569,8 +570,9 @@
   // the place dries back along the same way over DRY s.
   const FRONT = [1.2, 0.8, 0.6], PIPE = 0.6, DRY = 2.5;
   const BEAD = [0.3, 0.12, 0.18];           // a syllable's bead: 1.3 times the line, swelling over 0.12 s, then settling to 1.18
-  const TIP = 0.45;                         // the nozzle's bead at a travelling front's tip: 1.45 times the line
+  const TIP = 0.45;                         // the nozzle's bead at a travelling front's tip, raised this much of the line (with the wetness and the freshest gloss under it, about 1.7 times the dry line as drawn)
   const IDLE_WAVE = [8, 0.45, 0.14, 0.4, 0.75]; // with the mic off and Idle animation on: a wave every 8 s, climbing for this share of it; its band's half-height and its wake, in the face map; the other temperature's share of its colour (the leading one's is the most Pattern intensity allows, as the welcome's)
+  const IDLE_EASE = 4;                      // the wave's strength moves at most this much a second (the mic switched on or off)
   const SHEEN = [4, 2, 1.2, 0.55];          // in silence a short line takes a passing sheen every 4 to 6 s, travelling for 1.2 s, this strong
 
   // ── The petals ──────────────────────────────────────────────────────────────
@@ -585,7 +587,7 @@
   const PATH_W = 0.12;
   const HOP = [0.12, 0.36];                 // a path petal hops into its slot in this long, and back home in this long
   const SINK = [120, 4];                    // a drift petal sinks into the bed after this long, over this long
-  const DRIFT_G = { nx: 30, nz: 20, x0: -1.6, z0: -1.0, cell: 0.107 };   // the drift's heights, on a grid
+  const DRIFT_G = { nx: 30, nz: 20, x0: -1.6, z0: -1.0, cell: 0.107, rise: 0.0032, small: 2.4, most: 0.05 };   // the drift's heights, on a grid: each petal resting in a cell raises it this much (this many times as much on the small page), to this at the most
   const GRID = { cell: 0.15, max: 4096 };   // the bed's petals, filed by place once as the bed is laid (for the path's search)
   // The draught: a front along the bed from its front-left rim (mirrored on the visits from the right), at u along DRAUGHT_DIR from
   // DRAUGHT_O: at the bed's front-left rim (u 0.2) as it comes in, reaching the skull's foot (u 1.13) at 0.5 s at a steady pace, then on
@@ -605,7 +607,7 @@
   const WISPS = 8, WISP = [90, 0.62, 2.5, 1];  // at Candle flicker over 90 a lean past 0.62 (35.5 degrees) leaves a wisp of smoke, at most one each 2.5 s a flame, living 1 s
 
   // ── The monarch and the visit ───────────────────────────────────────────────
-  const MON = [1.3, 3.0];                   // the monarch's size on the 1920 page, and on the small one
+  const MON = [1.3, 3.2];                   // the monarch's size on the 1920 page, and on the small one
   const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on (kept for each machine: heedMachine)
   const NONE = 0, DRAUGHT = 1, BIRTH = 2, FLIGHT = 3, WELCOME = 4, HOLD = 5, CLEARING = 6;
   const STAGE_NAMES = ['none', 'draught', 'birth', 'flight', 'welcome', 'hold', 'clearing'];
@@ -669,7 +671,8 @@
       pT: new Float64Array(POOL), pBorn: new Float64Array(POOL), pVis: new Float64Array(POOL), pSlot: new Int32Array(POOL),
       pSx: new Float64Array(POOL), pSy: new Float64Array(POOL), pSz: new Float64Array(POOL), pSq: new Float64Array(4 * POOL), pHopAt: new Float64Array(POOL), pBackAt: new Float64Array(POOL),
       beds: 0, shownBed: 0, falling: 0, drifted: 0, dropped: 0, sheds: 0, handfuls: 0, shedAcc: 0, handAt: -9, bedK: -1, top: 0,
-      dH: new Float64Array(DRIFT_G.nx * DRIFT_G.nz),
+      // the drift's ground: each cell's height, from how many drift petals rest in it (and the cell each rests in, -1 none)
+      dH: new Float64Array(DRIFT_G.nx * DRIFT_G.nz), dN: new Int32Array(DRIFT_G.nx * DRIFT_G.nz), pCell: new Int32Array(POOL),
       // the bed's petals filed by place (made once with the bed), and the path's search through them
       gHead: new Int32Array(GRID.max), gNext: new Int32Array(POOL), gW: 1, gH: 1, gX0: 0, gZ0: 0, used: new Uint8Array(POOL),
       slN: 0, slX: new Float64Array(300), slY: new Float64Array(300), slZ: new Float64Array(300), slYaw: new Float64Array(300), slT: new Float64Array(300), slPetal: new Int32Array(300), slK: 0, slDone: 1, pathFromBed: 0, pathLaid: 0,
@@ -714,7 +717,7 @@
     sk.fH.fill(HEIGHT[0]); sk.fDim.fill(1); sk.fLight.fill(1); sk.fBowAt.fill(-9); sk.fWispAt.fill(-9); sk.beats = 0; sk.wisps = 0; sk.leanMost = 0;
     sk.wAt.fill(-9); sk.wX.fill(0); sk.wY.fill(0); sk.wZ.fill(0); sk.wNext = 0;
     sk.gAt.fill(-9); sk.gLast.fill(-9); sk.gPassed.fill(0); sk.glints = 0; sk.hGrow.fill(0);
-    sk.dH.fill(0);
+    sk.dH.fill(0); sk.dN.fill(0); sk.pCell.fill(-1);
     sk.slN = 0; sk.slK = 0; sk.slDone = 1; sk.pathFromBed = 0; sk.pathLaid = 0; sk.slPetal.fill(-1);
     sk.mMorph = 0; sk.mFlap = 1.4; sk.mAlpha = 0; sk.mFade = 1; sk.mAt.fill(0); sk.mYaw = 0; sk.mPitch = 0; sk.mPhase = 0; sk.monSrc.fill(-1); sk.liftAt = -9;
     sk.stage = NONE; sk.thumpAt = -Infinity; sk.restUntil = -Infinity; sk.mirror = 1; sk.visits = 0; sk.thumps = 0; sk.accents = 0; sk.accentsNow = 0; sk.accentsHeld = 0; sk.lastAccent = -Infinity;
@@ -744,10 +747,26 @@
     if (ds < 1.25) h *= 0.5 + 0.5 * sstep(0.85, 1.25, ds);
     return h;
   }
-  function groundAt(sk, x, z) {
+  // The drift's cell at (x, z), or -1 off its grid.
+  function driftCell(x, z) {
     const gx = Math.floor((x - DRIFT_G.x0) / DRIFT_G.cell), gz = Math.floor((z - DRIFT_G.z0) / DRIFT_G.cell);
-    const extra = gx >= 0 && gz >= 0 && gx < DRIFT_G.nx && gz < DRIFT_G.nz ? sk.dH[gz * DRIFT_G.nx + gx] : 0;
-    return bedH(sk, x, z) + 0.006 + extra;
+    return gx >= 0 && gz >= 0 && gx < DRIFT_G.nx && gz < DRIFT_G.nz ? gz * DRIFT_G.nx + gx : -1;
+  }
+  function groundAt(sk, x, z) {
+    const c = driftCell(x, z);
+    return bedH(sk, x, z) + 0.006 + (c >= 0 ? sk.dH[c] : 0);
+  }
+  // The drift's ground is what lies on it: a petal coming to rest in the drift raises its cell, DRIFT_G.rise (on the small page DRIFT_G.small
+  // times that) for each petal resting there, DRIFT_G.most at the most; one sinking or taken away lowers it again.
+  function driftRest(sk, i) {
+    const c = driftCell(sk.pX[i], sk.pZ[i]);
+    sk.pCell[i] = c;
+    if (c >= 0) { sk.dN[c]++; sk.dH[c] = Math.min(DRIFT_G.most, sk.dN[c] * DRIFT_G.rise * (sk.small ? DRIFT_G.small : 1)); }
+  }
+  function driftLeave(sk, i) {
+    const c = sk.pCell[i];
+    sk.pCell[i] = -1;
+    if (c >= 0 && sk.dN[c] > 0) { sk.dN[c]--; sk.dH[c] = Math.min(DRIFT_G.most, sk.dN[c] * DRIFT_G.rise * (sk.small ? DRIFT_G.small : 1)); }
   }
   // Under the skull (its section just above the bed, turned), so the petals reach right up to the sugar but not into it.
   function insideFoot(x, z, m) {
@@ -803,7 +822,7 @@
     for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 0) return i;
     let old = -1, at = Infinity;
     for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 3 && sk.pBorn[i] < at) { at = sk.pBorn[i]; old = i; }
-    if (old >= 0) { sk.pSt[old] = 0; sk.dropped++; return old; }
+    if (old >= 0) { sk.pSt[old] = 0; sk.dropped++; driftLeave(sk, old); return old; }
     return -1;
   }
 
@@ -1049,14 +1068,19 @@
   }
   // With the mic off and Idle animation on, the wave of gloss climbing from chin to crown every IDLE_WAVE[0] s, warm and cool in turn; in
   // silence (and idle), the passing sheen on one short line every 4 to 6 s.
+  // Its strength follows the wave's at no more than IDLE_EASE a second (faster than the wave itself ever moves), so that the mic switched on
+  // dries the band off where it stands and switched off lets it fade in, never in a frame.
   function idleStep(sk, how) {
     const idle = !how.mic && how.idle;
+    let want = 0;
     if (idle) {
       const ph = (sk.clock % IDLE_WAVE[0]) / IDLE_WAVE[0];
       sk.idleY = -0.05 + 1.5 * clamp(ph / IDLE_WAVE[1], 0, 1);
-      sk.idleK = sstep(0, 0.06, ph) * (1 - sstep(IDLE_WAVE[1], IDLE_WAVE[1] + 0.12, ph));
+      want = sstep(0, 0.06, ph) * (1 - sstep(IDLE_WAVE[1], IDLE_WAVE[1] + 0.12, ph));
       sk.idleWarm = Math.floor(sk.clock / IDLE_WAVE[0]) % 2;
-    } else { sk.idleK = 0; sk.idleY = -1; }
+    }
+    sk.idleK = Math.abs(want - sk.idleK) <= IDLE_EASE * STEP ? want : sk.idleK + Math.sign(want - sk.idleK) * IDLE_EASE * STEP;
+    if (!idle && sk.idleK === 0) sk.idleY = -1;
     if ((how.mic && sk.talk < 0.1 && sk.answer > 0.9 && sk.stage === NONE) || idle) {
       if (sk.clock >= sk.sheenNext) {
         const list = motifLines(sk.small);
@@ -1207,13 +1231,12 @@
         if (sk.pY[i] <= gy) {
           sk.pSt[i] = 3; sk.pY[i] = gy; sk.pBorn[i] = t;
           quatYawTilt(sk.pQ, i, rand(sk) * TAU, (rand(sk) - 0.5) * 0.8, (rand(sk) - 0.5) * 0.8);
-          const gx = Math.floor((sk.pX[i] - DRIFT_G.x0) / DRIFT_G.cell), gz = Math.floor((sk.pZ[i] - DRIFT_G.z0) / DRIFT_G.cell);
-          if (gx >= 0 && gz >= 0 && gx < DRIFT_G.nx && gz < DRIFT_G.nz) sk.dH[gz * DRIFT_G.nx + gx] = Math.min(0.05, sk.dH[gz * DRIFT_G.nx + gx] + 0.0032 * (small ? 2.4 : 1));
+          driftRest(sk, i);
         }
         if (sk.pY[i] < -0.5) sk.pSt[i] = 0;
       } else if (st === 3) {
         drifted++;
-        if (t - sk.pBorn[i] > SINK[0]) { sk.pSt[i] = 5; sk.pT[i] = t; }
+        if (t - sk.pBorn[i] > SINK[0]) { sk.pSt[i] = 5; sk.pT[i] = t; driftLeave(sk, i); }
       } else if (st === 5) {
         const a = (t - sk.pT[i]) / SINK[1];
         sk.pVis[i] = 1 - a; sk.pY[i] -= 0.006 * STEP;
@@ -1225,7 +1248,7 @@
     sk.top = top; sk.falling = falling; sk.drifted = drifted;
     // the drift's cap: the oldest sink
     const cap = pw(DRIFT_CAP, sk.densityK) / (small ? 3 : 1);
-    if (drifted > cap) { let old = -1, at = Infinity; for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 3 && sk.pBorn[i] < at) { at = sk.pBorn[i]; old = i; } if (old >= 0) { sk.pSt[old] = 5; sk.pT[old] = t; } }
+    if (drifted > cap) { let old = -1, at = Infinity; for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 3 && sk.pBorn[i] < at) { at = sk.pBorn[i]; old = i; } if (old >= 0) { sk.pSt[old] = 5; sk.pT[old] = t; driftLeave(sk, old); } }
   }
   // A path petal: lifted by the draught as its front passes, hopping into its slot; at the clearing, hopping home.
   function pathPose(sk, i, t) {
@@ -1481,8 +1504,11 @@
     sk.stage = DRAUGHT; sk.thumpAt = t; sk.visits++; sk.accentsNow = 0; sk.lastAccent = t;
     sk.mirror = sk.visits % 2 === 1 ? 1 : -1;
     const H = heads(sk.small);
-    if (sk.visits === 1) sk.headPick = sk.small ? (sk.mirror > 0 ? 4 : 3) : 0;   // on the small page a side head on the path's side, its wings over the backdrop
-    else { let opts = 0; for (let h = 1; h < H.n; h++) if (sk.small || sk.hGrow[h] > 0.6) opts++; let pick = 0; if (opts) { let want = (sk.visits * 3) % opts; for (let h = 1; h < H.n; h++) if (sk.small || sk.hGrow[h] > 0.6) { if (want === 0) { pick = h; break; } want--; } } sk.headPick = pick; }
+    // on the small page always the outer side head on the path's side, its wings over the backdrop; on the others the middle one first, then
+    // another grown head each visit
+    if (sk.small) sk.headPick = sk.mirror > 0 ? 4 : 3;
+    else if (sk.visits === 1) sk.headPick = 0;
+    else { let opts = 0; for (let h = 1; h < H.n; h++) if (sk.hGrow[h] > 0.6) opts++; let pick = 0; if (opts) { let want = (sk.visits * 3) % opts; for (let h = 1; h < H.n; h++) if (sk.hGrow[h] > 0.6) { if (want === 0) { pick = h; break; } want--; } } sk.headPick = pick; }
     for (let i = 0; i < 4; i++) { const c = CANDLES[i], u = draughtU(c.x, c.z, sk.mirror); let tt = 0; while (frontU(tt) < u && tt < 1) tt += 0.005; sk.fBowAt[i] = t + tt; sk.fBowSmall[i] = 0; }
     sk.gPassed.fill(0); sk.dried = 0; sk.cleared = 0; sk.liftAt = -9;
     layPath(sk);
@@ -1597,8 +1623,9 @@
     }
     idleStep(sk, how);
     flamesStep(sk, how);
-    const shownH = headsShown(sk.densityK);
-    for (let h = 0; h < 11; h++) { const want = h < shownH - 0.5 ? 1 : 0; sk.hGrow[h] = toward(sk.hGrow[h], want, 1 - Math.exp(-GROW_RATE * STEP)); }
+    // the heads grow in and out with Petal density, but the one the monarch perches on is held from the knock until it leaves
+    const shownH = headsShown(sk.densityK), held = sk.stage !== NONE && sk.clock - sk.thumpAt < T.VISIT1 ? sk.headPick : -1;
+    for (let h = 0; h < 11; h++) { const want = h < shownH - 0.5 || h === held ? 1 : 0; sk.hGrow[h] = toward(sk.hGrow[h], want, 1 - Math.exp(-GROW_RATE * STEP)); }
     petalsStep(sk);
     monarchStep(sk);
   }
@@ -1887,7 +1914,8 @@
   const QROT_GLSL = 'vec3 qrot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }';
   // The monarch: one mesh (four wings and the body), the wings' shape from petals to wings by uMorph, flapping by uFlap; its own light (the
   // key, the fill, the sky, the four flames) and their light through the wing's cells from behind; its underside within 10% of its upper
-  // side's luminance, so a flap is a change of shape, not of light. On the small page its veins and margin are bolder.
+  // side's luminance, so a flap is a change of shape, not of light. On the small page its veins and margin are bolder and its white spots
+  // are left out, so the black margin reads at that size.
   const MON_VERT = `
     attribute vec4 aW;
     varying vec4 vW; varying vec3 vWP; varying vec3 vWN;
@@ -2000,6 +2028,9 @@
       c *= mix(1.0, 0.75, smoothstep(0.7, 1.0, vY));
       gl_FragColor = vec4(c * (0.6 + 0.4 * vDim), m);
     }`;
+  // A flame's glow in added light, on the flame's middle as it leans and grows, a little larger as it grows: as drawn (depth tested, its
+  // middle rising with the flame) it adds as much light round a tall flame as round a short one (measured in the render suite), where one
+  // of fixed size would add a fifth less.
   const HALO_VERT = `
     attribute vec4 iFl; attribute vec4 iFl2; uniform float uGlowSize; varying vec2 vQ; varying float vK;
     void main() {
@@ -2066,9 +2097,8 @@
     const bands = new Float64Array(VOICES);
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: cutStubs };
     const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, beat: false, beatLevel: 0, bands, treble: 0, pitch: -1, told: false, clear: 0, aspect: ASPECTS[0], density: 60, pattern: 50, flicker: 50, drift: 1, sens: 50 };
-    // the frame's middle is the page's as the scene is made (the kit takes it then); its size follows the page as it is drawn
-    const c30 = typeof document !== 'undefined' && document && typeof document.getElementById === 'function' ? document.getElementById('vizCanvas3D') : null, h30 = c30 ? c30.clientHeight : 0;
-    const F0 = frameFor(h30 > 0 && h30 < SMALL_H ? 1 : 0), frame = { width: F0.width, height: F0.height, center: F0.center.slice() };
+    // the frame's middle is the same on every page (the kit takes it as the scene is made); its size follows the page as it is drawn
+    const frame = { width: FRAME.width, height: FRAME.height, center: FRAME.center.slice() };
     let THREE = null, HX = null, machine = null, camera = null, U = null, parts = null, lastNow = null;
     // What the checks read. level, flame, slow, beat: the kit's this frame. clock: seconds the scene has been live. steps: steps taken this
     // frame. phase: the shatter machine's state; thumps, jostles, resets: what it has said. screen and aspect: the canvas's height and shape as
@@ -2511,7 +2541,7 @@
   globalThis.TimbreMuertos = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, VOICES, BAND_RUNS, SMALL_H, LINGER,
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
-    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, TEMP, SHARE, SCORE, EDGE, TIRE, FRONT, PIPE, DRY, BEAD, TIP, IDLE_WAVE, SHEEN,
+    CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, TEMP, SHARE, SCORE, EDGE, TIRE, FRONT, PIPE, DRY, BEAD, TIP, IDLE_WAVE, IDLE_EASE, SHEEN, SLOT_CHUNK,
     SC, TURN, PROP, PLACES, BORDER, MOTIFS, CLS, ICE_R, BORDER_R, DS, FH, C, SEQ_MAX, SEQUINS, HEADS_AT, HEADS_SIZE, CANDLES, FLAME_H, FLAME_SMALL, WICK, CANDLE_I, KEY_DIR, LIGHTS,
     BED, POOL, BED_MAX, SHOWN, DRIFT_CAP, PATH_N, SHED, PETAL, PATH, PATH_W, HOP, SINK, DRIFT_G, GRID, DRAUGHT_DIR, DRAUGHT_O,
     SPRING, PUFF, LEAN_MOST, HEIGHT, LIGHT, DIP, SWELL_L, WISPS, WISP, MON, MIC_REARM, NONE, DRAUGHT, BIRTH, FLIGHT, WELCOME, HOLD, CLEARING, STAGE_NAMES, T, REST, ACCENT, BACK, BIRTH_V, FLY, LEAVE, LAND_PITCH, LAND_LIFT,
@@ -2519,7 +2549,7 @@
     clamp, ease, sstep, settle, hash01, lin, follow, pw, frameFor, project, orbitAt, densityOf, patternOf, flickerOf, visitOf, driftOf, runOf, loudness,
     skullR, fSk, normalSk, onFace, alongDir, toWorld, toLocal, polyLen, resample, motifLines, iceArrays, skullArrays, foilArrays, heartAt, heads, headsShown,
     qUp, qAxis, qMul, qYXZ, compose, basisM,
-    createSkull, rand, lay, layOut, fit, bedH, groundAt, insideFoot, layBed, settleBed, freePetal, bedOrder,
+    createSkull, rand, lay, layOut, fit, bedH, groundAt, driftCell, driftRest, driftLeave, insideFoot, layBed, settleBed, freePetal, bedOrder,
     voiceStep, pitchAbove, hear, looks, snapLooks, levels, tempOf, markOf, placesStep, lineFront, placeTime, frontsStep, beatFronts, dryAll, cascade, cascadesStep, idleBand, idleStep,
     swellOf, swellLight, flameLight, flamesStep, puff, shed, petalsStep, pathPose, layPath, assignSlots, pathStep, clearPath, draughtU, frontU,
     catmull, landing, landYaw, monarchStep, wingPoint, thump, visit, accent, glint, heedGap, micOpening, heedMachine, setStep, stepSkull, advance, warmUp, rehearse,
