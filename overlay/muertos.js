@@ -62,19 +62,21 @@
   // ── The view ────────────────────────────────────────────────────────────────
   const FOV = 30, PITCH = 8;                // how wide the camera sees, and how far it looks down, in degrees
   const FRAME = { width: 4.0, height: 2.6, center: [0, 0.85, 0] };   // what it frames: the skull and its crown about 0.63 of its height
-  const FRAME_SMALL = { width: 3.4, height: 2.25 };                 // on the small page it frames the skull a little closer
+  // On the small page it frames the skull a little lower and a little wider than the brief's 3.4 by 2.25 round the same middle, so that the
+  // bed's front, its path and the monarch's flight all keep clear of the canvas's faded edges (the skull with its crown 88 px tall).
+  const FRAME_SMALL = { width: 3.4, height: 2.6, center: [0, 0.75, 0] };
   const TAN_V = Math.tan(FOV * RAD / 2);
   const ASPECTS = [1728 / 624, 2];          // the drawing area's shape on the 1920 page, and on the 1440 and 300x220 pages
   const SWAY = [0.085, 0.11, 0.035, 0.27, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
   const ORBIT_MOST = 0.24;                  // the furthest the camera drifts (Camera drift 100), radians
   const CANVAS_FADE = [0.01, 0.025, 0.015, 0.03];   // everything is clear of this share of the canvas at its sides and comes in over this much more; at its top and foot the same
-  // What the camera frames, on the 1920 or 1440 page or on the small one.
+  // What the camera frames, on the 1920 or 1440 page or on the small one (its size and its middle).
   function frameFor(small) { return small ? FRAME_SMALL : FRAME; }
   // Where the place (x, y, z) falls in the camera's view, on a canvas `aspect` times as wide as it is tall, with the camera swung `orbit`
   // round the frame's middle (the small page's frame if `small`): into out, u across (1 at the canvas's side), v up (1 at its top), and
   // its depth along the view.
   function project(out, x, y, z, orbit, aspect, small) {
-    const F = frameFor(small), d = Math.max(F.height / 2, F.width / 2 / aspect) / TAN_V, ct = Math.cos(PITCH * RAD), stl = Math.sin(PITCH * RAD), co = Math.cos(orbit), so = Math.sin(orbit), c = FRAME.center;
+    const F = frameFor(small), d = Math.max(F.height / 2, F.width / 2 / aspect) / TAN_V, ct = Math.cos(PITCH * RAD), stl = Math.sin(PITCH * RAD), co = Math.cos(orbit), so = Math.sin(orbit), c = F.center;
     const vx = x - (c[0] + d * so * ct), vy = y - (c[1] + d * stl), vz = z - (c[2] + d * co * ct);
     const depth = -(vx * so * ct + vy * stl + vz * co * ct);
     out[0] = (vx * co - vz * so) / depth / (TAN_V * aspect);
@@ -249,10 +251,9 @@
       const smile = (x) => 0.265 + 0.42 * x * x;
       for (const [tx, tw, th] of tiles) add(1, sx, CLS.white, m(roundRect(tx, smile(tx), tw, th, 0.016)), R0 * 0.9, true);
       add(1, sx, CLS.viol, m(Array.from({ length: 21 }, (_, i) => { const x = 0.004 + 0.236 * i / 20; return [x, smile(x)]; }).concat([[0.252, 0.3], [0.258, 0.315]])));
-      // 3 the cheeks: a spiral scroll with bead dots, a smaller counter-scroll below it, and a pair of leaves
+      // 3 the cheeks: a spiral scroll with bead dots, and a pair of leaves
       const scx = chx + 0.02, scy = chy - 0.05;
       add(2, sx, CLS.mari, m([[scx - 0.08, scy - 0.1], [scx - 0.06, scy - 0.08]].concat(spiral(scx, scy, 0.074, 0.012, 1.55, -125 * RAD, 1, 70))));
-      add(2, sx, CLS.rose, m(spiral(scx - 0.115, scy - 0.07, 0.03, 0.006, 1.1, 40 * RAD, -1, 30)), R0 * 0.85);
       for (const a of (small ? [-20, -60] : [25, -5, -35, -65])) dot(2, sx, CLS.turq, sx * (scx + 0.104 * Math.cos(a * RAD)), scy + 0.104 * Math.sin(a * RAD));
       if (!small) for (const a of [118, 148]) add(2, sx, CLS.turq, m(petal(scx + 0.07 * Math.cos(a * RAD), scy + 0.07 * Math.sin(a * RAD), (a + 20) * RAD, 0.03, 0.016)), R0 * 0.8, true);
       // 4 the nose: the heart outlined (its point up), and leaf sprays either side
@@ -604,7 +605,7 @@
   const WISPS = 8, WISP = [90, 0.62, 2.5, 1];  // at Candle flicker over 90 a lean past 0.62 (35.5 degrees) leaves a wisp of smoke, at most one each 2.5 s a flame, living 1 s
 
   // ── The monarch and the visit ───────────────────────────────────────────────
-  const MON = [1.3, 2.2];                   // the monarch's size on the 1920 page, and on the small one
+  const MON = [1.3, 3.0];                   // the monarch's size on the 1920 page, and on the small one
   const MIC_REARM = 0.4;                    // a peak is heard only once the mic has been on this long since it last came on (kept for each machine: heedMachine)
   const NONE = 0, DRAUGHT = 1, BIRTH = 2, FLIGHT = 3, WELCOME = 4, HOLD = 5, CLEARING = 6;
   const STAGE_NAMES = ['none', 'draught', 'birth', 'flight', 'welcome', 'hold', 'clearing'];
@@ -622,6 +623,7 @@
   const FLY = [[1.2, -0.80, 0.13, 0.70], [1.42, -0.63, 0.24, 0.68], [1.62, -0.68, 0.6, 0.36], [1.8, -0.69, 1.12, 0.06], [1.98, -0.42, 1.55, 0.14], [2.12, -0.02, 1.72, 0.2], [2.26, 0.3, 1.66, 0.06], [2.36, 0.2, 1.62, -0.12]];
   const LEAVE = [[6.2, 0, 0, 0], [6.5, 0.25, 0.04, 0.08], [6.8, 0.7, 0.09, 0.12], [7.1, 1.2, 0.13, 0.15], [7.4, 1.7, 0.16, 0.18]];
   const LAND_PITCH = [0.9, 1.1];            // landed: the body's pitch on the 1920 page, and on the small one (its wings held up over the backdrop there)
+  const TURN_MOST = 0.12;                   // the monarch turns at most this far in a step (7.2 radians a second)
   const LAND_LIFT = [0.012, 0.02];          // and how far above the head's top it perches (times its size)
   const LOOP_LOW = [1.25, 0.25];             // on the small page the flight's loop over the crown is kept low: what is over this height is squeezed to this share of it
   const EDGE_FADE = [0.85, 0.9];            // the monarch fades out as a wing's tip comes this far toward the canvas's edge (1 at the edge; the canvas's own fade starts at 0.91), gone by the second
@@ -1145,6 +1147,9 @@
       const i = freePetal(sk); if (i < 0) return;
       const c = H.c[h], R = H.size[h] * 0.45, a = rand(sk) * TAU, el = rand(sk) * 0.8 - 0.1;
       LP3[0] = c[0] + R * Math.cos(a) * Math.cos(el); LP3[1] = c[1] + R * Math.sin(el); LP3[2] = c[2] + R * Math.sin(a) * Math.cos(el) + 0.05;
+      // (a petal that would start inside the dome, under its head, starts on the sugar's surface instead)
+      const inDome = fSk(LP3[0], LP3[1], LP3[2]);
+      if (inDome < 0.012) { normalSk(LP3[0], LP3[1], LP3[2], NT); LP3[0] += NT[0] * (0.012 - inDome); LP3[1] += NT[1] * (0.012 - inDome); LP3[2] += NT[2] * (0.012 - inDome); }
       toWorld(LP3, W3);
       sk.pSt[i] = 2; sk.pX[i] = W3[0]; sk.pY[i] = W3[1]; sk.pZ[i] = W3[2];
       sk.pVx[i] = Math.cos(a) * 0.15 * speed; sk.pVy[i] = 0.1 * speed; sk.pVz[i] = 0.12 + 0.1 * rand(sk);
@@ -1372,7 +1377,7 @@
   function monarchStep(sk) {
     const t = sk.clock - sk.thumpAt;
     if (sk.stage === NONE || t < T.BIRTH0) { sk.mAlpha = 0; sk.mPhase = 0; return; }
-    const small = sk.small, sz = MON[small];
+    const small = sk.small, sz = MON[small], yaw0 = sk.mYaw;
     landing(sk, LAND);
     const k0 = sk.slN > 0 ? 0 : -1, k1 = sk.slN > 1 ? 1 : k0;
     const bx = k0 < 0 ? 0 : (sk.slX[k0] + sk.slX[k1]) / 2, by = k0 < 0 ? 0.1 : (sk.slY[k0] + sk.slY[k1]) / 2, bz = k0 < 0 ? 0.6 : (sk.slZ[k0] + sk.slZ[k1]) / 2;
@@ -1434,6 +1439,8 @@
       MP[1] += 0.02 * Math.sin(TAU * 2.6 * ph) * sz;
       sk.mAlpha = 1 - sstep(T.VISIT1 + 0.55, T.LEAVE1 - 0.05, t);
     } else { sk.mAlpha = 0; sk.mPhase = 7; }
+    // in the air and landed it turns at most TURN_MOST a step, so its heading never snaps (where its way doubles back over the crown)
+    if (sk.mPhase >= 2) { const d = Math.atan2(Math.sin(sk.mYaw - yaw0), Math.cos(sk.mYaw - yaw0)); sk.mYaw = yaw0 + clamp(d, -TURN_MOST, TURN_MOST); }
     sk.mAt[0] = MP[0]; sk.mAt[1] = MP[1]; sk.mAt[2] = MP[2]; sk.mPitch = pitchUp;
     // wherever it is, it fades out before a wing could reach the canvas's faded edge (as the camera has drifted now)
     // (where its wings' tips are, as the camera has drifted now: it is born on the bed and flies up and away, so the foot never comes near)
@@ -2058,13 +2065,15 @@
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(VOICES);
     const cutStubs = () => stubs, ask = { now: 0, dt: 0, live: false, peak: 0, threshold: 0, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: cutStubs };
-    const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, beat: false, beatLevel: 0, bands, treble: 0, pitch: -1, told: false, clear: 0, density: 60, pattern: 50, flicker: 50, drift: 1, sens: 50 };
-    const frame = { width: FRAME.width, height: FRAME.height, center: FRAME.center.slice() };
+    const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, beat: false, beatLevel: 0, bands, treble: 0, pitch: -1, told: false, clear: 0, aspect: ASPECTS[0], density: 60, pattern: 50, flicker: 50, drift: 1, sens: 50 };
+    // the frame's middle is the page's as the scene is made (the kit takes it then); its size follows the page as it is drawn
+    const c30 = typeof document !== 'undefined' && document && typeof document.getElementById === 'function' ? document.getElementById('vizCanvas3D') : null, h30 = c30 ? c30.clientHeight : 0;
+    const F0 = frameFor(h30 > 0 && h30 < SMALL_H ? 1 : 0), frame = { width: F0.width, height: F0.height, center: F0.center.slice() };
     let THREE = null, HX = null, machine = null, camera = null, U = null, parts = null, lastNow = null;
     // What the checks read. level, flame, slow, beat: the kit's this frame. clock: seconds the scene has been live. steps: steps taken this
     // frame. phase: the shatter machine's state; thumps, jostles, resets: what it has said. screen and aspect: the canvas's height and shape as
     // last drawn; framed: how many times the camera's numbers were worked out.
-    const s = { level: 0, flame: 0, slow: 0, beat: false, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, aspect: 0, framed: 0, pitch: -1, clear: 0, treble: 0, rehearsed: 0 };
+    const s = { level: 0, flame: 0, slow: 0, kick: 0, beat: false, clock: 0, live: false, orbit: 0, steps: 0, stepped: 0, phase: 'whole', thumps: 0, jostles: 0, resets: 0, gaps: 0, screen: 0, aspect: 0, framed: 0, pitch: -1, clear: 0, treble: 0, rehearsed: 0 };
 
     function readSettings() {
       how.density = densityOf(knob('petalDensity', 60)); how.pattern = patternOf(knob('patternIntensity', 50)); how.flicker = flickerOf(knob('candleFlicker', 50));
@@ -2431,7 +2440,7 @@
       // carries Gain, sets how many places answer); the kit's level, syllables, kick and slow level; the treble; the pitch and how clearly a voice.
       const heard = micActive && typeof frequencies !== 'undefined' ? frequencies : null;
       for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;
-      s.level = how.level = audio.level; s.flame = how.flame = audio.flame; s.slow = how.slow = audio.slow; how.kick = audio.kick; s.beat = !!audio.beat;
+      s.level = how.level = audio.level; s.flame = how.flame = audio.flame; s.slow = how.slow = audio.slow; s.kick = how.kick = audio.kick; s.beat = !!audio.beat;
       if (audio.beat) { how.beat = true; how.beatLevel = audio.level; }
       how.mic = !!micActive; how.idle = !!cfgIdleAnim;
       const mb = typeof micBands !== 'undefined' && micBands && typeof micBands.treble === 'number' ? micBands : null;
@@ -2440,6 +2449,7 @@
       s.clear = how.clear = heard ? TimbreScene.clearOf(heard) : 0;
       s.pitch = how.pitch = heard ? pitchAbove(skull, heard, gain, dt, how.clear) : -1;
       how.told = !!heard && TimbreScene.pitchOf(heard, gain) >= 0;
+      how.aspect = s.aspect > 0 ? s.aspect : ASPECTS[0];
       readSettings();
 
       // The knock. The machine hears the peaks (its first 'shatter', then each a 'jostle'; none until the mic has been on 0.4 s), and each is
