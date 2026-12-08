@@ -19370,7 +19370,7 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).replace(/\r\n/g, '\n').includes(line));   // (line ends set aside: a pin may hold two lines together)
     const gains = barEffects.map((e) => Number((/const LOG_GAIN = ([\d.]+);/.exec(text(e.file)) || [])[1]));
-    ok(mirrored.length >= 20 && gone.length === 0 && [1, 2, 3, 5, 6, 7, 8].every((g) => readers.some((r) => r.group === g)) && barEffects.length === 9 && gains.every((g) => g > 0.3 && g <= 1),
+    ok(mirrored.length >= 20 && gone.length === 0 && [1, 2, 3, 6, 7, 8].every((g) => readers.some((r) => r.group === g)) && !readers.some((r) => r.group === 5) && barEffects.length === 9 && gains.every((g) => g > 0.3 && g <= 1),
       `tools/input-readers.mjs: every line of an effect it writes out again is still in the effect's file (${mirrored.length} lines), and each of the nine bar effects has its LOG_GAIN (${gains.join(' ')}) ${gone.map((m) => m.join(': ')).join(' | ')}`);
     const want = JSON.parse(text('tools/input-expectations.json')), names = globalThis.TIMBRE.ACTIVE_VIZ_NAMES;
     const whole = (e) => !!e && e.light > 0 && e.light < 1 && e.lit >= 0 && e.lit <= 1 && Array.isArray(e.grid) && e.grid.length === GUARD.cols * GUARD.rows && e.grid.every((v) => v >= 0 && v <= 1);

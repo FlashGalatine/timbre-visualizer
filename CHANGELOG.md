@@ -144,6 +144,12 @@ then refresh every Timbre source and the dock; nothing to re-paste into Streamer
 - **Día de Muertos hears the log bands**, not the old 750 Hz slices: `tools/input-readers.mjs` has
   the skull's eight voices as a group of their own (17), and the skull's line of
   `tools/input-expectations.json` goes.
+- **No seasonal 2D effect reads the slices any more**: with St Patrick's Day (its eight stops are
+  reader group 15), Easter Eggs and Día de Muertos rebuilt, `npm run verify` lists only the 11 scene
+  modules and the blob's outline as reading `slices`. `tools/input-readers.mjs` no longer has group 5
+  (the old effects' `bandAverage` and the lines of it it held), the render suite's guard on the
+  slices no longer has a seasonal effect (the shamrocks' line of `tools/input-expectations.json` goes
+  too), and its pass over every effect holds each to 8 ms: none is given 40 ms any more.
 
 ## [1.0.424] — 2026-12-07
 

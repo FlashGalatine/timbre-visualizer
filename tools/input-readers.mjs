@@ -30,7 +30,6 @@ const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
 const SHAMROCKS = globalThis.TimbreShamrocks;
-const SEASONAL = [];
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -73,17 +72,6 @@ export const readers = [
   // Group 3: the scene modules' loudness(bins, band, gain) = min(1, bins[band] / 255 × gain), now of the slices.
   ...Array.from({ length: 10 }, (_, k) => ({ group: 3, name: `loudness of value ${k}, now slice ${k}`, effects: modulesFor(k), limit: 0.10,
     old: (t) => Math.min(1, t.f[k] / 255), new: (t) => Math.min(1, slice(t, k) / 255) })),
-
-  // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
-  { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
-  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
-  // (No effect in the render suite's guard shows the treble. For each seasonal 2D effect left (none now: St Patrick's Day, the Easter eggs
-  // and Día de Muertos are rebuilt), every line of bandAverage is written out here and held (its guard against no slices, held with the line naming the function; the
-  // slices it picks, a and b; the sum's start, held with the line summing them; the count; the line dividing the sum), and the treble line
-  // together with what follows it to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
-  { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
-    mirrors: SEASONAL.flatMap((n) => ['function bandAverage(lo, hi) {\n    if (!slices || slices.length === 0) return 0;', 'const a = Math.floor(lo * slices.length);', 'const b = Math.min(slices.length, Math.floor(hi * slices.length));', 'let s = 0;\n    for (let i = a; i < b; i++) s += slices[i];', 'const n = Math.max(1, b - a);',
-      'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
 
   // Group 6: the scene kit's level.
   { group: 6, name: "the scene kit's level", effects: ['every kit scene (30 effects)'], limit: 0.05,

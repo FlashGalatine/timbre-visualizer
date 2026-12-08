@@ -11822,13 +11822,11 @@ async function main() {
     // hand-drawn frames or in the page's own loop afterwards), the frame has pixels, and draw()
     // averages under the budget. The budget is 8 ms, half a 60 fps frame: it catches a draw that
     // has become many times slower, not a small regression (the rebuilt effects have their own,
-    // tighter checks). This browser draws the 2D canvas without the GPU, and an old effect that
-    // takes longer than the budget in it today has an open finding, and gets 40 ms until it is
-    // fixed. Take a name out of KNOWN_SLOW when its effect is fixed or rebuilt. (Sprint 6 took out
-    // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1;
-    // the Día de Muertos skull came out when it was rebuilt as a kit scene.)
-    const DRAW_BUDGET_MS = 8, SLOW_BUDGET_MS = 40, MIN_PIXELS = 100;
-    const KNOWN_SLOW = [];
+    // tighter checks). This browser draws the 2D canvas without the GPU, and every effect is held
+    // to the budget in it. (Some old effects were given 40 ms until they were fixed or rebuilt: Sprint 6
+    // fixed galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms
+    // to under 1; the Día de Muertos calavera and the St Patrick's shamrocks were rebuilt as kit scenes.)
+    const DRAW_BUDGET_MS = 8, MIN_PIXELS = 100;
     const smoke = await ctxt.newPage();
     const smokeErrors = [];
     smoke.on('pageerror', (e) => smokeErrors.push(String(e)));
@@ -11871,11 +11869,10 @@ async function main() {
       await smoke.waitForTimeout(120);   // the page's own loop draws it now, with the fake microphone
       const errors = smokeErrors.slice(errorsBefore);
       costs.push([name, r.mean]);
-      const budget = KNOWN_SLOW.includes(name) ? SLOW_BUDGET_MS : DRAW_BUDGET_MS;
-      check(`every effect: ${name} becomes active, draws, throws nothing, and draw() averages under ${budget} ms`,
-        r.active && r.canvas && r.pixels >= MIN_PIXELS && !r.threw && errors.length === 0 && typeof r.mean === 'number' && r.mean < budget, JSON.stringify({ ...r, errors }));
+      check(`every effect: ${name} becomes active, draws, throws nothing, and draw() averages under ${DRAW_BUDGET_MS} ms`,
+        r.active && r.canvas && r.pixels >= MIN_PIXELS && !r.threw && errors.length === 0 && typeof r.mean === 'number' && r.mean < DRAW_BUDGET_MS, JSON.stringify({ ...r, errors }));
     }
-    check('every effect: the pass named all 52, and every name given the slow budget is an effect', costs.length === 52 && KNOWN_SLOW.every((n) => T.ACTIVE_VIZ_NAMES.includes(n)), `${costs.length} drawn`);
+    check('every effect: the pass named all 52', costs.length === 52, `${costs.length} drawn`);
     {
       const slowest = costs.filter(([, ms]) => typeof ms === 'number').sort((x, y) => y[1] - x[1]).slice(0, 5).map(([n, ms]) => `${n} ${ms.toFixed(2)} ms`).join(', ');
       console.log(`        (${costs.length} effects drawn; slowest draw() averages: ${slowest})`);
