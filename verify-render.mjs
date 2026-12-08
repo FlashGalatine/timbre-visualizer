@@ -8500,6 +8500,460 @@ async function main() {
       vnCost.thumps === 1 && vnCost.arrows === 1 && vnCost.loud[0] < 2 && vnCost.through[0] < 2 && vnCost.through[2] < 3 && vnCost.loud[1] < 7 && vnCost.through[1] < 7, JSON.stringify({ hearts: vnCost, lanterns: lnCostV }));
     }
 
+    // ── Día de Muertos: a kit scene of a sugar skull iced by the voice, the monarch's visit on a thump ──
+    {   // its own block: the names below are the skull's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene after each step,
+    // as Valentine's block does (a step: level, secs, bands, ticks, peak, peakEvery, idle, off, knobs, watchEdge, gap, wobble, frame, and what
+    // to read: face, boxes, mon). Beside the scene the skull is made again here from the arithmetic alone, frame for frame (the peaks, gaps and
+    // restarts as the scene reports them, the sound as it hears it, the page as it last drew it): model says how far the scene's own is from
+    // it, drawn how far what three.js is handed is from what the skull's arithmetic dressed; finite, that every number sent was a number.
+    // face: the icing's pixels over the face (a box round it, over a grey of 30 and of 217): how many are coloured (saturation 0.3 or more),
+    // how many of those warm (rose, marigold) and cool (turquoise, violet) by hue, their mean colour, and the left and right halves' coloured
+    // pixels. boxes: every frame, the mean relative luminance over the grey of 30 of the eyes, the crown, the tall left candle's flame and the
+    // whole scene, and the eyes' mean of WCAG's red measure. mon: at the step's end, the monarch drawn and then hidden for one frame of no
+    // time: its footprint on the canvas (how wide, and how much of it lies over the backdrop rather than the skull or its crown).
+    const MD_ID = 'dia-de-muertos-calavera';
+    const mdRun = (steps, { fps = 60, knobs = null, hue = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreMuertos, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, beat: false, beatLevel: 0, bands: new Float64Array(V), treble: 0, pitch: -1, told: false, clear: 0, aspect: K.ASPECTS[0], density: 60, pattern: 50, flicker: 50, drift: 1, sens: 50 };
+        const settings = () => { how.density = K.densityOf(knob('petalDensity', 60)); how.pattern = K.patternOf(knob('patternIntensity', 50)); how.flicker = K.flickerOf(knob('candleFlicker', 50)); how.sens = K.visitOf(knob('visitSensitivity', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        // the skull made again: laid for the page the scene was built for, its looks put on the settings, its flames warmed up, dressed once
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { sk: K.createSkull(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0 };
+        m.sk.small = built.day.small; K.lay(m.sk); K.snapLooks(m.sk, how); K.warmUp(m.sk); K.dress(m.sent, m.sk);
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        let now = 100000 + 1000 / 120, last = null, boxes = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        // a box on the canvas round a rectangle at depth z (through the camera as it drew the frame)
+        const boxOf = (live, x0, y0, x1, y1, z) => {
+          const Vw = live.view, Pj = live.proj, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          const pr = (x, y) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+          const a = pr(x0, y0), b = pr(x1, y1);
+          const X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1])));
+          return { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0, buf: new Uint8Array(Math.max(1, (X1 - X0) * (Y1 - Y0) * 4)) };
+        };
+        const lum = (b) => {
+          gl.readPixels(b.x, b.y, b.w, b.h, gl.RGBA, gl.UNSIGNED_BYTE, b.buf);
+          const px = b.buf; let s = 0, red = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            const leave = 30 * (1 - px[i + 3] / 255);
+            const R = LIN[Math.min(255, Math.round(px[i] + leave))], G = LIN[Math.min(255, Math.round(px[i + 1] + leave))], B = LIN[Math.min(255, Math.round(px[i + 2] + leave))];
+            s += 0.2126 * R + 0.7152 * G + 0.0722 * B;
+            const t = R + G + B; if (t > 0 && R / t >= 0.8) red += Math.max(0, R - G - B) * 320;
+          }
+          return [s / (px.length / 4), red / (px.length / 4)];
+        };
+        // the face read over a grey: deeply coloured pixels (their chroma, the most of red, green and blue less the least, 0.35 or more of
+        // the whole: the pastel icing and the ivory sugar under the warm light come to under 0.3), warm (hue under 50 or over 300) and cool
+        // (150 to 290), the halves', and the mean colour of the face's pixels; and, of any colour at all (chroma 0.1 or more), how many are
+        // cool (the cool pair, mixed over the white in linear light under a warm key light, comes out lighter than the warm pair at the same
+        // share: mint and lilac where rose and marigold are deep)
+        const faceOf = (live, grey) => {
+          const b = boxOf(live, -0.5, 0.12, 0.5, 1.2, 0.42); gl.readPixels(b.x, b.y, b.w, b.h, gl.RGBA, gl.UNSIGNED_BYTE, b.buf);
+          const px = b.buf; let col = 0, warm = 0, cool = 0, left = 0, right = 0, n = 0, coolAny = 0; const mean = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const leave = grey * (1 - px[i + 3] / 255), r = Math.min(255, px[i] + leave) / 255, g = Math.min(255, px[i + 1] + leave) / 255, bl = Math.min(255, px[i + 2] + leave) / 255;
+            if (px[i + 3] < 200) continue;
+            n++; mean[0] += r; mean[1] += g; mean[2] += bl;
+            const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), l = (mx + mn) / 2, d = mx - mn;
+            if (d < 0.1 || l < 0.1 || l > 0.95) continue;
+            let hh = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360;
+            if (hh >= 150 && hh <= 290) coolAny++;
+            if (d < 0.35) continue;
+            col++; if (hh < 50 || hh > 300) warm++; else if (hh >= 150 && hh <= 290) cool++;
+            if (((i / 4) % b.w) < b.w / 2) left++; else right++;
+          }
+          return { col, warm, cool, left, right, n, coolAny, mean: mean.map((v) => (n ? v / n : 0)) };
+        };
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, leanMost = 0, voicedMost = 0, alphaMost = 0, lightLo = 9, lightHi = 0;
+          const stages = [], eyes = [], crown = [], candle = [], whole = [], red = [];
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) return true; return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            if (st.peakEvery) micPeak = i % st.peakEvery < 2 ? 1 : 0;
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) { const top = strip(0, H0 - 3, W0, 3), foot = strip(0, 0, W0, 3), left = strip(0, 0, 3, H0), right = strip(W0 - 3, 0, 3, H0); if (top || foot || left || right) edgeFrames++; }
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            leanMost = Math.max(leanMost, ...live.flameLean); voicedMost = Math.max(voicedMost, live.voiced); alphaMost = Math.max(alphaMost, live.monAlpha);
+            for (let q = 0; q < 2; q++) { lightLo = Math.min(lightLo, day.fLight[q]); lightHi = Math.max(lightHi, day.fLight[q]); }
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.boxes) {
+              if (!boxes) boxes = { eyes: boxOf(live, -0.45, 0.5, 0.45, 0.92, 0.45), crown: boxOf(live, -0.65, 1.2, 0.65, 1.62, 0), candle: boxOf(live, -0.85, 0.95, -0.58, 1.3, -0.35), whole: boxOf(live, -1.5, -0.05, 1.5, 1.75, 0) };
+              const e = lum(boxes.eyes); eyes.push(e[0]); red.push(e[1]); crown.push(lum(boxes.crown)[0]); candle.push(lum(boxes.candle)[0]); whole.push(lum(boxes.whole)[0]);
+            }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by the
+            // module's own pitchAbove, over the floors the skull made again keeps), the settings, then each peak the machine heard (and a restart
+            // of it) as thump()'s and heedGap()'s, the steps, and the skull dressed.
+            K.fit(m.sk, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; how.kick = live.kick; if (live.beat) { how.beat = true; how.beatLevel = live.level; }
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.sk, heardNow, gainNow, dt, live.clear) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.sk.restarts) K.heedGap(m.sk, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.sk, how); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.sk, how); }
+            if (micActive || cfgIdleAnim) K.advance(m.sk, dt, how);
+            K.dress(m.sent, m.sk);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: the icing's, the flames', the monarch's and the crown's uniforms as dressed; the petals, the crown, the
+            // sequins, the candles, the flames and the smoke from the sheet's own arrays, as many drawn as the sheet holds.
+            const P = live.parts, U = live.uniforms, sn = live.sent;
+            let g = (P.petals.geometry.attributes.iA.array === sn.pA ? 0 : 1) + (P.ligules.instanceMatrix.array === sn.ligM ? 0 : 1) + (P.flames.geometry.attributes.iFl.array === sn.fl ? 0 : 1) + (P.candles.instanceMatrix.array === sn.candleM ? 0 : 1) + (P.flames.instanceMatrix.array === sn.flameM ? 0 : 1)
+              + Math.abs(P.petals.geometry.instanceCount - Math.max(1, sn.pN)) + Math.abs(P.ligules.count - sn.ligN) + Math.abs(P.leaves.count - sn.leafN) + Math.abs(P.sequins.count - sn.seqN) + Math.abs(P.wisps.geometry.instanceCount - sn.wN)
+              + (P.iceBig.visible === (sn.small === 0) && P.iceSmall.visible === (sn.small === 1) ? 0 : 1);
+            for (let p = 0; p < K.PLACES; p++) { const a = U.uPA.value[p], b = U.uPB.value[p]; g = Math.max(g, Math.abs(a.x - sn.pa[4 * p]), Math.abs(a.y - sn.pa[4 * p + 1]), Math.abs(a.z - sn.pa[4 * p + 2]), Math.abs(a.w - sn.pa[4 * p + 3]), Math.abs(b.x - sn.pb[4 * p]), Math.abs(b.y - sn.pb[4 * p + 1]), Math.abs(b.z - sn.pb[4 * p + 2]), Math.abs(b.w - sn.pb[4 * p + 3])); }
+            for (const [u, key] of [['uSet', 'set'], ['uCasc0', 'casc0'], ['uCasc1', 'casc1'], ['uIdle', 'idle'], ['uSheen', 'sheen'], ['uRest', 'rest'], ['uWetK', 'wetK'], ['uLook', 'look'], ['uBlanco', 'blanco']]) { const v = U[u].value; g = Math.max(g, Math.abs(v.x - sn[key][0]), Math.abs(v.y - sn[key][1]), Math.abs(v.z - sn[key][2]), Math.abs(v.w - sn[key][3])); }
+            for (let q = 0; q < 16; q++) g = Math.max(g, Math.abs(P.monarch.matrix.elements[q] - sn.monM[q]));
+            for (let q = 0; q < 4; q++) { const l = P.lights[q]; g = Math.max(g, Math.abs(l.intensity - sn.cp[4 * q + 3]), Math.abs(l.position.x - sn.cp[4 * q]), Math.abs(l.position.y - sn.cp[4 * q + 1]), Math.abs(l.position.z - sn.cp[4 * q + 2])); }
+            g = Math.max(g, Math.abs(U.uGlowK.value - sn.glowK), Math.abs(U.uRuffle.value - sn.ruffle), Math.abs(U.uT.value - sn.time), Math.abs(U.uMorph.value - sn.morph), Math.abs(U.uFlap.value - sn.flap), Math.abs(U.uAlpha.value - sn.alpha));
+            drawnGap = Math.max(drawnGap, g);
+            for (const key of Object.keys(sn)) { const a = sn[key]; if (ArrayBuffer.isView(a)) { for (let q = 0; q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } } else if (typeof a === 'number' && !Number.isFinite(a)) finite = false; }
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state;
+          let solid = 0, edge = 0, sx = 0, firstX = w, lit = 0;
+          const rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], sum = px[i] + px[i + 1] + px[i + 2];
+            if (a >= 250) { solid++; sx += x; }
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (a >= 25 || sum >= 36)) edge++;
+            if (sum >= 24 || a >= 25) { lit++; if (x < firstX) firstX = x; }
+            rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+          }
+          const face = st.face ? { dark: faceOf(state, 30), light: faceOf(state, 217) } : null;
+          // the monarch's footprint: the frame drawn again with no time passing and the monarch hidden
+          let mon = null;
+          if (st.mon) {
+            const P = state.parts; micPeak = 0;
+            P.monarch.visible = false; currentViz.draw(now, 0); const hid = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, hid); P.monarch.visible = true;
+            let n0 = 0, over = 0, x0 = w, x1 = -1, y1 = -1, dE = 0;
+            for (let i = 0; i < px.length; i += 4) { const d = Math.abs(px[i] - hid[i]) + Math.abs(px[i + 1] - hid[i + 1]) + Math.abs(px[i + 2] - hid[i + 2]) + Math.abs(px[i + 3] - hid[i + 3]); if (d < 30) continue; n0++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); if (hid[i + 3] < 25) over++; dE += d; }
+            mon = { pixels: n0, wide: x1 - x0 + 1, over: n0 ? over / n0 : 0, top: y1 / h, contrast: n0 ? dE / n0 : 0 };
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0, at: '' };
+          const sent = state.sent, day = state.day;
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) { const g2 = Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1; if (g2 > model.gapSent) { model.gapSent = g2; model.at = 'sent.' + key; } } } else if (typeof a === 'number' && a !== b) { const g2 = Number.isFinite(a - b) ? Math.abs(a - b) : 1; if (g2 > model.gapSent) { model.gapSent = g2; model.at = 'sent.' + key; } } }
+          for (const key of Object.keys(m.sk)) { const a = m.sk[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) { const g2 = Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1; if (g2 > model.gapState) { model.gapState = g2; model.at += ' sk.' + key; } } } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) { const g2 = Number.isFinite(a - b) ? Math.abs(a - b) : 1; if (g2 > model.gapState) { model.gapState = g2; model.at += ' sk.' + key; } } }
+          const plain = Object.assign({}, state);
+          delete plain.view; delete plain.proj; delete plain.tired; delete plain.rows;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, rgb, solid, edge, lit, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, stages: stages.join(), leanMost, voicedMost, alphaMost, lightLo, lightHi, face, mon,
+            boxes: st.boxes ? { eyes, crown, candle, whole, red } : null,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, firstX, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH,
+            restUntil: day.restUntil, dropped: day.dropped, pathLaid: day.pathLaid, pathN: day.slN, ligN: sent.ligN, mon2: [day.mAlpha, day.mPhase] });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: MD_ID, steps, fps, knobs, hue, gain, size });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const same = (r) => r.diff.n <= 64 && r.diff.max <= 1;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0 }, extra || {});
+    const musicBands = Array.from({ length: 32 }, (_, k) => Math.max(0, 230 - 6 * k));
+    // talking: a syllable each 0.3 s, its loudest run moving along the eight from one syllable to the next
+    const talkingS = (secs, extra) => { const o = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) { const lead = (n * 3) % 8, run = [2 + 3 * lead, 5 + 3 * lead], bands = Array.from({ length: 32 }, (_, k) => (k >= run[0] && k < run[1] ? 200 : k >= 2 && k < 26 ? 90 : 20)); o.push(Object.assign({ level: 0.75, bands, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 20, secs: 0.1 }, extra || {})); } return o; };
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN);
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    const visitSteps = 'none,draught,birth,flight,welcome,hold,clearing,none';
+    const dE = (a, b) => { const lab = (c) => { const lin = c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); const X = (0.4124 * lin[0] + 0.3576 * lin[1] + 0.1805 * lin[2]) / 0.95047, Y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], Z = (0.0193 * lin[0] + 0.1192 * lin[1] + 0.9505 * lin[2]) / 1.08883; const ff = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * ff(Y) - 16, 500 * (ff(X) - ff(Y)), 200 * (ff(Y) - ff(Z))]; }; const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+
+    // (its programs made once on this page before it is pushed, so that the push's wait is not spent making them: the first frame of a scene
+    // on a busy machine can take seconds, and the push waits 5 s for the page to say it switched; they are made again when it is built anew)
+    await wide.evaluate((id) => { setActiveViz('visualizer'); setActiveViz(id); currentViz.draw(performance.now(), 1 / 60); setActiveViz('visualizer'); }, MD_ID);
+    await activate(MD_ID);
+    const mdState = await sceneState();
+    const quietM = await mdRun([hush(1), hush(0.5, { face: true })], still), qm = quietM[1], qms = qm.state;
+    const camGapM = Math.abs(Math.hypot(qm.kitCam[0] - qm.center[0], qm.kitCam[1] - qm.center[1], qm.kitCam[2] - qm.center[2]) - qm.fit), camPitchM = Math.atan2(qm.kitCam[1] - qm.center[1], Math.hypot(qm.kitCam[0] - qm.center[0], qm.kitCam[2] - qm.center[2])) * 180 / Math.PI;
+    check('Día de Muertos is a kit scene: a sugar skull on a bed of ' + qms.shownBed + ' marigold petals between four candles, crowned with ' + qms.drawn.ligules + ' ligules of marigold, drawn in the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qm.pitch + ' degrees down; every part drawn from the first frame (the monarch too, dissolved: its program made then); the skull made again from the arithmetic alone is the scene\'s to the last digit',
+      !!mdState && mdState.active === true && mdState.targetSize[0] === 1728 && qm.cornerAlpha === 0 && qm.edge === 0 && qm.lit > 60000 && camGapM < 1e-3 && Math.abs(camPitchM - qm.pitch) < 1e-6
+      && quietM[0].programsAtStart < quietM[0].programs && qm.programsMost === quietM[0].programs && qms.shownBed === 2100 && qms.drawn.ice === 'big' && qms.drawn.sequins === 24 && qms.small === 0 && qms.rehearsed === 1
+      && qms.phase === 'whole' && qms.live === true && qms.stage === 'none' && quietM.every(remade),
+      JSON.stringify({ size: mdState && mdState.targetSize, lit: qm.lit, corner: qm.cornerAlpha, edge: qm.edge, cam: qm.kitCam, camGapM, camPitchM, programs: [quietM[0].programsAtStart, quietM[0].programs, qm.programsMost], drawn: qms.drawn, model: quietM.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking re-pipes the icing in colour; silence lets it dry back to pastel.
+    const talkM = await mdRun([hush(0.5), ...talkingS(6), hush(0.05, { face: true })], still), talkMEnd = talkM[talkM.length - 1];
+    const silentM = await mdRun([hush(0.5), ...talkingS(3), hush(8), hush(0.5, { face: true })], still), silentMEnd = silentM[silentM.length - 1];
+    // (the face's deep colour beyond what silence shows: the foil eyes, the border and the sequins are deep colour always)
+    check('talking re-pipes the icing in colour (' + Math.max(...talkM.map((r) => r.voicedMost)) + ' of the 16 places at once at the most; ' + (talkMEnd.face.dark.col - qm.face.dark.col) + ' more pixels of deep colour on the face as it stops than in silence, ' + qm.face.dark.col + ' there); eight seconds of silence after it dry it back to pastel (' + (silentMEnd.face.dark.col - qm.face.dark.col) + ')',
+      Math.max(...talkM.map((r) => r.voicedMost)) >= 4 && talkMEnd.face.dark.col - qm.face.dark.col >= 0.1 * qm.face.dark.col && Math.abs(silentMEnd.face.dark.col - qm.face.dark.col) <= 0.02 * qm.face.dark.col && silentMEnd.state.voiced === 0 && talkM.every(remade) && silentM.every(remade) && talkMEnd.edge === 0,
+      JSON.stringify({ voiced: talkM.map((r) => r.voicedMost), col: [qm.face.dark.col, talkMEnd.face.dark.col, silentMEnd.face.dark.col] }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), five passes of each
+    // six-second recording, the face read at the end of every second: the 150 Hz voice ices warm, the 220 Hz voice cool; music both halves
+    // alike; Gain changes how much, not the temperature.
+    let tracksM = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksM = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await vctx.close();
+      await wide.bringToFront();
+      const perSecond = Math.round(tracksM.speech.length / SECONDS);
+      const listen = async (ticks, gain = 1, on = wide) => {
+        const seq = [hush(0.5, { face: true })];
+        for (let p = 0; p < 4; p++) for (let k = 0; k < ticks.length; k += perSecond) seq.push({ ticks: ticks.slice(k, k + perSecond), face: true });
+        const r = await mdRun(seq, Object.assign({}, still, { gain, on }));
+        // the deep colour beyond the silence the run began in, from the second pass (the voice come in)
+        const base = r[0].face.dark, after = r.slice(1 + SECONDS).map((x) => x.face.dark), over = (x, k) => Math.max(0, x[k] - base[k]);
+        const warm = sum(after.map((x) => over(x, 'warm'))), cool = sum(after.map((x) => over(x, 'cool'))), left = sum(after.map((x) => over(x, 'left'))), right = sum(after.map((x) => over(x, 'right')));
+        const s12 = r[2 * SECONDS].face.dark;
+        return { warm: warm / Math.max(1, warm + cool), coolAny: mean(after.map((x) => x.coolAny)) / Math.max(1, base.coolAny), warmRise: warm / Math.max(1, base.warm), col: mean(after.map((x) => x.col - base.col)), lr: Math.min(left, right) / Math.max(1, Math.max(left, right)), at12: over(s12, 'warm') / Math.max(1, over(s12, 'warm') + over(s12, 'cool')), base: base.col, pitch: r[r.length - 1].state.pitchHeld, ok: r.every(remade), edge: r.every((x) => x.edge === 0) };
+      };
+      const heardM = {};
+      for (const name of Object.keys(tracksM)) heardM[name] = await listen(tracksM[name]);
+      const sp = heardM.speech, hi = heardM.speech220, mu = heardM.music, f2 = (v) => v.toFixed(2), w12 = (x) => x.at12;
+      check('the pitch is the icing\'s temperature: of the face\'s deep colour beyond silence\'s, warm (rose, marigold) against cool (turquoise, violet), the share warm is ' + f2(sp.warm) + ' under the recorded 150 Hz voice and ' + f2(hi.warm) + ' under the 220 Hz voice through eighteen seconds of each (' + f2(w12(sp)) + ' and ' + f2(w12(hi)) + ' in one still of each, 12 s in; the pitch held ' + f2(sp.pitch) + ' and ' + f2(hi.pitch) + ')',
+        sp.warm - hi.warm >= 0.3 && w12(sp) - w12(hi) >= 0.25 && sp.ok && hi.ok && sp.edge && hi.edge, JSON.stringify({ speech: sp, speech220: hi }));
+      check('music ices both halves of the face alike: through eighteen seconds of the recorded music the left and right halves\' deep colour beyond silence\'s comes to ' + f2(mu.lr) + ' of each other (' + mu.col.toFixed(0) + ' pixels more on the mean), all four colours answering: the warm pair deep, the cool pair lighter (its pixels of any colour ' + mu.coolAny.toFixed(1) + ' times silence\'s; the 220 Hz voice\'s ' + hi.coolAny.toFixed(1) + ', the 150 Hz voice\'s ' + sp.coolAny.toFixed(1) + ')',
+        mu.lr >= 0.6 && mu.coolAny >= 3 && mu.coolAny >= 3 * sp.coolAny && mu.col > 0.05 * mu.base && mu.ok && mu.edge, JSON.stringify(mu));
+      const halfM = await listen(tracksM.speech, 0.5), twiceM = await listen(tracksM.speech, 2);
+      check('Gain changes how much of the face the recorded 150 Hz voice re-pipes, not its temperature: ' + [halfM, sp, twiceM].map((x) => x.col.toFixed(0)).join(', ') + ' pixels of deep colour beyond silence\'s on the mean at Gain 50%, 100% and 200%, the share warm ' + [halfM, sp, twiceM].map((x) => f2(x.warm)).join(', '),
+        halfM.col < twiceM.col && [halfM, twiceM].every((x) => Math.abs(x.warm - sp.warm) < 0.15 && x.ok), JSON.stringify({ half: halfM, twice: twiceM }));
+      const smallSp = await listen(tracksM.speech, 1, page), smallHi = await listen(tracksM.speech220, 1, page);
+      check('on the small page the two voices differ too, warm against cool over the whole skull: ' + f2(smallSp.warm) + ' and ' + f2(smallHi.warm) + ' of the deep colour beyond silence\'s warm',
+        smallSp.warm - smallHi.warm >= 0.25 && smallSp.ok && smallHi.ok && smallSp.edge && smallHi.edge, JSON.stringify({ speech: smallSp, speech220: smallHi }));
+      await wide.bringToFront();
+    }
+
+    // The visit: through the real shatter machine, inside the picture, no part made at the knock: the draught and the path, the monarch's
+    // birth, flight and landing, the welcome and the 2 s hold, the leave-taking and the clearing, the voice answered again.
+    const visitM = await mdRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(0.35)), watch(hush(0.4)), watch(hush(1)), watch(hush(1.4)), watch(hush(1.6, { face: true, mon: true }))], still);
+    const visitM2 = await mdRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(4.75)), watch(hush(1.15)), watch(hush(2.5)), watch(hush(1.5)), ...talkingS(3).map(watch)], still);
+    const at04 = visitM[visitM.length - 5], at48 = visitM[visitM.length - 1], visitEnd = visitM2[visitM2.length - 1];
+    check('a knock is the monarch\'s visit (' + stagesOf(visitM2) + '): the path ' + at04.pathLaid + ' of its ' + at04.pathN + ' petals laid 0.4 s after it, at 4.8 s the whole skull glossy and jewel-coloured (' + at48.face.dark.col + ' coloured pixels on the face, against ' + qm.face.dark.col + ' in silence) with the monarch on the crown (' + at48.mon.wide + ' px across); then it leaves, the icing dries from the chin up and the voice is answered again; all inside the picture, no part made at the knock',
+      stagesOf(visitM2) === visitSteps && visitEnd.state.visits === 1 && visitEnd.state.resumes === 1 && visitEnd.state.phase === 'pieces' && at04.pathLaid >= 0.3 * at04.pathN && at04.pathLaid <= 0.65 * at04.pathN
+      && at48.face.dark.col >= 1.5 * qm.face.dark.col && at48.mon.pixels > 200 && at48.state.monPhase === 5 && visitM.concat(visitM2).every((r) => r.edge === 0 && r.edgeFrames === 0) && visitM.slice(1).concat(visitM2.slice(1)).every((r) => r.programsMost === visitM[0].programs)
+      && Math.max(...visitM2.slice(-6).map((r) => r.voicedMost)) > 0,
+      JSON.stringify({ stages: stagesOf(visitM2), path: [at04.pathLaid, at04.pathN], col: at48.face.dark.col, mon: at48.mon, edge: visitM2.map((r) => r.edgeFrames), programs: visitM2.map((r) => r.programsMost) }));
+    check('what is drawn is what the arithmetic says, every frame through the visit: the skull made again from the sound alone is the scene\'s to the last digit, the icing\'s, the flames\' and the monarch\'s uniforms as dressed, the petals, the crown, the sequins, the candles and the smoke drawn from the sheet\'s own arrays, and every number sent a number',
+      visitM.every(remade) && visitM2.every(remade), JSON.stringify(visitM.concat(visitM2).map((r) => [r.model, r.drawnGap, r.finite])));
+    // the skull over a light backdrop: its shaded side and its border solid against grey 217, talking and held at 4.8 s; blanco too
+    const blancoM = await mdRun([hush(0.5), ...talkingS(3), hush(0.05, { face: true })], { knobs: { cameraDrift: 0, patternIntensity: 0 }, gain: 1 });
+    const lightOf = (fc) => dE(fc.light.mean, [217 / 255, 217 / 255, 217 / 255]);
+    check('over a light grey (217) the skull stands out by its solids: the face\'s mean colour ' + lightOf(talkMEnd.face).toFixed(1) + ' (CIE76) from the grey talking, ' + lightOf(at48.face).toFixed(1) + ' held in colour at 4.8 s, ' + lightOf(blancoM[blancoM.length - 1].face).toFixed(1) + ' at Pattern intensity 0 (blanco); over a dark grey (30) ' + dE(talkMEnd.face.dark.mean, [30 / 255, 30 / 255, 30 / 255]).toFixed(1),
+      lightOf(talkMEnd.face) >= 10 && lightOf(at48.face) >= 10 && lightOf(blancoM[blancoM.length - 1].face) >= 8 && dE(talkMEnd.face.dark.mean, [30 / 255, 30 / 255, 30 / 255]) >= 40 && blancoM.every(remade),
+      JSON.stringify({ talk: talkMEnd.face.light.mean, held: at48.face.light.mean, blanco: blancoM[blancoM.length - 1].face.light.mean }));
+
+    // The light pulses at most twice in any second, read from every rendered frame over a dark grey: the eyes (their foil and the sequins
+    // round them), the crown, the tall left candle's flame and the whole scene; a pulse counted at a rise and fall of 0.01 (a tenth of
+    // WCAG's step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 of its red measure each way) counted too. With
+    // Candle flicker and Pattern intensity at 100.
+    const loudest = { knobs: { cameraDrift: 0, candleFlicker: 100, patternIntensity: 100 }, gain: 1 };
+    const flashRunsM = {
+      quiet: [hush(0.5), hush(6, { boxes: true })],
+      loud: [hush(0.5), ...talkingS(8, { boxes: true, level: 0.95 })],
+      talk: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksM.speech, boxes: true }))],
+      music: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksM.music, boxes: true }))],
+      visit: [hush(0.5), { ticks: tracksM.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), hush(9.5, { boxes: true })],
+      visitPeaks: [hush(0.5), { ticks: tracksM.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), { level: 0.5, bands: 120, secs: 11, peakEvery: 50, boxes: true }],
+      idle: [{ level: 0.3, idle: true, secs: 0.5 }, { level: 0.3, idle: true, secs: 9, boxes: true }],
+    };
+    const flashM = {};
+    for (const [name, seq] of Object.entries(flashRunsM)) {
+      const r = await mdRun(seq, loudest), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
+      const count = (s, h) => mostInASecond(pulsesOf(s, h)), regions = ['eyes', 'crown', 'candle', 'whole'];
+      flashM[name] = { frames: joined('whole').length, by: regions.map((k) => count(joined(k), 0.01)), wcag: Math.max(...regions.map((k) => count(joined(k), 0.1))), red: count(joined('red'), 20), ok: r.every(remade), stages: stagesOf(r) };
+    }
+    check('the light pulses at most twice in any second, read from every rendered frame (the eyes, the crown, the tall left candle and the whole scene, over a dark grey, at Candle flicker and Pattern intensity 100): ' + Object.entries(flashM).map(([k, v]) => k + ' ' + v.by.join('/')).join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(flashM).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(flashM).map((v) => v.red)) + ' in any second',
+      Object.values(flashM).every((v) => v.by.every((c) => c <= 2) && v.wcag <= 1 && v.red <= 2 && v.ok) && flashM.visit.stages.includes('hold') && flashM.visitPeaks.stages.includes('hold'), JSON.stringify(flashM));
+
+    // The settings, each from end to end.
+    const settingM = async (key, v, seq) => { const r = await mdRun(seq || [hush(0.5), ...talkingS(6), hush(0.05, { face: true })], { knobs: { cameraDrift: 0, [key]: v }, gain: 1 }); const end = r[r.length - 1]; return { shown: end.state.shownBed, ligules: end.ligN, col: end.face && end.face.dark.col, lean: Math.max(...r.map((x) => x.leanMost)), lightLo: Math.min(...r.map((x) => x.lightLo)), lightHi: Math.max(...r.map((x) => x.lightHi)), wisps: end.state.wisps, lit: end.lit, looks: end.state.looks, ok: r.every(remade) }; };
+    const pd = [await settingM('petalDensity', 0), await settingM('petalDensity', 50), await settingM('petalDensity', 100)];
+    check('Petal density is how many marigolds and petals there are: ' + pd.map((r) => r.shown + ' petals in the bed and ' + r.ligules + ' ligules in the crown').join(', ') + ' at 0, 50 and 100 (' + pd.map((r) => r.lit).join(', ') + ' pixels lit)',
+      pd[0].shown === 150 && pd[1].shown === 1800 && pd[2].shown === 3500 && pd[0].ligules < pd[1].ligules && pd[1].ligules < pd[2].ligules && pd[0].lit < pd[2].lit && pd.every((r) => r.ok), JSON.stringify(pd));
+    const pi = [await settingM('patternIntensity', 0), await settingM('patternIntensity', 50), await settingM('patternIntensity', 100)];
+    check('Pattern intensity is how much colour the icing carries: ' + pi.map((r) => r.col).join(', ') + ' coloured pixels on the face talking at 0 (blanco: the colour left in the foil, the sequins and the border), 50 and 100',
+      pi[0].col < pi[1].col && pi[1].col < pi[2].col && pi.every((r) => r.ok), JSON.stringify(pi));
+    const cf = [await settingM('candleFlicker', 0), await settingM('candleFlicker', 50), await settingM('candleFlicker', 100)];
+    check('Candle flicker is how far the voice\'s breath reaches the flames, never how bright they are: talking leans them ' + cf.map((r) => (r.lean * 180 / Math.PI).toFixed(1)).join(', ') + ' degrees at the most at 0, 50 and 100 (40 at most), their light ' + cf.map((r) => r.lightLo.toFixed(3) + ' to ' + r.lightHi.toFixed(3)).join(', ') + ' (within 8% of rest at each); smoke only at 100 (' + cf.map((r) => r.wisps).join(', ') + ' wisps)',
+      cf[0].lean < 0.09 && cf[1].lean > 0.26 && cf[2].lean > cf[1].lean && cf[2].lean <= 40 * Math.PI / 180 + 1e-9 && cf.every((r) => r.lightLo >= 0.92 && r.lightHi <= 1.08 && r.ok) && cf[0].wisps === 0 && cf[1].wisps === 0 && cf[2].wisps > 0, JSON.stringify(cf));
+    const driftM = [];
+    for (const d of [0, 50, 100]) driftM.push((await mdRun([hush(2)], { knobs: { cameraDrift: d }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50, the kit\'s camera swung round the frame\'s middle as far as the drift says', driftM[0].state.orbit === 0 && Math.abs(driftM[1].state.orbit) > 1e-3 && Math.abs(driftM[2].state.orbit - 2 * driftM[1].state.orbit) < 1e-9 && driftM.every(remade)
+      && driftM.every((r) => Math.abs(Math.atan2(r.kitCam[0] - r.center[0], r.kitCam[2] - r.center[2]) - r.state.orbit) < 1e-9), JSON.stringify(driftM.map((r) => [r.state.orbit, r.kitCam])));
+    const [, neverM] = await mdRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 0 }, gain: 1 });
+    const [, softM] = await mdRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 100 }, gain: 1 });
+    const [, soft50M] = await mdRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 50 }, gain: 1 });
+    check('Visit sensitivity 0 never brings the monarch, even at a full knock; at 100 a peak of 0.6 brings it, which at 50 is not heard', neverM.state.thumps === 0 && neverM.state.stage === 'none' && softM.state.thumps === 1 && softM.state.stage === 'draught' && soft50M.state.thumps === 0 && [neverM, softM, soft50M].every(remade),
+      JSON.stringify({ never: neverM.state.thumps, soft: [softM.state.thumps, softM.state.stage], soft50: soft50M.state.thumps }));
+    const [, movedM] = await mdRun([hush(1), Object.assign({ knobs: { petalDensity: 100, patternIntensity: 100, candleFlicker: 0, cameraDrift: 100 } }, hush(1 / 60))], still);
+    const k6M = 1 - Math.exp(-6 / 60), kdM = 1 - Math.exp(-0.3 / 60), kgM = 1 - Math.exp(-4 / 60), wantM = [60 + 40 * kgM, 50 + 50 * k6M, 50 - 50 * k6M, 2 * kdM];   // (from 60, 50, 50 and 0)
+    check('the settings moved in one go are followed: the heads and petals grow toward Petal density at 4 a second, Pattern intensity and Candle flicker at 6 a second, Camera drift at 0.3 (so the camera never lurches)', wantM.every((v, i) => Math.abs(movedM.state.looks[i] - v) < 1e-9) && remade(movedM), JSON.stringify({ looks: movedM.state.looks, want: wantM }));
+    // Every peak the machine hears reaches the skull: thumps each 3.5 s for 42 s, every one heard; the first brings the monarch, those while the
+    // visit is on or in its rest are accents (each 1.5 s apart at the least, six at most), the first after the rest the next visit.
+    const beatM = [hush(0.6)]; for (let n = 0; n < 12; n++) beatM.push(thumpS, hush(3.45));
+    const beatMR = await mdRun(beatM, still), beatMEnd = beatMR[beatMR.length - 1];
+    check('every peak the machine hears reaches the skull: twelve knocks 3.5 s apart are all heard (' + beatMEnd.state.thumpsHeard + '), the first brings the monarch, those while the visit is on or in its rest are accents (' + beatMEnd.state.accents + ', ' + beatMEnd.state.accentsHeld + ' held back), the first after the rest the next visit (' + beatMEnd.state.visits + ' visits)',
+      beatMEnd.state.thumpsHeard === 12 && beatMEnd.state.visits === 2 && beatMEnd.state.accents === 10 && beatMEnd.state.phase === 'pieces' && beatMR.every(remade), JSON.stringify({ heard: beatMEnd.state.thumpsHeard, visits: beatMEnd.state.visits, accents: beatMEnd.state.accents, held: beatMEnd.state.accentsHeld }));
+    const paletteM = [...talkingS(1.2), thumpS, hush(4.5)];
+    const lastOfM = (r) => r[r.length - 1], hue0M = lastOfM(await mdRun(paletteM, Object.assign({ hue: 0 }, still))), hue3M = lastOfM(await mdRun(paletteM, Object.assign({ hue: 3 }, still)));
+    const litGapM = Math.abs(hue0M.lit - hue3M.lit), rgbGapM = [0, 1, 2].map((c) => Math.abs(hue0M.rgb[c] - hue3M.rgb[c]));
+    check('the palette does not recolour it: under Colour hue 0 and 3, with the skull held in colour, the picture is the same: ' + litGapM + ' pixels lit differ (10 at most) and its red, green and blue summed over the canvas by ' + rgbGapM.join(', ') + ' (100 at most)',
+      hue0M.state.stage === 'hold' && litGapM <= 10 && rgbGapM.every((g) => g <= 100) && remade(hue0M) && remade(hue3M), JSON.stringify({ lit: [hue0M.lit, hue3M.lit], rgb: [hue0M.rgb, hue3M.rgb] }));
+
+    // The mic off; nothing live; the mic off midway through the visit; frame rates; the page stopping.
+    const idleM = await mdRun([{ level: 0.3, idle: true, secs: 7, face: true }, { level: 0.3, idle: true, secs: 2.8, face: true }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    const waveDE = dE(idleM[1].face.dark.mean, idleM[0].face.dark.mean), waveCol = [idleM[0].face.dark.col, idleM[1].face.dark.col];
+    check('with the mic off and Idle animation on, a wave of gloss climbs the face from chin to crown every 8 s: halfway up it the face has ' + (waveCol[1] - waveCol[0]) + ' more pixels of deep colour than between waves (' + waveCol[0] + '; its mean colour ' + waveDE.toFixed(1) + ' apart, CIE76); no peak brings the monarch',
+      idleM[0].stepsTaken === 420 && waveCol[1] - waveCol[0] >= 0.05 * waveCol[0] && idleM[2].state.thumps === 0 && idleM[2].state.stage === 'none' && idleM.every(remade), JSON.stringify({ col: waveCol, dE: waveDE, steps: idleM.map((r) => r.stepsTaken) }));
+    const offM = await mdRun([...talkingS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAtM = (k) => offM[offM.length - 4 + k];
+    check('with the mic and Idle animation off, nothing moves (not even the camera\'s drift) and no peak is heard; it goes on when the mic is back',
+      offAtM(0).state.live === false && offAtM(1).stepsTaken === 0 && offAtM(2).stepsTaken === 0 && same(offAtM(1)) && same(offAtM(2)) && offAtM(2).state.thumps === 0 && offAtM(3).stepsTaken === 60 && offM.every(remade),
+      JSON.stringify({ steps: offM.map((r) => r.stepsTaken), diff: offM.slice(-4).map((r) => r.diff) }));
+    const midOnM = await mdRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffM = await mdRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(8), hush(0.5)], still);
+    check('the mic going off midway through the visit: with Idle animation on it goes on through it (' + midOnM[11].stepsTaken + ' steps in the 3 s off, ' + midOnM[11].stages + ') to its end; with Idle animation off it holds still where it was (' + midOffM[11].stepsTaken + ' steps, the picture unchanged) and goes on from there when the mic is back; both end with the voice answered again',
+      midOnM[11].stepsTaken === 180 && midOnM[11].stages.includes('hold') && midOffM[11].stepsTaken === 0 && same(midOffM[11]) && midOffM[11].state.stage === 'flight'
+      && [midOnM, midOffM].every((r) => stagesOf(r) === visitSteps && r[r.length - 1].state.resumes === 1 && r[r.length - 1].state.visits === 1 && r.every(remade)),
+      JSON.stringify({ on: midOnM.map((r) => [r.stepsTaken, r.stages]), off: midOffM.map((r) => [r.stepsTaken, r.stages, r.diff]) }));
+    const voiceFM = Array.from({ length: 32 }, (_, k) => (k >= 5 && k < 8 ? 200 : k >= 2 && k < 26 ? 100 : 20));
+    const seqFM = [hush(1), { level: 0.7, bands: voiceFM, secs: 3 }, { level: 0, secs: 1 / 3, peak: 1, peakFrames: 1 }, { level: 0.4, bands: 90, secs: 2 }];
+    const fpsM = {};
+    for (const fps of [30, 48, 60, 165]) fpsM[fps] = await mdRun(seqFM, Object.assign({ fps }, still));
+    const endFM = (fps) => fpsM[fps][fpsM[fps].length - 1];
+    const agreeFM = [30, 48, 165].map((fps) => ({ fps, stage: endFM(fps).state.stage, path: endFM(fps).pathLaid, voiced: fpsM[fps][1].state.voiced, steps: sum(fpsM[fps].map((r) => r.stepsTaken)), mon: endFM(fps).state.monAt }));
+    const [longFrameM] = await mdRun([{ level: 0, frame: 0.5 }], still);
+    check('at 30, 48 and 165 frames a second it is the skull it is at 60: the same steps (' + agreeFM.map((a) => a.steps).join(', ') + ' against ' + sum(fpsM[60].map((r) => r.stepsTaken)) + '), the same stage of the visit (' + endFM(60).state.stage + '), as many places voiced before the knock, the monarch where it is at 60; a frame that takes half a second is six steps and no more; what is drawn is the arithmetic at every rate',
+      agreeFM.every((a) => Math.abs(a.steps - sum(fpsM[60].map((r) => r.stepsTaken))) <= 1 && a.stage === endFM(60).state.stage && Math.abs(a.voiced - fpsM[60][1].state.voiced) <= 1 && Math.hypot(a.mon[0] - endFM(60).state.monAt[0], a.mon[1] - endFM(60).state.monAt[1]) < 0.05)
+      && longFrameM.stepsMost === 6 && longFrameM.stepsTaken === 6 && remade(longFrameM) && Object.values(fpsM).every((r) => r.every(remade) && r.every((x) => x.edge === 0)),
+      JSON.stringify({ agree: agreeFM, at60: [endFM(60).state.stage, endFM(60).state.monAt], long: [longFrameM.stepsMost, longFrameM.stepsTaken] }));
+    const stallM = await mdRun([hush(0.6), ...talkingS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallMEnd = stallM[stallM.length - 1];
+    check('the page stopping for thirty seconds mid visit (a tab hidden): the machine starts again (counted), the visit goes on to its end and the voice is answered again; the skull made again from the arithmetic still matches',
+      stallMEnd.state.gaps === 1 && stallMEnd.state.resets === 1 && stallMEnd.state.restarts === 1 && stallMEnd.state.stage === 'none' && stallMEnd.state.resumes === 1 && stallM.every(remade) && stallM.every((r) => r.edge === 0), JSON.stringify(stallM.map((r) => [r.state.gaps, r.state.resets, r.state.restarts, r.stages])));
+
+    // Everything inside the picture whatever happens: talking, music and knocks over and over, every setting at its most, the camera
+    // drifting its furthest; at a Scene Size of 40; on the 4:3 page.
+    const busyM = [hush(0.5)];
+    for (let i = 0; i < 2; i++) busyM.push(...talkingS(1.2).map(watch), watch(thumpS), watch({ level: 0.7, bands: musicBands, secs: 1.5 }), watch(hush(2)));
+    busyM.push(watch(hush(12)), watch(thumpS), watch(hush(9)), ...talkingS(2).map(watch));
+    const mostM = { petalDensity: 100, patternIntensity: 100, candleFlicker: 100, visitSensitivity: 100, cameraDrift: 100 };
+    const busyMostM = await mdRun(busyM, { knobs: mostM, gain: 1 });
+    const smallSizeM = (await mdRun([hush(0.5), watch(thumpS), watch(hush(8))], { knobs: mostM, gain: 1, size: 40 })).reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge }), { edgeFrames: 0, edge: 0 });
+    const busyOkM = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.visits >= 2 && run.map((r) => r.stages).join().includes('hold');
+    check('talking, music and knocks over and over through two visits, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the skull made again matches (the most petals falling at once ' + Math.max(...busyMostM.map((r) => r.state.falling)) + ', the drift ' + busyMostM[busyMostM.length - 1].state.drifted + ', none dropped); nor at a Scene Size of 40',
+      busyOkM(busyMostM) && smallSizeM.edgeFrames === 0 && smallSizeM.edge === 0 && busyMostM.every((r) => r.dropped === 0),
+      JSON.stringify({ most: busyMostM.map((r) => [r.edgeFrames, r.edge, r.stages]), small: smallSizeM }));
+    const md43 = await ctxt.newPage();
+    let busy43M = null;
+    try {
+      await md43.setViewportSize({ width: 1440, height: 1080 });
+      await md43.goto(overlay43Url, { waitUntil: 'load' });
+      await md43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43M = await mdRun(busyM, { knobs: mostM, gain: 1, on: md43 });
+    } finally { await md43.close(); }
+    check('on the 4:3 page (2:1 drawing area) too nothing is drawn at the edges through the same two visits', !!busy43M && busy43M[0].canvas[0] === 1248 && busyOkM(busy43M),
+      JSON.stringify(busy43M && { canvas: busy43M[0].canvas, edgeFrames: busy43M.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    // The small page (300x220): the skull laid out for it (the simpler icing 1.6 times as thick, five larger heads, the two tall candles, larger
+    // petals, the monarch 3 times as large on a side head), across its canvas; over a light backdrop as over a dark one; nothing at the edges.
+    const smallM = await mdRun([hush(1, { face: true }), ...talkingS(2), watch(thumpS), watch(hush(4.75, { face: true, mon: true }))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const sm0 = smallM[0], smMon = smallM[smallM.length - 1];
+    check('on the small page the skull is laid out for it (' + sm0.state.drawn.ice + ' icing, ' + sm0.state.drawn.sequins + ' sequin, ' + sm0.state.shownBed + ' larger petals) across its canvas (' + sm0.canvas.join('x') + '); over a light grey its face is ' + dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]).toFixed(1) + ' from the grey; at 4.8 s into a visit the monarch on a side head is ' + smMon.mon.wide + ' px across (35 asked; the spike\'s 26), ' + (100 * smMon.mon.over).toFixed(0) + '% of it over the backdrop (the spike\'s was orange on the orange crown), and nothing is at the edges',
+      sm0.state.small === 1 && sm0.state.drawn.ice === 'small' && sm0.state.drawn.sequins === 1 && sm0.state.shownBed === 700 && sm0.lit > 0.08 * sm0.canvas[0] * sm0.canvas[1] && dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]) >= 8
+      && smMon.mon.wide >= 33 && smMon.mon.over >= 0.5 && smMon.state.monPhase === 5 && smallM.every((r) => r.edge === 0 && r.edgeFrames === 0) && smallM.every(remade),
+      JSON.stringify({ mon: smMon.mon, face: sm0.face, edge: smallM.map((r) => r.edgeFrames) }));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+    const sizeReadsM = await wide.evaluate(() => { const c = document.getElementById('vizCanvas3D'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), gb = c.getBoundingClientRect; let n = 0;
+      Object.defineProperty(c, 'clientHeight', { configurable: true, get() { n++; return d.get.call(this); } }); c.getBoundingClientRect = function () { n++; return gb.call(this); };
+      try { window.frame = function () {}; setActiveViz('visualizer'); setActiveViz('dia-de-muertos-calavera'); let now = performance.now(); for (let i = 0; i < 5; i++) currentViz.draw(now += 1000 / 60, 1 / 60); n = 0; for (let i = 0; i < 60; i++) currentViz.draw(now += 1000 / 60, 1 / 60); return n; }
+      finally { delete c.clientHeight; delete c.getBoundingClientRect; setActiveViz('visualizer'); } });
+    check('the skull\'s canvas size is not read from the page every frame (' + sizeReadsM + ' reads in 60 frames)', sizeReadsM === 0, JSON.stringify({ sizeReadsM }));
+    await pushConfig((c) => { c.activeViz = MD_ID; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placedM] = await mdRun([hush(1)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    const [sizedM] = await mdRun([hush(1)], Object.assign({ size: 40 }, still));
+    check('Scene placement slides the skull (its left side moves ' + (placedM.firstX - quietM[0].firstX) + ' pixels to the right), and Scene Size shrinks it (' + sizedM.lit + ' pixels lit at a Scene Size of 40, ' + quietM[0].lit + ' at 100); nothing is cut by the canvas\'s edge',
+      placedM.firstX - quietM[0].firstX > 150 && placedM.edge === 0 && placedM.lit > 0.6 * quietM[0].lit && sizedM.lit < 0.4 * quietM[0].lit && sizedM.edge === 0 && remade(placedM) && remade(sizedM),
+      JSON.stringify({ firstX: [quietM[0].firstX, placedM.firstX], lit: [quietM[0].lit, placedM.lit, sizedM.lit], edge: [placedM.edge, sizedM.edge] }));
+
+    // Weak point 5 of the spike: the first knock cost a 6.5 ms frame, its code running for the first time. Every program is made on the first
+    // frame (the monarch's too: it is drawn, wholly dissolved, from the start) and the visit's code is rehearsed as the scene is built: at
+    // Petal density 100, the first frame, and the longest frame of script after it through two visits.
+    const firstM = await mdRun([hush(1 / 60), hush(1), Object.assign({}, thumpS), hush(9), hush(11), Object.assign({}, thumpS), hush(3)], { knobs: { petalDensity: 100, cameraDrift: 0 }, gain: 1 });
+    const laterMsM = Math.max(...firstM.slice(1).map((r) => r.msMost));
+    check('at Petal density 100 every program is made on the first frame (' + (firstM[0].programs - firstM[0].programsAtStart) + ' made then, in a frame of ' + firstM[0].msMost.toFixed(1) + ' ms) and none after it, not at a knock: the longest frame of script after the first, through two visits, is ' + laterMsM.toFixed(1) + ' ms (the spike\'s first knock 6.5 ms)',
+      firstM[0].programs > firstM[0].programsAtStart && firstM.every((r) => r.programsMost === firstM[0].programs) && firstM[firstM.length - 1].state.visits === 2 && laterMsM < 6 && firstM.every(remade),
+      JSON.stringify(firstM.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    // The cost, beside Valentine's in the same run: script time a frame while talking and through a visit (on the mean, and the worst frame
+    // (the 99th percentile)), and a frame drawn and finished by the GPU. Every setting at its heaviest. The better of two passes, figure by figure.
+    const costOfM = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        if (id === 'dia-de-muertos-calavera') Object.assign(perViz[id], { petalDensity: 100, patternIntensity: 100, candleFlicker: 100, visitSensitivity: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = id === 'valentines-hearts' ? TimbreValentine.runOf : TimbreMuertos.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps, visits: id === 'dia-de-muertos-calavera' ? st.visits : st.arrows };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterM = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps), visits: Math.min(p.visits, q.visits) });
+    const mdCost = betterM(await costOfM(MD_ID), await costOfM(MD_ID)), vnCostM = betterM(await costOfM('valentines-hearts'), await costOfM('valentines-hearts'));
+    const msM = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the skull: talking with every setting at its heaviest, and through a visit, draw() averages under 2 ms of script time, its worst frames through the visit (the 99th percentile) under 3 ms, and a frame drawn and finished by the GPU under 7 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the visit, in ms: skull ' + msM(mdCost) + '; hearts ' + msM(vnCostM) + ')',
+      mdCost.thumps === 1 && mdCost.visits === 1 && mdCost.loud[0] < 2 && mdCost.through[0] < 2 && mdCost.through[2] < 3 && mdCost.loud[1] < 7 && mdCost.through[1] < 7, JSON.stringify({ skull: mdCost, hearts: vnCostM }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
