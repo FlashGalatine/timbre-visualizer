@@ -256,15 +256,126 @@ five slipped past the first measures, which were made sharper (in the table):
 | the gold not lit from within (R13) | the thump (the heap's gold share); the glow measure at first let it through (1.49 against 1.70, with a limit of 1.15), now asks 1.6 |
 | the old drain, the foot moved while drawn and the ghost cut (F01) | the sun-shower as drawn (the drain) |
 
+## The second review's round
+
+Independent reviewers examined the build again, a second reviewer confirmed what they found, and
+each finding was fixed the same way: a check written or tightened that failed because of it, the
+code or the document fixed, the check passing, and the fix broken again in a detached scratch
+worktree to see the check catch it (the table below). By number:
+
+1. and 6. **A thump in music cut the secondary bow and the dark band in one frame.** The first
+   round's drain took only the bow: in music the secondary and the dark band between the bows stood
+   at their music strength (0.31 and 0.90 handed the shader) until 0.6 s, and went in the frame the
+   foot moved. The secondary is now drained from its strength at the knock with the bow (the dark
+   band follows it), to nothing by 0.55 s, and redrawn with the bow at its music strength. Node: the
+   drain check runs in music too, on both pages, and measures the secondary and the dark band
+   (falling at most 0.014 and 0.060 a step); render: a thump in music, drawn again without the rain
+   frame by frame, the bow, the secondary and the band between thin by at most 0.02, 0.01 and 0.01
+   a frame, all gone by 0.55 s.
+2. **On the small page the dark band was drawn alone**, a hard-ended dark line just outside the red
+   edge, in music and after every thump (the second reviewer: after every thump, clear voice or
+   not). It is left out there with the secondary. Node: no dark band handed on the small page;
+   render: in music and 3.8 s after a thump the canvas a tenth of the band's width past the red edge
+   is 0.4% more covered than 0.3 past it.
+3. **At Gold rate 0 each run's glint came on in one step.** It eases in and out over half a second
+   (a sine, at most 0.10 a step). The glint check runs two minutes of loud talk at Gold rate 0 on
+   both pages.
+4. and 11. **At Camera drift 100 the right foot's middle went behind the pot** (partly: about 15% of
+   the time on the 1920 and 1440 pages, at most 3.8 px, where the first reviewer said 17.8% and
+   4.4 px; the spec listed it under "Left alone", EFFECTS.md gave only the Camera drift 50 figures,
+   and no check bounded it). Past Camera drift 50 the foot now stands further right, 0.04 at 100
+   (`FOOT_DRIFT`; none at 50 or under, so the default look is unchanged): at the furthest swing of
+   every Camera drift up to 100 its middle clears the pot's outline by at least 1.6 px (1.4 on the
+   small page), and at 100 it stands 14.0 px off the pot at rest. The check bounds every drift. A
+   fixed offset (the reviewer's +0.03) would have moved it at the default too. That it moves at all
+   past Camera drift 50 is ours to have done and the owner's to look at in OBS (the second reviewer
+   called it a taste call).
+5. **The dewbow was centred on `FOOT_R` whatever the page**, 0.2 left of the small page's foot and
+   inside its pot. It is centred under the foot as `bowOf` places it (`footX`), on every page and
+   drift; a Node check asks that it is under the foot, on its way into the pot too.
+7. **The mic going off after a pause snapped the clover shut** (Idle animation on: the doze's wait
+   dropped from 6 s to 1 s in one step, and a fold was never eased). The quiet the clover has had
+   is carried across the switch, both ways, and no leaflet folds faster than 0.75 a second
+   (`FOLD_UP`; the doze's own wave is at most about 0.57): the luck's sprig, let go after a
+   sun-shower in silence, had snapped shut by 0.74 in one frame too. A Node check switches the mic
+   off after 3 to 8 s of silence at four places in the idle cycle (0.0094 a step at the most, the
+   ordinary doze's), back on in silence (the clover stays dozing), and lets the luck go in silence.
+8. **The stops' shares were not checked as drawn.** Render: in each recorded voice the band is
+   drawn again with only the veil's tint, with the stops' edges as handed and with even ones. Each
+   stop's own colour (the even band's at its middle) lies where its middle is handed: 0.5% and 0.7%
+   of the band away on the mean, against 3.0% and 3.3% from where an even stop's middle would be.
+   The lead stop is drawn over 14.9% and 16.1% of the band (an even share is 12.5%; the second widest
+   and the widest), against 10.3% and 12.7% under the other voice.
+9. **Small details could be taken out of the drawing with no check failing.** Each is now drawn
+   again without it: the splash crowns over the coping while talking (173 pixels change), a heap
+   coin's rim glint (a run's at its height: 32 pixels round the coin), the steam as the shower passes
+   (1058 pixels from 0.14 to 0.5 over the coping), the veil's rain hatch (drawn without the rain, its
+   coverage along the band's middle moves 6.9 of 255 from one pixel to the next past a smooth run).
+   The dewbow was effectively invisible, its colour on the beads' highlights only, under a pixel on
+   the 1920 page: a twinkling bead by the foot now glints whole in one of the bow's colours, and with
+   its 45 plants twinkling, putting the dewbow out changes 15 pixels.
+10. **Picture checks on thresholds tuned to one break** (partly). The pool had no measure of its own:
+    drawn again without it, 3.8 s after a thump, the heap's coins' colours move 11.5 in dE on the
+    mean. So the glow ratio's 1.6 no longer has to catch the pool (it did by 0.01): it sits midway
+    between its own break (1.49) and the build (1.70). The glow is also read drawn again with it put
+    out, light and all (the heap 1.21 times as bright, the limit 1.1); with only the pot's light left
+    it is 1.13, so the glow from within alone is the ratio's to catch. The turf's rim is read
+    by its own colour, the coverage taken out, drawn with only the turf, the wall and the pot: 0.98
+    and 1.02 of the turf's further in, 0.1 and 0.2 in from the outline (no dark band). The pot's
+    pulses sit at two in a second, and the check now says why and asks it: through loud talk they are
+    the runs reaching the foot, each 0.35 to 0.37 s after one starts, and runs come at least 0.55 s
+    apart; through the thump the two come as the gold spills, and only one counts at rises of 0.015
+    (asked). Left as they were: the double rainbow's gap (5.0 against 4) and the ghost over the light
+    grey (5.9 against 7): bounds with a reason (a band taken away reads 0 or less; the spike's ghost
+    the owner ruled too strong read 8.1 to 8.5), not set between the branch and one break.
+12. **The glint check's `lit > 0` could not fail on its own.** It is now the share of the time a coin
+    is lit at the most sparkle (8.6%, asked between 4% and 12%).
+
+### Breaking it on purpose, round 2
+
+In detached worktrees (`.worktrees/shamrocks-brk3` and `-brk4`), one break at a time: each fix of
+this round undone, and each part of the drawing the review found unchecked broken. Node, section 26i:
+
+| Break | Caught by |
+|---|---|
+| the secondary and the dark band following their music strength through the squall (fixes 1 and 6 undone) | the drain (they fall 0.31 and 0.90 in one step) |
+| the secondary drained but cut in at its music strength at 1.8 s, not eased in with the draw | not caught, and not a defect: the bow's redraw from its left foot reveals the secondary with it (what is drawn is the strength times the draw either way); it is eased in all the same |
+| the dark band handed on the small page (fix 2 undone) | the small page |
+| the run's glint at Gold rate 0 coming on in one step (fix 3 undone) | the glints (1.00 in a step) |
+| the right foot no further right past Camera drift 50 (fix 4 undone) | the bow (-3.8 px at Camera drift 100's furthest swing) |
+| the dew centred on `FOOT_R` (fix 5 undone) | the dewbow under the foot (0.24 off at the most) |
+| the quiet not carried across the switch (fix 7's first half undone) | the switch (0.0125 a step, `FOLD_UP`'s, against the ordinary doze's 0.0094; the mic back on woke it, 0.00) |
+| no `FOLD_UP` (fix 7's second half undone) | the switch (the luck's sprig 0.74 in a step) |
+| the treble picking a coin to glint far more often | the glints (lit 13.6% of the time) |
+
+Render, the scene's block alone:
+
+| Break | Caught by |
+|---|---|
+| the shader ignoring each stop's share, eight even stops (RB1) | the stops as drawn (2.7% and 2.8% of the band from the handed middles, 0.05% from even ones) |
+| the dewbow never drawn (RB2) | the small details (0 pixels) |
+| the dewbow on the beads' highlights only, as before this round | the small details (4 pixels; 15 as built) |
+| the bow's colours never pooled on the coins (RB3) | the sun-shower as drawn (the pool 0.0 in dE; the glow ratio 1.59 too) |
+| the steam never drawn (RB4) | the small details (0 pixels over the coping) |
+| the splash crowns never drawn (RB5) | the small details (0 pixels) |
+| the coins' rim glints never drawn (RB6) | the small details (0 pixels round the coin) |
+| the veil with no rain hatch (RB7) | the drawing's rules (0.4 of 255 a pixel; 6.9 as built) |
+| the gold never lit from within (round 1's R13) | the thump (the heap's gold share) and the sun-shower as drawn (the glow ratio 1.49); drawn again with the pot's glow put out the heap is still 1.13 times as bright with only the pot's light, so that measure's 1.1 lets it through |
+| the turf's rim with no light of its own (round 1's R17) | the drawing's rules (its own colour 0.80 and 0.90 of the turf's further in) |
+| the dark band handed on the small page (fix 2 undone) | the small page (8.5% and 8.9% more covered just past the red edge) |
+| the secondary following its music strength through the squall (fix 1 undone) | a thump in music (the secondary and the band between fall 0.13 and 0.11 in a frame) |
+
 ## Final figures
 
-From the last full runs on the branch (`feat/shamrocks-rainbow`), from the worktree, after the first
-review's round:
+From the last full runs on the branch (`feat/shamrocks-rainbow`), from the worktree, after the
+second review's round:
 
-- `npm run verify`: 2085/2085 (section 26i, St Patrick's Day, 54/54).
-- `SB_HTTP_PORT=7576 SB_WS_PORT=8190 npm run verify:render`: 1387/1387. The scene's own
-  block run alone, with the suite's setup, was 49/49 on its last run.
+- `npm run verify`: 2087/2087 (section 26i, St Patrick's Day, 56/56).
+- `SB_HTTP_PORT=7576 SB_WS_PORT=8190 npm run verify:render`: 1391/1391. The scene's own
+  block run alone, with the suite's setup, was 53/53 (and 52/53 or 51/53 under each break).
 - The render block's figures are the spec's ("What had to be better than the spike") and
-  docs/EFFECTS.md's ("Measured", "The cost").
-- Before the round: `npm run verify` 2070/2070 (section 26i 39/39) and `npm run verify:render`
-  1379/1379.
+  docs/EFFECTS.md's ("Measured", "The cost"). With the right foot further right at Camera drift
+  100 and no dark band on the small page, the small page's stops (measured at Camera drift 100)
+  read at least 33.3 and 23.1 from a dark and a light grey while talking (32.9 and 23.0 before).
+- Before the second review's round: `npm run verify` 2085/2085 (section 26i 54/54) and
+  `npm run verify:render` 1387/1387; before the first, 2070/2070 (39/39) and 1379/1379.

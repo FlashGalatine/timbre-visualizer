@@ -3926,7 +3926,10 @@ offers:
   the right foot just off the pot (`FOOT_R`: to its right on the picture and a little behind it; 0.2
   further right on the small page, `FOOT_SMALL`; its middle 7.0 px right of the pot's drawn outline
   with the camera at rest on the 1920 page, 4.3 on the small one, at least 1.5 and 2.0 as the camera
-  drifts at Camera drift 50, the band's inner half passing behind the pot) or, as the thump moves it,
+  drifts at Camera drift 50; past Camera drift 50 further right again, 0.04 at 100, `FOOT_DRIFT`, so
+  at the furthest swing of every Camera drift its middle clears the outline by at least 1.6 and 1.4
+  px, and at 100 stands 14.0 px off the pot at rest; the band's inner half passing behind the pot;
+  `footX(fd)`) or, as the thump moves it,
   on its mouth; worked out each frame from where the camera is, so the rain
   falls through a bow that stands still. The crown stands `crownOf(pitch)` over the turf: 1.7 at a
   pitch of 0.575, 2.0 higher for each whole of pitch, held to 1.2 to 2.3 (`CROWN`; a 150 Hz voice
@@ -3948,7 +3951,7 @@ offers:
   the band is wide (1.31 to 1.45 times: `BOW.R2`, `BOW.gap`), 0.85 as wide (`BOW.W2`), its colours
   reversed, 0.45 as strong, so that a darker band at least 0.35 of the first's width lies between
   them, darkening what is behind it; the shader is handed its radius (`uBowG`). On the small page
-  there is no room for it below the rain's top, and it is left out.
+  there is no room for it below the rain's top, and it is left out, the dark band with it.
 - **The level, the shower, the clover and the wall.** `lookStep(fd, how)`: the key light from 0.55
   in silence to 1.6 loud, warming (`KEY`); the bow from a ghost of 0.1 in silence (the owner's
   ruling; any level up to 0.06 is silence to it, as to the clover, `HUSH`: the kit's level has no gate
@@ -3960,26 +3963,31 @@ offers:
   third on the small page), from a pool of 1600 (`RAIN_N`); each beat a patter of 30 to 80 heavier drops; a streak that lands on a plant
   knocks it on a damped spring (4 Hz, damping ratio 0.25), on the coping throws a splash crown;
   every streak fades out past the strip's ends. The clover wakes as you talk and, after 6 s of
-  quiet, folds over 4 s in a wave from the strip's ends to 0.7, breathing 0.05 at 0.2 Hz (`DOZE`);
+  quiet, folds over 4 s in a wave from the strip's ends to 0.7, breathing 0.05 at 0.2 Hz (`DOZE`),
+  no leaflet ever folding faster than 0.75 a second (`FOLD_UP`), so nothing folds it at once;
   a folded leaflet's underside is lit through, so a dozing sprig is pale, not a dark bow-tie. The
   wall remembers: a stone wets at 0.035 a second under the loud shower's rain and dries at 0.01
   (`WET`; the brief's 0.15 and 0.03 soaked it in ten seconds of talk). A loud syllable (or a strong
   beat) sends a run of colour down the bow's right leg in 0.45 s, at most one each 0.55 s (`RUN`);
-  at the foot coins hop as Gold rate allows (at 0 a coin only glints; at 50 a run hops one coin half
+  at the foot coins hop as Gold rate allows (at 0 a coin only glints, easing in and out over half a
+  second; at 50 a run hops one coin half
   the time, two now and then, one hop each 0.7 s at most; at 100 two or three, three a second at
   most). The treble twinkles the dew (each bead at most once each 0.6 s), glints the coins' rims (each
   glint easing in and out over a fifth of a second, a coin at most once each 0.6 s) and trembles the
-  clover heads; beads near the bow's right foot glint in its colours. In silence a bead drops off a
+  clover heads; a bead near the bow's right foot glints, the whole bead, in one of its colours as it
+  twinkles (the dewbow, centred under the foot wherever it stands). In silence a bead drops off a
   grown leaf every 2 s or so and a heap coin turns to the light every 3 to 5 s.
 - **The set piece.** `thump(fd)`: a peak while the set piece is on, or in the 10 s after the voice
   is answered again (`REST`), is an accent (a short run, a hop or a glint, a spatter by the pot),
   at most one each 1.5 s and six in all (`ACCENT`); any other peak brings the sun-shower. From the
   knock (`T`): the coins jolt and a squall's front crosses the strip in 0.6 s (1200 streaks falling
   1.4 times as fast, the clover shivering, each stone soaked as the front passes it), the light dims
-  to 0.4 and the bow drains away, to nothing by 0.55 s (`T.DRAIN`), and only then, with nothing of it
+  to 0.4 and the bow drains away (in music the secondary and the dark band between them with it), to
+  nothing by 0.55 s (`T.DRAIN`), and only then, with nothing of it
   drawn, is its right foot moved onto the pot's mouth; the downpour holds
   to 1.4 s; the sun breaks from the left to 2.0 s (the key to 2.0, a warm band, each place's light
-  rising once); the bow is drawn from its left foot over the crown into the pot 1.8 to 2.6 s; at
+  rising once); the bow is drawn from its left foot over the crown into the pot 1.8 to 2.6 s (in
+  music the secondary with it, at its music strength); at
   2.6 s the gold lights over 0.3 s (once) and the bow's colours pool on the coins; 2.7 to 5.0 s the
   gold spills (0, 40 and 110 coins at Gold rate 0, 50 and 100, `SPILL`), each sliding down the pot's
   side, rolling a little on edge and toppling, leaning its face to the camera, and coming to rest on
@@ -3999,7 +4007,9 @@ offers:
 - **Idle.** With the mic off and Idle animation on, a light shower comes and goes every 9 s as if at
   level 0.3, a wave of strength runs through the stops from red to violet every 6 s, the clover
   wakes under the shower and dozes behind it (it starts to fold 1 s behind each shower, `IDLE_DOZE`:
-  the cycle leaves under 5 s of quiet), a coin hops every 5 s or so (none at Gold rate 0), and
+  the cycle leaves under 5 s of quiet; the quiet the clover has had is carried across when the mic
+  goes off or comes back, so the switch folds nothing at once and wakes nothing), a coin hops every
+  5 s or so (none at Gold rate 0), and
   no sun-shower comes. With the mic and Idle animation both off nothing moves, not even the camera.
 - **What is drawn.** `createSheet()` is what `dress(out, fd)` fills: the stones' matrices (sent
   again only when laid out again) and wetness, the coins, the clover's plants, stalks and heads, the
@@ -4018,28 +4028,45 @@ offers:
   the grey; light pulses counted from every rendered frame). The bow over a dark grey (30) and a light
   one (217): each stop at least 32.9 and 24.4 (means 41.0 and 30.2) while talking, 42.9 and 31.2
   (52.0 and 39.1) 3.8 s after a thump, every stop darker than the light page; on the 300x220 page,
-  stops 5.1 px wide, at least 32.9 and 23.0 talking, 42.4 and 30.6 after a thump. The recorded
+  stops 5.1 px wide, at least 33.3 and 23.1 talking, 42.4 and 30.6 after a thump. The recorded
   150 Hz and 220 Hz voices hold crowns of 1.38 and 2.06, 108 px apart on the 1920 canvas, led by
-  orange and green, each voice's lead stop the widest of the eight. Music: the second bow at 0.45,
+  orange and green, each voice's lead stop handed the widest share of the eight; drawn again with only
+  the veil's tint, each stop's own colour lies where its middle is handed (0.5% and 0.7% of the band
+  away on the mean, against 3.0% and 3.3% from an even stop's middle), the lead stop drawn over 14.9%
+  and 16.1% of the band (10.3% and 12.7% under the other voice). Music: the second bow at 0.45,
   the crown at 1.70; on the canvas the second bow 26.0 in dE from a dark grey (24.1 3.8 s after a
   thump), red inside, the band between the bows 7.8 (5.0) darker in lightness than the page inside the
   first and outside the second over a light grey. The ghost bow 16 s into silence: each stop 9.0 and
   5.9 on the mean from a dark and a light grey. The light pulses at most twice in any second over the
-  pot, the bow and the whole canvas through talk and a thump; WCAG's general flashes 1, red 0. A run raises the right leg's light 1.43 times. The dozing clover is 0.89 of the
+  pot, the bow and the whole canvas through talk and a thump; WCAG's general flashes 1, red 0. Over
+  the pot it is two at rises of 0.01: through loud talk its pulses are the runs reaching the foot
+  (each 0.35 to 0.37 s after one starts), at least 0.55 s apart, so a third cannot come; through a
+  thump the two come as the gold spills, one of them counted at rises of 0.015. A run raises the right leg's light 1.43 times. The dozing clover is 0.89 of the
   awake clover's luminance. The squall darkens the wall to 0.35 of its dry luminance. At most 3
   pixels are lit past the turf's left end in the squall. Through the thump: the canvas along the
-  band thins by at most 0.02 a frame as the bow drains; at 1.7 s the stones behind the sun's front are
+  band thins by at most 0.02 a frame as the bow drains, and a thump in music drains the bow, the
+  secondary and the band between them together (drawn without the rain, at most 0.02, 0.01 and 0.01
+  a frame, all gone by 0.55 s); at 1.7 s the stones behind the sun's front are
   2.28 times as bright as those ahead of it; at 2.2 s the bow's left leg is drawn and its right not;
-  the heap's coins are 1.70 times as bright at 2.95 s as at 2.55 s; the four-leaf's gold rim spans 26 px (19 on the small page) and its halo adds 10.1 to the luminance round it. Nothing is lit at the canvas's edges on the
+  the heap's coins are 1.70 times as bright at 2.95 s as at 2.55 s and 1.21 times as bright as drawn
+  again with the pot's glow put out; 3.8 s after the knock the bow's colours pooled on them move their
+  colours 11.5 in dE on the mean (drawn again without the pool); the four-leaf's gold rim spans 26 px (19 on the small page) and its halo adds 10.1 to the luminance round it. Nothing is lit at the canvas's edges on the
   1920 and 1440 pages through talk, music and two sun-showers with every setting at its most and the
   camera drifting its furthest, nor on the 300x220 page through talk and a sun-shower at Camera drift
-  100. Every program is made on the first frame (17 at Shamrock density
+  100; on the 300x220 page, with no secondary, nothing is drawn just past the band's red edge in music
+  and after a thump (0.4% more covered a tenth of the band's width past it than 0.3 past it). The
+  small details, each drawn again without it: the splash crowns over the coping in talk (173 pixels),
+  a heap coin's rim glint (32 pixels round it), the dewbow (15 pixels by the foot as its 45 plants
+  twinkle), the steam as the shower passes (1058 pixels over the coping), the veil's rain hatch (its
+  coverage along the band's middle moving 6.9 of 255 from one pixel to the next); the turf's rim, its
+  coverage taken out, 0.98 and 1.02 of the turf's own colour further in, 0.1 and 0.2 in from its
+  outline (no dark band). Every program is made on the first frame (17 at Shamrock density
   100) and none after it.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (1458 plants, 110 coins spilling, the squall's 1200 streaks): script and whole frame
   talking, then script mean, 99th percentile and whole frame through the set piece, in ms:
-  1.11/2.44, then 1.16/1.80/2.58 (Valentine's hearts beside it 0.74/1.87, then 0.81/1.20/1.80);
-  under Node a step and its dressing 0.75 ms on the mean through a sun-shower at the heaviest.
+  1.06/2.04, then 1.09/1.50/2.12 (Valentine's hearts beside it 0.64/1.55, then 0.71/1.00/1.50);
+  under Node a step and its dressing 0.21 ms on the mean through a sun-shower at the heaviest.
 
 ## When Streamer.bot is away (the `offline` class)
 

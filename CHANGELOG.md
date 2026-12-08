@@ -40,8 +40,9 @@ re-paste into Streamer.bot.
   the small 300x220 page a single bow). In silence a drizzle falls, a faint ghost of the bow stands
   (a mic's low hiss counts as silence) and the clover folds up and dozes, as white clover does at
   night. A thump of the mic
-  brings the sun-shower: a squall sweeps in and drains the bow, the sun breaks through, the bow is
-  redrawn from its far foot and comes down into the pot, the gold glows and spills into the clover,
+  brings the sun-shower: a squall sweeps in and drains the bow (both bows, in music), the sun breaks
+  through, the bow is redrawn from its far foot and comes down into the pot, the gold glows and
+  spills into the clover,
   a four-leaf clover unfolds by the pot, and by about 10 s it has cleared and answers your voice
   again; in ordinary talk the bow's foot stands just off the pot. Over a light backdrop the bow is
   a watercolour band darker than the page. The settings keep their names and saved values:
