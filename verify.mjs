@@ -16442,7 +16442,7 @@ await import('./overlay/easter.js');
     const b50 = bolt(50), b100 = bolt(100);
     const sit = mk(how({ bunny: 100 })); sit.hareMode = 'sit'; sit.sitAt = sit.clock - 0.75; E.dress(sheet, sit);
     ok(b50.frames > 50 && b50.full && b50.legsShown === 0 && b50.legsClear === 0 && b50.backShown > 10 && b50.earsShown > 10 && b50.scutShown > 3 && b100.full && b100.legsShown === 0 && b100.legsClear > 5 && near(sheet.hareDark, 0.45, 1e-9) && near(sheet.hareRim, 1, 1e-9) && sheet.hareCount === topo.index.length,
-      'on the bolt the hare\'s whole body is drawn from the first bound, but under the long grass\'s tops (' + [...b50.cut].filter((c) => c > -1).join() + ') none of it is: at Bunny chance 50 its back, ears and scut rise over the grass (' + b50.backShown + ', ' + b50.earsShown + ' and ' + b50.scutShown + ' of ' + b50.frames + ' frames) and its legs never; at 100 the third bound clears the grass and the whole hare is seen (its legs in ' + b100.legsClear + ' frames); sitting up it is darkened to ' + sheet.hareDark + ' and rim-lit');
+      'on the bolt the hare\'s whole body is drawn from the first bound, but under the long grass\'s tops (' + [...b50.cut].filter((c) => c > -1).join() + ') none of it is: at Bunny chance 50 its back, ears and scut rise over the grass (' + b50.backShown + ', ' + b50.earsShown + ' and ' + b50.scutShown + ' of ' + b50.frames + ' frames) and its legs never; at 100 the third bound clears the grass and the whole hare is seen (its legs in ' + b100.legsClear + ' frames); sitting up it is darkened to ' + sheet.hareDark.toFixed(2) + ' and rim-lit');
   }
 
   // THE HARE GATHERS TO BOLT from where it was: knocked while sitting up or part way through a hop, it is drawn whole and moves smoothly
