@@ -1280,7 +1280,8 @@
       // and its glint eases in and out over it, as bright as the sparkle allows
       const q5 = Math.floor(t * 5), pick = (q) => hash01(i, q) < 0.12;
       const tw = pick(q5) && !pick(q5 - 1) && !pick(q5 - 2) ? 0.8 * Math.sin(Math.PI * (t * 5 - q5)) * sstep(0.25, 0.6, fd.sparkle) : 0;
-      out.coinA[4 * n] = Math.max(glint, tw, fd.glintCoin === i ? Math.max(0, 1 - (t - fd.glintAt) / 0.5) : 0); out.coinA[4 * n + 1] = 1; out.coinA[4 * n + 2] = 0; out.coinA[4 * n + 3] = hash01(i, 5);
+      // (and at Gold rate 0, a run's glint at its foot, easing in and out over half a second)
+      out.coinA[4 * n] = Math.max(glint, tw, fd.glintCoin === i ? Math.sin(Math.PI * clamp((t - fd.glintAt) / 0.5, 0, 1)) : 0); out.coinA[4 * n + 1] = 1; out.coinA[4 * n + 2] = 0; out.coinA[4 * n + 3] = hash01(i, 5);
       n++;
     }
     for (let j = 0; j < LOOSE; j++) {

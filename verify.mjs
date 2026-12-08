@@ -16141,14 +16141,20 @@ await import('./overlay/shamrocks.js');
     ok(runsAt.every((g) => g >= 0.55 - 1e-9) && hopsBy[0].hops === 0 && hopsBy[0].glints > 30 && hopsBy[50].hops > 15 && hopsBy[50].hops < hopsBy[50].runs * 1.2 && hopsBy[50].hopGap >= 0.7 - 1e-9 && hopsBy[100].hops > 2 * hopsBy[100].runs * 0.9 && hopsBy[100].hopGap >= 1 / 3 - 1e-9 && hopsBy[0].glints >= hopsBy[0].runs - 1,
       'loud syllables send runs of colour down the bow\'s right leg, never two within 0.55 s (' + hopsBy[50].runs + ' in a minute of loud talk); at the foot the gold stirs: at Gold rate 0 a coin only glints (' + hopsBy[0].glints + ' glints, no hop), at 50 ' + hopsBy[50].hops + ' hops, at most one each 0.7 s, at 100 ' + hopsBy[100].hops + ', two or three a run');
     // the treble glints the heap's coins' rims: each glint eases in and out, and a coin glints at most once each 0.6 s (the dew's rule), with
-    // the sparkle held at its most for two minutes
+    // the sparkle held at its most for two minutes, so a coin is lit about a tenth of the time; at Gold rate 0 each run's glint eases in and
+    // out too (two minutes of loud talk, its runs, on both pages)
     {
       const f = mk(how()), sh = S.createSheet(), was = new Float64Array(S.HEAPMAX), onAt = Array.from({ length: S.HEAPMAX }, () => []);
       let jump = 0, glints = 0, gapLeast = Infinity, lit = 0;
       for (let i = 0; i < 7200; i++) { f.clock += STEP; f.sparkle = 1; f.turnCoin = -1; S.dress(sh, f);
         for (let c = 0; c < f.heapN; c++) { const g = sh.coinA[4 * c]; jump = Math.max(jump, Math.abs(g - was[c])); if (g > 0.05 && was[c] <= 0.05) { glints++; const l = onAt[c]; if (l.length) gapLeast = Math.min(gapLeast, f.clock - l[l.length - 1]); l.push(f.clock); } if (g > 0.05) lit++; was[c] = g; } }
-      ok(glints > 300 && jump < 0.3 && gapLeast >= 0.6 - 1e-9 && lit > 0,
-        'the treble glints the heap\'s coins: in two minutes of the most sparkle ' + glints + ' glints, each easing in and out (the most a coin\'s glint moves in a step ' + jump.toFixed(2) + '), a coin\'s glints at least ' + gapLeast.toFixed(2) + ' s apart (the dew\'s 0.6 s)');
+      const litShare = lit / (7200 * f.heapN);
+      const runGlints = [false, true].map((small) => { const asp = small ? 2 : WIDE, g = mk(how({ gold: 0, aspect: asp }), small), sh2 = S.createSheet(), was2 = new Float64Array(S.HEAPMAX); let most = 0, seen = 0;
+        steps(g, 7200, (i) => { const on = i % 12 < 8; return how({ gold: 0, aspect: asp, level: on ? 0.95 : 0.3, flame: on ? 0.95 : 0.3, slow: 0.8, burst: 0.8, beat: i % 12 === 0 }); }, (q) => {
+          S.dress(sh2, q); for (let c = 0; c < q.heapN; c++) { const v = sh2.coinA[4 * c]; most = Math.max(most, Math.abs(v - was2[c])); if (v > 0.5 && was2[c] <= 0.5) seen++; was2[c] = v; } });
+        return { most, seen, runs: g.runs }; });
+      ok(glints > 300 && jump < 0.3 && gapLeast >= 0.6 - 1e-9 && litShare > 0.04 && litShare < 0.12 && runGlints.every((r) => r.most < 0.3 && r.seen >= 0.9 * r.runs && r.runs > 150),
+        'the treble glints the heap\'s coins: in two minutes of the most sparkle ' + glints + ' glints, each easing in and out (the most a coin\'s glint moves in a step ' + jump.toFixed(2) + '), a coin\'s glints at least ' + gapLeast.toFixed(2) + ' s apart (the dew\'s 0.6 s), a coin lit ' + (100 * litShare).toFixed(1) + '% of the time; at Gold rate 0 each run\'s glint eases in and out too (' + runGlints.map((r) => r.seen + ' glints for ' + r.runs + ' runs, moving at most ' + r.most.toFixed(2) + ' a step').join(' on the 1920 page, ') + ' on the small one)');
     }
     // silence is alive: a bead drops every 2 s or so (a grown plant's bead glints and the leaf nods), a coin turns to the light every 3 to
     // 5 s (as drawn: its face turned at the middle of its turn); counted by what they do, not by their timers
