@@ -16063,20 +16063,28 @@ await import('./overlay/muertos.js');
     // hands go at once over the face, and the nozzle's bead 1.45 times the line
     const quiet = sound('low', 1800, { quiet: 0.6 }), sq = mk(how());
     const perPlace = [], tips = [], hands = [], tipDry = [], tipWet = [];
-    // the icing's raised radius as its vertex shader works it out (iceState's wetness and freshest gloss, iceBump's beads: 1 + 0.15 w + the
-    // bead + 0.12 of the freshest gloss), at a point s of a line L long piped in the stretch [o0, o1] of its place, for the place's dressed
-    // fronts pa and beads pb (Pattern intensity 50, no visit)
+    // the icing's raised radius as its vertex shader works it out (iceRaise: 1 + its wetness's share + iceBump's beads + the freshest gloss's
+    // share), each number read from the shader's own source (both vertex shaders raise the tube by iceRaise), at a point s of a line L long
+    // piped in the stretch [o0, o1] of its place, for the place's dressed fronts pa and beads pb (Pattern intensity 50, so uLook.y is 1, and
+    // no visit, so uRest.w and uSet are nothing)
     const gss = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    const num = '(\\d+(?:\\.\\d+)?)', glsl = String(M.ICE_GLSL).replace(/\s+/g, ' '), read = (re) => { const m = glsl.match(new RegExp(re)); return m ? m.slice(1).map(Number) : null; };
+    const SH = { raise: read('float iceRaise\\(vec4 st, vec4 ln, vec4 fc, vec2 o\\) \\{ return 1\\.0 \\+ ' + num + ' \\* st\\.x \\+ iceBump\\(ln, fc, o\\) \\+ ' + num + ' \\* st\\.w; \\}'),
+      edge: read('float e = ' + num + ' / L, f1 = lineS\\(a\\.x, o\\)'), fresh: read('fr = \\(a\\.x > 0\\.0 && f1 > 0\\.0 && f1 < 1\\.0 && s <= f1\\) \\? exp\\(-sq\\(\\(f1 - s\\) \\* L / ' + num + '\\)\\)'),
+      tip: read('b = max\\(b, ' + num + ' \\* exp\\(-sq\\(\\(s - f1\\) \\* L / ' + num + '\\)\\)\\)'), sheen: read('b = max\\(b, ' + num + ' \\* exp\\(-sq\\(\\(s - f2\\) \\* L / ' + num + '\\)\\)\\)'),
+      bead0: read('b = max\\(b, bb\\.y \\* uLook\\.y \\* exp\\(-sq\\(\\(s - b0\\) \\* L / ' + num + '\\)\\)\\)'), bead1: read('b = max\\(b, bb\\.w \\* uLook\\.y \\* exp\\(-sq\\(\\(s - b1\\) \\* L / ' + num + '\\)\\)\\)') };
+    const shaderRead = Object.values(SH).every((v) => v) && String(M.ICE_BEGIN).includes('position + aOff * iceRaise(iceS0, aLine, aFace, aOrd);') && /float k = iceRaise\(st, aLine, aFace, aOrd\);/.test(String(M.GLOW_VERT)) && SH.tip[0] === M.TIP;
     const radiusAt = (pa, pb, s, L, o0, o1) => {
-      const ls = (g) => (g - o0) / Math.max(1e-6, o1 - o0), e = 0.008 / L, f1 = ls(pa[0]), fd = ls(pa[1]), fe = ls(pa[2]), f2 = ls(pa[3]), b0 = ls(pb[0]), b1 = ls(pb[2]);
+      if (!shaderRead) return NaN;
+      const ls = (g) => (g - o0) / Math.max(1e-6, o1 - o0), e = SH.edge[0] / L, f1 = ls(pa[0]), fd = ls(pa[1]), fe = ls(pa[2]), f2 = ls(pa[3]), b0 = ls(pb[0]), b1 = ls(pb[2]);
       const w = Math.max(pa[0] > 0 ? 1 - gss(f1 - e, f1 + 0.25 * e, s) : 0, pa[2] > 0 ? gss(fd - e, fd + e, s) * (1 - gss(fe - 0.25 * e, fe + e, s)) : 0);
-      const fr = pa[0] > 0 && f1 > 0 && f1 < 1 && s <= f1 ? Math.exp(-(((f1 - s) * L / 0.05) ** 2)) : 0;
+      const fr = pa[0] > 0 && f1 > 0 && f1 < 1 && s <= f1 ? Math.exp(-(((f1 - s) * L / SH.fresh[0]) ** 2)) : 0;
       let b = 0;
-      if (pa[0] > 0 && f1 > 0 && f1 < 1) b = Math.max(b, M.TIP * Math.exp(-(((s - f1) * L / 0.012) ** 2)));
-      if (pa[3] > 0 && f2 > 0 && f2 < 1) b = Math.max(b, 0.1 * Math.exp(-(((s - f2) * L / 0.012) ** 2)));
-      if (b0 > 0 && b0 < 1) b = Math.max(b, pb[1] * Math.exp(-(((s - b0) * L / 0.011) ** 2)));
-      if (b1 > 0 && b1 < 1) b = Math.max(b, pb[3] * Math.exp(-(((s - b1) * L / 0.011) ** 2)));
-      return 1 + 0.15 * w + b + 0.12 * fr; };
+      if (pa[0] > 0 && f1 > 0 && f1 < 1) b = Math.max(b, SH.tip[0] * Math.exp(-(((s - f1) * L / SH.tip[1]) ** 2)));
+      if (pa[3] > 0 && f2 > 0 && f2 < 1) b = Math.max(b, SH.sheen[0] * Math.exp(-(((s - f2) * L / SH.sheen[1]) ** 2)));
+      if (b0 > 0 && b0 < 1) b = Math.max(b, pb[1] * Math.exp(-(((s - b0) * L / SH.bead0[0]) ** 2)));
+      if (b1 > 0 && b1 < 1) b = Math.max(b, pb[3] * Math.exp(-(((s - b1) * L / SH.bead1[0]) ** 2)));
+      return 1 + SH.raise[0] * w + b + SH.raise[1] * fr; };
     const sheetQ = M.createSheet();
     steps(sq, 1800, along(quiet), (sk, i) => {
       if (i < 300) return;
@@ -16095,8 +16103,8 @@ await import('./overlay/muertos.js');
       if (sk.voiced) hands.push(h);
     });
     const pxPerUnit = 624 / (2 * Math.tan(15 * RAD) * camOf(0, WIDE).d), tipPx = 2 * 0.0125 * quant(tipDry, 0.5) * pxPerUnit;
-    ok(perPlace.length > 100 && tips.every((n) => n === 1) && mean(perPlace) < 0.3 && quant(hands, 0.5) >= 1 && tipDry.length > 50 && quant(tipDry, 0.1) >= 1.5 && quant(tipWet, 0.5) >= 1.3 && tipPx >= 9,
-      'the piping hand: in made-up quiet speech a place being re-piped has one line under the hand at a time (' + (100 * mean(perPlace)).toFixed(0) + '% of its lines on the mean; the spike piped them all at once, so a place went glossy as a patch), ' + quant(hands, 0.5) + ' hands going over the face at once on the median, each with the nozzle\'s bead at its tip: as the icing\'s shader raises it, ' + quant(tipDry, 0.5).toFixed(2) + ' times the dry line on the median (' + quant(tipDry, 0.1).toFixed(2) + ' to ' + quant(tipDry, 0.9).toFixed(2) + ', tenth to ninetieth percentile) and ' + quant(tipWet, 0.5).toFixed(2) + ' times the wet line behind it, ' + tipPx.toFixed(1) + ' px across on the 1920 page (' + pxPerUnit.toFixed(0) + ' px a unit at the frame\'s middle)');
+    ok(shaderRead && perPlace.length > 100 && tips.every((n) => n === 1) && mean(perPlace) < 0.3 && quant(hands, 0.5) >= 1 && tipDry.length > 50 && quant(tipDry, 0.1) >= 1.5 && quant(tipWet, 0.5) >= 1.3 && tipPx >= 9,
+      'the piping hand: in made-up quiet speech a place being re-piped has one line under the hand at a time (' + (100 * mean(perPlace)).toFixed(0) + '% of its lines on the mean; the spike piped them all at once, so a place went glossy as a patch), ' + quant(hands, 0.5) + ' hands going over the face at once on the median, each with the nozzle\'s bead at its tip: as the icing\'s shader raises it (its numbers read from the shader\'s source: the wetness ' + (shaderRead ? SH.raise[0] + ', the freshest gloss ' + SH.raise[1] + ', the bead ' + SH.tip[0] : 'not found') + '), ' + quant(tipDry, 0.5).toFixed(2) + ' times the dry line on the median (' + quant(tipDry, 0.1).toFixed(2) + ' to ' + quant(tipDry, 0.9).toFixed(2) + ', tenth to ninetieth percentile) and ' + quant(tipWet, 0.5).toFixed(2) + ' times the wet line behind it, ' + tipPx.toFixed(1) + ' px across on the 1920 page (' + pxPerUnit.toFixed(0) + ' px a unit at the frame\'s middle)');
     // no point of a line passed by a front more often than once each 0.6 s; a syllable's bead; let go, a line dries over 2.5 s
     const loud = sound('low', 1800), sl = mk(how());
     let gap = Infinity; const last = new Float64Array(16).fill(-9), lastG = new Float64Array(16).fill(-9);
@@ -16365,27 +16373,75 @@ await import('./overlay/muertos.js');
   {
     // the monarch through four visits on each page, at Camera drift 0, 50 and 100 (each visit as soon as the last has ended, its rest let
     // go): on the small page always on the outer side head on its path's side (4 from the left, 3 from the right), its wings over the
-    // backdrop; on every page seen whole from its birth to the end of its hold (never faded, not at its loop's top), and seen leaving
+    // backdrop; on every page seen whole from its birth to the end of its hold (never faded, not at its loop's top), and seen leaving: its
+    // alpha over 0.5 from 6.2 s until it first falls to 0.5, for 0.8 s at the least (the spec's promise)
     const visitsOn = (small, aspect, drift) => { const h = how({ aspect, drift }), s = mk(h, small); steps(s, 60, h); const out = [];
-      for (let v = 0; v < 4; v++) { s.restUntil = s.clock; M.thump(s, h); let least = 1, leaving = 0;
-        steps(s, Math.round(60 * 8.95), h, (k) => { const t = k.clock - k.thumpAt; if (t > 0.75 && t < 6.2) least = Math.min(least, k.mAlpha); if (t >= 6.2 && k.mAlpha > 0.5) leaving = t - 6.2; });
+      for (let v = 0; v < 4; v++) { s.restUntil = s.clock; M.thump(s, h); let least = 1, leaving = -1;
+        steps(s, Math.round(60 * 8.95), h, (k) => { const t = k.clock - k.thumpAt; if (t > 0.75 && t < 6.2) least = Math.min(least, k.mAlpha); if (t >= 6.2 - 1e-9 && leaving < 0 && k.mAlpha <= 0.5) leaving = t - 6.2; });
         out.push({ head: s.headPick, least, leaving }); }
       return out; };
     const byPage = {};
     for (const [name, small, aspect] of [['small', true, 2], ['wide', false, WIDE], ['4:3', false, 2]]) byPage[name] = [0, 1, 2].map((drift) => visitsOn(small, aspect, drift));
     const allV = Object.values(byPage).flat(2);
-    ok(byPage.small.every((r) => r.map((v) => v.head).join() === '4,3,4,3') && allV.every((v) => v.least >= 0.999 && v.leaving >= 0.6),
-      'on every page, at Camera drift 0, 50 and 100, through four visits, the monarch is seen whole from its birth to the end of its hold (its alpha ' + Math.min(...allV.map((v) => v.least)).toFixed(3) + ' at the least: never faded, not at its loop\'s top) and seen leaving (its alpha over 0.5 for ' + Math.min(...allV.map((v) => v.leaving)).toFixed(2) + ' s of the 1.2 s at the least); on the small page it perches on the outer side head on its path\'s side each time (heads ' + byPage.small[0].map((v) => v.head).join(', ') + '), its wings over the backdrop');
-    // the flower the monarch perches on is held while it is there: Petal density moved from 60 to 0 during the second visit (on a side head)
-    // leaves that head grown, and drawn, until the monarch leaves; then it follows the setting
+    ok(byPage.small.every((r) => r.map((v) => v.head).join() === '4,3,4,3') && allV.every((v) => v.least >= 0.999 && v.leaving >= 0.8 - 1e-9),
+      'on every page, at Camera drift 0, 50 and 100, through four visits, the monarch is seen whole from its birth to the end of its hold (its alpha ' + Math.min(...allV.map((v) => v.least)).toFixed(3) + ' at the least: never faded, not at its loop\'s top) and seen leaving (its alpha over 0.5 from 6.2 s until it first falls to 0.5, ' + Math.min(...allV.map((v) => v.leaving)).toFixed(2) + ' s at the least; 0.8 asked); on the small page it perches on the outer side head on its path\'s side each time (heads ' + byPage.small[0].map((v) => v.head).join(', ') + '), its wings over the backdrop');
+    // the monarch leaving from every flower it can perch on, on each page at Camera drift 0, 50 and 100: from 6.2 s it is seen for 0.8 s
+    // without a break (its alpha over 0.5, its body outside the sugar with the camera's line to it clear of the sugar and of every other head,
+    // and at least a third of its wing points seen, each outside the sugar with the camera's line to it clear), and while it is drawn at all
+    // its body never enters the sugar (from a flower left of the middle it flew through the dome, its alpha still 1). The skull as it stands
+    // 6.1 s into a visit at Petal density 100 (every head grown), perched on each flower in turn: the same leave-taking as a visit to that
+    // flower from its knock (held to the last digit on one)
+    {
+      const W0 = [0, 0, 0], sugar = (p) => { M.toLocal(p, W0); return M.fSk(W0[0], W0[1], W0[2]); }, Q = [0, 0, 0], WP = [0, 0, 0], MQ = new Float64Array(4), MM = new Float64Array(16);
+      // from 6.2 s: how long it is seen without a break, its body's least clearance of the sugar while drawn, the least share of its wing points seen; its way
+      const leave = (s, h, small, aspect, head) => {
+        const H = M.heads(small), hc = H.c.map((c) => M.toWorld(c, [0, 0, 0])), sz = M.MON[small ? 1 : 0], way = [];
+        const clear = (p, cam) => { const dx = cam[0] - p[0], dy = cam[1] - p[1], dz = cam[2] - p[2], dl = Math.hypot(dx, dy, dz);
+          for (let u = 0.004; u < 2.5; u += 0.02) { Q[0] = p[0] + dx / dl * u; Q[1] = p[1] + dy / dl * u; Q[2] = p[2] + dz / dl * u; if (sugar(Q) < 0) return false; }
+          for (let g = 0; g < H.n; g++) { if (g === head || (!small && s.hGrow[g] < 0.5)) continue; const vx = hc[g][0] - p[0], vy = hc[g][1] - p[1], vz = hc[g][2] - p[2], a = Math.max(0, (vx * dx + vy * dy + vz * dz) / dl);
+            if (Math.hypot(vx - dx / dl * a, vy - dy / dl * a, vz - dz / dl * a) < 0.5 * H.size[g]) return false; }
+          return true; };
+        let lost = -1, least = Infinity, wings = 1;
+        steps(s, Math.round(60 * 7.45) - Math.round((s.clock - s.thumpAt) * 60), h, (k) => {
+          const t = k.clock - k.thumpAt; if (t < 6.2 - 1e-9) return;
+          const p = [k.mAt[0], k.mAt[1], k.mAt[2]], fb = sugar(p); way.push(p);
+          if (k.mAlpha > 0) least = Math.min(least, fb);
+          if (lost >= 0) return;
+          const cam = camOf(M.orbitAt(k.clock, k.drift), aspect, small).cam;
+          M.qYXZ(MQ, -k.mPitch, k.mYaw, 0); M.compose(MM, 0, p[0], p[1], p[2], MQ, sz, sz, sz);
+          let seen = 0;
+          for (const sd of [-1, 1]) for (const fore of [0, 1]) for (const [u, v] of [[0.6, -0.3], [1, 0], [0.6, 0.3]]) {
+            M.wingPoint(WP, sd, fore, u, v, k.mMorph, k.mFlap);
+            const q = [MM[0] * WP[0] + MM[4] * WP[1] + MM[8] * WP[2] + MM[12], MM[1] * WP[0] + MM[5] * WP[1] + MM[9] * WP[2] + MM[13], MM[2] * WP[0] + MM[6] * WP[1] + MM[10] * WP[2] + MM[14]];
+            if (sugar(q) > 0 && clear(q, cam)) seen++; }
+          wings = Math.min(wings, seen / 12);
+          if (!(k.mAlpha > 0.5 && fb > 0 && clear(p, cam) && seen >= 4)) lost = t;
+        });
+        return { seen: lost < 0 ? 9 : lost - 6.2, least, wings, way };
+      };
+      const res = [];
+      for (const [page, small, aspect, list] of [['wide', false, WIDE, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], ['4:3', false, 2, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], ['small', true, 2, [3, 4]]]) for (const drift of [0, 1, 2]) {
+        const h = how({ density: 100, aspect, drift }), base = mk(h, small); steps(base, 60, h); base.restUntil = base.clock; M.thump(base, h); steps(base, Math.round(60 * 6.1), h);
+        for (const head of list) { const s = structuredClone(base); s.headPick = head; res.push(Object.assign({ page, drift, head }, leave(s, h, small, aspect, head))); }
+      }
+      // (the same from the knock: perched on head 6 at the knock, on the 1920 page at Camera drift 50)
+      const hW = how({ density: 100, drift: 1 }), whole = mk(hW); steps(whole, 60, hW); whole.restUntil = whole.clock; M.thump(whole, hW); whole.headPick = 6;
+      const fromKnock = leave(whole, hW, false, WIDE, 6).way, cloned = res.find((r) => r.page === 'wide' && r.drift === 1 && r.head === 6).way;
+      const sameWay = fromKnock.length === cloned.length && fromKnock.every((p, i) => p.every((v, a) => v === cloned[i][a]));
+      const worst = res.reduce((a, r) => (r.seen < a.seen ? r : a));
+      ok(sameWay && res.length === 72 && res.every((r) => r.seen >= 0.8 - 1e-9 && r.least > 0),
+        'the monarch leaving from every flower it can perch on (eleven on the 1920 and 1440 pages, the outer two on the small one), at Camera drift 0, 50 and 100: it is seen for ' + worst.seen.toFixed(2) + ' s without a break at the least (head ' + worst.head + ' on the ' + worst.page + ' page; 0.8 asked), its body outside the sugar with the camera\'s line to it clear of the sugar and the other heads and a third of its wing points seen at least (' + Math.min(...res.map((r) => r.wings)).toFixed(2) + ' the least share through those 0.8 s), and its body never enters the sugar while it is drawn (' + Math.min(...res.map((r) => r.least)).toFixed(3) + ' clear of it at the least; from the left-hand flowers it flew through the dome)');
+    }
+    // the flower the monarch perches on is held while it is there: Petal density moved from 60 to 0 at the second visit's knock (on a side
+    // head) leaves that head grown, and drawn, from the knock until the monarch leaves; then it follows the setting
     {
       const h = how(), h0 = how({ density: 0 }), s = mk(h), sh = M.createSheet(), H = M.heads(0);
       steps(s, 30, h); M.thump(s, h); steps(s, Math.round(60 * 8.95), h); s.restUntil = s.clock; M.thump(s, h);
       const head = s.headPick, around = (sheet) => { let n = 0; for (let i = 0; i < sheet.ligN; i++) { const o = 16 * i; if (Math.hypot(sheet.ligM[o + 12] - H.c[head][0], sheet.ligM[o + 13] - H.c[head][1], sheet.ligM[o + 14] - H.c[head][2]) < 0.6 * H.size[head]) n++; } return n; };
       M.dress(sh, s); const drawn0 = around(sh); let least = 1, drawn55 = 0;
-      steps(s, Math.round(60 * 9.5), (i) => (i < 180 ? h : h0), (k) => { const t = k.clock - k.thumpAt; if (t < 6.2) least = Math.min(least, k.hGrow[head]); if (near(t, 5.5, 0.009)) { M.dress(sh, k); drawn55 = around(sh); } });
+      steps(s, Math.round(60 * 9.5), h0, (k) => { const t = k.clock - k.thumpAt; if (t < 6.2) least = Math.min(least, k.hGrow[head]); if (near(t, 5.5, 0.009)) { M.dress(sh, k); drawn55 = around(sh); } });
       ok(head !== 0 && least === 1 && drawn0 > 50 && drawn55 >= 0.6 * drawn0 && s.hGrow[head] < 0.05,
-        'the flower the monarch perches on stays while it is there: Petal density moved from 60 to 0 3 s into the second visit (on head ' + head + ') leaves that head grown (' + least.toFixed(2) + ' at the least) and drawn (' + drawn55 + ' ligules round it at 5.5 s, ' + drawn0 + ' at the knock) until the monarch leaves; then it goes with the setting (' + s.hGrow[head].toFixed(2) + ')');
+        'the flower the monarch perches on stays while it is there: Petal density moved from 60 to 0 at the second visit\'s knock (on head ' + head + ') leaves that head grown from the knock to 6.2 s (' + least.toFixed(2) + ' at the least) and drawn (' + drawn55 + ' ligules round it at 5.5 s, ' + drawn0 + ' at the knock) until the monarch leaves; then it goes with the setting (' + s.hGrow[head].toFixed(2) + ')');
     }
     // the idle wave never comes or goes in one frame: with Idle animation on, the mic switched on as the wave is halfway up the face dries it
     // off where it stands within 0.25 s, and switched off again lets it fade in as fast; its strength moves at most 4 a second (the wave's
@@ -16398,16 +16454,43 @@ await import('./overlay/muertos.js');
         'the idle wave never comes or goes in one frame: the mic switched on as it is halfway up the face dries it off where it stands in ' + gone.toFixed(2) + ' s, and switched off again the wave fades in over ' + back.toFixed(2) + ' s; its strength moves ' + most.toFixed(3) + ' at the most in a step (4 a second)');
     }
     // the drift's ground is the petals lying on it: each cell of it raised 0.0032 by each drift petal resting there (0.05 at the most) and
-    // lowered again as they sink, so after 130 s of talking (the oldest sunk) it is what lies on it, and once the drift has gone (Petal
-    // density to 0) the bed is level again
+    // lowered again as one leaves it, whichever way it leaves (sunk by the drift's cap, sunk by age two minutes after it came to rest, or
+    // taken back by the pool when it runs out), and each petal lying there exactly as high as the petals of its cell under it raise it (none
+    // left lying on nothing as those under it go); once the drift has gone (Petal density to 0) the bed is level again. Three runs: 130 s
+    // of loud talk at Petal density 60 (the cap sinks the oldest), 30 s of it then 150 s of silence (they sink by age), and five minutes of
+    // it at Petal density 100 (the pool runs out and takes the oldest back)
     {
-      const s = mk(how()), talkG = sound('low', 7800, { gain: 1.2 }); steps(s, 7800, along(talkG));
-      const G = M.DRIFT_G, cnt = new Float64Array(G.nx * G.nz); let lying = 0;
-      for (let i = s.beds; i < M.POOL; i++) if (s.pSt[i] === 3) { lying++; const gx = Math.floor((s.pX[i] - G.x0) / G.cell), gz = Math.floor((s.pZ[i] - G.z0) / G.cell); if (gx >= 0 && gz >= 0 && gx < G.nx && gz < G.nz) cnt[gz * G.nx + gx]++; }
-      let off = 0, raised = 0; for (let c = 0; c < cnt.length; c++) { off = Math.max(off, Math.abs(s.dH[c] - Math.min(0.05, cnt[c] * 0.0032))); if (s.dH[c] > 0) raised++; }
-      const sheds130 = s.sheds; steps(s, 900, how({ density: 0 }));
-      ok(off < 1e-12 && raised > 10 && sheds130 > lying + 100 && Array.from(s.dH).every((v) => v === 0) && s.drifted === 0,
-        'the drift\'s ground is the petals lying on it: after 130 s of talking (' + sheds130 + ' shed, ' + lying + ' lying in the drift, the rest sunk) each of its ' + raised + ' raised cells is 0.0032 a petal resting there, 0.05 at the most (' + off.toExponential(1) + ' off at the most); once the drift has sunk (Petal density to 0) the bed is level again');
+      const G = M.DRIFT_G, cellOf = (s, i) => { const gx = Math.floor((s.pX[i] - G.x0) / G.cell), gz = Math.floor((s.pZ[i] - G.z0) / G.cell); return gx >= 0 && gz >= 0 && gx < G.nx && gz < G.nz ? gz * G.nx + gx : -1; };
+      // the ground against what lies on it, and each petal's height over the bed against the petals of its cell that came to rest before it
+      // (those that came to rest in the same step counted either way)
+      const lie = (s) => { const by = new Map(); let lying = 0;
+        for (let i = s.beds; i < M.POOL; i++) if (s.pSt[i] === 3) { lying++; const c = cellOf(s, i); if (c >= 0) { if (!by.has(c)) by.set(c, []); by.get(c).push(i); } }
+        let off = 0, raised = 0, over = 0, under = 0; const up = (n) => Math.min(G.most, n * G.rise);
+        for (let c = 0; c < G.nx * G.nz; c++) { const n = by.has(c) ? by.get(c).length : 0; off = Math.max(off, Math.abs(s.dH[c] - up(n))); if (s.dH[c] > 0) raised++; }
+        for (const list of by.values()) for (const j of list) { let before = 0, same = 0; for (const q of list) if (q !== j) { if (s.pBorn[q] < s.pBorn[j]) before++; else if (s.pBorn[q] === s.pBorn[j]) same++; }
+          const h = s.pY[j] - (M.bedH(s, s.pX[j], s.pZ[j]) + 0.006); over = Math.max(over, h - up(before + same)); under = Math.max(under, up(before) - h); }
+        return { lying, off, raised, over, under }; };
+      // a run, counting how the drift's petals leave it
+      const drifting = (density, parts) => { const s = mk(how({ density })), was = new Int8Array(M.POOL), ways = { cap: 0, age: 0, taken: 0 };
+        for (const [n, h] of parts) steps(s, n, h, (k) => { for (let i = k.beds; i < M.POOL; i++) { const st = k.pSt[i]; if (was[i] === 3 && st !== 3) { if (st === 5) { if (k.pT[i] - k.pBorn[i] > M.SINK[0]) ways.age++; else ways.cap++; } else ways.taken++; } was[i] = st; } });
+        return { s, ways }; };
+      const capR = drifting(60, [[7800, along(sound('low', 7800, { gain: 1.2 }))]]), capL = lie(capR.s), sheds130 = capR.s.sheds; steps(capR.s, 900, how({ density: 0 }));
+      const ageR = drifting(60, [[1800, along(sound('low', 1800, { gain: 1.2 }))], [9000, how()]]), ageL = lie(ageR.s);
+      const poolR = drifting(100, [[18000, along(sound('low', 18000, { gain: 1.2, density: 100 }, 91))]]), poolL = lie(poolR.s);
+      const L3 = [capL, ageL, poolL];
+      ok(L3.every((l) => l.off < 1e-12 && l.over < 1e-9 && l.under < 1e-9 && l.raised > 10) && capR.ways.cap > 100 && ageR.ways.age > 50 && poolR.ways.taken > 50 && poolR.s.dropped === poolR.ways.taken && sheds130 > capL.lying + 100 && Array.from(capR.s.dH).every((v) => v === 0) && capR.s.drifted === 0,
+        'the drift\'s ground is the petals lying on it, whichever way they leave: after 130 s of loud talk at Petal density 60 (' + capR.ways.cap + ' sunk by the cap, ' + capL.lying + ' lying), 30 s of it and 150 s of silence (' + ageR.ways.age + ' sunk by age, ' + ageL.lying + ' lying) and five minutes of it at 100 (' + poolR.ways.taken + ' taken back by the pool, ' + poolR.ways.cap + ' sunk by the cap, ' + poolL.lying + ' lying), each of its ' + L3.map((l) => l.raised).join(', ') + ' raised cells is 0.0032 a petal resting there, 0.05 at the most (' + Math.max(...L3.map((l) => l.off)).toExponential(1) + ' off at the most), and each petal in it lies exactly as high as the petals of its cell under it raise it (' + Math.max(...L3.map((l) => l.over)).toExponential(1) + ' over and ' + Math.max(...L3.map((l) => l.under)).toExponential(1) + ' under at the most); once the drift has sunk (Petal density to 0) the bed is level again');
+    }
+    // every slot of the path is taken by a bed petal shown, on both pages at Petal density 0, 1, 2, 3 and 100, through four visits (two from
+    // each side): the bed's thin ring at 0 lies within the slots' reach (0.9), so no slot is ever left empty
+    {
+      const rows = [];
+      for (const small of [false, true]) for (const d of [0, 1, 2, 3, 100]) { const h = how({ density: d, aspect: small ? 2 : WIDE }), s = mk(h, small); steps(s, 60, h);
+        for (let v = 0; v < 4; v++) { s.restUntil = s.clock; M.thump(s, h); steps(s, 30, h); let far = 0, fromBed = 0;
+          for (let k = 0; k < s.slN; k++) { const p = s.slPetal[k]; if (p >= 0 && p < s.beds && s.pSt[p] === 4 && s.pGrow[p] >= 0.5) { fromBed++; far = Math.max(far, Math.hypot(s.pHx[p] - s.slX[k], s.pHz[p] - s.slZ[k])); } }
+          rows.push({ small, d, side: s.mirror, n: s.slN, fromBed, counted: s.pathFromBed, far }); steps(s, Math.round(60 * 8.95) - 30, h); } }
+      ok(rows.length === 40 && rows.every((r) => r.n > 0 && r.fromBed === r.n && r.counted === r.n) && rows.filter((r) => r.side < 0).length === 20,
+        'every slot of the path is taken by a bed petal shown, on the 1920 and the small page at Petal density 0, 1, 2, 3 and 100, through four visits from either side (' + rows.filter((r) => r.d === 0).map((r) => r.fromBed + '/' + r.n).join(', ') + ' at 0), the farthest ' + Math.max(...rows.map((r) => r.far)).toFixed(2) + ' from its slot (0.9 the reach): none is ever dropped from the crown');
     }
     // the path's slots are searched a few at a time (weak point 5), so no frame carries the whole search: at Petal density 100 its 260
     // slots, 24 a step from the knock (the knock's own step the first 24), the search done in 11 steps, each slot filled
@@ -16429,8 +16512,16 @@ await import('./overlay/muertos.js');
       steps(sm, 1200, along(mus), (k) => { for (let c = 0; c < 2; c++) if (k.cAt[c] !== cl[c]) { cl[c] = k.cAt[c]; if (k.cSide[c] === 0) { if (lastC > 0) cGap = Math.min(cGap, k.cAt[c] - lastC); lastC = k.cAt[c]; nC++; } } });
       const sa = mk(how()); steps(sa, 30, how()); M.thump(sa, how()); let dimLeast = 1, acc = 0;
       steps(sa, 60 * 12, how(), (k, i) => { if ([120, 216, 312, 408, 504, 600].includes(i) && M.thump(k, how()) === false) acc++; if (k.clock - k.thumpAt >= 1.5) for (let f = 0; f < 4; f++) dimLeast = Math.min(dimLeast, k.fDim[f]); });
-      ok(nG > 25 && gGap >= 0.6 - 1e-9 && nC >= 10 && cGap >= 0.6 - 1e-9 && acc >= 5 && sa.accents === acc && dimLeast >= 1 - 1e-12,
-        'flash safety in the arithmetic: in 30 s of sibilant talk ' + nG + ' sequin glints, none twice at one sequin within 0.6 s (' + gGap.toFixed(3) + ' s apart at the least); in 20 s of music with beats 0.5 s apart ' + nC + ' mirrored fronts, ' + cGap.toFixed(2) + ' s apart at the least; ' + acc + ' accents through a visit bow the flames and dim none (' + dimLeast.toFixed(3) + ' the least after the draught\'s own dip)');
+      // and the rule itself, asked at every step (the sound above gives its syllables 0.3 s apart, so any rule over 0.3 s would pass it): a
+      // glint asked of each sequin at every step for 5 s comes once each 0.6 s, the next as soon as 0.6 s have passed (within a step); with
+      // a beat at every step of 20 s of music its mirrored fronts start once each 0.6 s, the next as soon as 0.6 s have passed
+      const sr = mk(how()), lastG = new Float64Array(M.SEQUINS.n).fill(NaN), ruleG = [];
+      for (let n = 0; n < 300; n++) { sr.clock += STEP; for (let i = 0; i < M.SEQUINS.n; i++) { const was = sr.gAt[i]; M.glint(sr, i); if (sr.gAt[i] !== was) { if (!Number.isNaN(lastG[i])) ruleG.push(sr.gAt[i] - lastG[i]); lastG[i] = sr.gAt[i]; } } }
+      const musB = sound('music', 1200).map((x) => Object.assign(x, { beat: true })), smb = mk(how()), clB = Float64Array.from(smb.cAt), ruleC = []; let lastB = NaN;
+      steps(smb, 1200, along(musB), (k) => { for (let c = 0; c < 2; c++) if (k.cAt[c] !== clB[c]) { clB[c] = k.cAt[c]; if (k.cSide[c] === 0) { if (!Number.isNaN(lastB)) ruleC.push(k.cAt[c] - lastB); lastB = k.cAt[c]; } } });
+      const inStep = (g) => g.length > 20 && Math.min(...g) >= 0.6 - 1e-9 && Math.min(...g) <= 0.6 + STEP + 1e-9;
+      ok(nG > 25 && gGap >= 0.6 - 1e-9 && nC >= 10 && cGap >= 0.6 - 1e-9 && acc >= 5 && sa.accents === acc && dimLeast >= 1 - 1e-12 && inStep(ruleG) && inStep(ruleC),
+        'flash safety in the arithmetic: in 30 s of sibilant talk ' + nG + ' sequin glints, none twice at one sequin within 0.6 s (' + gGap.toFixed(3) + ' s apart at the least); in 20 s of music with beats 0.5 s apart ' + nC + ' mirrored fronts, ' + cGap.toFixed(2) + ' s apart at the least; ' + acc + ' accents through a visit bow the flames and dim none (' + dimLeast.toFixed(3) + ' the least after the draught\'s own dip); asked at every step, a sequin glints once each ' + Math.min(...ruleG).toFixed(3) + ' s at the oftenest (' + ruleG.length + ' times) and music\'s mirrored fronts start once each ' + Math.min(...ruleC).toFixed(3) + ' s (' + ruleC.length + ' times): the rule is 0.6 s, the next taken within a step of it');
     }
     // the flames' light swings slower than 2 Hz, read from the light itself: of the power of its swing over 30 s with no visit, under 5% lies
     // above 2 Hz, each flame (a Hann window over the samples, every frequency to 30 Hz)
@@ -16453,15 +16544,15 @@ await import('./overlay/muertos.js');
         'the breath leans each flame away from the viewer and out to its own side (its mean lean in 30 s of loud talk ' + ax.map((v, f) => (v / RAD).toFixed(1) + ' across and ' + (az[f] / RAD).toFixed(1) + ' back').join('; ') + ' degrees); the draught bows each along its own way, from either side (' + bows.map((b) => b.map((v) => (v / RAD).toFixed(0)).join('/')).join(' and ') + ' degrees at the most)');
     }
     // shedding as the step does it: in 60 s of loud talk the petals each step sheds start on the side being iced (x toward it on the mean); a
-    // loud syllable throws a handful of 4 to 8; an accent a puff of 3 to 6
+    // loud syllable throws a handful of 4 to 8; an accent a puff of 3 to 6 (150 accents back to back, each let through)
     {
       const loud = sound('low', 3600, { gain: 1.3 }), sk = mk(how()), toward = [], hands = [];
       for (let i = 0; i < 3600; i++) { const h0 = sk.handfuls, s0 = sk.sheds; M.stepSkull(sk, along(loud)(i)); if (sk.handfuls > h0) hands.push(sk.sheds - s0);
         if (sk.sheds > s0 && Math.abs(sk.side) > 0.05 && sk.music < 0.5) for (let p = sk.beds; p < M.POOL; p++) if (sk.pSt[p] === 2 && sk.pBorn[p] === sk.clock) toward.push(sk.pX[p] * Math.sign(sk.side)); }
       const sa = mk(how()); steps(sa, 30, how()); M.thump(sa, how()); const puffs = [];
-      for (let k = 0; k < 5; k++) { steps(sa, 100, how()); const s0 = sa.sheds, a0 = sa.accents; M.thump(sa, how()); if (sa.accents > a0) puffs.push(sa.sheds - s0); }
-      ok(toward.length > 100 && mean(toward) > 0.25 && hands.length > 10 && hands.every((n) => n >= 4 && n <= 9) && puffs.length === 5 && puffs.every((n) => n >= 3 && n <= 6),
-        'the crown sheds as the step has it: in 60 s of loud talk its petals start ' + mean(toward).toFixed(2) + ' toward the side being iced on the mean (' + toward.length + ' of them), ' + hands.length + ' loud syllables throw a handful each (' + Math.min(...hands) + ' to ' + Math.max(...hands) + ' petals that step), and five accents a puff each (' + puffs.join(', ') + ')');
+      for (let k = 0; k < 150; k++) { sa.accentsNow = 0; sa.lastAccent = -Infinity; const s0 = sa.sheds, a0 = sa.accents; M.thump(sa, how()); if (sa.accents > a0) puffs.push(sa.sheds - s0); }
+      ok(toward.length > 100 && mean(toward) > 0.25 && hands.length > 10 && hands.every((n) => n >= 4 && n <= 9) && puffs.length === 150 && Math.min(...puffs) === 3 && Math.max(...puffs) === 6,
+        'the crown sheds as the step has it: in 60 s of loud talk its petals start ' + mean(toward).toFixed(2) + ' toward the side being iced on the mean (' + toward.length + ' of them), ' + hands.length + ' loud syllables throw a handful each (' + Math.min(...hands) + ' to ' + Math.max(...hands) + ' petals that step), and 150 accents a puff each of ' + Math.min(...puffs) + ' to ' + Math.max(...puffs) + ' petals');
     }
     // what the shaders are handed carries each piping detail: sibilants ruffle the crown and shiver the flames, the level glosses the border,
     // a syllable over a place already piped sends a fresh gloss over it, and an accent's front runs down one side only

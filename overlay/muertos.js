@@ -624,6 +624,12 @@
   // The flight's keyframes [time, x, y, z] (x mirrored on the visits from the right), and the leave-taking's, from the landing.
   const FLY = [[1.2, -0.80, 0.13, 0.70], [1.42, -0.63, 0.24, 0.68], [1.62, -0.68, 0.6, 0.36], [1.8, -0.69, 1.12, 0.06], [1.98, -0.42, 1.55, 0.14], [2.12, -0.02, 1.72, 0.2], [2.26, 0.3, 1.66, 0.06], [2.36, 0.2, 1.62, -0.12]];
   const LEAVE = [[6.2, 0, 0, 0], [6.5, 0.25, 0.04, 0.08], [6.8, 0.7, 0.09, 0.12], [7.1, 1.2, 0.13, 0.15], [7.4, 1.7, 0.16, 0.18]];
+  // From a flower left of the crown's middle the way to the upper right would cross the dome and the crown, so the monarch comes forward
+  // (toward the viewer) as it lifts off and crosses in front of them a little later, and from a low flower rises more as well. Its share
+  // is how far the perch is left of `from` (all of it `span` further left); at each of LEAVE's keyframes its way is held back by dx,
+  // brought forward by fwd (on the small page `small` of that) and raised by up (as far as the perch is under `low`, all of it `lowSpan`
+  // under).
+  const LEAVE_LEFT = { from: 0.05, span: 0.35, low: 1.3, lowSpan: 0.4, dx: [0, -0.2, -0.25, -0.2, -0.1], fwd: [0, 0.45, 0.7, 0.8, 0.85], up: [0, 0.1, 0.15, 0.18, 0.2], small: 0.6 };
   const LAND_PITCH = [0.9, 1.1];            // landed: the body's pitch on the 1920 page, and on the small one (its wings held up over the backdrop there)
   const TURN_MOST = 0.12;                   // the monarch turns at most this far in a step (7.2 radians a second)
   const LAND_LIFT = [0.012, 0.02];          // and how far above the head's top it perches (times its size)
@@ -669,10 +675,11 @@
       pX: new Float64Array(POOL), pY: new Float64Array(POOL), pZ: new Float64Array(POOL), pQ: new Float64Array(4 * POOL),
       pVx: new Float64Array(POOL), pVy: new Float64Array(POOL), pVz: new Float64Array(POOL), pWx: new Float64Array(POOL), pWy: new Float64Array(POOL), pWz: new Float64Array(POOL),
       pT: new Float64Array(POOL), pBorn: new Float64Array(POOL), pVis: new Float64Array(POOL), pSlot: new Int32Array(POOL),
-      pSx: new Float64Array(POOL), pSy: new Float64Array(POOL), pSz: new Float64Array(POOL), pSq: new Float64Array(4 * POOL), pHopAt: new Float64Array(POOL), pBackAt: new Float64Array(POOL),
+      pHopAt: new Float64Array(POOL), pBackAt: new Float64Array(POOL),
       beds: 0, shownBed: 0, falling: 0, drifted: 0, dropped: 0, sheds: 0, handfuls: 0, shedAcc: 0, handAt: -9, bedK: -1, top: 0,
-      // the drift's ground: each cell's height, from how many drift petals rest in it (and the cell each rests in, -1 none)
-      dH: new Float64Array(DRIFT_G.nx * DRIFT_G.nz), dN: new Int32Array(DRIFT_G.nx * DRIFT_G.nz), pCell: new Int32Array(POOL),
+      // the drift's ground: each cell's height, from how many drift petals rest in it (and the cell each rests in, -1 none, and how many of
+      // its cell's petals lie under it)
+      dH: new Float64Array(DRIFT_G.nx * DRIFT_G.nz), dN: new Int32Array(DRIFT_G.nx * DRIFT_G.nz), pCell: new Int32Array(POOL), pUnder: new Int32Array(POOL),
       // the bed's petals filed by place (made once with the bed), and the path's search through them
       gHead: new Int32Array(GRID.max), gNext: new Int32Array(POOL), gW: 1, gH: 1, gX0: 0, gZ0: 0, used: new Uint8Array(POOL),
       slN: 0, slX: new Float64Array(300), slY: new Float64Array(300), slZ: new Float64Array(300), slYaw: new Float64Array(300), slT: new Float64Array(300), slPetal: new Int32Array(300), slK: 0, slDone: 1, pathFromBed: 0, pathLaid: 0,
@@ -757,16 +764,24 @@
     return bedH(sk, x, z) + 0.006 + (c >= 0 ? sk.dH[c] : 0);
   }
   // The drift's ground is what lies on it: a petal coming to rest in the drift raises its cell, DRIFT_G.rise (on the small page DRIFT_G.small
-  // times that) for each petal resting there, DRIFT_G.most at the most; one sinking or taken away lowers it again.
+  // times that) for each petal resting there, DRIFT_G.most at the most; one sinking or taken away lowers it again, and each petal of the
+  // cell that came to rest on it (after it) comes down as far as the ground under it has, so none is left lying on nothing.
+  const driftUp = (sk, n) => Math.min(DRIFT_G.most, n * DRIFT_G.rise * (sk.small ? DRIFT_G.small : 1));
   function driftRest(sk, i) {
     const c = driftCell(sk.pX[i], sk.pZ[i]);
     sk.pCell[i] = c;
-    if (c >= 0) { sk.dN[c]++; sk.dH[c] = Math.min(DRIFT_G.most, sk.dN[c] * DRIFT_G.rise * (sk.small ? DRIFT_G.small : 1)); }
+    if (c >= 0) { sk.pUnder[i] = sk.dN[c]; sk.dN[c]++; sk.dH[c] = driftUp(sk, sk.dN[c]); }
   }
   function driftLeave(sk, i) {
     const c = sk.pCell[i];
     sk.pCell[i] = -1;
-    if (c >= 0 && sk.dN[c] > 0) { sk.dN[c]--; sk.dH[c] = Math.min(DRIFT_G.most, sk.dN[c] * DRIFT_G.rise * (sk.small ? DRIFT_G.small : 1)); }
+    if (c < 0 || sk.dN[c] <= 0) return;
+    sk.dN[c]--; sk.dH[c] = driftUp(sk, sk.dN[c]);
+    const under = sk.pUnder[i];
+    for (let j = sk.beds; j < POOL; j++) {
+      if (sk.pCell[j] !== c || sk.pSt[j] !== 3 || sk.pUnder[j] <= under) continue;
+      sk.pY[j] -= driftUp(sk, sk.pUnder[j]) - driftUp(sk, sk.pUnder[j] - 1); sk.pUnder[j]--;
+    }
   }
   // Under the skull (its section just above the bed, turned), so the petals reach right up to the sugar but not into it.
   function insideFoot(x, z, m) {
@@ -1244,19 +1259,17 @@
       }
     }
     for (let i = 0; i < sk.beds; i++) if (sk.pSt[i] === 4) pathPose(sk, i, t);
-    for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 4) pathPose(sk, i, t);
     sk.top = top; sk.falling = falling; sk.drifted = drifted;
     // the drift's cap: the oldest sink
     const cap = pw(DRIFT_CAP, sk.densityK) / (small ? 3 : 1);
     if (drifted > cap) { let old = -1, at = Infinity; for (let i = sk.beds; i < POOL; i++) if (sk.pSt[i] === 3 && sk.pBorn[i] < at) { at = sk.pBorn[i]; old = i; } if (old >= 0) { sk.pSt[old] = 5; sk.pT[old] = t; driftLeave(sk, old); } }
   }
-  // A path petal: lifted by the draught as its front passes, hopping into its slot; at the clearing, hopping home.
+  // A path petal (one of the bed's): lifted by the draught as its front passes, hopping into its slot; at the clearing, hopping home.
   function pathPose(sk, i, t) {
     const j = sk.pSlot[i];
-    if (j < 0) { sk.pSt[i] = i < sk.beds ? 1 : 0; return; }
+    if (j < 0) { sk.pSt[i] = 1; return; }
     if ((i === sk.monSrc[0] || i === sk.monSrc[1]) && sk.stage !== NONE && t - sk.thumpAt >= T.BIRTH0) sk.pVis[i] = 0;
-    const fromBed = i < sk.beds, sx = sk.slX[j], sy = sk.slY[j], sz = sk.slZ[j];
-    const hx = fromBed ? sk.pHx[i] : sk.pSx[i], hy = fromBed ? sk.pHy[i] : sk.pSy[i], hz = fromBed ? sk.pHz[i] : sk.pSz[i];
+    const sx = sk.slX[j], sy = sk.slY[j], sz = sk.slZ[j], hx = sk.pHx[i], hy = sk.pHy[i], hz = sk.pHz[i];
     let x = hx, y = hy, z = hz, f = 0;
     if (sk.pHopAt[i] >= 0) {
       const a = clamp((t - sk.pHopAt[i]) / HOP[0], 0, 1), lift = 0.03 + 0.05 * hash01(i, 11);
@@ -1269,17 +1282,17 @@
       x = mix(sx, hx, g); z = mix(sz, hz, g); y = mix(sy, hy, g) + 0.04 * Math.sin(Math.PI * a); f = 1 - g;
       if (a >= 1) {
         sk.pSlot[i] = -1; sk.pBackAt[i] = 0;
-        if (fromBed) { sk.pSt[i] = 1; sk.pX[i] = hx; sk.pY[i] = hy; sk.pZ[i] = hz; for (let k = 0; k < 4; k++) sk.pQ[4 * i + k] = sk.pHq[4 * i + k]; } else { sk.pSt[i] = 3; sk.pBorn[i] = t; sk.pX[i] = hx; sk.pY[i] = hy; sk.pZ[i] = hz; }
+        sk.pSt[i] = 1; sk.pX[i] = hx; sk.pY[i] = hy; sk.pZ[i] = hz; for (let k = 0; k < 4; k++) sk.pQ[4 * i + k] = sk.pHq[4 * i + k];
         return;
       }
     }
     sk.pX[i] = x; sk.pY[i] = y; sk.pZ[i] = z;
     // flat along the path as it lands
-    const hq = fromBed ? sk.pHq : sk.pSq, o = 4 * i, yw = sk.slYaw[j], ff = clamp(f, 0, 1);
+    const hq = sk.pHq, o = 4 * i, yw = sk.slYaw[j], ff = clamp(f, 0, 1);
     quatSet(sk.pQ, i, mix(hq[o], 0, ff), mix(hq[o + 1], Math.sin(yw / 2), ff), mix(hq[o + 2], 0, ff), mix(hq[o + 3], Math.cos(yw / 2), ff));
   }
   // The path, laid at a knock: slots along a curve from the rim to the skull's foot (mirrored on the visits from the right), each to be
-  // taken by the nearest bed petal (assignSlots, a chunk a step), or with too few, by petals the middle head drops.
+  // taken by the nearest bed petal shown (assignSlots, a chunk a step).
   function layPath(sk) {
     const m = sk.mirror, n = Math.min(300, Math.round(pw(PATH_N, sk.densityK) / (sk.small ? 2 : 1)));
     const A = PATH[0], B = PATH[1], Cc = PATH[2];
@@ -1299,13 +1312,15 @@
     assignSlots(sk);
   }
   const SLOT_CHUNK = 24;                    // slots searched a step (the rim end first), so no step carries the whole search
-  // The next chunk of slots takes its petals: the nearest bed petal shown, ring by ring out from the slot's cell of the bed's grid. With all
-  // done, the slots left the middle head fills, and the monarch's two petals are the two at the rim end.
+  const SLOT_REACH = 6;                     // a slot takes a bed petal at most this many of the grid's cells away (0.9): at every Petal density, on
+                                            // either page, the bed's thin ring at 0 the least, one always lies nearer than that
+  // The next chunk of slots takes its petals: the nearest bed petal shown, ring by ring out from the slot's cell of the bed's grid (a slot
+  // with none within its reach is left empty). With all done, the monarch's two petals are the two at the rim end.
   function assignSlots(sk) {
-    const G = GRID.cell, gw = sk.gW, gh = sk.gH, x0 = sk.gX0, z0 = sk.gZ0, reach = gw === 1 && gh === 1 ? 0 : 4;
+    const G = GRID.cell, gw = sk.gW, gh = sk.gH, x0 = sk.gX0, z0 = sk.gZ0, reach = gw === 1 && gh === 1 ? 0 : SLOT_REACH;
     const end = Math.min(sk.slN, sk.slK + SLOT_CHUNK);
     for (let k = sk.slK; k < end; k++) {
-      let best = -1, bd = 0.36;
+      let best = -1, bd = (SLOT_REACH * G) ** 2;
       const sx = sk.slX[k], sz = sk.slZ[k], cx = Math.floor((sx - x0) / G), cz = Math.floor((sz - z0) / G);
       for (let ring = 1; ring <= reach || ring === 1; ring++) {
         const r = Math.min(ring, reach);
@@ -1327,16 +1342,6 @@
     sk.slK = end;
     if (sk.slK < sk.slN || sk.slDone) return;
     sk.slDone = 1;
-    const H = heads(sk.small);
-    for (let k = 0; k < sk.slN; k++) {
-      if (sk.slPetal[k] >= 0) continue;
-      const i = freePetal(sk); if (i < 0) break;
-      LP3[0] = H.c[0][0] + (rand(sk) - 0.5) * 0.12; LP3[1] = H.c[0][1] + 0.04; LP3[2] = H.c[0][2] + 0.12; toWorld(LP3, W3);
-      sk.pSt[i] = 4; sk.pSlot[i] = k; sk.pSx[i] = W3[0]; sk.pSy[i] = W3[1]; sk.pSz[i] = W3[2]; sk.pHopAt[i] = -2; sk.pBackAt[i] = 0;
-      quatYawTilt(sk.pSq, i, rand(sk) * TAU, rand(sk), rand(sk)); sk.pVis[i] = 1; sk.pBorn[i] = sk.clock;
-      if (i >= sk.top) sk.top = i + 1;
-      sk.slPetal[k] = i;
-    }
     sk.monSrc[0] = sk.slN > 0 ? sk.slPetal[0] : -1; sk.monSrc[1] = sk.slN > 1 ? sk.slPetal[1] : -1;
   }
   // One step of the path: the slots' search, and each petal hopping as the draught's front reaches its slot (from the rim inward).
@@ -1358,11 +1363,12 @@
   }
   // The clearing: the path's petals hop home, each at its own moment over 1.9 s; the monarch's two are grown again at home.
   function clearPath(sk) {
+    RAN.clearings++;
     for (let k = 0; k < sk.slN; k++) {
       const i = sk.slPetal[k]; if (i < 0) continue;
       if (i === sk.monSrc[0] || i === sk.monSrc[1]) {
         sk.pSlot[i] = -1; sk.pBackAt[i] = 0; sk.pVis[i] = 1;
-        if (i < sk.beds) { sk.pSt[i] = 1; sk.pGrow[i] = 0; sk.pX[i] = sk.pHx[i]; sk.pY[i] = sk.pHy[i]; sk.pZ[i] = sk.pHz[i]; for (let q = 0; q < 4; q++) sk.pQ[4 * i + q] = sk.pHq[4 * i + q]; } else sk.pSt[i] = 0;
+        sk.pSt[i] = 1; sk.pGrow[i] = 0; sk.pX[i] = sk.pHx[i]; sk.pY[i] = sk.pHy[i]; sk.pZ[i] = sk.pHz[i]; for (let q = 0; q < 4; q++) sk.pQ[4 * i + q] = sk.pHq[4 * i + q];
         continue;
       }
       if (sk.pSt[i] === 4) sk.pBackAt[i] = sk.clock + 0.2 + 1.9 * hash01(k, 61 + sk.visits);
@@ -1448,8 +1454,10 @@
     } else if (t < T.LEAVE1) {
       sk.mPhase = 6;
       sk.mMorph = 1;
-      // it always leaves to the upper right, whichever side the visit came from
-      for (let n = 0; n < LEAVE.length; n++) { const k = LEAVE[n]; key4(n, k[0], LAND[0] + k[1] * (small ? 0.8 : 1), LAND[1] + k[2] * (small ? 0.35 : 1), LAND[2] + k[3]); }
+      // it always leaves to the upper right, whichever side the visit came from; from a flower left of the middle it comes forward first, so
+      // it crosses in front of the crown and the dome, never through them (LEAVE_LEFT)
+      const LL = LEAVE_LEFT, lk = clamp((LL.from - LAND[0]) / LL.span, 0, 1), lw = lk * clamp((LL.low - LAND[1]) / LL.lowSpan, 0, 1), fk = lk * (small ? LL.small : 1);
+      for (let n = 0; n < LEAVE.length; n++) { const k = LEAVE[n]; key4(n, k[0], LAND[0] + (k[1] + lk * LL.dx[n]) * (small ? 0.8 : 1), LAND[1] + k[2] * (small ? 0.35 : 1) + lw * LL.up[n], LAND[2] + k[3] + fk * LL.fwd[n]); }
       catmull(FK, LEAVE.length, t, MP, 1, null); catmull(FK, LEAVE.length, t + 0.03, MP2, 1, null);
       const vx = MP2[0] - MP[0], vz = MP2[2] - MP[2], vy = MP2[1] - MP[1];
       let vyaw = sk.mYaw;
@@ -1491,6 +1499,10 @@
   }
 
   // ── The visit ───────────────────────────────────────────────────────────────
+  // How often the visit's code has run in this page, on any skull (visits laid, accents, clearings): so that a page can be shown to have
+  // rehearsed a visit before its first knock (ran()).
+  const RAN = { visits: 0, accents: 0, clearings: 0 };
+  function ran() { return { visits: RAN.visits, accents: RAN.accents, clearings: RAN.clearings }; }
   // thump()'s, for each peak the machine hears: an accent while the set piece is on or in its rest, else a visit.
   function thump(sk, how) {
     sk.thumps++;
@@ -1501,7 +1513,7 @@
   // A visit: the draught (each flame bows as its front passes), the path laid, the monarch's flower picked; from the other side each time.
   function visit(sk) {
     const t = sk.clock;
-    sk.stage = DRAUGHT; sk.thumpAt = t; sk.visits++; sk.accentsNow = 0; sk.lastAccent = t;
+    sk.stage = DRAUGHT; sk.thumpAt = t; sk.visits++; sk.accentsNow = 0; sk.lastAccent = t; RAN.visits++;
     sk.mirror = sk.visits % 2 === 1 ? 1 : -1;
     const H = heads(sk.small);
     // on the small page always the outer side head on the path's side, its wings over the backdrop; on the others the middle one first, then
@@ -1518,7 +1530,7 @@
   function accent(sk) {
     if (sk.clock - sk.lastAccent < ACCENT[0] || sk.accentsNow >= ACCENT[1]) { sk.accentsHeld++; return; }
     const t = sk.clock;
-    sk.accents++; sk.accentsNow++; sk.lastAccent = t;
+    sk.accents++; sk.accentsNow++; sk.lastAccent = t; RAN.accents++;
     for (let i = 0; i < 4; i++) { sk.fBowAt[i] = t + 0.05 * i; sk.fBowSmall[i] = 1; }
     cascade(sk, sk.accents % 2 ? 1 : -1, 0.6, sk.wetMax, 0.7);
     sk.liftAt = t;
@@ -1908,6 +1920,7 @@
       if (kind > 0.5 && kind < 1.5) b = max(b, 0.45 * wf * uLook.y);
       return b;
     }
+    float iceRaise(vec4 st, vec4 ln, vec4 fc, vec2 o) { return 1.0 + 0.15 * st.x + iceBump(ln, fc, o) + 0.12 * st.w; }
     vec3 iceColour(int ci) {
       return ci == 1 ? vec3(${L3(C.rose)}) : ci == 2 ? vec3(${L3(C.mari)}) : ci == 3 ? vec3(${L3(C.turq)}) : ci == 4 ? vec3(${L3(C.viol)}) : ci == 5 ? vec3(${L3(C.border)}) : vec3(${L3(C.white)});
     }`;
@@ -2043,13 +2056,15 @@
     ${MASKS}
     varying vec2 vQ; varying float vK; uniform float uFlameGlowK;
     void main() { float r2 = dot(vQ, vQ); float a = exp(-r2 * 4.0) * 0.85 + exp(-r2 * 26.0) * 0.7; gl_FragColor = vec4(vec3(${L3(C.glow)}) * a * vK * uFlameGlowK * canvasMask(gl_FragCoord.xy), 1.0); }`;
+  // The icing's own vertex start: the tube raised as iceRaise says (the glow's below the same), its state handed on to the fragment.
+  const ICE_BEGIN = 'vec4 iceS0 = iceState(aLine, aFace, aOrd); vec3 transformed = position + aOff * iceRaise(iceS0, aLine, aFace, aOrd); vLine = aLine; vFace = aFace; vOrd = aOrd;';
   const GLOW_VERT = `
     ${ICE_GLSL}
     attribute vec3 aOff; attribute vec4 aLine; attribute vec4 aFace; attribute vec2 aOrd; uniform float uGlowK;
     varying vec3 vCol; varying float vA;
     void main() {
       vec4 st = iceState(aLine, aFace, aOrd);
-      float k = 1.0 + 0.15 * st.x + iceBump(aLine, aFace, aOrd) + 0.12 * st.w;
+      float k = iceRaise(st, aLine, aFace, aOrd);
       vec4 mv = modelViewMatrix * vec4(position + aOff * k * 1.3, 1.0);
       gl_Position = projectionMatrix * mv;
       vec3 n = normalize(normalMatrix * normalize(aOff));
@@ -2298,7 +2313,7 @@
       // ── The icing: one merged tube mesh for each page, its fronts and wetness in uniforms; its glow, the same mesh in added light ──
       const iceMat = k.keep(patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMap: env, envMapIntensity: 0.7 }), 'ice', {
         vdecl: `${ICE_GLSL}\nattribute vec3 aOff; attribute vec4 aLine; attribute vec4 aFace; attribute vec2 aOrd; varying vec4 vLine; varying vec4 vFace; varying vec2 vOrd;`,
-        vbeginReplace: 'vec4 iceS0 = iceState(aLine, aFace, aOrd); vec3 transformed = position + aOff * (1.0 + 0.15 * iceS0.x + iceBump(aLine, aFace, aOrd) + 0.12 * iceS0.w); vLine = aLine; vFace = aFace; vOrd = aOrd;',
+        vbeginReplace: ICE_BEGIN,
         fdecl: `${ICE_GLSL}\nvarying vec4 vLine; varying vec4 vFace; varying vec2 vOrd; uniform vec4 uBlanco;`,
         color: `
           vec4 iceS = iceState(vLine, vFace, vOrd);
@@ -2543,16 +2558,16 @@
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
     CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, TEMP, SHARE, SCORE, EDGE, TIRE, FRONT, PIPE, DRY, BEAD, TIP, IDLE_WAVE, IDLE_EASE, SHEEN, SLOT_CHUNK,
     SC, TURN, PROP, PLACES, BORDER, MOTIFS, CLS, ICE_R, BORDER_R, DS, FH, C, SEQ_MAX, SEQUINS, HEADS_AT, HEADS_SIZE, CANDLES, FLAME_H, FLAME_SMALL, WICK, CANDLE_I, KEY_DIR, LIGHTS,
-    BED, POOL, BED_MAX, SHOWN, DRIFT_CAP, PATH_N, SHED, PETAL, PATH, PATH_W, HOP, SINK, DRIFT_G, GRID, DRAUGHT_DIR, DRAUGHT_O,
-    SPRING, PUFF, LEAN_MOST, HEIGHT, LIGHT, DIP, SWELL_L, WISPS, WISP, MON, MIC_REARM, NONE, DRAUGHT, BIRTH, FLIGHT, WELCOME, HOLD, CLEARING, STAGE_NAMES, T, REST, ACCENT, BACK, BIRTH_V, FLY, LEAVE, LAND_PITCH, LAND_LIFT,
-    LIG_MAX, LEAF_MAX,
+    BED, POOL, BED_MAX, SHOWN, DRIFT_CAP, PATH_N, SHED, PETAL, PATH, PATH_W, HOP, SINK, DRIFT_G, GRID, SLOT_REACH, DRAUGHT_DIR, DRAUGHT_O,
+    SPRING, PUFF, LEAN_MOST, HEIGHT, LIGHT, DIP, SWELL_L, WISPS, WISP, MON, MIC_REARM, NONE, DRAUGHT, BIRTH, FLIGHT, WELCOME, HOLD, CLEARING, STAGE_NAMES, T, REST, ACCENT, BACK, BIRTH_V, FLY, LEAVE, LEAVE_LEFT, LAND_PITCH, LAND_LIFT,
+    LIG_MAX, LEAF_MAX, ICE_GLSL, ICE_BEGIN, GLOW_VERT,
     clamp, ease, sstep, settle, hash01, lin, follow, pw, frameFor, project, orbitAt, densityOf, patternOf, flickerOf, visitOf, driftOf, runOf, loudness,
     skullR, fSk, normalSk, onFace, alongDir, toWorld, toLocal, polyLen, resample, motifLines, iceArrays, skullArrays, foilArrays, heartAt, heads, headsShown,
     qUp, qAxis, qMul, qYXZ, compose, basisM,
     createSkull, rand, lay, layOut, fit, bedH, groundAt, driftCell, driftRest, driftLeave, insideFoot, layBed, settleBed, freePetal, bedOrder,
     voiceStep, pitchAbove, hear, looks, snapLooks, levels, tempOf, markOf, placesStep, lineFront, placeTime, frontsStep, beatFronts, dryAll, cascade, cascadesStep, idleBand, idleStep,
     swellOf, swellLight, flameLight, flamesStep, puff, shed, petalsStep, pathPose, layPath, assignSlots, pathStep, clearPath, draughtU, frontU,
-    catmull, landing, landYaw, monarchStep, wingPoint, thump, visit, accent, glint, heedGap, micOpening, heedMachine, setStep, stepSkull, advance, warmUp, rehearse,
+    catmull, landing, landYaw, monarchStep, wingPoint, thump, visit, accent, glint, heedGap, micOpening, heedMachine, ran, setStep, stepSkull, advance, warmUp, rehearse,
     createSheet, ligules, ligKeyOf, dress, definition,
   };
 })();
