@@ -154,9 +154,9 @@ export const readers = [
   // Group 15: the Easter eggs' eight runs, which shape the ornament the voice writes. The 2D eggs heard the bass, the mids and the treble of
   // the slices (bandAverage: values 0-4, 5-16 and 17-31); run b is the mean of a run of three log bands (runOf(b)), from 84 Hz to 4.4 kHz, as
   // its loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit.
-  ...Array.from({ length: EASTER.VOICES }, (_, b) => ({ group: 15, name: `the eggs' run ${b} (was the bass and mids, values 0-16; now log bands ${EASTER.runOf(b)[0]}-${EASTER.runOf(b)[1] - 1})`, effects: ['easter-eggs'],
+  ...Array.from({ length: EASTER.VOICES }, (_, b) => ({ group: 15, name: `the eggs' run ${b} (was the bass, the mids and the treble, values 0-31; now log bands ${EASTER.runOf(b)[0]}-${EASTER.runOf(b)[1] - 1})`, effects: ['easter-eggs'],
     mirrors: b === 0 ? [['overlay/easter.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
-    old: (t) => avg(t.f, 0, 17), new: (t) => EASTER.loudness(t.f, b, 1) })),
+    old: (t) => avg(t.f, 0, 32), new: (t) => EASTER.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is
