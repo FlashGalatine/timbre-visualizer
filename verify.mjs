@@ -16417,8 +16417,8 @@ await import('./overlay/shamrocks.js');
       'St Patrick\'s Day is a kit scene under its old name; its settings are Shamrock density (50), Rainbow saturation (60) and Gold rate (50), kept with any saved value, and the new Shower sensitivity (50) and Camera drift (50)');
     const readers = (await import('./tools/input-readers.mjs')).readers, mod = text('overlay/shamrocks.js');
     const mine = readers.filter((r) => r.effects.includes('st-patricks-shamrocks'));
-    ok(mine.length === 8 && mine.every((r) => r.group === 15 && r.limit === undefined) && !readers.some((r) => r.group === 5 && r.effects.includes('st-patricks-shamrocks')) && !/(?<![.\w])slices(\.length|\[)|bandAverage/.test(mod) && !/Math\.random|Date\.now|performance\.now/.test(mod.split('function definition()')[0]),
-      'the old 2D effect is out of the slice readers: the scene hears the log bands, its eight stops a reader group of their own (15) with no limit, and its arithmetic reads no clock and no Math.random');
+    ok(mine.length === 8 && mine.every((r) => r.group === 15 && r.limit === undefined) && readers.filter((r) => r.group === 15).every((r) => r.effects.includes('st-patricks-shamrocks')) && !readers.some((r) => r.group === 5 && r.effects.includes('st-patricks-shamrocks')) && !/(?<![.\w])slices(\.length|\[)|bandAverage/.test(mod) && !/Math\.random|Date\.now|performance\.now/.test(mod.split('function definition()')[0]),
+      'the old 2D effect is out of the slice readers: the scene hears the log bands, its eight stops a reader group of their own (15, shared with no other effect) with no limit, and its arithmetic reads no clock and no Math.random');
     // time reaches the shaders only as the phase wrapped at 100 s, and only the veil's rain hatch reads it: each column of the hatch moves
     // a whole number of its dashes in 100 s (its speed held to a hundredth), so the wrap cannot be seen
     const veilSrc = (/const VEIL_FRAG = `([\s\S]*?)`;/.exec(mod) || [])[1] || '', glsl = [...mod.matchAll(/const \w+ = `([\s\S]*?)`;/g)].map((m) => m[1]).join('\n');
