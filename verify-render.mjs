@@ -8530,7 +8530,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'dia-de-muertos-calavera': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
@@ -10126,12 +10126,13 @@ async function main() {
     // hand-drawn frames or in the page's own loop afterwards), the frame has pixels, and draw()
     // averages under the budget. The budget is 8 ms, half a 60 fps frame: it catches a draw that
     // has become many times slower, not a small regression (the rebuilt effects have their own,
-    // tighter checks). This browser draws the 2D canvas without the GPU, and two old effects
-    // take longer than the budget in it today; each has an open finding, and gets 40 ms until it is
+    // tighter checks). This browser draws the 2D canvas without the GPU, and an old effect that
+    // takes longer than the budget in it today has an open finding, and gets 40 ms until it is
     // fixed. Take a name out of KNOWN_SLOW when its effect is fixed or rebuilt. (Sprint 6 took out
-    // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1.)
+    // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1;
+    // the Día de Muertos skull came out when it was rebuilt as a kit scene.)
     const DRAW_BUDGET_MS = 8, SLOW_BUDGET_MS = 40, MIN_PIXELS = 100;
-    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */, 'st-patricks-shamrocks' /* a seasonal 2D effect, not yet rebuilt */];
+    const KNOWN_SLOW = ['st-patricks-shamrocks' /* a seasonal 2D effect, not yet rebuilt */];
     const smoke = await ctxt.newPage();
     const smokeErrors = [];
     smoke.on('pageerror', (e) => smokeErrors.push(String(e)));

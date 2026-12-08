@@ -33,6 +33,7 @@
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns',
     'valentines-hearts',
+    'dia-de-muertos-calavera',
   ];
 
   // Effects built on the scene kit (overlay/scene-kit.js); all of them are 3D.
@@ -42,6 +43,7 @@
     'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink',
     'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
     'new-year-fireworks', 'lunar-new-year-lanterns', 'valentines-hearts',
+    'dia-de-muertos-calavera',
   ];
 
   // The name the control panel shows, where the id no longer says what the effect
@@ -126,7 +128,7 @@
     'bi-pride-ribbon':          { wind: 50, heartRate: 50, cameraDrift: 50 },
     'ace-pride-ribbon':         { wind: 50, heartRate: 50, cameraDrift: 50 },
     'trans-pride-ribbon':       { wind: 50, heartRate: 50, cameraDrift: 50 },
-    'dia-de-muertos-calavera':  { petalDensity: 60, patternIntensity: 50, candleFlicker: 50 },
+    'dia-de-muertos-calavera':  { petalDensity: 60, patternIntensity: 50, candleFlicker: 50, visitSensitivity: 50, cameraDrift: 50 },
   };
 
   // Per-knob max overrides for numeric perViz values; default max is 100.
