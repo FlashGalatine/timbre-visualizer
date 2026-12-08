@@ -229,6 +229,9 @@
   // The run: a swell of colour down the right leg in RUN[0] seconds, at most one each RUN[1]; RUN[2] its width along the bow, RUN[3] how
   // much brighter.
   const RUN = [0.45, 0.55, 0.07, 2.0];
+  // The wall remembers: a stone wets at WET[0] a second under the loud shower's rain and dries at WET[1], so a minute of talk soaks it where
+  // ten seconds left it damp (the brief's 0.15 and 0.03 soak it in ten seconds of talk); the squall soaks each stone as its front passes.
+  const WET = [0.035, 0.01];
   const POOL_K = 0.25;                      // how much of the bow's colours pool on the coins at the knock
 
   // ── The thump ──
@@ -418,7 +421,8 @@
       for (let q = 0; q < 9; q++) fd.heapR[9 * i + q] = RM[q];
       fd.hidden[i] = 0; fd.heapN++;
     }
-    fd.lcSt.fill(0); fd.coinsOut = 0; fd.hopping = 0;
+    for (const arr of [fd.lcSt, fd.lcT, fd.lcSlot, fd.lcP, fd.lcA, fd.lcB, fd.lcDir, fd.lcAng, fd.lcDur, fd.lcRoll, fd.lcSinkAt, fd.lcSpin, fd.lcTilt, fd.lcSide]) arr.fill(0);
+    fd.coinsOut = 0; fd.hopping = 0;
     // ── the clover ──
     layClover(fd, small, r);
   }
@@ -809,8 +813,8 @@
   }
 
   // ── The wall remembers ──────────────────────────────────────────────────────
-  // Each stone wets under the rain on it (0.15 a second at the loud shower's rain, the squall's while its front is past it) and dries at
-  // 0.03 a second.
+  // Each stone wets under the rain on it (WET[0] a second at the loud shower's rain, the squall's while its front is past it) and dries at
+  // WET[1] a second.
   function wallStep(fd) {
     const voiceRain = fd.rainNow / ((fd.small ? 1 / 3 : 1) * RAIN_N.loud);
     for (let i = 0; i < fd.stones; i++) {
@@ -818,7 +822,7 @@
       const u = fd.stoneU[i];
       let r = voiceRain;
       if (fd.stage !== NONE) r += fd.squallK * (RAIN_N.squall / RAIN_N.loud) * (u < fd.front && u > fd.back ? 1 : 0);
-      fd.wet[i] = clamp(fd.wet[i] + (0.15 * Math.min(r, 2.5) - 0.03) * STEP, 0, 1);
+      fd.wet[i] = clamp(fd.wet[i] + (WET[0] * Math.min(r, 2.5) - WET[1]) * STEP, 0, 1);
     }
   }
 
@@ -2130,7 +2134,7 @@
         const fd = day;
         let wet = 0, wn = 0; for (let i = 0; i < fd.stones; i++) if (fd.stoneKind[i] !== HEARTING) { wet += fd.wet[i]; wn++; }
         const d = Object.assign({
-          time: fd.clock, left: fd.left, sea: fd.sea, lift: fd.lift, gate: fd.gate, voice: fd.voice, talk: fd.talk, clearHeld: fd.clear, voiceK: fd.voiceK, leadK: fd.leadK, lead: fd.lead, pitchHeld: fd.pitch, music: fd.music,
+          time: fd.clock, left: fd.left, n: fd.n, sea: fd.sea, lift: fd.lift, gate: fd.gate, voice: fd.voice, talk: fd.talk, clearHeld: fd.clear, voiceK: fd.voiceK, leadK: fd.leadK, lead: fd.lead, pitchHeld: fd.pitch, music: fd.music,
           rows: Array.from(fd.rows), stopS: Array.from(fd.stopS), stopE: Array.from(fd.stopE), crownH: fd.crownH, bow: fd.bow, sec: fd.sec, keyNow: fd.key, warm: fd.warm, footK: fd.footK, draw: fd.draw, full: fd.full,
           stage: STAGE_NAMES[fd.stage], since: fd.clock - fd.thumpAt, showers: fd.showers, thumpsHeard: fd.thumps, accents: fd.accents, accentsHeld: fd.accentsHeld, runs: fd.runs, hops: fd.hops, restarts: fd.restarts, resumes: fd.resumes,
           plants: fd.plants, shown: fd.shown, heads: fd.heads, stones: fd.stones, doze: fd.doze, rain: fd.rn, rainNow: fd.rainNow, wetMean: wn ? wet / wn : 0, coinsOut: fd.coinsOut, spilled: fd.spilled, potGlow: fd.potGlow, luck: fd.luck, luckK: fd.luckK,
@@ -2152,7 +2156,7 @@
     SC, SA, SN, SHALF, FEATHER, RISE, WA, WB, WLEN, WD, WN, WALL_H, WALL_T, COURSES, STONE_LEN, COPE_T, MAXSTONES, HEARTING, COPE, COURSED,
     POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, FOOT_L, FOOT_R, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RKIND, VOICE_RAIN, SQUALL, PATTERED,
     MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
-    BOW, LOOK, KEY, RUN, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
+    BOW, LOOK, KEY, RUN, WET, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
     STOP_HEX, STOPS, FOG, RAIN_C, RAIN_SILVER, WARM_BAND, HALOS, VEIL_SEG, LINGER, KEY_DIR,
     frameFor, project, unproject, orbitAt, densityOf, saturationOf, goldOf, showerOf, driftOf, runOf, loudness, settle, hash01, lin, follow,
     toU, toV, fromUV, edgeOf, alphaOf, groundUV, groundY, thickAt, wallAt, potSide,

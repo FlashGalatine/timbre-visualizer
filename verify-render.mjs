@@ -8500,6 +8500,371 @@ async function main() {
       vnCost.thumps === 1 && vnCost.arrows === 1 && vnCost.loud[0] < 2 && vnCost.through[0] < 2 && vnCost.through[2] < 3 && vnCost.loud[1] < 7 && vnCost.through[1] < 7, JSON.stringify({ hearts: vnCost, lanterns: lnCostV }));
     }
 
+    // ── St Patrick's Day: a kit scene of a sun-shower over a dry-stone wall, a rainbow of the voice standing in the rain, the end of the rainbow found at a thump ──
+    {   // its own block: the names below are the field's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene, as Valentine's
+    // block does (a step: level, secs, bands (a number, 32 numbers, or voice: a pitch in Hz to make the bands of, or music), peak, idle,
+    // off, knobs, watchEdge, gap, ticks (recorded looks), frame (one frame this long); probe: every frame's light over a dark grey (30) in
+    // the box round the pot, the box round the bow, the whole canvas, the bow's right leg, and WCAG's red measure; snap: at the step's end,
+    // each stop's colour along its centre line over a dark grey and a light one (217), the heap's coins, the clover, the wall, the luck,
+    // the crown's height, and what is lit left of the turf's end). Beside the scene the field is made again here from the arithmetic alone,
+    // frame for frame: model says how far the scene's own is from it, drawn how far what three.js is handed is from what the arithmetic
+    // dressed; finite, that every number sent was a number.
+    const SP_ID = 'st-patricks-shamrocks';
+    const spRun = (steps, { fps = 60, knobs = null, gain = null, size = null, place = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, gain, size, place }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        if (place) Object.assign(timbreConfig.placement, place);
+        TimbreScene.testLevel = 0; micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreShamrocks, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, burst: 0, beat: false, bands: new Float64Array(V), treble: 0, pitch: -1, told: false, clear: 0, aspect: K.ASPECTS[0], density: 50, sat: 0.6, gold: 50, drift: 1 };
+        const settings = () => { how.density = K.densityOf(knob('shamrockDensity', 50)); how.sat = K.saturationOf(knob('rainbowSaturation', 60)); how.gold = K.goldOf(knob('goldRate', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { fd: K.createField(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0 };
+        m.fd.small = built.day.small; K.lay(m.fd); K.snapLooks(m.fd, how); K.warmUp(m.fd); K.dress(m.sent, m.fd);
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const lab = (r, g, b) => { const R = LIN[Math.round(r)], G = LIN[Math.round(g)], B = LIN[Math.round(b)]; const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047, Y = 0.2126 * R + 0.7152 * G + 0.0722 * B, Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883; const ff = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * ff(Y) - 16, 500 * (ff(X) - ff(Y)), 200 * (ff(Y) - ff(Z))]; };
+        const bandHz = (k) => 60 * Math.pow(2, k * Math.log2(8000 / 60) / 31);
+        let now = 100000 + 1000 / 120, last = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let stepsTaken = 0, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, coinsMost = 0, rainMost = 0;
+          const stages = [], probe = { all: [], pot: [], bow: [], leg: [], red: [], run: [], left: [], stage: [] };
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) return true; return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            else if (st.voice) { for (let k = 0; k < 32; k++) { const hz = bandHz(k); let e = 0; for (let h = 1; h <= 30; h++) { const fh = st.voice * h; if (fh > 4500) break; e += Math.exp(-Math.pow(Math.log2(hz / fh) * 6, 2)) / Math.sqrt(h); } f[k] = Math.min(255, Math.round(70 + 150 * e * (0.8 + 0.4 * Math.sin(k + (st.seed || 0))))); } micBands = TimbreHelix.wide(f); }
+            else if (st.music) { for (let k = 0; k < 32; k++) f[k] = Math.max(0, Math.min(255, Math.round(220 - 5 * k + 20 * Math.sin(i * 0.3 + k)))); micBands = TimbreHelix.wide(f); TimbreScene.testLevel = 0.6 + (i % 30 < 3 ? 0.3 : 0); }
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) { if (strip(0, H0 - 3, W0, 3) || strip(0, 0, W0, 3) || strip(0, 0, 3, H0) || strip(W0 - 3, 0, 3, H0)) edgeFrames++; }
+            stepsTaken += live.steps; coinsMost = Math.max(coinsMost, day.coinsOut); rainMost = Math.max(rainMost, day.rn);
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.probe) {
+              const px = new Uint8Array(W0 * H0 * 4); gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              const Vw = live.view, Pj = live.proj, U = live.uniforms, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value;
+              const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W0, (cy / cw * 0.5 + 0.5) * H0]; };
+              const lumAt = (x, y) => { const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255); return 0.2126 * LIN[Math.min(255, Math.round(px[o] + leave))] + 0.7152 * LIN[Math.min(255, Math.round(px[o + 1] + leave))] + 0.0722 * LIN[Math.min(255, Math.round(px[o + 2] + leave))]; };
+              const boxLum = (x0, y0, x1, y1, every) => { let s = 0, k = 0, red = 0; x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W0, Math.ceil(x1)); y1 = Math.min(H0, Math.ceil(y1)); for (let y = y0; y < y1; y += every) for (let x = x0; x < x1; x += every) { s += lumAt(x, y); const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255), R = LIN[Math.min(255, Math.round(px[o] + leave))], G = LIN[Math.min(255, Math.round(px[o + 1] + leave))], B = LIN[Math.min(255, Math.round(px[o + 2] + leave))], T = R + G + B; if (T > 0 && R / T >= 0.8) red += Math.max(0, R - G - B) * 320; k++; } return [k ? s / k : 0, k ? red / k : 0]; };
+              const pp = day.potP, pk = day.potK, a = toPx(pp[0] - 0.45 * pk, pp[1] - 0.05, pp[2]), b = toPx(pp[0] + 0.45 * pk, pp[1] + 0.75 * pk, pp[2]);
+              const pot = boxLum(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 1);
+              const bx = (X) => (X / asp + 1) / 2 * W0, by = (Y) => (Y + 1) / 2 * H0, ro = C.z + 0.6 * C.w;
+              const bow = boxLum(bx(C.x - ro), by(Math.max(C.y, -1)), bx(C.x + ro), by(C.y + ro), 3);
+              const all = boxLum(0, 0, W0, H0, 4);
+              let leg = 0, nl = 0; const tTop = (A.y - Math.PI / 2) / (A.y - A.x);
+              for (let k = 0; k < 40; k++) { const t = tTop + (0.97 - tTop) * k / 39, phi = A.y - t * (A.y - A.x), X = C.x + C.z * Math.cos(phi), Y = C.y + C.z * Math.sin(phi), xx = Math.round(bx(X)), yy = Math.round(by(Y)); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { leg += lumAt(xx, yy); nl++; } }
+              // lit left of the turf's left end (the strip's outline there, on the canvas), above the turf's foot
+              let left = 0; const P2 = [0, 0]; let xl = W0, yFoot = 0;
+              for (let v = -1; v <= 1; v += 0.1) { K.fromUV(-K.SHALF[0] - 0.06, v * K.SHALF[1], P2); const q = toPx(P2[0], K.groundY(P2[0], P2[1]), P2[1]); xl = Math.min(xl, q[0]); }
+              for (let y = 0; y < H0; y += 2) for (let x = 0; x < Math.floor(xl) - 4; x += 2) { const o = 4 * (y * W0 + x); if (px[o + 3] >= 25 || px[o] + px[o + 1] + px[o + 2] >= 36) left++; }
+              probe.all.push(all[0]); probe.pot.push(pot[0]); probe.bow.push(bow[0]); probe.red.push(Math.max(all[1], pot[1])); probe.leg.push(nl ? leg / nl : 0); probe.run.push(live.sent.bowD[2]); probe.left.push(left); probe.stage.push(live.stage);
+            }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by the
+            // module's own pitchAbove above the floor the field made again keeps), the settings, then each peak the machine heard (and a
+            // restart of it) as thump()'s and heedGap()'s, the steps, and the field dressed.
+            K.fit(m.fd, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b2 = 0; b2 < V; b2++) how.bands[b2] = micActive ? K.loudness(frequencies, b2, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; how.kick = live.kick; how.burst = live.burst; if (live.beat) how.beat = true;
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.fd, heardNow, gainNow, dt, live.clear) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.fd.restarts) K.heedGap(m.fd, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.fd); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.fd); }
+            if (micActive || cfgIdleAnim) K.advance(m.fd, dt, how);
+            K.dress(m.sent, m.fd);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: as many stones, coins, plants, stalks, heads, streaks and halos drawn as the sheet holds, from the
+            // sheet's own lists; the bow's uniforms as dressed (with Scene placement put on its circle).
+            const P = live.parts, U = live.uniforms, sn = live.sent, dr = live.drawn, pl = live.place;
+            let g = Math.abs(dr.stones - sn.stoneN) + Math.abs(dr.coins - sn.coinN) + Math.abs(dr.leaves - sn.leafN) + Math.abs(dr.stalks - sn.stalkN) + Math.abs(dr.heads - sn.headN) + Math.abs(dr.rain - Math.max(1, sn.rainN)) + Math.abs(dr.halos - K.HALOS)
+              + (P.wall.instanceMatrix.array === sn.stoneM ? 0 : 1) + (P.coins.instanceMatrix.array === sn.coinM ? 0 : 1) + (P.leaves.geometry.attributes.iState.array === sn.leafState ? 0 : 1) + (P.rainSolid.geometry.attributes.iA.array === sn.rainA ? 0 : 1) + (P.veilSolid.geometry.attributes.position.array === sn.veil ? 0 : 1) + (P.halo.geometry.attributes.iH.array === sn.halo ? 0 : 1);
+            const bc = U.uBowC.value, be = U.uBowE.value;
+            g = Math.max(g, Math.abs(bc.x - (pl[2] * sn.bowC[0] + pl[0] * sn.aspect)), Math.abs(bc.y - (pl[2] * sn.bowC[1] + pl[1])), Math.abs(bc.z - pl[2] * sn.bowC[2]), Math.abs(bc.w - pl[2] * sn.bowC[3]), Math.abs(be.z - (pl[2] * sn.bowE[2] + pl[1])));
+            for (let q = 0; q < 8; q++) g = Math.max(g, Math.abs(U.uStopS.value[q] - sn.stopS[q]), Math.abs(U.uStopT.value[q].x - sn.stopT[3 * q]));
+            g = Math.max(g, Math.abs(U.uPotGlow.value - sn.potGlow), Math.abs(U.uKeyI.value - sn.key), Math.abs(U.uSun.value.x - sn.sun[0]));
+            drawnGap = Math.max(drawnGap, g);
+            for (const key of ['stoneA', 'coinM', 'coinA', 'leafState', 'leafFx', 'rainA', 'rainB', 'softA', 'halo', 'haloC', 'veil', 'bowC', 'bowA', 'bowD', 'bowE', 'stopS', 'stopE', 'stopT']) { const a = sn[key]; for (let q = 0; q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } }
+          }
+          // the end of the step: the canvas over a dark grey and a light one
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day, U = state.uniforms;
+          let lit = 0, edge = 0, rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), sum = px[i] + px[i + 1] + px[i + 2];
+            if (sum >= 24 || px[i + 3] >= 25) lit++;
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (px[i + 3] >= 25 || sum >= 36)) edge++;
+            rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+          }
+          let snap = null;
+          if (st.snap) {
+            const Vw = state.view, Pj = state.proj, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value, E = U.uStopE.value;
+            const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [Math.round((cx / cw * 0.5 + 0.5) * w), Math.round((cy / cw * 0.5 + 0.5) * h), cw]; };
+            const over = (x, y, gr) => { const o = 4 * (y * w + x), lv = gr * (1 - px[o + 3] / 255); return [Math.min(255, px[o] + lv), Math.min(255, px[o + 1] + lv), Math.min(255, px[o + 2] + lv)]; };
+            const Y8 = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+            // each stop's mean colour along its centre line, t 0.12 to 0.88 of the way from the left foot, as CIE76 dE from each grey
+            const stops = [];
+            for (let i = 0; i < 8; i++) { const bb = 0.5 * (E[i] + E[i + 1]), r = C.z + 0.5 * C.w - bb * C.w, acc = { 30: [0, 0, 0], 217: [0, 0, 0] }; let k = 0;
+              for (let q = 0; q < 80; q++) { const t = 0.12 + 0.76 * q / 79, phi = A.y - t * (A.y - A.x), xx = Math.round(((C.x + r * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + r * Math.sin(phi)) + 1) / 2 * h); if (!inside(xx, yy)) continue; for (const gr of [30, 217]) { const c = over(xx, yy, gr); for (let ch = 0; ch < 3; ch++) acc[gr][ch] += c[ch]; } k++; }
+              const one = []; let chroma = 0; for (const gr of [30, 217]) { const mc = acc[gr].map((v) => v / Math.max(1, k)), L1 = lab(...mc), L0 = lab(gr, gr, gr); one.push(Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2]), L1[0] - L0[0]); if (gr === 30) chroma = Math.hypot(L1[1], L1[2]); } one.push(chroma); stops.push(one); }
+            // the heap's coins: each one's middle, its median colour over the dark grey (hue, saturation, lightness)
+            const coins = [];
+            for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); const cs = [[], [], []];
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(q[0] + dx, q[1] + dy)) { const c = over(q[0] + dx, q[1] + dy, 30); for (let ch = 0; ch < 3; ch++) cs[ch].push(c[ch]); }
+              if (!cs[0].length) continue; const md = cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); const r = md[0] / 255, gg = md[1] / 255, b = md[2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+              let hue = 0; if (d > 1e-6) { hue = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; hue *= 60; if (hue < 0) hue += 360; } coins.push([hue, d < 1e-6 ? 0 : d / (1 - Math.abs(2 * l - 1)), l]); }
+            // the clover: the mean luminance over the dark grey at the top of each grown plant (up to 600 of them)
+            let clover = 0, nc = 0; for (let i = 0; i < day.plants && nc < 600; i += 2) { if (day.grow[i] < 0.9 || day.pkind[i] === 2) continue; const q = toPx(day.px[i], day.py[i] + day.ph[i], day.pz[i]); if (!inside(q[0], q[1])) continue; clover += Y8(over(q[0], q[1], 30)); nc++; }
+            // the wall: the mean luminance over the dark grey at the front face of each coursed stone
+            let wall = 0, nw = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2; const q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; wall += Y8(over(q[0], q[1], 30)); nw++; }
+            // the luck: how large it is on the canvas (its leaflet's length, in pixels) and how bright at its middle
+            let luck = null; if (day.luck >= 0) { const i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]); luck = { px: Math.abs(q2[0] - q[0]), lum: inside(q[0], q[1]) ? Y8(over(q[0], q[1], 30)) : 0 }; }
+            const crownPx = (h - (C.y + C.z + 1) / 2 * h);
+            snap = { stops, coins, clover: nc ? clover / nc : 0, wall: nw ? wall / nw : 0, luck, crownPx, stopPx: C.w / 2 * h / 8 };
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0 };
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapSent = Math.max(model.gapSent, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if (typeof a === 'number' && a !== b) model.gapSent = Math.max(model.gapSent, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          for (const key of Object.keys(m.fd)) { const a = m.fd[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          const plain = Object.assign({}, state); delete plain.view; delete plain.proj;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, lit, edge, edgeFrames, rgb, diff, frames, stepsTaken, stages: stages.join(), coinsMost, rainMost, probe: st.probe ? probe : null, snap,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, memory: TimbreScene.debug().memory,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: SP_ID, steps, fps, knobs, gain, size, place });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0, bands: 8 }, extra || {});
+    // talking: a voice at hz, a syllable each 0.3 s (0.2 s of it voiced)
+    const talkS = (secs, hz = 160, loud = 0.75, extra) => { const o = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) o.push(Object.assign({ level: loud, voice: hz, seed: n, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 15, secs: 0.1 }, extra || {})); return o; };
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN), median = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
+    const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    // Light pulses in a frame's light (60 a second): a pulse counted where it has risen at least h from the last trough and then falls at
+    // least h; the most in any one second.
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    const dEs = (r) => r.snap.stops.map((s) => s[0]), dEl = (r) => r.snap.stops.map((s) => s[2]), dLl = (r) => r.snap.stops.map((s) => s[3]);
+
+    await activate(SP_ID);
+    const spState = await sceneState();
+    const quietP = await spRun([hush(1), hush(0.5, { snap: true, watchEdge: true, probe: true })], still), qp = quietP[1], qps = qp.state;
+    const camGapP = Math.abs(Math.hypot(qp.kitCam[0] - qp.center[0], qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) - qp.fit), camPitchP = Math.atan2(qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) * 180 / Math.PI;
+    check('St Patrick\'s Day is a kit scene: a strip of turf along a dry-stone wall of ' + qps.stones + ' stones, ' + qps.shown + ' clover plants (of ' + qps.plants + ') at Shamrock density 50, a pot of gold and a ghost of a rainbow in a drizzle, drawn across the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qp.pitch + ' degrees down; every part drawn from the first frame; the field made again from the arithmetic alone is the scene\'s to the last digit',
+      !!spState && spState.active === true && spState.targetSize[0] === 1728 && qp.cornerAlpha === 0 && qp.edge === 0 && qp.edgeFrames === 0 && qp.lit > 40000 && camGapP < 1e-3 && Math.abs(camPitchP - qp.pitch) < 1e-6
+      && quietP[0].programsAtStart < quietP[0].programs && qp.programsMost === quietP[0].programs && qps.stones >= 80 && qps.shown >= 650 && qps.small === 0 && qps.stage === 'none' && Math.abs(qps.bow - 0.1) < 1e-3 && qps.rain >= 35 && quietP.every(remade),
+      JSON.stringify({ size: spState && spState.targetSize, lit: qp.lit, corner: qp.cornerAlpha, edge: qp.edge, camGapP, camPitchP, programs: [quietP[0].programsAtStart, quietP[0].programs, qp.programsMost], counts: [qps.stones, qps.plants, qps.shown, qps.heads], bow: qps.bow, model: quietP.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking raises the sun, the bow and the shower and wakes the clover; a quarter of a minute of silence after it leaves the drizzle, the
+    // ghost bow, the clover dozing (and no darker than awake: its folded undersides are lit through) and the wall still wet.
+    const talkP = await spRun([hush(0.5), ...talkS(8), hush(0.1, { snap: true }), hush(16), hush(0.5, { snap: true })], still), tp = talkP[talkP.length - 3], sp0 = talkP[talkP.length - 1];
+    check('talking raises the sun (the key at ' + f2(tp.state.keyNow) + '), the bow (' + f2(tp.state.bow) + ') and the shower (' + tp.state.rain + ' streaks), wakes the clover and wets the wall (' + f2(tp.state.wetMean) + '); sixteen seconds of silence after it leave a drizzle (' + sp0.state.rain + '), a ghost of the bow (' + f2(sp0.state.bow) + '), the clover dozing (' + f2(sp0.state.doze) + ' folded, its luminance ' + (sp0.snap.clover / tp.snap.clover).toFixed(2) + ' of awake: no dark bow-ties) and the wall still damp (' + f2(sp0.state.wetMean) + ')',
+      tp.state.keyNow > 1.2 && tp.state.bow > 0.6 && tp.state.rain > 250 && tp.state.doze < 0.05 && tp.state.wetMean > 0.3 && sp0.state.rain < 60 && Math.abs(sp0.state.bow - 0.1) < 0.02 && sp0.state.doze > 0.6 && sp0.snap.clover >= 0.75 * tp.snap.clover && sp0.state.wetMean > 0.15 && sp0.state.wetMean < tp.state.wetMean && talkP.every(remade) && talkP.every((r) => r.edge === 0),
+      JSON.stringify({ talk: [tp.state.keyNow, tp.state.bow, tp.state.rain, tp.state.doze, tp.state.wetMean, tp.snap.clover], silence: [sp0.state.keyNow, sp0.state.bow, sp0.state.rain, sp0.state.doze, sp0.state.wetMean, sp0.snap.clover] }));
+    // Weak point 1 of the spike: the bow over a light backdrop. Each stop's colour along its centre line, as dE from the grey, while talking
+    // and 3.8 s after a thump, over a dark grey (30) and a light one (217): every stop reads over both, and over the light one every stop is
+    // darker than the page (a watercolour band, not a pastel arc of added light).
+    const thumpLook = await spRun([hush(0.5), ...talkS(3), thumpS, hush(3.75, { snap: true })], still), tl = thumpLook[thumpLook.length - 1];
+    const legible = (r) => ({ dark: Math.min(...dEs(r)), darkMean: mean(dEs(r)), light: Math.min(...dEl(r)), lightMean: mean(dEl(r)), darker: Math.max(...dLl(r)) });
+    const lgT = legible(tp), lgK = legible(tl);
+    check('the bow reads over a dark backdrop and a light one: while talking each stop is at least ' + f1(lgT.dark) + ' (mean ' + f1(lgT.darkMean) + ') in CIE76 dE from a dark grey and ' + f1(lgT.light) + ' (mean ' + f1(lgT.lightMean) + ') from a light one, 3.8 s after a thump ' + f1(lgK.dark) + ' (' + f1(lgK.darkMean) + ') and ' + f1(lgK.light) + ' (' + f1(lgK.lightMean) + ') (the spike: 28.5 and 15.6 talking, 44.6 and 15.6 at the thump); over the light grey every stop is darker than the page (its lightness at most ' + f1(Math.max(lgT.darker, lgK.darker)) + ' over it)',
+      lgT.dark >= 28 && lgT.light >= 20 && lgK.dark >= 35 && lgK.light >= 24 && lgT.lightMean >= 26 && lgK.lightMean >= 32 && lgT.darker < 0 && lgK.darker < 0 && thumpLook.every(remade),
+      JSON.stringify({ talking: dEs(tp).concat(dEl(tp)).map(f1), thump: dEs(tl).concat(dEl(tl)).map(f1), lighter: [dLl(tp), dLl(tl)] }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), two passes of each
+    // six-second recording: the 150 Hz voice holds a low bow led by orange and the 220 Hz voice a tall one led by green; music is a double
+    // rainbow, its crown at the middle, no stop leading.
+    let tracksP = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const pctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await pctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksP = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await pctx.close();
+      await wide.bringToFront();
+      const heardP = {};
+      for (const name of Object.keys(tracksP)) { const r = await spRun([hush(0.5), { ticks: tracksP[name] }, { ticks: tracksP[name].slice(0, Math.round(tracksP[name].length * 5 / 6)), snap: true }], still); heardP[name] = r[r.length - 1]; heardP[name].ok = r.every(remade) && r.every((x) => x.edge === 0); }
+      const lo = heardP.speech, hi = heardP.speech220, mu = heardP.music;
+      check('a 150 Hz voice and a 220 Hz voice look different in one still, 11 s in: the lower voice holds a lower bow led by orange (its crown ' + f2(lo.state.crownH) + ' over the turf, ' + f1(lo.snap.crownPx) + ' px from the canvas\'s top, the lead stop ' + f2(lo.state.lead) + '), the higher a taller one led by green (' + f2(hi.state.crownH) + ', ' + f1(hi.snap.crownPx) + ' px, ' + f2(hi.state.lead) + '): ' + f1(lo.snap.crownPx - hi.snap.crownPx) + ' px apart',
+        lo.state.voiceK > 0.9 && hi.state.voiceK > 0.9 && Math.round(lo.state.lead) <= 2 && Math.round(hi.state.lead) >= 3 && hi.state.lead - lo.state.lead > 1.5 && lo.snap.crownPx - hi.snap.crownPx > 35 && lo.ok && hi.ok,
+        JSON.stringify({ low: [lo.state.crownH, lo.state.lead, lo.snap.crownPx, lo.state.pitchHeld], high: [hi.state.crownH, hi.state.lead, hi.snap.crownPx, hi.state.pitchHeld] }));
+      check('music is a double rainbow: through the recorded music the second bow stands outside the first at ' + f2(mu.state.sec) + ' (0.45 of it), the crown at the middle (' + f2(mu.state.crownH) + ') and no stop leading',
+        mu.state.voiceK < 0.1 && mu.state.sec > 0.3 && Math.abs(mu.state.crownH - 1.7) < 0.05 && mu.ok, JSON.stringify({ music: [mu.state.voiceK, mu.state.sec, mu.state.crownH, mu.state.music] }));
+    }
+
+    // The thump, from start to end: the squall darkens the wall and drains the bow, the sun breaks, the bow is redrawn into the pot, the gold
+    // glows and spills (gold, not copper or silver), the four-leaf unfolds, the shower passes, the clearing; the light pulses counted over the
+    // pot, the bow and the whole canvas from every rendered frame; nothing lit past the turf's left end.
+    const celP = await spRun([hush(0.6), ...talkS(1.2), Object.assign(watch(thumpS), { probe: true }), watch(hush(0.75, { probe: true, snap: true })), watch(hush(1.5, { probe: true, snap: true })), watch(hush(1.5, { probe: true, snap: true })), watch(hush(3, { probe: true, snap: true })), watch(hush(3.5, { probe: true, snap: true })), ...talkS(3).map((s) => watch(Object.assign({ probe: true }, s)))], still);
+    const ti = 1 + talkS(1.2).length, [cSq, cBreak, cFound, cPass, cClear] = celP.slice(ti + 1, ti + 6);
+    const preWall = qp.snap.wall, celStages = stagesOf(celP);
+    const goldCoins = (r) => r.snap.coins.filter((c) => c[0] >= 30 && c[0] <= 58 && c[1] >= 0.35 && c[2] >= 0.15).length / Math.max(1, r.snap.coins.length);
+    const leftOf = (runs, which) => Math.max(0, ...[].concat(...runs.filter((r) => r.probe).map((r) => r.probe.left.filter((v, i) => which(r.probe.stage[i])))));
+    const leftLit = leftOf(celP, (s) => s === 'squall' || s === 'downpour'), leftQuiet = leftOf(quietP, () => true);
+    check('a thump brings the sun-shower: ' + celStages + '; the squall soaks the wall (its stones\' luminance ' + cSq.snap.wall.toFixed(4) + ' 0.75 s after the knock, ' + preWall.toFixed(4) + ' while talking before), the bow lands in the pot as the gold lights and spills (' + cFound.coinsMost + ' coins out, ' + (100 * goldCoins(cFound)).toFixed(0) + '% of the heap\'s coins gold on the canvas), the four-leaf unfolds ' + f1(cFound.snap.luck.px) + ' px across with its gold rim; by 10 s the coins have sunk, the foot is off the pot and the voice is answered again; the squall\'s sheet stays over the turf (' + leftLit + ' pixels lit past its left end at the most, ' + leftQuiet + ' in the quiet drizzle) and nothing is drawn at the canvas\'s edges',
+      celStages.startsWith('none,squall,downpour,sunbreak,spring,found,clearing,none') && cSq.snap.wall < 0.85 * preWall && cFound.coinsMost === 40 && goldCoins(cFound) >= 0.8 && goldCoins(talkP[talkP.length - 3]) >= 0.8 && cFound.snap.luck && cFound.snap.luck.px >= 9 && cFound.snap.luck.lum > cFound.snap.clover
+      && cClear.state.coinsOut === 0 && cClear.state.footK === 0 && cClear.state.stage === 'none' && leftLit <= leftQuiet + 20 && celP.slice(2).every((r) => r.edge === 0 && r.edgeFrames === 0) && celP.every(remade) && celP.slice(1).every((r) => r.programsMost === celP[0].programs),
+      JSON.stringify({ stages: celStages, wall: [preWall, cSq.snap.wall, cBreak.snap.wall], coins: celP.map((r) => r.coinsMost), gold: [goldCoins(cFound), cFound.snap.coins.slice(0, 6)], luck: cFound.snap.luck, left: [leftLit, leftQuiet], programs: celP.map((r) => r.programsMost), clear: [cClear.state.coinsOut, cClear.state.footK, cClear.state.stage] }));
+    // Weak point 10: the light pulses at most twice in any second, over the pot, the bow and the whole canvas, read from every rendered frame
+    // through the thump and the talk after it (and WCAG's general and red flashes: none); the run down the right leg is seen (the leg's
+    // light rises with the run).
+    const joined = (key) => [].concat(...celP.filter((r) => r.probe).map((r) => r.probe[key]));
+    const potS = joined('pot'), bowS = joined('bow'), allS = joined('all'), redS = joined('red'), legS = joined('leg'), runS = joined('run');
+    const pulseP = { pot: mostInASecond(pulsesOf(potS, 0.01)), bow: mostInASecond(pulsesOf(bowS, 0.01)), all: mostInASecond(pulsesOf(allS, 0.01)), wcag: Math.max(mostInASecond(pulsesOf(potS, 0.1)), mostInASecond(pulsesOf(allS, 0.1))), red: mostInASecond(pulsesOf(redS, 20)) };
+    const loudP = await spRun([hush(0.5), ...talkS(8, 180, 0.95).map((s) => Object.assign({ probe: true }, s))], still);
+    const lLeg = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.leg)), lRun = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.run)), lPot = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.pot)), lBow = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.bow));
+    const legRun = mean(lLeg.filter((v, i) => lRun[i] > 0.8)), legRest = median(lLeg.filter((v, i) => lRun[i] === 0)), runsP = loudP[loudP.length - 1].state.runs;
+    const pulseL = { pot: mostInASecond(pulsesOf(lPot, 0.01)), bow: mostInASecond(pulsesOf(lBow, 0.01)), leg: mostInASecond(pulsesOf(lLeg, 0.01)) };
+    check('the light pulses at most twice in any second, read from every rendered frame over a dark grey: through the thump and the talk after it ' + pulseP.pot + ' over the pot, ' + pulseP.bow + ' over the bow and ' + pulseP.all + ' over the whole canvas; through loud talk ' + pulseL.pot + ', ' + pulseL.bow + ' and ' + pulseL.leg + ' down the right leg; WCAG\'s general flashes ' + pulseP.wcag + ', red ' + pulseP.red + '; and the runs are seen: ' + runsP + ' runs in eight seconds, the leg\'s light ' + (legRun / legRest).toFixed(2) + ' times its rest at a run\'s height',
+      pulseP.pot <= 2 && pulseP.bow <= 2 && pulseP.all <= 2 && pulseL.pot <= 2 && pulseL.bow <= 2 && pulseL.leg <= 2 && pulseP.wcag <= 2 && pulseP.red <= 2 && runsP >= 6 && legRun > 1.3 * legRest && loudP.every(remade),
+      JSON.stringify({ thump: pulseP, loud: pulseL, legRun, legRest, runs: runsP, frames: potS.length }));
+
+    // Every setting reaches the picture.
+    const settingP = async (knobs, seq) => { const r = await spRun(seq || [hush(0.5), ...talkS(5), hush(0.1, { snap: true })], { knobs: Object.assign({ cameraDrift: 0 }, knobs), gain: 1 }); return r[r.length - 1]; };
+    const sd = [await settingP({ shamrockDensity: 0 }), await settingP({ shamrockDensity: 100 })];
+    check('Shamrock density is how much clover grows: ' + sd.map((r) => r.state.shown + ' plants (' + r.lit + ' pixels lit)').join(' and ') + ' at 0 and 100 (' + qps.shown + ' at 50)', sd[0].state.shown < 40 && sd[1].state.shown > 1400 && sd[0].lit < qp.lit && sd[1].lit > qp.lit, JSON.stringify(sd.map((r) => [r.state.shown, r.lit])));
+    const ss = [await settingP({ rainbowSaturation: 0 }), await settingP({ rainbowSaturation: 100 })];
+    const chromaOf = (r) => mean(r.snap.stops.map((s) => s[4]));
+    check('Rainbow saturation is how much colour the bow carries: at 0 a fogbow, its stops\' chroma over a dark grey ' + f1(chromaOf(ss[0])) + ' on the mean and its band wider (' + f1(ss[0].snap.stopPx) + ' px a stop), a little darker than a light page (each stop at most ' + f1(Math.max(...dLl(ss[0]))) + ' in lightness over it); at 60 ' + f1(chromaOf(tp)) + ' (' + f1(tp.snap.stopPx) + ' px); at 100 ' + f1(chromaOf(ss[1])) + ' (' + f1(ss[1].snap.stopPx) + ' px)',
+      chromaOf(ss[0]) < 0.5 * chromaOf(tp) && chromaOf(ss[1]) > chromaOf(tp) && ss[0].snap.stopPx > 1.25 * tp.snap.stopPx && ss[1].snap.stopPx > 1.1 * tp.snap.stopPx && Math.max(...dLl(ss[0])) < -3 && ss[0].state.looks[1] === 0 && ss[1].state.looks[1] === 1, JSON.stringify({ fog: [dEs(ss[0]), dLl(ss[0])], vivid: dEs(ss[1]) }));
+    const gs = [], spillSeq = [hush(0.5), thumpS, hush(5.3)];
+    for (const goldRate of [0, 100]) gs.push(await settingP({ goldRate }, spillSeq));
+    check('Gold rate is how lively the gold is: ' + gs[0].coinsMost + ' coins spill at 0 and ' + gs[1].coinsMost + ' at 100 (40 at 50)', gs[0].coinsMost === 0 && gs[1].coinsMost === 110, JSON.stringify(gs.map((r) => r.coinsMost)));
+    const [, neverP] = await spRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 0 }, gain: 1 });
+    const [, softP] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 100 }, gain: 1 });
+    const [, soft50P] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 50 }, gain: 1 });
+    check('Shower sensitivity 0 never brings the sun-shower, even at a full thump; at 100 a peak of 0.6 brings it, which at 50 is not heard', neverP.state.thumps === 0 && neverP.state.stage === 'none' && softP.state.thumps === 1 && softP.state.stage !== 'none' && soft50P.state.thumps === 0 && [neverP, softP, soft50P].every(remade), JSON.stringify([neverP.state.thumps, softP.state.thumps, soft50P.state.thumps]));
+    const driftP = []; for (const cameraDrift of [0, 50, 100]) driftP.push((await spRun([hush(2.5)], { knobs: { cameraDrift }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50', driftP[0].state.orbit === 0 && Math.abs(driftP[1].state.orbit) > 1e-3 && Math.abs(driftP[2].state.orbit - 2 * driftP[1].state.orbit) < 1e-9 && driftP.every(remade), JSON.stringify(driftP.map((r) => r.state.orbit)));
+    const [placedP] = await spRun([hush(1, { snap: true })], Object.assign({ place: { x: 30, y: -20, size: 100 } }, still));
+    const sizedP = (await spRun([hush(0.5), watch(hush(1))], Object.assign({ size: 40 }, still)))[1];
+    check('Scene placement moves the bow with everything else (its uniforms the arithmetic\'s circle moved by the camera\'s offset and zoom, frame for frame) and Scene Size shrinks it (' + sizedP.lit + ' pixels lit at a Scene Size of 40, ' + qp.lit + ' at 100), nothing cut by the canvas\'s edge',
+      remade(placedP) && placedP.state.place.join() === '0.3,-0.2,1' && sizedP.lit < 0.5 * qp.lit && sizedP.edge === 0 && remade(sizedP), JSON.stringify({ place: placedP.state.place, lit: [sizedP.lit, qp.lit] }));
+    const [, movedP] = await spRun([hush(1), Object.assign({ knobs: { rainbowSaturation: 100, cameraDrift: 100, shamrockDensity: 100, goldRate: 0 } }, hush(1 / 60))], still);
+    const [, grownP] = await spRun([hush(1), Object.assign({ knobs: { shamrockDensity: 100 } }, hush(0.5))], still);
+    const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    check('the settings moved in one go are followed: Shamrock density and Gold rate at once (the plants it adds grow in over a quarter of a second: ' + grownP.state.shown + ' grown half a second later), Rainbow saturation at 6 a second and Camera drift at 0.3 (so the camera never lurches)',
+      Math.abs(movedP.state.looks[0] - 100) < 1e-12 && Math.abs(movedP.state.looks[1] - (0.6 + 0.4 * k6)) < 1e-12 && movedP.state.looks[2] === 0 && Math.abs(movedP.state.looks[3] - (1 + kd)) < 1e-12 && grownP.state.shown > 1400 && remade(movedP) && remade(grownP), JSON.stringify({ looks: movedP.state.looks, grown: grownP.state.shown }));
+
+    // Idle animation, the mic off, the mic off midway, the frame rate, the page stopping.
+    const idleP = await spRun([{ level: 0.3, idle: true, secs: 12 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    check('with the mic off and Idle animation on a light shower comes and goes (' + Math.max(...idleP.map((r) => r.rainMost)) + ' streaks at the most), the clover wakes under it, a coin hops (' + idleP[1].state.hops + ' in twelve seconds) and no peak brings the sun-shower',
+      Math.max(...idleP.map((r) => r.rainMost)) > 120 && idleP[1].state.hops >= 2 && idleP[1].state.showers === 0 && idleP[1].state.stage === 'none' && idleP.every(remade), JSON.stringify(idleP.map((r) => [r.rainMost, r.state.hops, r.state.showers])));
+    const offP = await spRun([...talkS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAt = (k) => offP[offP.length - 4 + k];
+    check('with the mic and Idle animation off nothing moves (not even the camera\'s drift) and no peak is heard; it goes on when the mic is back',
+      offAt(1).stepsTaken === 0 && offAt(1).diff.n === 0 && offAt(2).stepsTaken === 0 && offAt(2).state.thumps === 0 && offAt(3).stepsTaken > 50 && offP.every(remade), JSON.stringify(offP.slice(-4).map((r) => [r.stepsTaken, r.diff.n, r.state.thumps])));
+    const midOnP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(9), hush(0.5)], still);
+    const offIdx = midOffP.length - 3;
+    check('the mic going off midway through the sun-shower: with Idle animation on it plays out (' + midOnP[midOnP.length - 3].stages + ' in the 3 s off); with Idle animation off it holds still where it was (' + midOffP[offIdx].stepsTaken + ' steps) and plays out from there when the mic is back; both end with the voice answered again',
+      midOnP[midOnP.length - 3].stepsTaken > 170 && midOffP[offIdx].stepsTaken === 0 && midOffP[offIdx].diff.n === 0 && midOnP[midOnP.length - 1].state.stage === 'none' && midOffP[midOffP.length - 1].state.stage === 'none' && midOnP.every(remade) && midOffP.every(remade),
+      JSON.stringify({ on: midOnP.map((r) => r.stages), off: midOffP.map((r) => [r.stepsTaken, r.stages]) }));
+    const seqF = [hush(0.5), ...talkS(1.5), thumpS, hush(4)];
+    const fpsP = {}; for (const fps of [30, 48, 60, 165]) fpsP[fps] = await spRun(seqF, Object.assign({ fps }, still));
+    const endF = (fps) => fpsP[fps][fpsP[fps].length - 1];
+    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).state.n, stage: endF(fps).state.stage, out: endF(fps).state.coinsOut, ok: fpsP[fps].every(remade) }));
+    check('at 30, 48 and 165 frames a second it is the field it is at 60: the same steps (' + agreeF.map((a) => a.n).join(', ') + ' against ' + endF(60).state.n + '), the same stage (' + endF(60).state.stage + ') and as many coins spilled (' + agreeF.map((a) => a.out).join(', ') + ' against ' + endF(60).state.coinsOut + ')',
+      agreeF.every((a) => Math.abs(a.n - endF(60).state.n) <= 1 && a.stage === endF(60).state.stage && Math.abs(a.out - endF(60).state.coinsOut) <= 3 && a.ok), JSON.stringify(agreeF));
+    const stallP = await spRun([hush(0.6), ...talkS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallEnd = stallP[stallP.length - 1];
+    check('the page stopping for thirty seconds mid sun-shower (a tab hidden): the machine starts again (counted), the set piece goes on to its end and the voice is answered again; the field made again still matches',
+      stallEnd.state.restarts >= 1 && stallEnd.state.stage === 'none' && stallEnd.state.resumes === 1 && stallP.every(remade), JSON.stringify({ restarts: stallEnd.state.restarts, stage: stallEnd.state.stage, resumes: stallEnd.state.resumes }));
+
+    // Every setting at its most, talking, music and thumps over and over: nothing at the edges, every number a number, nothing dropped; on
+    // the 4:3 page too; and the small page (300x220).
+    const mostP = { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 };
+    const busyP = [hush(0.5)]; for (let k = 0; k < 2; k++) busyP.push(...talkS(2).map(watch), watch({ music: true, level: 0.7, secs: 2 }), watch(thumpS), watch(hush(1)), watch(thumpS), watch(hush(9.5)), watch(hush(11)));
+    const busyMost = await spRun(busyP, { knobs: mostP, gain: 1 });
+    const busyOk = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.showers === 2;
+    check('talking, music and thumps over and over through two sun-showers, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the field made again matches (' + busyMost[busyMost.length - 1].state.dropped + ' streaks, splashes or coins not made for a full pool)',
+      busyOk(busyMost), JSON.stringify({ edge: busyMost.map((r) => r.edgeFrames), showers: busyMost[busyMost.length - 1].state.showers, dropped: busyMost[busyMost.length - 1].state.dropped }));
+    const sp43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await sp43.setViewportSize({ width: 1440, height: 1080 });
+      await sp43.goto(overlay43Url, { waitUntil: 'load' });
+      await sp43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await spRun(busyP, { knobs: mostP, gain: 1, on: sp43 });
+    } finally { await sp43.close(); }
+    check('on the 4:3 page (2:1 drawing area) too nothing is drawn at the edges through the same two sun-showers', !!busy43 && busy43[0].canvas[0] === 1248 && busyOk(busy43), JSON.stringify(busy43 && { canvas: busy43[0].canvas, edgeFrames: busy43.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    const smallP = await spRun([hush(0.5), ...talkS(6).map(watch), watch(hush(0.1, { snap: true })), watch(thumpS), watch(hush(3.75, { snap: true })), watch(hush(6.5))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const sT = smallP[smallP.length - 4], sK = smallP[smallP.length - 2], lgS = legible(sT), lgSK = legible(sK);
+    check('on the small page the field is laid out for it (' + sT.state.stones + ' larger stones, ' + sT.state.shown + ' larger plants, a larger pot) and drawn across its canvas (' + sT.canvas.join('x') + '), nothing at its edges through talking and a sun-shower; each stop ' + f1(sT.snap.stopPx) + ' px wide (the spike\'s 4.3), at least ' + f1(lgS.dark) + ' and ' + f1(lgS.light) + ' in dE from a dark and a light grey while talking and ' + f1(lgSK.dark) + ' and ' + f1(lgSK.light) + ' 3.8 s after the thump; the four-leaf ' + f1(sK.snap.luck ? sK.snap.luck.px : 0) + ' px across',
+      sT.state.small === 1 && sT.state.stones < 50 && sT.state.shown < 300 && sT.snap.stopPx > 4.8 && lgS.dark >= 25 && lgS.light >= 18 && lgSK.dark >= 30 && lgSK.light >= 22 && lgS.darker < 0 && sK.snap.luck && sK.snap.luck.px >= 5 && smallP.slice(1).every((r) => r.edge === 0 && r.edgeFrames === 0) && smallP.every(remade),
+      JSON.stringify({ canvas: sT.canvas, counts: [sT.state.stones, sT.state.shown], stopPx: sT.snap.stopPx, talking: [dEs(sT), dEl(sT)], thump: [dEs(sK), dEl(sK)], luck: sK.snap.luck }));
+
+    // No program is made at the knock: at Shamrock density 100 every program is made on the first frame and none after it; the cost, beside
+    // Valentine's in the same run (the better of two passes for each).
+    const firstP = await spRun([hush(1 / 60), hush(1), thumpS, hush(0.6), hush(5)], { knobs: { shamrockDensity: 100, goldRate: 100, cameraDrift: 0 }, gain: 1 });
+    const laterMsP = Math.max(...firstP.slice(1).map((r) => r.msMost));
+    check('at Shamrock density 100 every program is made on the first frame (' + (firstP[0].programs - firstP[0].programsAtStart) + ' made then, in a frame of ' + firstP[0].msMost.toFixed(1) + ' ms) and none after it, not at the knock nor as the bow springs and the gold spills: the longest frame of script after the first is ' + laterMsP.toFixed(1) + ' ms',
+      firstP[0].programs > firstP[0].programsAtStart && firstP.every((r) => r.programsMost === firstP[0].programs) && firstP[4].stages.includes('found') && laterMsP < 12 && firstP.every(remade),
+      JSON.stringify(firstP.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    const costOfP = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'st-patricks-shamrocks') Object.assign(perViz[id], { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 });
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = TimbreShamrocks.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterP = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps) });
+    const spCost = betterP(await costOfP(SP_ID), await costOfP(SP_ID)), vnCostP = betterP(await costOfP('valentines-hearts'), await costOfP('valentines-hearts'));
+    const msP = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the field: talking with every setting at its heaviest, and through a sun-shower (110 coins spilling, the squall\'s 1200 streaks), draw() averages under 2 ms of script time, its worst frames (the 99th percentile) under 4 ms, and a frame drawn and finished by the GPU under 8 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the set piece, in ms: shamrocks ' + msP(spCost) + '; hearts ' + msP(vnCostP) + ')',
+      spCost.thumps === 1 && spCost.loud[0] < 2 && spCost.through[0] < 2 && spCost.through[2] < 4 && spCost.loud[1] < 8 && spCost.through[1] < 8, JSON.stringify({ shamrocks: spCost, hearts: vnCostP }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -8530,7 +8895,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
@@ -10131,7 +10496,7 @@ async function main() {
     // fixed. Take a name out of KNOWN_SLOW when its effect is fixed or rebuilt. (Sprint 6 took out
     // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1.)
     const DRAW_BUDGET_MS = 8, SLOW_BUDGET_MS = 40, MIN_PIXELS = 100;
-    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */, 'st-patricks-shamrocks' /* a seasonal 2D effect, not yet rebuilt */];
+    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */];
     const smoke = await ctxt.newPage();
     const smokeErrors = [];
     smoke.on('pageerror', (e) => smokeErrors.push(String(e)));
