@@ -29,7 +29,7 @@ export const GUARD = { signal: 'speech', time: 3.0, cols: 8, rows: 4,
     'galaxy-ripple', 'matrix', 'winter-aurora', 'pride-ribbon',       // group 2: bass and high from micBands
     'glass-prism', 'jelly', 'sunburst-3d',                            // group 3: scene modules on the slices
     'visualizer', 'spectrogram', 'tunnel', 'mountains-2d',            // group 4: bars on the log bands
-    'st-patricks-shamrocks', 'dia-de-muertos-calavera',               // group 5: seasonal effects on the slices
+    'dia-de-muertos-calavera',                                        // group 5: seasonal effects on the slices (St Patrick's is rebuilt)
     'thanksgiving-harvest', 'christmas-tree'] };                      // group 6: the scene kit's level and beat
 // What the sampler published over a whole recording, as a few means (for the stored expectations).
 export function soundSummary(ticks) {
