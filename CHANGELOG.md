@@ -46,7 +46,7 @@ refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
   pulses more than twice a second, and on the 300x220 page the egg is ruled in fewer, larger
   cells so its ornament reads there. The scene keeps its own colours (the palette never applied to
   the 2D effect either). The effect's name and id are unchanged.
-- **Easter Eggs's settings, for saved profiles**: `eggCount`, `patternStyle` and `bunnyChance` stay,
+- **The Easter Eggs settings, for saved profiles**: `eggCount`, `patternStyle` and `bunnyChance` stay,
   with their dock labels, any saved values and their defaults (50, 75 and 50), but what they do has
   changed. Egg count is now how many finished eggs lie in the nest (none at 0, where each finished
   egg is laid in the moss instead; 5 at 50; 10 at 100). Pattern style is now the hand the pen

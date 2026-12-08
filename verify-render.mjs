@@ -8647,6 +8647,10 @@ async function main() {
 
     // The light's pulses, from every rendered frame: the egg's box, the bead's and the whole canvas over a dark grey; a pulse a rise and fall
     // of 0.01 of relative luminance (a tenth of WCAG's step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 each way).
+    // (A pulse counted where a series has risen at least h from its last trough and then falls at least h, as the hearts' block counts them;
+    // the most in any one second at 60 frames a second.)
+    const eePulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const eeMostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
     const eePulses = {};
     const eeFlashRuns = {
       quiet: [eeHush(0.5), eeHush(6, { boxes: true })],
@@ -8658,7 +8662,7 @@ async function main() {
     };
     for (const [name, seq] of Object.entries(eeFlashRuns)) {
       const r = await eeRun(seq), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
-      const count = (s, h) => mostInASecond(pulsesOf(s, h)), egg = joined('egg'), bead = joined('bead'), all = joined('all'), red = joined('red');
+      const count = (s, h) => eeMostInASecond(eePulsesOf(s, h)), egg = joined('egg'), bead = joined('bead'), all = joined('all'), red = joined('red');
       eePulses[name] = { frames: egg.length, egg: count(egg, 0.01), bead: count(bead, 0.01), all: count(all, 0.01), wcag: Math.max(count(egg, 0.1), count(bead, 0.1), count(all, 0.1)), red: count(red, 20), stages: r.map((x) => x.stages).join() };
     }
     check('Easter Eggs: the light pulses at most twice in any second, read from every rendered frame (over the egg, the bead and the whole scene, over a dark grey): ' + Object.entries(eePulses).map(([k, v]) => k + ' ' + v.egg + ', ' + v.bead + ' and ' + v.all).join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(eePulses).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(eePulses).map((v) => v.red)) + ' in any second',
