@@ -100,13 +100,13 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the one seasonal 2D effect not yet rebuilt (`bandAverage`), and the
+  (`loudness(slices, band, gain)`) and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
   Spring cherry tree, the Summer sea, the Autumn ring, the New Year fireworks, the Lunar New Year,
-  Valentine's Day, St Patrick's Day and the Easter eggs, each rebuilt from another, hear runs of the log bands (see their sections); and
+  Valentine's Day, St Patrick's Day, the Easter eggs and Día de Muertos, each rebuilt from another, hear runs of the log bands (see their sections); and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -4210,6 +4210,254 @@ Valentine's Day. It offers:
   heaviest (ten nest eggs, Bunny chance 100): script and whole frame talking, then script mean,
   99th percentile and whole frame through the set piece, in ms: 1.04/2.15, then 1.01/1.50/2.04.
   Every program is made on the first frame (18) and none after it.
+
+## Día de Muertos (`TimbreMuertos`)
+
+`overlay/muertos.js` is the Día de Muertos effect (id `dia-de-muertos-calavera`), as
+`globalThis.TimbreMuertos`: the sugar skull iced by the voice, and the monarch's visit. One
+calavera de azúcar (a moulded sugar skull: a sweet and a gift, friendly and ornamental, never an
+anatomical skull) sits on a bed of loose marigold petals between four cream candles, crowned with
+marigolds. Its eyes and nose are crinkled foil, and royal icing is piped over it in raised lines
+inside a deep-rose scalloped border. The backdrop is the stream's own: nothing is painted there.
+The voice re-pipes the icing, its pitch the icing's temperature, and a knock of the mic brings a
+monarch's visit. `factories/dia-de-muertos-calavera.js` is one line,
+`VIZ_FACTORIES['dia-de-muertos-calavera'] = TimbreScene.factory(() => TimbreMuertos.definition())`.
+It follows Valentine's Day closely. It offers:
+
+- **The view.** The camera looks 8 degrees down (`PITCH`) at a frame 4.0 wide and 2.6 high round (0,
+  0.85, 0) (`FRAME`; 3.4 by 2.8 round the same middle on the small page, `FRAME_SMALL`, so the bed's
+  front below and the monarch's wings above keep clear of its edges), with a field of view of 30
+  degrees (`FOV`).
+  `project(out, x, y, z, orbit, aspect, small)` is where a place falls in the view, swung by the
+  drift; `orbitAt(t, share)` the camera's drift (0.085 radians at 0.11 a second and 0.035 at 0.27 at
+  Camera drift 50, `SWAY`; none at 0, twice at 100, never further than 0.24, `ORBIT_MOST`).
+  Everything is clear of the outer 1% of the canvas at its sides and 1.5% at its top and foot and
+  comes in over 2.5% and 3% more (`CANVAS_FADE`, Lunar's rule), whatever the drift and Scene
+  placement do.
+- **The sound and the settings.** `densityOf(v)` is Petal density (60 if missing), `patternOf(v)`
+  Pattern intensity (50), `flickerOf(v)` Candle flicker (50), `visitOf(v)` Visit sensitivity (50),
+  `driftOf(v)` Camera drift's share of the usual drift (1 at 50, 2 at 100); what is not a number is
+  the default. `runOf(b)` is the run of log bands motif `b` hears, three from band `2 + 3b`
+  (`BAND_RUNS`): the chin 84 to 137 Hz, the teeth 137 to 225 Hz, the cheeks 225 to 369 Hz, the nose
+  369 to 606 Hz, the eye rims 606 to 995 Hz, the brows 1.0 to 1.6 kHz, the forehead flower 1.6 to
+  2.7 kHz, the crown lace 2.7 to 4.4 kHz. `loudness(bins, b, gain)` is the mean of that run over 255
+  times `gain`, at most 1. The level and the syllables are the kit's `audio.level` and
+  `audio.flame`, a syllable its `audio.beat`, the kick `audio.kick`; the icing's temperature hears
+  the scene's own reading of the pitch (`pitchAbove`, Valentine's, unchanged), and whether it is a
+  voice the kit's clearness (`clearOf`). It does not read `slices`; it reads the log bands only
+  through `loudness` (mirrored in `tools/input-readers.mjs`, group 17) and `pitchAbove`. Visit
+  sensitivity is the shatter machine's threshold (`TimbreHelix.threshold`, DNA's rule): at 0 no
+  peak brings the monarch, at 50 a peak of 0.9, at 100 one of 0.5.
+- **What each setting does.** Petal density: how many marigolds and petals there are, three,
+  seven or eleven heads at 0, 50 and 100 (`headsShown`) and 150, 1800, 2100 and 3500 petals in the
+  bed at 0, 50, 60 and 100 (`SHOWN`; a third, 1.8 times as large, on the small page), a drift at the
+  foot of up to 300, 360 and 700 at 50, 60 and 100 (`DRIFT_CAP`), a path of 24, 120 and 260 petals
+  at 0, 50 and 100 (`PATH_N`), the crown shedding with the level (`SHED`): none at 0; moved, the
+  heads and petals grow in or out at 4 a second (`GROW_RATE`), but the head the monarch perches on
+  stays grown from the knock until it leaves. On the small page the crown is always its five heads
+  at their full size, and Petal density changes only the bed, the drift, the path and the shedding.
+  Pattern intensity: how much colour
+  the icing carries, at rest and where re-piped: white icing (blanco) at 0, its fronts a colourless
+  wet sheen, cream for a low voice and blue-white for a high one; pastel at rest (45% of the colour
+  over the white) at 50, re-piped lines deep and glossy; full colour at rest at 100, re-piped lines
+  jewel-deep (1.4), beads 1.3 times as large and the share of places answering 30% larger (0.85 at
+  the most); followed at 6 a second (`LOOK_RATE`). Candle flicker: how far the voice's breath
+  reaches the flames, never how bright they are (below, The candles); followed at 6 a second. Visit
+  sensitivity: taken at once. Camera drift: followed at 0.3 a second (`DRIFT_RATE`). The dock's
+  labels are the old effect's for the kept settings, with their keys and any saved values.
+- **The skull, made in code.** `skullR(dx, dy, dz)`, `fSk`, `onFace(fx, fy, out)` and
+  `alongDir`: a deformed sphere about (0, 0.68, 0) (`SC`), a dome, cheek pads, a moulded jaw block,
+  shallow socket bowls, a heart-shaped nose dip and a faint brow, its flat base on the bed (`PROP`,
+  the middle of the spike's three proportions, the owner's ruling); 1.15 wide, 1.335 tall and 1.05
+  deep, turned 12 degrees to the viewer's left (`TURN`); measured under Node. `motifLines(small)`:
+  the face's eight motifs as curves in the face map, each with a left and a right half (16 places,
+  `PLACES`), and the deep-rose border round each side: 130 lines (counting the dots) on the 1920
+  page and 66 on the small one; `iceArrays(lines, small)`: their tubes, round in section, each line
+  wobbled as by hand, half sunk into the sugar, a round start and a bead at its end, 0.0125 thick on
+  the 1920 page and 1.6 times that on the small one (`ICE_R`); 31862 and 14792 vertices.
+  `foilArrays()`, `SEQUINS` (24, the forehead flower's first, the only one on the small page),
+  `heads(small)` (11, or 5 1.3 times as large on the small page), `CANDLES`.
+- **The ear (Summer's).** `hear(sk, how)` is Valentine's, unchanged (each run against its own
+  running average and spread, what all eight share taken out, the voice's own colour beside it):
+  measured under Node, the same rows at every step for the same sound. `voiceStep(sk, how)`: the
+  pitch weighed together over its first 0.1 s, followed at 0.8 a second (`PITCH_RATE`), held
+  through pauses and eased to the middle at 0.5 a second once 3 s pass with none (`PITCH_REST`);
+  the kit's clearness followed at 1.2 up and 0.6 down (`CLEAR_RATE`), a voice from 0.25 and wholly
+  one from 0.6 (`EVEN`). `tempOf(sk)` is the icing's temperature (`TEMP`): with
+  s = smoothstep(0.3, 0.85, pitch), a wet warm line (rose, marigold) takes 0.25 + 0.75 (1 - s) of
+  its full colour and a cool one (turquoise, violet) 0.25 + 0.75 s; at a pitch of 0.41 (the 150 Hz
+  voice) warm 0.92 and cool 0.33, at 0.745 (the 220 Hz voice) 0.32 and 0.93; music 0.8 and 0.8. The
+  dry icing leans too: at Pattern intensity 50, 0.55 and 0.35 for a low voice, 0.35 and 0.55 for a
+  high one, even in silence and for music.
+- **Which places answer.** `placesStep(sk, how)`, Lunar's share rule: the share of the 16 voiced
+  is the talk's times 0.03, 0.45 of the level and 0.2 of the syllables, 0.75 at the most (`SHARE`);
+  the talk held 0.8 s through a gap and let go at 5 a second (`TALK`). A place's score is its run's
+  row, 0.1 of its own mark, a slow wander shared by its motif's two halves (0.28 at 0.2 a second),
+  0.22 more while it is voiced, less 0.6 of its tiredness, which follows whether it is voiced at
+  0.15 a second up and 0.06 down (`SCORE`, `TIRE`). `markOf(sorted, n, q)` is Lunar's mark. A
+  sound with no clear voice in it is ranked by each motif's two halves together, so music ices both
+  halves alike. After a visit the voice comes back one place first and the rest over 3 s (`BACK`).
+- **The piping hand.** `frontsStep(sk)`: when a place is voiced, the decorator's hand pipes its
+  lines one after another in the order they were listed, each line its stretch of the place's
+  progress by its share of their length (a dot as a line 0.03 long, `DOT_LEN`; `lineFront(g, a0,
+  a1)`); the hand goes over the whole place in 1.6 times the brief's time for a line (`PIPE`,
+  `FRONT`: 1.92 s in quiet talk, 0.64 s when loud, `placeTime`). At its tip rides the nozzle's bead,
+  rising 0.45 of the line (`TIP`), the freshest icing just behind it glossiest; behind it the line
+  is wet: deeper colour, glossy, raised 15%, with a soft glow in added light. No point of a line is
+  passed by a front more often than once each 0.6 s. Let go, the place dries back along the same way
+  in 2.5 s (`DRY`). `beatFronts(sk)`: each syllable a bead at the hand's tip, swelling to 1.3 times
+  the line over 0.12 s and settling to 1.18 (`BEAD`), and a fresh gloss along a place already wet.
+  The border hears only the level, as a gentle gloss. `cascade(...)`: music's mirrored fronts from
+  the forehead flower down both sides on its beats, and an accent's down one side. Measured under
+  Node in made-up quiet speech: a place being re-piped has one line under the hand at a time (15% of
+  its lines on the mean), 4 hands going over the face at once on the median; the tip as the icing's
+  vertex shaders raise it (`iceRaise`: its wetness, the bead and the freshest gloss, each number
+  read from the shader's own source) 1.71 times the dry line on the median (1.62 to 1.71, tenth to
+  ninetieth percentile) and 1.48 times the wet line behind it, 10.3 px across on the 1920 page.
+- **The idle wave and the passing sheen.** `idleStep(sk, how)`: with the mic off and Idle
+  animation on, a wave of gloss climbs the face from chin to crown every 8 s in 3.6 s
+  (`IDLE_WAVE`), warm and cool in turn, a band 0.14 high in the face map with a wake 0.4 long
+  drying below it (`idleBand`), its leading temperature's lines at the most colour Pattern
+  intensity allows and the other's at 0.75 of it; measured under Node, at its middle it wets 38% of
+  the icing's length past half (the spike's band, of one temperature, 1%). Its strength moves at
+  most 4 a second (`IDLE_EASE`), so the mic switched on dries the wave off where it stands in a
+  quarter of a second and switched off lets it fade in, never in a frame. In silence one short line
+  takes a faint passing sheen every 4 to 6 s (`SHEEN`).
+- **The candles.** `flamesStep(sk, how)` and `puff(sk, k)`: each syllable is a puff that leans the
+  flames away from the viewer and out to their sides on a damped spring (1.5 Hz, damping 0.35,
+  `SPRING`; `PUFF`), never further than 40 degrees (`LEAN_MOST`): measured under Node in loud
+  made-up talk, 22.0 degrees on the median syllable at Candle flicker 50 and 24.7 at the ninetieth
+  percentile, 40 at 100, only the slow sway (3.6) at 0. The level makes them taller (0.9 in silence;
+  1.1, 1.4 and 1.6 when loud at 0, 50 and 100, `HEIGHT`), followed up at 2 a second and down at 0.6;
+  the sibilants shiver them; over 90 a lean past 0.62 leaves a wisp of smoke, at most one each 2.5 s
+  a flame (`WISP`). `flameLight(sk, i)`: their light never follows the voice: within 6% of its rest,
+  swinging at 0.55 and 1.37 Hz (`LIGHT`), the same at every step in loud talk as in silence
+  (measured under Node); the draught's one dip at each flame (to 0.6 over 0.15 s, back over 0.6 s,
+  `DIP`), and the welcome's one rise (25% at 2.9 s, held at 8% through the visit, `SWELL_L`,
+  `swellLight`). Each flame is a warm practical point light with no shadow. A taller flame is a
+  larger one, never a brighter one: its colour does not follow its height, and its glow in added
+  light (`HALO_VERT`, a little larger as the flame grows, its middle rising with it) adds as much
+  light round it, measured in the render suite: stood 1.4 tall rather than 0.9, the glow round the
+  tall left candle 0.99 of the light and the flame's own pixels 1.01 times as bright on the mean
+  (a glow held to one size would add a fifth less as the flame grows).
+- **The petals.** One pool of 4300 (`POOL`): the bed (`layBed`, up to 3500, ranked so the fewest hug
+  the skull's base and the candles' feet, filed once on a grid of 0.15 for the path's search),
+  falling petals, the drift at the foot and the path. `shed(sk, n, side, speed)`: from the heads
+  above the side being iced (music from both); in silence 0.25 of `SHED` a second (a petal every 4 s
+  at Petal density 50), up to 5 × `SHED` a second when loud (5 a second at Petal density 50, 9 at
+  100, 20 times the silent rate); a loud syllable throws a handful of 4 to 8. `petalsStep(sk)`: they
+  tumble as curled cards, pushed off the skull, and lie in a drift that sinks after two minutes
+  (`SINK`); measured under Node, the drift 38 petals 10 s into made-up talk and 360 at 60 s (its cap
+  at 60). The drift's ground is what lies on it: each petal resting in a cell of its grid raises it
+  0.0032 (2.4 times that on the small page), 0.05 at the most, and lowers it again as it sinks or is
+  taken (`DRIFT_G`, `driftRest`, `driftLeave`), so after a long talk new petals never settle on a
+  shelf left by sunk ones; and the petals that came to rest on one that goes come down as far (each
+  keeps how many of its cell's petals lie under it, `pUnder`), so none is left lying on nothing as
+  the oldest under it sink. Measured under Node after 130 s of loud talk (the cap sinking the
+  oldest), after 150 s of silence (sinking by age) and after five minutes at Petal density 100 (the
+  pool taking the oldest back), the ground is what lies on it, cell by cell, and each petal lies
+  exactly as high as those under it raise it.
+- **The visit.** `thump(sk, how)` is each peak the machine hears: a visit, or an accent while the
+  visit is on or in the 10 s after the voice is answered again (`REST`; `accent`: a small draught, a
+  short front down one side, the monarch's wings lifted, 3 to 6 petals off the crown; at most one
+  each 1.5 s and six to a visit and its rest, `ACCENT`). `heedMachine(...)` is Valentine's: no peak
+  heard until the mic has been on 0.4 s (`MIC_REARM`). `visit(sk)`: the draught from the bed's
+  front-left rim (`draughtU`, `frontU`: at the skull's foot at 0.5 s), each flame bowing as it
+  passes; `layPath(sk)`, `assignSlots(sk)` and `pathStep(sk)`: the petals hop into a path 0.12 wide
+  from the rim to the skull's foot as the front reaches each slot (measured under Node, 58 of 148
+  laid at 0.4 s, all by 0.8 s), lying flat, each slot taking the nearest bed petal shown within 0.9
+  of it (`SLOT_REACH`; at Petal density 0 its 24, 12 on the small page, come from the thin ring
+  round the skull's base and the candles' feet, lent for the visit): measured under Node, every slot
+  is filled from the bed on either page at Petal density 0, 1, 2, 3 and 100 through four visits from
+  either side, the farthest 0.70 from its slot (a slot with none near would be left empty; none is
+  ever dropped from the crown); `monarchStep(sk)`: born at 0.7 s from the two petals at the path's
+  rim end, rising as an open V with its body looking away from the camera, so the two are always
+  seen apart (at least 0.79 of a petal's width between their middles on the 1920 page, 0.78 on the
+  small one, measured under Node; the spike's came to 0.13), unfolding by 1.2 s, its flight up past
+  the tall left candle and a loop over the crown (kept low on the small page, `LOOP_LOW`), alighting
+  at 2.7 s on the middle head, another grown head on each later visit (on the small page always the
+  outer side head on its path's side, its wings held up over the backdrop; there it is 3.2 times as
+  large, at 1920 1.3, `MON`, its veins and margin bolder and its white spots left out), the head it
+  perches on held grown until it leaves whatever Petal density does, never turning more than 0.12
+  radians in a step (`TURN_MOST`), three fans of 0.8 s from 3.9 s, leaving to the upper right from
+  6.2 s and gone by 7.4 s (from a flower left of the crown's middle it comes forward as it lifts
+  off, and from a low one rises more, so it crosses in front of the crown and the dome, never
+  through them, `LEAVE_LEFT`), fading out as its wings' tips near the canvas's edge (`EDGE_FADE`,
+  0.85 to 0.9 of the way out, which only the end of its leave-taking reaches): measured under Node
+  through four visits on each page at Camera drift 0, 50 and 100, it is seen whole from its birth to
+  the end of its hold and its alpha stays over 0.5 for at least 0.85 s of its leave-taking; and
+  leaving from every flower it can perch on (all eleven on the 1920 and 1440 pages, the outer two on
+  the small one) it is seen for at least 0.85 s without a break, its body outside the sugar with the
+  camera's line to it clear of the sugar and the other heads and a third of its wing points seen at
+  least, its body never within 0.11 of the sugar. `setStep(sk)`: the icing matte over 0.4 s and the
+  voice let go; the welcome's front from the crown to the chin 2.7 to 3.9 s, all four colours at the
+  most Pattern intensity allows; the skull held so to 5.9 s (2 s, the owner's ruling, `T.HOLD1`);
+  the clearing dries it from the chin up 5.9 to 8.4 s and the path's petals hop home; the voice
+  eased back in from 8.4 s and answered by 8.9 s. With the mic turned off midway and Idle animation
+  on the visit plays out; with Idle animation off as well the skull stops where it is and goes on
+  once the mic is back.
+- **The step.** `stepSkull(sk, how)` is one step of 1/60 s; `advance(sk, dt, how)` takes the steps
+  due, six at most. `createSkull(seed)` makes a skull from a seed (`SEED`); the same seed and sound
+  make the same skull to the last digit. `warmUp(sk)` lets the flames sway before the first frame.
+  `rehearse(sk)` runs the visit's code once on the scene's own skull as it is built (laid again
+  after), so that the first knock is not the first time it runs; `ran()` is how often the visit's
+  code has run in the page on any skull (visits, accents, clearings), so a page can be shown to have
+  rehearsed before its first knock.
+- **What is drawn.** `createSheet()` is what `dress(out, sk)` fills: the icing's uniforms (each
+  place's fronts and beads, the welcome and the clearing, the cascades, the idle wave, the sheen,
+  the rest and wet colours, the look, the blanco sheen, the glow); the candles, the flames and the
+  four lights; the sequins' glints; the crown's ligules and leaves (`ligules`, laid again only when
+  the heads or the page change); the petals; the monarch's matrix, morph, flap and fade; the smoke.
+  It reads the skull and changes nothing in it. Everything that carries the picture is solid,
+  normally blended, so it reads on a light backdrop: measured in the render suite, the face's mean
+  colour 32.3 (CIE76) from a light grey (217) talking, 38.4 held in colour 4.8 s into a visit, 28.8
+  at Pattern intensity 0 (blanco) and 30.5 on the 300x220 page; 54.9 from a dark grey (30). The
+  scene asks the kit for no afterglow, so Trail veil does not change it, and the palette does not
+  recolour it.
+- **What the render suite sees.** The skull made again from the arithmetic beside the scene is the
+  scene's to the last digit at every frame, and what three.js is handed is what it dressed. Of the
+  face's deep colour beyond silence's, the recorded 150 Hz voice's is 1.00 warm and the 220 Hz
+  voice's 0.20 (0.19 on the small page). The recorded music ices both halves alike (0.75 of each
+  other), the cool pair lighter than the warm (its pixels of any colour 20 times silence's, its deep
+  ones barely more): the colours are mixed over the white in linear light under a warm key, so at
+  music's 0.8 turquoise and violet come out mint and lilac where rose and marigold are deep. Counted
+  from every rendered frame at Candle flicker and Pattern intensity 100, over the eyes, the crown,
+  the tall left candle and the whole scene, the light pulses at most twice in any second in quiet,
+  loud talk, music, a visit with peaks and idle, with no WCAG general or red flash; the flames'
+  light (the point lights) 0.940 to 1.059 of its rest at every Candle flicker. At 4.8 s into a visit
+  the monarch is 76 px across on the 1920 page, and through four visits there (on heads 0, 7, 3 and
+  6) it is seen leaving: its footprint at 6.4, 6.65 and 6.9 s 0.39 to 1.27 of its perched footprint
+  (from head 6 it once flew through the dome, 0.00 to 0.02). On the 300x220 page, through four
+  visits at Camera drift 100, it is 34 to 37 px across (35 asked; the spike's 26), covering 445 to
+  517 pixels, 82 to 86% of it over the backdrop, always on the outer side head on its path's side,
+  drawn bold (187 to 217 near-black pixels of its footprint against 82 to 88 drawn as the 1920 page
+  draws it, its pale spots 0 or 1 against 25 to 32), and still seen leaving (178 to 304 pixels at
+  6.4 and 6.9 s, alpha 0.62 at 7.0 s). The welcome holds the face in colour through ruling 2's 2 s
+  (32381 pixels of deep colour at 5.7 s, 32387 at 4.8 s, 13665 in silence) and is as deep after the
+  recorded 220 Hz voice as after the 150 Hz one (32360 pixels, 5604 of them cool, each); at 7.0 s
+  the clearing has dried the face's lower half back near silence's (8823, against 7819) while its
+  upper half is still held (15981, against 16001). The skull posed with no time passing: a front's
+  tip on the face's longest coloured lines changes a run of pixels across the line 1.33 times as
+  wide as 0.1 behind it on the median (the nozzle's bead); a place half dried is dry where the hand
+  went first and wet where it went last (0.09 and 1.00 of the way from dry to wet); the flames stood
+  1.4 tall rather than 0.9 add 0.99 of the glow's light round the tall left candle and their own
+  pixels are 1.01 times as bright on the mean.
+- **The cost.** Measured in the render suite, the better of two passes with every setting at its
+  heaviest: script and whole frame talking, then script mean, 99th percentile and whole frame
+  through the visit, in ms: 0.96/2.27, then 1.05/1.50/2.04 (Valentine's hearts beside it 0.70/1.68,
+  then 0.77/1.00/1.71; measured on a machine shared with two other builds). Every program is made on
+  the first frame (19 at Petal density 100) and none after it, not at a knock. The path's slots are
+  searched 24 a step (`SLOT_CHUNK`; 11 steps for the 260 at Petal density 100), and the visit's code
+  is rehearsed as the scene is built (before the first knock the page has run a visit, an accent and
+  a clearing, `ran()`): on a page opened afresh the first knock's longest frame of script, with the
+  twelve after it, is about 4 ms (3.1 to 5.6 ms), 3.0 to 3.9 times the interquartile mean of the
+  second before it, the better of three pages (a later knock's 1.5 to 1.9 ms; with no rehearsal 6.9
+  to 10.6 ms, 6.0 to 7.2 times and as low as 5.2 on a busy machine; with the slots all searched at
+  the knock 5.5 to 5.9 ms; the spike's first knock 6.5 ms). The first switch to the scene in an OBS
+  session freezes the source while the scene is built and its programs made: measured by the review
+  in headless Edge on a fast GPU, about 3.7 to 4.0 s on the 1920 page (some 0.4 s of geometry worked
+  out, the rest making 23 programs on the first frame) and about 2.9 s on the small one, the
+  heaviest of the kit's scenes; each later switch about 0.3 s. Select it once before going live.
 
 ## When Streamer.bot is away (the `offline` class)
 

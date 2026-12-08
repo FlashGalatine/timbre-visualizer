@@ -10,11 +10,11 @@ traceability.
 
 ## [Unreleased]
 
-St Patrick's Day and Easter Eggs are rebuilt as floating 3D scenes. Copy `overlay` and `shared`
-(new: `overlay/shamrocks.js` and `overlay/easter.js`; changed:
-`overlay/factories/st-patricks-shamrocks.js`, `overlay/factories/easter-eggs.js`, the three overlay
-pages and `shared/viz-config.js`), then refresh every Timbre source and the dock; nothing to
-re-paste into Streamer.bot.
+St Patrick's Day, Easter Eggs and Día de Muertos are rebuilt as floating 3D scenes. Copy `overlay`
+and `shared` (new: `overlay/shamrocks.js`, `overlay/easter.js` and `overlay/muertos.js`; changed:
+`overlay/factories/st-patricks-shamrocks.js`, `overlay/factories/easter-eggs.js`,
+`overlay/factories/dia-de-muertos-calavera.js`, the three overlay pages and `shared/viz-config.js`),
+then refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
 
 ### Added
 
@@ -28,6 +28,12 @@ re-paste into Streamer.bot.
   the camera follows slowly) for Easter Eggs, which also has the shared Scene placement sliders now.
   What the new effect is made of is in `overlay/easter.js` (`TimbreEaster`), loaded by all three
   overlay pages and by `verify` under Node, and documented in `docs/EFFECTS.md` ("Easter Eggs").
+- **Día de Muertos settings**: `visitSensitivity` (0 to 100, default 50: how hard a knock on the
+  mic must be to bring the monarch's visit; never at 0, a light tap at 100) and `cameraDrift` (0 to
+  100, default 50; moved in one go, the camera follows slowly) for Día de Muertos, which also has
+  the shared Scene placement sliders now. What the new effect is made of is in `overlay/muertos.js`
+  (`TimbreMuertos`), loaded by all three overlay pages and by `verify` under Node, and documented in
+  `docs/EFFECTS.md` ("Día de Muertos").
 
 ### Changed
 
@@ -90,10 +96,54 @@ re-paste into Streamer.bot.
   the grass on a loud phrase. What each does is in `docs/EFFECTS.md` ("What each setting does").
 - **Trail veil no longer affects Easter Eggs** (the 2D effect painted a veil at Trail veil's
   opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
-- **Easter Eggs hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists one
-  seasonal 2D effect that reads `slices`, and `tools/input-readers.mjs` has the eggs' eight runs as
-  a group of their own (16). The render suite's old check that the Pattern knob rebuilt the 2D row of
-  eggs is replaced by checks of the new scene.
+- **Easter Eggs hears the log bands**, not the old 750 Hz slices: `tools/input-readers.mjs` has the
+  eggs' eight runs as a group of their own (16). The render suite's old check that the Pattern knob
+  rebuilt the 2D row of eggs is replaced by checks of the new scene.
+- **Día de Muertos is now a sugar skull iced by your voice**, a scene on the scene kit. The flat
+  face and the petal rain are gone. A moulded sugar skull, friendly and ornamental, sits on a bed of
+  marigold petals between four cream candles, crowned with marigolds, its eyes and nose crinkled
+  foil and its face piped with royal icing inside a deep-rose scalloped border; the backdrop is your
+  stream's own. In silence the icing is dry, matte and pastel. Your voice is the decorator's hand:
+  each part of the face, from the chin up to the crown, hears one part of the sound (low sound low
+  on the face), and where your voice is, a glossy wet front with a bead at its tip pipes that
+  part's lines one after another in deeper colour, drying back to pastel when you stop; the parts
+  that answer move round the face as you talk. Your pitch is the icing's temperature: a lower voice
+  pipes in rose and marigold, a higher one in turquoise and violet, and the dry icing leans the same
+  way a little. Your syllables lean the candle flames and the level makes them taller, but their
+  light never follows your voice (it stays within 8% of its rest, and a taller flame is no
+  brighter), so they never flare. Petals fall from the crown on the side being iced and gather at
+  the skull's foot. Music ices both halves of the face alike. With the mic off and Idle animation
+  on, a wave of gloss climbs the face every 8 s, drying off where it stands when the mic comes back.
+  A knock on the mic is a visit: a draught bows the flames in turn and lays a path of petals to
+  the skull's foot, two of its petals unfold into a monarch butterfly that flies up past the tall
+  candle and settles on the crown, the whole skull is iced in full colour from the crown down and
+  held so for about 2 s while it fans its wings, then it flies away and the icing dries from the
+  chin up; your voice is answered again about 9 s after the knock. A knock during that, or in the
+  10 s after, is a small accent instead (at most one each 1.5 s and six in all), and one in the
+  first 0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing reaches the edge of
+  the source, it reads over a bright backdrop as over a dark one, and on the 300x220 page it is
+  laid out larger and simpler, the monarch always landing on a side flower so its wings show
+  against your backdrop. The scene keeps its own colours (the palette never applied to the 2D
+  effect either). The effect's name and id are unchanged. The first time you switch to Día de
+  Muertos in an OBS session the source can freeze for a few seconds while its shaders are made
+  (about 4 s on a fast PC; switching to it again later takes about a third of a second), so select
+  it once before you go live.
+- **Día de Muertos's settings, for saved profiles**: `petalDensity`, `patternIntensity` and
+  `candleFlicker` stay, with their dock labels, any saved values and their defaults (60, 50 and 50),
+  but what they do has changed. Petal density is now how many marigolds and petals there are: three
+  small heads and a thin ring of petals at 0, seven heads and a full bed at 50, eleven heads and a
+  wide bed at 100, with more petals falling and gathering as it rises (on the 300x220 page the
+  crown always keeps its five heads; it was how many petals rained). Pattern intensity is now how
+  much colour the icing carries: white icing on the sugar at 0,
+  pastel at rest at 50, full colour at 100 (it was how strongly the patterns pulsed). Candle flicker
+  is now how far your breath reaches the flames, never how bright they are: steady at 0, leaning 15
+  to 25 degrees on your syllables at 50, dancing up to 40 degrees at 100, where a deep lean leaves a
+  wisp of smoke (it was how much the eye-socket glows flickered).
+- **Trail veil no longer affects Día de Muertos** (the 2D effect painted a veil at Trail veil's
+  opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
+- **Día de Muertos hears the log bands**, not the old 750 Hz slices: `tools/input-readers.mjs` has
+  the skull's eight voices as a group of their own (17), and the skull's line of
+  `tools/input-expectations.json` goes.
 
 ## [1.0.424] — 2026-12-07
 
