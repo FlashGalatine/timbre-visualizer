@@ -8511,7 +8511,9 @@ async function main() {
     // how many of those warm (rose, marigold) and cool (turquoise, violet) by hue, their mean colour, and the left and right halves' coloured
     // pixels. boxes: every frame, the mean relative luminance over the grey of 30 of the eyes, the crown, the tall left candle's flame and the
     // whole scene, and the eyes' mean of WCAG's red measure. mon: at the step's end, the monarch drawn and then hidden for one frame of no
-    // time: its footprint on the canvas (how wide, and how much of it lies over the backdrop rather than the skull or its crown).
+    // time: its footprint on the canvas (how wide, and how much of it lies over the backdrop rather than the skull or its crown); and with
+    // bold, of its footprint the near-black pixels (its veins and margin) and the pale ones, of little colour (its white spots, at that size
+    // greyed by the margin round them), as drawn and again with the bold uniform held at 0 for a frame of no time (as the 1920 page draws it).
     const MD_ID = 'dia-de-muertos-calavera';
     const mdRun = (steps, { fps = 60, knobs = null, hue = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, gain, size }) => {
       window.frame = function () {};
@@ -8666,6 +8668,14 @@ async function main() {
             let n0 = 0, over = 0, x0 = w, x1 = -1, y1 = -1, dE = 0;
             for (let i = 0; i < px.length; i += 4) { const d = Math.abs(px[i] - hid[i]) + Math.abs(px[i + 1] - hid[i + 1]) + Math.abs(px[i + 2] - hid[i + 2]) + Math.abs(px[i + 3] - hid[i + 3]); if (d < 30) continue; n0++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); if (hid[i + 3] < 25) over++; dE += d; }
             mon = { pixels: n0, wide: x1 - x0 + 1, over: n0 ? over / n0 : 0, top: y1 / h, contrast: n0 ? dE / n0 : 0 };
+            if (st.bold) {
+              const inks = (a) => { let dark = 0, white = 0, n = 0; for (let i = 0; i < a.length; i += 4) { if (Math.abs(a[i] - hid[i]) + Math.abs(a[i + 1] - hid[i + 1]) + Math.abs(a[i + 2] - hid[i + 2]) + Math.abs(a[i + 3] - hid[i + 3]) < 30 || a[i + 3] < 200) continue; n++;
+                const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx < 64) dark++; else if (mx - mn <= 0.35 * mx) white++; } return { n, dark, white }; };
+              const Ub = state.uniforms.uBold, kept = Object.getOwnPropertyDescriptor(Ub, 'value'), plain = new Uint8Array(w * h * 4);
+              Object.defineProperty(Ub, 'value', { configurable: true, enumerable: true, get: () => 0, set: () => {} });
+              try { currentViz.draw(now, 0); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, plain); } finally { Object.defineProperty(Ub, 'value', kept); }
+              mon.bold = { drawn: inks(px), plain: inks(plain), uBold: kept.value };
+            }
           }
           const diff = { n: 0, max: 0 };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
@@ -8912,15 +8922,32 @@ async function main() {
     // The small page (300x220): the skull laid out for it (the simpler icing 1.6 times as thick, five larger heads, the two tall candles, larger
     // petals, the monarch 3.2 times as large on a side head), across its canvas; over a light backdrop as over a dark one; nothing at the edges.
     // Four visits, each the first knock after the last one's rest, at Camera drift 100: at 4.8 s into each the monarch's footprint (drawn, then
-    // hidden for a frame of no time), and at 6.8 s, 0.6 s into its leave-taking, whether it is still seen.
-    const visitSm = () => [watch(thumpS), watch(hush(4.75, { face: true, mon: true })), watch(hush(2)), watch(hush(12.2))], talkSm = talkingS(2);
+    // hidden for a frame of no time) and its near-black and near-white pixels, bold as the small page draws it and not; through its
+    // leave-taking, at 6.4 and 6.9 s, its footprint again (seen, not alpha alone: from the left-hand flower it once flew behind the crown),
+    // and at 7.0 s, 0.8 s into it, its alpha still over 0.5.
+    const visitSm = () => [watch(thumpS), watch(hush(4.75, { face: true, mon: true, bold: true })), watch(hush(1.6, { mon: true })), watch(hush(0.5, { mon: true })), watch(hush(0.1)), watch(hush(12))], talkSm = talkingS(2);
     const smallM = await mdRun([hush(1, { face: true }), ...talkSm, ...visitSm(), ...visitSm(), ...visitSm(), ...visitSm()], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
-    const sm0 = smallM[0], smV = [0, 1, 2, 3].map((v) => ({ at48: smallM[1 + talkSm.length + 4 * v + 1], at68: smallM[1 + talkSm.length + 4 * v + 2] })), smMon = smV[0].at48;
-    check('on the small page the skull is laid out for it (' + sm0.state.drawn.ice + ' icing, ' + sm0.state.drawn.sequins + ' sequin, ' + sm0.state.shownBed + ' larger petals) across its canvas (' + sm0.canvas.join('x') + '); over a light grey its face is ' + dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]).toFixed(1) + ' from the grey; at 4.8 s into each of four visits the monarch, on the outer side head on its path\'s side (' + smV.map((v) => v.at48.mon2[2]).join(', ') + '), covers ' + smV.map((v) => v.at48.mon.pixels).join(', ') + ' pixels, ' + smV.map((v) => v.at48.mon.wide).join(', ') + ' px across (35 asked; the spike\'s 26), ' + smV.map((v) => (100 * v.at48.mon.over).toFixed(0)).join(', ') + '% of it over the backdrop (the spike\'s was orange on the orange crown); 0.6 s into its leave-taking it is still seen (alpha ' + smV.map((v) => v.at68.mon2[0].toFixed(2)).join(', ') + '); and nothing is at the edges',
+    const smAt = (v, k) => smallM[1 + talkSm.length + 6 * v + k], sm0 = smallM[0], smV = [0, 1, 2, 3].map((v) => ({ at48: smAt(v, 1), at64: smAt(v, 2), at69: smAt(v, 3), at70: smAt(v, 4) })), smMon = smV[0].at48;
+    const smSeen = (v) => [v.at64, v.at69].every((r) => r.mon.pixels >= 0.25 * v.at48.mon.pixels && r.state.monPhase === 6) && v.at69.mon2[0] > 0.5 && v.at70.mon2[0] > 0.5 && v.at70.mon2[1] === 6;
+    check('on the small page the skull is laid out for it (' + sm0.state.drawn.ice + ' icing, ' + sm0.state.drawn.sequins + ' sequin, ' + sm0.state.shownBed + ' larger petals) across its canvas (' + sm0.canvas.join('x') + '); over a light grey its face is ' + dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]).toFixed(1) + ' from the grey; at 4.8 s into each of four visits the monarch, on the outer side head on its path\'s side (' + smV.map((v) => v.at48.mon2[2]).join(', ') + '), covers ' + smV.map((v) => v.at48.mon.pixels).join(', ') + ' pixels, ' + smV.map((v) => v.at48.mon.wide).join(', ') + ' px across (35 asked; the spike\'s 26), ' + smV.map((v) => (100 * v.at48.mon.over).toFixed(0)).join(', ') + '% of it over the backdrop (the spike\'s was orange on the orange crown); leaving, it is still seen: at 6.4 and 6.9 s ' + smV.map((v) => v.at64.mon.pixels + '/' + v.at69.mon.pixels).join(', ') + ' pixels (a quarter of its perched footprint at the least), its alpha ' + smV.map((v) => v.at70.mon2[0].toFixed(2)).join(', ') + ' at 7.0 s; and nothing is at the edges',
       sm0.state.small === 1 && sm0.state.drawn.ice === 'small' && sm0.state.drawn.sequins === 1 && sm0.state.shownBed === 700 && sm0.lit > 0.08 * sm0.canvas[0] * sm0.canvas[1] && dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]) >= 8
-      && smV.map((v) => v.at48.mon2[2]).join() === '4,3,4,3' && smV.every((v) => v.at48.mon.pixels >= 300 && v.at48.mon.wide >= 33 && v.at48.mon.over >= 0.5 && v.at48.state.monPhase === 5 && v.at68.mon2[1] === 6 && v.at68.mon2[0] > 0.5)
+      && smV.map((v) => v.at48.mon2[2]).join() === '4,3,4,3' && smV.every((v) => v.at48.mon.pixels >= 300 && v.at48.mon.wide >= 33 && v.at48.mon.over >= 0.5 && v.at48.state.monPhase === 5 && smSeen(v))
       && smallM[smallM.length - 1].state.visits === 4 && smallM.every((r) => r.edge === 0 && r.edgeFrames === 0) && smallM.every(remade),
-      JSON.stringify({ visits: smV.map((v) => ({ mon: v.at48.mon, head: v.at48.mon2[2], leaving: v.at68.mon2 })), face: sm0.face, lit: sm0.lit, edge: smallM.map((r) => r.edgeFrames) }));
+      JSON.stringify({ visits: smV.map((v) => ({ mon: v.at48.mon, head: v.at48.mon2[2], leaving: [v.at64.mon, v.at69.mon, v.at69.mon2, v.at70.mon2] })), face: sm0.face, lit: sm0.lit, edge: smallM.map((r) => r.edgeFrames) }));
+    // The small page's monarch is drawn bolder: at 4.8 s into each visit, of its footprint the near-black pixels (its veins and margin) are
+    // half as many again as with the bold uniform held at 0 (as the 1920 page draws it), and next to none pale where that has its white spots.
+    const boldSm = smV.map((v) => v.at48.mon.bold);
+    check('on the small page the monarch\'s veins and margin are drawn bolder and its white spots left out: at 4.8 s into each visit ' + boldSm.map((b) => b.drawn.dark).join(', ') + ' near-black pixels of its footprint against ' + boldSm.map((b) => b.plain.dark).join(', ') + ' drawn as the 1920 page draws it, and ' + boldSm.map((b) => b.drawn.white).join(', ') + ' pale ones (its spots) against ' + boldSm.map((b) => b.plain.white).join(', '),
+      boldSm.every((b) => b.uBold === 1 && b.plain.dark > 0 && b.drawn.dark >= 1.5 * b.plain.dark && b.plain.white >= 10 && b.drawn.white <= 0.2 * b.plain.white), JSON.stringify(boldSm));
+    // On the 1920 page the monarch is seen leaving from every flower it perches on: four visits at Petal density 60 and Camera drift 0, on
+    // the middle head and then heads 7, 3 and 6 (the last on the left: from there it once flew through the dome, alpha still 1), its
+    // footprint at 4.8 s and at 6.4, 6.65 and 6.9 s into its leave-taking.
+    const visitWm = () => [thumpS, hush(4.75, { mon: true }), hush(1.6, { mon: true }), hush(0.25, { mon: true }), hush(0.25, { mon: true }), hush(12.1)];
+    const wideLeaveM = await mdRun([hush(0.5), ...visitWm(), ...visitWm(), ...visitWm(), ...visitWm()], still);
+    const wmV = [0, 1, 2, 3].map((v) => wideLeaveM.slice(1 + 6 * v, 7 + 6 * v)), wmSeen = wmV.map((r) => [r[2], r[3], r[4]].map((x) => x.mon.pixels / r[1].mon.pixels));
+    check('on the 1920 page the monarch is seen leaving from every flower: four visits, on heads ' + wmV.map((r) => r[1].mon2[2]).join(', ') + ', its footprint ' + wmV.map((r) => r[1].mon.pixels).join(', ') + ' pixels perched at 4.8 s, and at 6.4, 6.65 and 6.9 s into its leave-taking ' + wmSeen.map((x) => x.map((v) => v.toFixed(2)).join('/')).join(', ') + ' of that (from the left-hand head 6 it flew through the dome: 0.00 to 0.02)',
+      wmV.map((r) => r[1].mon2[2]).join() === '0,7,3,6' && wmV.every((r) => r[1].mon.pixels >= 800 && r[1].state.monPhase === 5 && [r[2], r[3], r[4]].every((x) => x.state.monPhase === 6 && x.mon2[0] > 0.5)) && wmSeen.flat().every((v) => v >= 0.3) && wideLeaveM.every(remade),
+      JSON.stringify(wmV.map((r) => r.slice(1, 5).map((x) => [x.mon.pixels, x.mon.over, x.mon2]))));
     await wide.bringToFront();
     await wide.waitForTimeout(300);
     const sizeReadsM = await wide.evaluate(() => { const c = document.getElementById('vizCanvas3D'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), gb = c.getBoundingClientRect; let n = 0;
@@ -8947,10 +8974,13 @@ async function main() {
     check('at Petal density 100 every program is made on the first frame (' + (firstM[0].programs - firstM[0].programsAtStart) + ' made then, in a frame of ' + firstM[0].msMost.toFixed(1) + ' ms) and none after it, not at a knock, through two visits',
       firstOkM(firstM), JSON.stringify(firstM.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
     // And the first knock: on a page opened afresh (so the visit's code has run in it only in the scene's own rehearsal as it is built), at
-    // Petal density 100, the longest frame of script from the knock through the twelve frames after it (the path's slots filled a few at a
-    // time) against the median frame of the second before it, the better of three pages. Measured on the build: 3.2 to 4.6 times it (about
-    // 4 ms; a later knock 1.5 to 1.9 ms); with no rehearsal 6.6 to 8.3 times (with the slots all filled at the knock 5.0 to 5.5 times: too
-    // near to tell on a busy machine, so the slots' few at a time is checked under Node, step by step).
+    // Petal density 100. That the rehearsal ran is read, not timed: before the knock the page has run a visit, an accent and a clearing
+    // (TimbreMuertos.ran(), counted in the visit's own code; the scene's own flag could be set with no rehearsal at all). Its cost: the
+    // longest frame of script from the knock through the twelve frames after it (the path's slots filled a few at a time) against the
+    // interquartile mean of the sixty frames of the second before it (the page's clock ticks in 0.1 ms, a tick a tenth of one frame: a
+    // median of them moved the ratio 9% a tick), the better of three pages. Measured on the build: 3.1 to 5.4 times it a page on a busy
+    // machine (3.5 to 5.6 ms), the better of three 3.1 to 3.9 (never over 4.0 in the review's runs); with no rehearsal 6.0 to 7.2 times over
+    // nine pages (6.9 to 8.2 ms; the review's as low as 5.2 times on a busy machine): under 5.0, the better of three, parts them.
     const knockFreshM = async () => {
       const pg = await ctxt.newPage();
       try {
@@ -8963,16 +8993,17 @@ async function main() {
           Object.assign(perViz[id], { petalDensity: 100, cameraDrift: 0 });
           const f = new Uint8Array(32); frequencies = slices = f; micBands = TimbreHelix.wide(f); micActive = true; micPeak = 0; TimbreScene.testLevel = 0;
           setActiveViz('visualizer'); setActiveViz(id);
+          const ranNow = () => (typeof TimbreMuertos.ran === 'function' ? TimbreMuertos.ran() : { visits: 0, accents: 0, clearings: 0 }), ran = ranNow();
           let now = performance.now(); const ms = [];
           for (let i = 0; i < 160; i++) { micPeak = i >= 120 && i < 122 ? 1 : 0; const t0 = performance.now(); currentViz.draw(now += 1000 / 60, 1 / 60); ms.push(performance.now() - t0); }
-          const st = window.__timbre.scene.state, quiet = ms.slice(60, 120).sort((a, b) => a - b), med = quiet[30], knock = Math.max(...ms.slice(120, 134));
-          return { med, knock, ratio: knock / med, visits: st.visits, stage: st.stage, rehearsed: st.rehearsed };
+          const st = window.__timbre.scene.state, quiet = ms.slice(60, 120).sort((a, b) => a - b), med = quiet[30], iqm = quiet.slice(15, 45).reduce((a, v) => a + v, 0) / 30, knock = Math.max(...ms.slice(120, 134));
+          return { med, iqm, knock, ratio: knock / iqm, visits: st.visits, stage: st.stage, rehearsed: st.rehearsed, ran, after: ranNow() };
         }, MD_ID);
       } finally { await pg.close(); await wide.bringToFront(); }
     };
     const knocksM = [await knockFreshM(), await knockFreshM(), await knockFreshM()], bestKnockM = knocksM.reduce((a, k) => (k.ratio < a.ratio ? k : a));
-    check('the first knock on a fresh page, its code rehearsed as the scene was built and the path\'s slots filled a few at a time (the spike\'s first knock 6.5 ms): its longest frame of script, with the twelve after it, ' + bestKnockM.knock.toFixed(2) + ' ms against the median frame of the second before it, ' + bestKnockM.med.toFixed(2) + ' ms, ' + bestKnockM.ratio.toFixed(2) + ' times it (under 5.5; without the rehearsal 6.6 to 8.3), the better of three pages (' + knocksM.map((k) => k.ratio.toFixed(2)).join(', ') + ')',
-      knocksM.every((k) => k.visits === 1 && k.stage === 'draught' && k.rehearsed === 1) && bestKnockM.ratio < 5.5, JSON.stringify(knocksM));
+    check('the first knock on a fresh page, its code rehearsed as the scene was built (before the knock the page had run ' + knocksM.map((k) => k.ran.visits + '/' + k.ran.accents + '/' + k.ran.clearings).join(', ') + ' visits, accents and clearings) and the path\'s slots filled a few at a time (the spike\'s first knock 6.5 ms): its longest frame of script, with the twelve after it, ' + bestKnockM.knock.toFixed(2) + ' ms against the interquartile mean of the second before it, ' + bestKnockM.iqm.toFixed(2) + ' ms, ' + bestKnockM.ratio.toFixed(2) + ' times it (under 5.0; with no rehearsal 6.0 to 7.2), the better of three pages (' + knocksM.map((k) => k.ratio.toFixed(2)).join(', ') + ')',
+      knocksM.every((k) => k.visits === 1 && k.stage === 'draught' && k.rehearsed === 1 && k.ran.visits >= 1 && k.ran.accents >= 1 && k.ran.clearings >= 1 && k.after.visits === k.ran.visits + 1) && bestKnockM.ratio < 5, JSON.stringify(knocksM));
     // The candles' light never follows the voice, read from the canvas: the flames stood upright and undimmed 0.9 tall (silence) and 1.4 tall
     // (loud, at Candle flicker 50), no time passing between and all else as it was: their glow alone (the flames hidden) adds the same light
     // round the tall left candle, and the flame's own pixels are as bright on the mean (a taller flame is a larger one, never a brighter one).
