@@ -16206,22 +16206,28 @@ await import('./overlay/shamrocks.js');
     ok(restBig.n > 400 && restSmall.n > 400 && restBig.low >= 0.8 - 1e-9 && restSmall.low >= 0.8 - 1e-9,
       'the spilled coins come to rest on the solid turf, never on its feathered rim or the bare page: at Gold rate 100, four sun-showers on each page, the turf under the ' + restBig.n + ' and ' + restSmall.n + ' lying coins is at least ' + restBig.low.toFixed(2) + ' and ' + restSmall.low.toFixed(2) + ' of itself (' + restBig.under + ' and ' + restSmall.under + ' under 0.8)');
     // the bow drains away under the squall, and only once nothing of it is drawn is its right foot moved onto the pot's mouth: what the
-    // shader is handed (the strength drawn, the right foot on the picture) never jumps, after quiet talk or loud (the camera held still)
-    const drains = [0.5, 0.95].map((loud) => {
-      const f = mk(how({ drift: 0 })), sh = S.createSheet(); steps(f, 240, along(sound('low', 240, { loud, drift: 0 })));
+    // shader is handed (the strengths drawn of the bow, the secondary and the dark band between them, the right foot on the picture) never
+    // jumps, after quiet talk or loud, and in music with the double rainbow up (the music going on through the squall; on the small page
+    // too, where there is no secondary), the camera held still
+    const drains = [['low', 0.5, false], ['low', 0.95, false], ['music', 0, false], ['music', 0, true]].map(([kind, loud, small]) => {
+      const asp = small ? 2 : WIDE, f = mk(how({ drift: 0, aspect: asp }), small), sh = S.createSheet(), snd = sound(kind, 240 + 2.4 * 60, { loud, drift: 0, aspect: asp });
+      steps(f, 240, along(snd));
       S.thump(f);
-      let fall = 0, movedDrawn = 0, moved = 0, gone = -1, prev = null;
+      const fall = [0, 0, 0], had = [0, 0, 0];
+      let movedDrawn = 0, moved = 0, gone = -1, prev = null;
       for (let i = 0; i < 2.4 * 60; i++) {
-        S.stepField(f, how({ drift: 0 })); S.dress(sh, f);
-        const drawn = sh.bowA[2] * sh.bowD[0], foot = [sh.bowC[0] + sh.bowC[2] * Math.cos(sh.bowA[0]), sh.bowC[1] + sh.bowC[2] * Math.sin(sh.bowA[0])];
-        if (prev) { fall = Math.max(fall, prev.drawn - drawn); if (Math.hypot(foot[0] - prev.foot[0], foot[1] - prev.foot[1]) > 1e-9) { moved++; if (Math.max(drawn, prev.drawn) > 1e-6) movedDrawn++; } }
-        if (gone < 0 && drawn < 1e-6) gone = f.clock - f.thumpAt;
+        S.stepField(f, kind === 'music' ? snd[240 + i] : how({ drift: 0, aspect: asp })); S.dress(sh, f);
+        const drawn = [sh.bowA[2], sh.bowA[3], sh.bowE[0]].map((v) => v * sh.bowD[0]), foot = [sh.bowC[0] + sh.bowC[2] * Math.cos(sh.bowA[0]), sh.bowC[1] + sh.bowC[2] * Math.sin(sh.bowA[0])];
+        if (i === 0) for (let k = 0; k < 3; k++) had[k] = drawn[k];
+        if (prev) { for (let k = 0; k < 3; k++) fall[k] = Math.max(fall[k], prev.drawn[k] - drawn[k]); if (Math.hypot(foot[0] - prev.foot[0], foot[1] - prev.foot[1]) > 1e-9) { moved++; if (Math.max(...drawn, ...prev.drawn) > 1e-6) movedDrawn++; } }
+        if (gone < 0 && Math.max(...drawn) < 1e-6) gone = f.clock - f.thumpAt;
         prev = { drawn, foot };
       }
-      return { loud, fall, moved, movedDrawn, gone };
+      return { kind, small, fall, had, moved, movedDrawn, gone };
     });
-    ok(drains.every((d) => d.fall < 0.06 && d.moved > 0 && d.movedDrawn === 0 && d.gone > 0.3 && d.gone <= S.T.FRONT),
-      'under the squall the bow drains away (the strength drawn falls at most ' + Math.max(...drains.map((d) => d.fall)).toFixed(3) + ' a step, and is gone ' + drains.map((d) => d.gone.toFixed(2)).join(' and ') + ' s after the knock, after quiet talk and loud); only then, with nothing of it drawn, is its right foot moved onto the pot\'s mouth (' + drains.map((d) => d.movedDrawn).join(' and ') + ' steps of it moving while any of it was drawn)');
+    const dm = drains[2];
+    ok(drains.every((d) => d.fall[0] < 0.06 && d.fall[1] < 0.06 && d.fall[2] < 0.065 && d.moved > 0 && d.movedDrawn === 0 && d.gone > 0.3 && d.gone <= S.T.FRONT) && dm.had[1] > 0.25 && dm.had[2] > 0.85,
+      'under the squall the bow drains away (the strength drawn falls at most ' + Math.max(...drains.map((d) => d.fall[0])).toFixed(3) + ' a step), and in music so do the secondary and the dark band between them (handed ' + dm.had[1].toFixed(2) + ' and ' + dm.had[2].toFixed(2) + ' at the knock, falling at most ' + Math.max(...drains.map((d) => d.fall[1])).toFixed(3) + ' and ' + Math.max(...drains.map((d) => d.fall[2])).toFixed(3) + ' a step); all of it is gone ' + drains.map((d) => d.gone.toFixed(2)).join(', ') + ' s after the knock (after quiet talk and loud, in music, in music on the small page); only then, with nothing of it drawn, is its right foot moved onto the pot\'s mouth (' + drains.map((d) => d.movedDrawn).join(', ') + ' steps of it moving while any of it was drawn)');
     // the squall soaks each stone as its front passes; the shower passes off to the right and steam rises behind it
     let steamSeen = 0; const sf = mk(how()); S.thump(sf); steps(sf, 7 * 60, how(), (q) => { let n = 0; for (let j = S.SPLASH_POOL; j < S.SPOOL; j++) if (q.spA[4 * j + 3] > 0) n++; steamSeen = Math.max(steamSeen, n); });
     const soaked = (() => { const f = mk(how()); S.thump(f); steps(f, 45, how()); let n = 0, all = 0; for (let i = 0; i < f.stones; i++) if (f.stoneKind[i] !== S.HEARTING) { all++; if (f.wet[i] >= 0.9) n++; } return n / all; })();
@@ -16314,10 +16320,14 @@ await import('./overlay/shamrocks.js');
     const sm = mk(how(), true), B = S.bowOf(sm, 0, 2, S.createBow()), bb = mk(how()), BB = S.bowOf(bb, 0, 2, S.createBow());
     const sheet = S.dress(S.createSheet(), sm);
     // the secondary, in music on both pages: on the small page there is no room for it outside a band 2.1 times as wide, below the rain's top
-    const musicOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 600, along(sound('music', 600, { aspect: small ? 2 : WIDE }))); return { sec: f.sec, sent: S.dress(S.createSheet(), f).bowA[3] }; };
-    const muBig = musicOn(false), muSmall = musicOn(true);
-    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && muSmall.sec > 0.4 && muSmall.sent === 0 && near(muBig.sent, 0.7 * muBig.sec, 1e-12) && muBig.sent > 0.28,
-      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, and the supernumeraries and the secondary bow are left out (in music the secondary is handed the shader at ' + muBig.sent.toFixed(2) + ' on the 1920 page and ' + muSmall.sent + ' on the small one)');
+    // (and with it the dark band between the bows, in music and 3.8 s after a thump, where the secondary is held up: drawn alone it is a
+    // dark line ending hard just outside the red edge)
+    const musicOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 600, along(sound('music', 600, { aspect: small ? 2 : WIDE }))); const sh2 = S.dress(S.createSheet(), f); return { sec: f.sec, sent: sh2.bowA[3], dark: sh2.bowE[0] }; };
+    const thumpOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 180, along(sound('low', 180, { aspect: small ? 2 : WIDE }))); S.thump(f); steps(f, 3.8 * 60, how({ aspect: small ? 2 : WIDE })); const sh2 = S.dress(S.createSheet(), f); return { sec: f.sec, sent: sh2.bowA[3], dark: sh2.bowE[0] }; };
+    const muBig = musicOn(false), muSmall = musicOn(true), thBig = thumpOn(false), thSmall = thumpOn(true);
+    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && muSmall.sec > 0.4 && muSmall.sent === 0 && near(muBig.sent, 0.7 * muBig.sec, 1e-12) && muBig.sent > 0.28
+      && muBig.dark > 0.85 && thBig.dark > 0.85 && thSmall.sec >= 0.3 && muSmall.dark === 0 && thSmall.dark === 0 && thSmall.sent === 0,
+      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, and the supernumeraries, the secondary bow and the dark band between the bows are left out (in music the secondary is handed the shader at ' + muBig.sent.toFixed(2) + ' on the 1920 page and ' + muSmall.sent + ' on the small one, the dark band ' + muBig.dark.toFixed(2) + ' and ' + muSmall.dark + '; 3.8 s after a thump the dark band ' + thBig.dark.toFixed(2) + ' and ' + thSmall.dark + ')');
     // the field as made is the field laid again; the same seed makes the same field
     const a1 = mk(how()), a2 = mk(how());
     steps(a1, 400, along(sound('low', 400))); steps(a2, 400, along(sound('low', 400)));

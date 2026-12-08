@@ -225,7 +225,8 @@
   // The bow's strength: a ghost in silence (the owner's 0.1), about quiet in quiet talk, full when loud; its band's width (picture units
   // per world unit at the crown), wider when loud, on the small page, as a fogbow and vivid; the secondary sec as strong, W2 as wide as the
   // first, at R2 times the radius or further out where the band is wide, so that a darker band at least gap of the first's width lies between
-  // them (on the small page, where a band 2.1 times as wide leaves no room for it below the rain's top, it is left out).
+  // them (on the small page, where a band 2.1 times as wide leaves no room for it below the rain's top, it is left out, and the dark band
+  // with it).
   const BOW = { ghost: 0.1, quiet: 0.45, full: 1.0, width: 0.5, loudW: 1.15, smallW: 2.1, fogW: 1.4, vividW: 1.2, R2: 1.27, W2: 0.85, gap: 0.35, sec: 0.45 };
   // The bow's look: the veil's most alpha and how its alpha grows with the bow's strength; the tint's highest luminance (so every stop is
   // darker than a light page) and its colour (the stop's own hue, none at Rainbow saturation 0, all of it by tintChroma[0], tintChroma[1]
@@ -274,7 +275,7 @@
       density: 50, sat: 0.6, gold: 50, drift: 1,
       // the bow and the light
       stopS: f64(VOICES), stopW: f64(VOICES), stopE: f64(VOICES + 1), crownH: CROWN.mid, crownWant: CROWN.mid,
-      key: KEY.silence, keyWant: KEY.silence, warm: 0, warmWant: 0, bow: BOW.ghost, bowWant: BOW.ghost, bowW: 1, bowWWant: 1, sec: 0, secMusic: 0,
+      key: KEY.silence, keyWant: KEY.silence, warm: 0, warmWant: 0, bow: BOW.ghost, bowWant: BOW.ghost, bowW: 1, bowWWant: 1, sec: 0, secMusic: 0, secKnock: 0,
       rainWant: RAIN_N.silence, rainNow: RAIN_N.silence, idleShower: 0,
       // the wall
       stones: 0, stoneM: f64(16 * MAXSTONES), stoneDim: f64(3 * MAXSTONES), stoneSeed: f64(MAXSTONES), stoneKind: new Uint8Array(MAXSTONES), stoneLich: new Uint8Array(MAXSTONES),
@@ -310,7 +311,7 @@
     fd.density = 50; fd.sat = 0.6; fd.gold = 50; fd.drift = 1;
     fd.stopS.fill(0.6); fd.stopW.fill(1); for (let i = 0; i <= VOICES; i++) fd.stopE[i] = i / VOICES;
     fd.crownH = CROWN.mid; fd.crownWant = CROWN.mid; fd.key = KEY.silence; fd.keyWant = KEY.silence; fd.warm = 0; fd.warmWant = 0;
-    fd.bow = BOW.ghost; fd.bowWant = BOW.ghost; fd.bowW = 1; fd.bowWWant = 1; fd.sec = 0; fd.secMusic = 0; fd.rainWant = RAIN_N.silence; fd.rainNow = RAIN_N.silence; fd.idleShower = 0;
+    fd.bow = BOW.ghost; fd.bowWant = BOW.ghost; fd.bowW = 1; fd.bowWWant = 1; fd.sec = 0; fd.secMusic = 0; fd.secKnock = 0; fd.rainWant = RAIN_N.silence; fd.rainNow = RAIN_N.silence; fd.idleShower = 0;
     fd.rn = 0; fd.R.fill(0); fd.spA.fill(0); fd.spT.fill(0); fd.spL.fill(0); fd.spN = 0; fd.dropped = 0; fd.patters = 0; fd.splashes = 0;
     fd.stage = NONE; fd.thumpAt = -Infinity; fd.restUntil = -Infinity; fd.answer = 1; fd.showers = 0; fd.thumps = 0; fd.accents = 0; fd.accentsNow = 0; fd.accentsHeld = 0; fd.lastAccent = -Infinity;
     fd.runAt = -Infinity; fd.runs = 0; fd.runHop = 0; fd.hops = 0; fd.lastHop = -Infinity; fd.glintCoin = -1; fd.glintAt = -10; fd.turnAt = 3; fd.turnCoin = -1; fd.turnStart = -10; fd.idleHopAt = 0;
@@ -942,7 +943,7 @@
   }
   // The sun-shower: the coins jolt, the squall comes in, and the luck is chosen (a different sprig of the five each time).
   function shower(fd) {
-    fd.stage = SQUALLING; fd.thumpAt = fd.clock; fd.showers++; fd.accentsNow = 0; fd.spilled = 0; fd.sinkSet = 0; fd.bowKnock = fd.bow;
+    fd.stage = SQUALLING; fd.thumpAt = fd.clock; fd.showers++; fd.accentsNow = 0; fd.spilled = 0; fd.sinkSet = 0; fd.bowKnock = fd.bow; fd.secKnock = fd.sec;
     const g = fd.gold;
     fd.spillWant = g <= 50 ? SPILL[0] * g : SPILL[1] + SPILL[2] * (g - 50);
     for (let q = 0; q < 6; q++) hop(fd, -1, false);
@@ -1009,9 +1010,9 @@
     else if (since < T.CLEAR0) { fd.key = KEY.sun; fd.sunFront = 99; fd.sunAhead = 1; fd.sunBand = 0; }
     else fd.key = follow(fd.key, fd.keyWant, 0.8, 0.8);
     fd.warm = since > T.BREAK0 && since < T.CLEAR0 ? follow(fd.warm, 1, 3, 3) : follow(fd.warm, since < T.BREAK0 ? 0 : fd.warmWant, 1, 1);
-    // the bow: drained away under the squall (eased from its strength at the knock to nothing by T.DRAIN), and only once nothing of it is
-    // drawn its right foot moved onto the pot's mouth, unseen; drawn from its left foot 1.8 to 2.6 s; eased back over the clearing, its
-    // foot stepping back off the pot
+    // the bow: drained away under the squall (eased from its strength at the knock to nothing by T.DRAIN, the secondary and the dark band
+    // between them with it, below), and only once nothing of it is drawn its right foot moved onto the pot's mouth, unseen; drawn from its
+    // left foot 1.8 to 2.6 s; eased back over the clearing, its foot stepping back off the pot
     if (since < T.SPRING0) { fd.bow = fd.bowKnock * (1 - sstep(0, T.DRAIN, since)); fd.draw = since < T.FRONT ? 1 : 0; if (since >= T.FRONT) fd.footK = 1; }
     else if (since < T.CLEAR0) { fd.draw = ease((since - T.SPRING0) / (T.SPRING1 - T.SPRING0)); fd.bow = follow(fd.bow, BOW.full, 6, 6); fd.footK = 1; }
     else { fd.draw = 1; fd.bow = follow(fd.bow, fd.bowWant, 0.9, 0.9); fd.footK = 1 - sstep(T.CLEAR0, T.CLEAR1, since); }
@@ -1024,9 +1025,10 @@
     fd.pool = follow(fd.pool, since >= T.GLOW && since < T.CLEAR0 ? 1 : 0, 3, 1);
     // the gold brims and spills
     if (since >= T.SPILL0 && since < T.SPILL1) { const want = fd.spillWant * (since - T.SPILL0) / (T.SPILL1 - T.SPILL0); while (fd.spilled < want) spill(fd); }
-    // the secondary bow (0.3, or its music strength), out over the clearing
+    // the secondary bow: drained with the bow from its strength at the knock (in music the double rainbow is up), redrawn with it at its
+    // music strength, then to 0.3 (or its music strength) 2.9 to 3.6 s, out over the clearing
     const secWant = Math.max(0.3, fd.secMusic);
-    fd.sec = since < T.SEC0 ? follow(fd.sec, fd.secMusic, 1, 1) : since < T.CLEAR0 ? mix(fd.secMusic, secWant, ease((since - T.SEC0) / (T.SEC1 - T.SEC0))) : mix(secWant, fd.secMusic, sstep(T.CLEAR0, T.CLEAR1, since));
+    fd.sec = since < T.SPRING0 ? fd.secKnock * (1 - sstep(0, T.DRAIN, since)) : since < T.SEC0 ? fd.secMusic * fd.draw : since < T.CLEAR0 ? mix(fd.secMusic, secWant, ease((since - T.SEC0) / (T.SEC1 - T.SEC0))) : mix(secWant, fd.secMusic, sstep(T.CLEAR0, T.CLEAR1, since));
     // the luck, folded away over the clearing
     fd.luckK = since < T.LUCK0 ? 0 : since < T.CLEAR0 ? ease((since - T.LUCK0) / (T.LUCK1 - T.LUCK0)) : 1 - sstep(T.CLEAR0 + 0.6, T.CLEAR1, since);
     // the steam off the sunlit coping, behind the shower's back edge
@@ -1316,7 +1318,7 @@
     out.bowC[0] = B.C[0]; out.bowC[1] = B.C[1]; out.bowC[2] = B.R; out.bowC[3] = B.W;
     out.bowA[0] = B.phiR; out.bowA[1] = B.phiL; out.bowA[2] = fd.bow; out.bowA[3] = small ? 0 : fd.sec * 0.7;
     out.bowD[0] = fd.draw; out.bowD[1] = tTop + (1 - tTop) * clamp(rf, 0, 1); out.bowD[2] = runAmp; out.bowD[3] = small ? 0 : sstep(0.75, 1, satK);
-    out.bowE[0] = darkK; out.bowE[1] = 1 - satK; out.bowE[2] = B.cloud; out.bowE[3] = B.low;
+    out.bowE[0] = small ? 0 : darkK; out.bowE[1] = 1 - satK; out.bowE[2] = B.cloud; out.bowE[3] = B.low;
     out.bowF[0] = ease(fd.footK); out.bowF[1] = blendOf(satK); out.bowF[2] = LOOK.edge; out.bowF[3] = 0;
     // the secondary's radius as a share of the first's (room for the dark band between); the ghost's own share of the veil
     const R2 = Math.max(BOW.R2 * B.R, B.R + (0.5 + BOW.gap + 0.5 * BOW.W2) * B.W);
