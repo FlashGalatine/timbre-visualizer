@@ -189,7 +189,8 @@ worktree.
   the end of its hold and leaving for at least 0.83 s (on the build, alpha 0 and 0.02 s); in the
   render suite, four visits on the small page at Camera drift 100, 445 to 517 pixels and 34 to 37
   px across at 4.8 s and still seen 0.6 s into its leave (on the build, 0 pixels on the third and
-  fourth). The frame's middle is now the same on both pages.
+  fourth). The frame's middle is now the same on both pages. (Both "leaving" figures read its alpha
+  alone; the second review found it inside the dome meanwhile, below.)
 - **The flower under the monarch.** Petal density lowered during a visit shrank the head it perched
   on away, leaving it in the air; that head is held grown from the knock until it leaves.
 - **The idle wave** snapped on or off in a frame as the mic switched; its strength now moves at most
@@ -200,11 +201,14 @@ worktree.
   the tall left candle adds 0.99 of the light (its middle rises with the flame), and held to one
   size it added 0.81. The glow was left as it was and the claim is now backed by that reading.
 - **The first knock.** Measured on a page opened afresh, it is about 4 ms of script (a later knock
-  1.5 to 1.9 ms, without the rehearsal 7.3 to 8.3 ms): better than the spike's 6.5 ms, not "like any
+  1.5 to 1.9 ms, without the rehearsal 7.3 to 8.3 ms in that run, 6.9 to 10.6 ms over the second
+  review's runs and this round's): better than the spike's 6.5 ms, not "like any
   other" as the spec said; running the rehearsal 4 or 12 times only took it to 3.4 to 4.3 ms. The
   spec says so now. The old check (the longest frame under 6 ms) could not fail; the new one asks
-  the first knock's frames under 5.5 times the median frame before it (the build 3.2 to 4.0, with no
-  rehearsal 6.6 to 8.3), and the slots searched 24 a step is checked under Node.
+  the first knock's frames under 5.5 times the median frame before it (the build 3.2 to 4.0; "with no
+  rehearsal 6.6 to 8.3" was one run's figure: the second review measured 6.00 and 5.41 for the better
+  of three, so it is now under 5.0 against a finer measure, below), and the slots searched 24 a step
+  is checked under Node.
 - **Checks added or tightened** (each failing with its break): the hold read at every step and on
   the canvas at 5.7 s; the clearing's way on the canvas at 7.0 s (the lower half near silence's,
   the upper still held); sequin glints and music's fronts at most once each 0.6 s, an accent never
@@ -227,11 +231,81 @@ worktree.
   switch's freeze in an OBS session, and `docs/EFFECTS.md`'s count of seasonal effects that read
   `slices`.
 
+## What the second review found
+
+Independent reviewers looked at the build after the first round; a second reviewer confirmed 11
+findings. As before, each fault of the picture has a check that fails on the round's last commit
+(`757efdd`) for the review's reason and passes now, and each gap has a check that fails with the
+review's break of the module, made in a detached scratch worktree (`.worktrees/muertos-brk`, removed
+after): Node's section run alone against it, and the render block run alone against it.
+
+- **The monarch flew through the skull** (on air). Leaving from a flower left of the crown's middle
+  on the 1920 and 1440 pages (heads 6, 8 and 10, picked on the fourth and eleventh visits at the
+  default Petal density), its way to the upper right crossed the dome: its body was inside the sugar
+  for 0.52 to 0.68 s while its alpha was 1, and from heads 2 and 4 it passed behind the crown; on
+  the small page, from head 4, it grazed the dome and went behind the crown. The checks read only
+  its alpha. Now, from a flower left of the middle, it comes forward as it lifts off (and from a low
+  one rises more), so it crosses in front of the crown and the dome (`LEAVE_LEFT`). Under Node, from
+  every flower it can perch on, on each page at Camera drift 0, 50 and 100, it is seen for at least
+  0.85 s without a break: its alpha over 0.5, its body outside the sugar with the camera's line to
+  it clear of the sugar and the other heads, a third of its wing points seen at least; its body
+  never within 0.11 of the sugar (on `757efdd` seen 0.07 s, its body 0.45 deep in the sugar). In the
+  render suite its footprint is read through the leave-taking, not its alpha: on the 1920 page
+  through four visits (heads 0, 7, 3 and 6) 0.39 to 1.27 of its perched footprint at 6.4, 6.65 and
+  6.9 s, and on the small page 178 to 304 pixels at 6.4 and 6.9 s.
+- **Drift petals left lying on nothing.** A petal kept the height it landed at when the petals
+  under it sank (the oldest first: the bottom of each stack). Each now keeps how many of its cell's
+  petals lie under it (`pUnder`), and comes down as far as the ground under it when one of them
+  goes. The check reads each petal's height against the petals of its cell that came to rest before
+  it (on `757efdd` up to 0.05 over them).
+- **The drift's ground was checked on one way of leaving.** The check ran only the drift's cap
+  sinking the oldest; now also 30 s of loud talk and 150 s of silence (they sink by age, 341 of
+  them) and five minutes of it at Petal density 100 (the pool runs out and takes 125 back), the
+  ground cell by cell and each petal's height in all three. Taking `driftLeave` out of either way
+  is caught (the ground 0.048 and 0.012 above what lies on it).
+- **Flash safety could not tell 0.6 s from 0.31 s.** The talk's syllables came 0.3 s apart. The rule
+  itself is now asked at every step: a glint asked of each sequin every step for 5 s, and music's
+  fronts with a beat every step for 20 s, each given once each 0.6 s and the next within a step of
+  it. Glint limits of 0.45 and 0.31 s and a music limit of 0.55 s are caught.
+- **At Petal density 0 to 2 on the small page** some of the path's slots found no bed petal within
+  0.6 and were filled by petals the middle head dropped (which fell the skull's height, and at the
+  clearing hopped back up to the crown and lay there as drift petals). The slots now reach 0.9
+  (`SLOT_REACH`), the head's drop is gone (a slot with no bed petal near would be left empty), and
+  under Node every slot is filled from the bed on both pages at Petal density 0, 1, 2, 3 and 100
+  through four visits from either side (on `757efdd` 10 of 12 on the second and fourth visits at
+  0), the farthest 0.70 away; a reach of 4 cells again is caught.
+- **"Seen leaving for 0.8 s"** was checked as "alpha over 0.5 at some moment 0.6 s in". Now from 6.2
+  s until it first falls to 0.5, at least 0.8 s (0.85 on every page), and in the render suite its
+  alpha at 7.0 s as well. The leave's fade from 6.4 s and a blink from 6.3 to 6.5 s are caught.
+- **The perched flower held from the knock** was checked with Petal density moved 3 s into the
+  visit; it is now moved at the knock, and a hold that starts at the flight's end or at the landing
+  is caught.
+- **The first knock's timing** separated rehearsal from none by about 9% on a clock that ticks in
+  0.1 ms. That the rehearsal ran is now read: the module counts the visit's code as it runs on any
+  skull (`ran()`), and before the first knock a page has run a visit, an accent and a clearing. The
+  cost is now the knock's frame against the interquartile mean of the sixty quiet frames before it,
+  under 5.0 for the better of three pages: as built 3.0 to 3.9 (a page alone 3.0 to 5.4 on a busy
+  machine), nine pages with no rehearsal 6.0 to 7.2 (6.9 to 8.2 ms). With the rehearsal left out the
+  read fails outright, and the time as well (6.02, the better of three).
+- **The small page's bold monarch** was checked only as a uniform's value. It is now read in pixels:
+  at 4.8 s into each of four visits its footprint's near-black pixels (veins and margin) 187 to 217
+  against 82 to 88 with the bold uniform held at 0 for a frame, and its pale ones (the spots) 0 or 1
+  against 25 to 32. The small page drawn as the 1920 page draws it is caught.
+- **The nozzle's bead** was a hand copy of the shader's formula. The raise is now written once in the
+  shaders' shared source (`iceRaise`, used by both vertex shaders), and the check reads every number
+  it uses from that source (`ICE_GLSL`, `ICE_BEGIN`, `GLOW_VERT` exported for it); the gloss's raise
+  taken out of the shader is caught. The figures (1.71 times the dry line, 1.48 the wet, 10.3 px) are
+  unchanged.
+- **The accent's puff** was sampled five times; now 150 accents back to back, 3 to 6 petals each, and
+  3 to 7 is caught.
+
 ## Final figures
 
-From the last full runs on the branch's last code, after the first review's round (`npm run
-verify`: 2110 of 2110, section `[26i]` 79 checks; `npm run verify:render`: 1390 of 1390 on its
-first run, the block 36 checks):
+From the last full runs on the branch's last code, after the second review's round (`npm run
+verify`: 2112 of 2112, section `[26i]` 81 checks; `npm run verify:render`: 1392 of 1392 on its
+third run (the first two failed only other scenes' timing checks on a busy machine: the lanterns'
+cost twice, the autumn ring's stillness and cost and the fireworks' cost once), the block 37
+checks, passing whole in all three):
 
 - **The skull.** 1.15 wide, 1.335 tall and 1.05 deep, turned 12 degrees; 130 icing lines on the 1920
   page and 66 on the small one (about 140 and 70 asked), 31862 and 14792 vertices; 1133 ligules in
@@ -251,17 +325,24 @@ first run, the block 36 checks):
 - **The temperature.** Of the face's deep colour beyond silence's, 1.00 warm under the recorded
   150 Hz voice and 0.20 under the 220 Hz voice (0.19 on the small page); music both halves alike
   (0.75), the cool pair's pixels of any colour 20 times silence's.
-- **The visit.** 58 of the path's 148 petals laid at 0.4 s, all by 0.8 s; the two petals at least
-  0.79 and 0.78 of a petal's width apart through the birth (the spike's 0.13); the monarch 76 px
-  across on the 1920 page at 4.8 s and 34 to 37 px on the small one through four visits, 82 to 86%
-  of it there over the backdrop; the face held in colour at 5.7 s (32381 pixels of deep colour, 32387
-  at 4.8 s) and drying from the chin up at 7.0 s (its lower half 8823 against silence's 7819, its
-  upper half 15981 against the hold's 16001).
+- **The visit.** 58 of the path's 148 petals laid at 0.4 s, all by 0.8 s, every slot of the path
+  filled from the bed at every Petal density on both pages (the farthest 0.70 away); the two petals
+  at least 0.79 and 0.78 of a petal's width apart through the birth (the spike's 0.13); the monarch
+  76 px across on the 1920 page at 4.8 s and 34 to 37 px on the small one through four visits, 82 to
+  86% of it there over the backdrop, drawn bold (187 to 217 near-black pixels against 82 to 88, its
+  pale spots 0 or 1 against 25 to 32); leaving from every flower it can perch on, seen for at least
+  0.85 s without a break under Node, its body never within 0.11 of the sugar, and on the canvas 0.39
+  to 1.27 of its perched footprint at 6.4 to 6.9 s on the 1920 page, 178 to 304 pixels on the small
+  one; the drift's petals each exactly as high as those under it raise it, whichever way they leave;
+  the face held in colour at 5.7 s (32381 pixels of deep colour, 32387 at 4.8 s) and drying from the
+  chin up at 7.0 s (its lower half 8823 against silence's 7819, its upper half 15981 against the
+  hold's 16001).
 - **The light.** At most two pulses in any second at the eyes, the crown, the tall left candle and
   the whole scene (at most 2 at the candle through a visit with peaks), no WCAG general or red
   flash.
-- **The cost.** Script and whole frame talking 0.96/2.27 ms, then script mean, 99th percentile and
-  whole frame through the visit 1.05/1.50/2.04 (Valentine's hearts beside it 0.70/1.68, then
-  0.77/1.00/1.71), on a machine shared with two other builds; 19 programs made on the first frame and
-  none after it; on a page opened afresh the first knock about 4 ms, 3.2 to 4.0 times the median
-  frame before it, the better of three pages (the spike's first knock 6.5 ms).
+- **The cost.** Script and whole frame talking 0.98/2.27 ms, then script mean, 99th percentile and
+  whole frame through the visit 1.07/1.40/2.18 (Valentine's hearts beside it 0.67/1.54, then
+  0.68/0.90/1.50), on a machine shared with two other builds and OBS; 19 programs made on the first
+  frame and none after it; on a page opened afresh the first knock about 4 ms, 3.0 to 3.9 times the
+  interquartile mean of the second before it, the better of three pages, a visit, an accent and a
+  clearing run before it (the spike's first knock 6.5 ms).

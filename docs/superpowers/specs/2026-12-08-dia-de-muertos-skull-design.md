@@ -188,10 +188,12 @@ visit. Times from the knock:
 - **5.9 to 8.4 s, the clearing.** The icing dries back to pastel from the chin up; the path loosens,
   its petals hopping back into the bed; the flames return to the voice.
 - **6.2 to 7.4 s, the leave-taking.** The monarch lifts off and flutters away to the upper right,
-  seen going for 0.8 s on every page, fading out well inside the canvas (and fading wherever its
-  wings' tips would near the canvas's faded edge, 0.85 to 0.9 of the way out, which outside the
-  leave-taking's end they never do). It turns at most 0.12 radians in a step, so its heading never
-  snaps.
+  seen going for 0.8 s on every page from every flower it perches on, fading out well inside the
+  canvas (and fading wherever its wings' tips would near the canvas's faded edge, 0.85 to 0.9 of the
+  way out, which outside the leave-taking's end they never do). From a flower left of the crown's
+  middle it comes forward as it lifts off (toward the viewer, and from a low one up as well), so it
+  crosses in front of the crown and the dome, never through them. It turns at most 0.12 radians in
+  a step, so its heading never snaps.
 - **8.4 s**: the voice is eased back in, and by 8.9 s it is answered fully again (0.8 s sooner than
   the brief, by the shortened hold).
 
@@ -281,10 +283,11 @@ handed to what the arithmetic dressed.
    with the freshest stretch behind it glossiest. Measured under Node in made-up quiet speech: a
    place being re-piped has one line under the hand at a time (15% of its lines on the mean; the
    spike's 100%), 4 hands going over the face at once on the median, and the tip, as the icing's
-   vertex shader raises it, 1.71 times the dry line on the median (1.62 to 1.71, tenth to ninetieth
-   percentile) and 1.48 times the wet line behind it, 10.3 px across on the 1920 page; in the render
-   suite, with the skull posed, what a front changes across a line at its tip is 1.33 times as wide
-   as 0.1 behind it on the median of the face's longest coloured lines.
+   vertex shaders raise it (`iceRaise`, its numbers read from the shader's own source), 1.71 times the
+   dry line on the median (1.62 to 1.71, tenth to ninetieth percentile) and 1.48 times the wet line
+   behind it, 10.3 px across on the 1920 page; in the render suite, with the skull posed, what a
+   front changes across a line at its tip is 1.33 times as wide as 0.1 behind it on the median of
+   the face's longest coloured lines.
 2. **The idle wave was faint**: a band 0.07 tall in the face map, only the lines of one temperature
    coloured, at 0.85. Now a band 0.14 tall at full strength with a wake 0.4 long drying below it,
    the leading temperature's lines at the most colour Pattern intensity allows and the other's at
@@ -301,19 +304,26 @@ handed to what the arithmetic dressed.
    bolder there (its white spots left out). Its frame there is 3.4 by 2.8 round the 1920 page's
    middle, so its wings stay clear of the canvas's faded top through its flight, its perch and its
    leave-taking. Measured in the render suite at 4.8 s into each of four visits at Camera drift
-   100: 34 to 37 px across as drawn (35 asked), 82 to 86% of it over the backdrop, still seen 0.6 s
-   into its leave-taking; under Node, seen whole from its birth to the end of its hold on every
-   visit at every drift, and leaving for at least 0.83 s.
+   100: 34 to 37 px across as drawn (35 asked), 82 to 86% of it over the backdrop, its near-black
+   pixels (veins and margin) 187 to 217 against 82 to 88 drawn as the 1920 page draws it and its
+   pale ones (the spots) 0 or 1 against 25 to 32; leaving, still seen (178 to 304 pixels at 6.4
+   and 6.9 s, its alpha 0.62 at 7.0 s); under Node, seen whole from its birth to the end of its hold
+   on every visit at every drift, its alpha over 0.5 for at least 0.85 s of its leave-taking, and
+   leaving from either outer head seen for 0.87 s without a break (its body clear of the sugar and
+   the crown).
 5. **The first knock cost one 6.5 ms frame**, its code running for the first time (laying the path
    2.9 ms of it). The bed's search grid is now made once with the bed, the path's slots are searched
    24 a step (11 steps for the 260 at Petal density 100, checked under Node), and `build()` runs the
-   visit's code once on the scene's own skull (which is then laid again). The first knock is not
-   quite like any other: measured in the render suite on a page opened afresh at Petal density
-   100, its longest frame of script, with the twelve after it, is about 4 ms, 3.2 to 4.0 times the
-   median frame before it, the better of three pages (a later knock's 1.5 to 1.9 ms); with no
-   rehearsal 7.3 to 8.3 ms, and with the slots all searched at the knock 5.5 to 5.9 ms. Running the
-   rehearsal four or twelve times instead of once took the first knock only to 3.4 to 4.3 ms, and
-   was left out.
+   visit's code once on the scene's own skull (which is then laid again); that it ran is read, not
+   timed: before the first knock the page has run a visit, an accent and a clearing (`ran()`). The
+   first knock is not quite like any other: measured in the render suite on a page opened afresh at
+   Petal density 100, its longest frame of script, with the twelve after it, is about 4 ms (3.1 to
+   5.6 ms), 3.0 to 3.9 times the interquartile mean of the second before it, the better of three
+   pages (3.0 to 5.4 a page on a busy machine; a later knock's 1.5 to 1.9 ms); with no rehearsal 6.9
+   to 10.6 ms (6.0 to 7.2 times over nine pages, and as low as 5.2 times in the review's runs on a
+   busy machine), and with the slots all searched at the knock 5.5 to 5.9 ms. Running the rehearsal
+   four or twelve times instead of once took the first knock only to 3.4 to 4.3 ms, and was left
+   out.
 6. **At 0.8 s into the knock the two petals were edge-on** and read as one shape: they rose closed
    with the body turned side-on to the camera. Now they open as a V with the body turned to look
    away from the camera, so the two are always seen apart. Measured under Node through the birth:
@@ -339,10 +349,13 @@ handed to what the arithmetic dressed.
   brief's frame the bed's front, the path and the monarch's way crossed the canvas's edge, and with
   the build's first (3.4 by 2.6 round (0, 0.75, 0)) the monarch's wings reached the canvas's faded
   top at its loop, as it perched on the higher heads and as it left, so it faded out there.
-- At Petal density 0 the path's 24 petals are taken from the bed's thin ring round the skull's base
-  and the candles' feet (lent for the visit, 16% of the ring), where the brief had the middle head
-  drop them: dropped from the crown they would fall the skull's whole height in the path's 0.12 s
-  hop, and the ring always lies near enough to fill every slot.
+- The path's petals are always taken from the bed, each slot the nearest bed petal shown within 0.9
+  of it: at Petal density 0 its 24 (12 on the small page) from the bed's thin ring round the skull's
+  base and the candles' feet (lent for the visit), where the brief had the middle head drop them.
+  Dropped from the crown they would fall the skull's whole height in the path's 0.12 s hop; the ring
+  lies near enough to fill every slot on either page at every Petal density, from either side
+  (checked under Node through four visits at 0, 1, 2, 3 and 100), and a slot with none near would
+  be left empty rather than filled from the crown.
 - The flames lean out to their sides as well as away from the viewer (a lean along the view alone
   cannot be seen from the camera).
 - The path's petals are a deeper orange (`#f26a04`, mixed 0.55) and 1.2 times as large, so the path
@@ -367,7 +380,11 @@ handed to what the arithmetic dressed.
 - The idle wave's strength moves at most 4 a second, so the mic switched on or off never takes it
   away or brings it in a frame.
 - The drift's ground is the petals lying on it: each raises its cell while it rests there and
-  lowers it again as it sinks.
+  lowers it again as it sinks or is taken back by the pool, and the petals that came to rest on it
+  come down as far, so none is left lying on nothing.
+- From a flower left of the crown's middle the monarch comes forward as it lifts off and crosses in
+  front of the crown and the dome on its way to the upper right (the brief's way), rather than
+  leaving to the upper left: flown straight to the upper right it went through the dome.
 
 ## Left alone, and known
 

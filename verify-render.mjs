@@ -8978,8 +8978,8 @@ async function main() {
     // (TimbreMuertos.ran(), counted in the visit's own code; the scene's own flag could be set with no rehearsal at all). Its cost: the
     // longest frame of script from the knock through the twelve frames after it (the path's slots filled a few at a time) against the
     // interquartile mean of the sixty frames of the second before it (the page's clock ticks in 0.1 ms, a tick a tenth of one frame: a
-    // median of them moved the ratio 9% a tick), the better of three pages. Measured on the build: 3.1 to 5.4 times it a page on a busy
-    // machine (3.5 to 5.6 ms), the better of three 3.1 to 3.9 (never over 4.0 in the review's runs); with no rehearsal 6.0 to 7.2 times over
+    // median of them moved the ratio 9% a tick), the better of three pages. Measured on the build: 3.0 to 5.4 times it a page on a busy
+    // machine (3.1 to 5.6 ms), the better of three 3.0 to 3.9 (never over 4.0 in the review's runs); with no rehearsal 6.0 to 7.2 times over
     // nine pages (6.9 to 8.2 ms; the review's as low as 5.2 times on a busy machine): under 5.0, the better of three, parts them.
     const knockFreshM = async () => {
       const pg = await ctxt.newPage();

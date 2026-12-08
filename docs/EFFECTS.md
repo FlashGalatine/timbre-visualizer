@@ -3960,18 +3960,18 @@ It follows Valentine's Day closely. It offers:
   progress by its share of their length (a dot as a line 0.03 long, `DOT_LEN`; `lineFront(g, a0,
   a1)`); the hand goes over the whole place in 1.6 times the brief's time for a line (`PIPE`,
   `FRONT`: 1.92 s in quiet talk, 0.64 s when loud, `placeTime`). At its tip rides the nozzle's bead,
-  rising 0.45 of the line (`TIP`), the freshest icing just behind it glossiest; behind it the line is
-  wet: deeper colour, glossy, raised 15%, with a soft glow in added light. No point of a line is
-  passed by a front more often than once each 0.6 s. Let go, the place dries back along the same
-  way in 2.5 s (`DRY`). `beatFronts(sk)`: each syllable a bead at the hand's tip, swelling to 1.3
-  times the line over 0.12 s and settling to 1.18 (`BEAD`), and a fresh gloss along a place
-  already wet. The border hears only the level, as a gentle gloss. `cascade(...)`: music's mirrored
-  fronts from the forehead flower down both sides on its beats, and an accent's down one side.
-  Measured under Node in made-up quiet speech: a place being re-piped has one line under the hand
-  at a time (15% of its lines on the mean), 4 hands going over the face at once on the median; the
-  tip as the icing's vertex shader raises it (its wetness, the bead and the freshest gloss) 1.71
-  times the dry line on the median (1.62 to 1.71, tenth to ninetieth percentile) and 1.48 times the
-  wet line behind it, 10.3 px across on the 1920 page.
+  rising 0.45 of the line (`TIP`), the freshest icing just behind it glossiest; behind it the line
+  is wet: deeper colour, glossy, raised 15%, with a soft glow in added light. No point of a line is
+  passed by a front more often than once each 0.6 s. Let go, the place dries back along the same way
+  in 2.5 s (`DRY`). `beatFronts(sk)`: each syllable a bead at the hand's tip, swelling to 1.3 times
+  the line over 0.12 s and settling to 1.18 (`BEAD`), and a fresh gloss along a place already wet.
+  The border hears only the level, as a gentle gloss. `cascade(...)`: music's mirrored fronts from
+  the forehead flower down both sides on its beats, and an accent's down one side. Measured under
+  Node in made-up quiet speech: a place being re-piped has one line under the hand at a time (15% of
+  its lines on the mean), 4 hands going over the face at once on the median; the tip as the icing's
+  vertex shaders raise it (`iceRaise`: its wetness, the bead and the freshest gloss, each number
+  read from the shader's own source) 1.71 times the dry line on the median (1.62 to 1.71, tenth to
+  ninetieth percentile) and 1.48 times the wet line behind it, 10.3 px across on the 1920 page.
 - **The idle wave and the passing sheen.** `idleStep(sk, how)`: with the mic off and Idle
   animation on, a wave of gloss climbs the face from chin to crown every 8 s in 3.6 s
   (`IDLE_WAVE`), warm and cool in turn, a band 0.14 high in the face map with a wake 0.4 long
@@ -3998,18 +3998,23 @@ It follows Valentine's Day closely. It offers:
   light round it, measured in the render suite: stood 1.4 tall rather than 0.9, the glow round the
   tall left candle 0.99 of the light and the flame's own pixels 1.01 times as bright on the mean
   (a glow held to one size would add a fifth less as the flame grows).
-- **The petals.** One pool of 4300 (`POOL`): the bed (`layBed`, up to 3500, ranked so the fewest
-  hug the skull's base and the candles' feet, filed once on a grid of 0.15 for the path's search),
+- **The petals.** One pool of 4300 (`POOL`): the bed (`layBed`, up to 3500, ranked so the fewest hug
+  the skull's base and the candles' feet, filed once on a grid of 0.15 for the path's search),
   falling petals, the drift at the foot and the path. `shed(sk, n, side, speed)`: from the heads
-  above the side being iced (music from both); in silence 0.25 of `SHED` a second (a petal every
-  4 s at Petal density 50), up to 5 × `SHED` a second when loud (5 a second at Petal density 50, 9
-  at 100, 20 times the silent rate); a loud syllable throws a handful of 4 to 8. `petalsStep(sk)`:
-  they tumble as curled cards, pushed off the skull, and lie in a drift that sinks after two
-  minutes (`SINK`); measured under Node, the drift 38 petals 10 s into made-up talk and 360 at 60 s
-  (its cap at 60). The drift's ground is what lies on it: each petal resting in a cell of its grid
-  raises it 0.0032 (2.4 times that on the small page), 0.05 at the most, and lowers it again as it
-  sinks or is taken (`DRIFT_G`, `driftRest`, `driftLeave`), so after a long talk new petals never
-  settle on a shelf left by sunk ones.
+  above the side being iced (music from both); in silence 0.25 of `SHED` a second (a petal every 4 s
+  at Petal density 50), up to 5 × `SHED` a second when loud (5 a second at Petal density 50, 9 at
+  100, 20 times the silent rate); a loud syllable throws a handful of 4 to 8. `petalsStep(sk)`: they
+  tumble as curled cards, pushed off the skull, and lie in a drift that sinks after two minutes
+  (`SINK`); measured under Node, the drift 38 petals 10 s into made-up talk and 360 at 60 s (its cap
+  at 60). The drift's ground is what lies on it: each petal resting in a cell of its grid raises it
+  0.0032 (2.4 times that on the small page), 0.05 at the most, and lowers it again as it sinks or is
+  taken (`DRIFT_G`, `driftRest`, `driftLeave`), so after a long talk new petals never settle on a
+  shelf left by sunk ones; and the petals that came to rest on one that goes come down as far (each
+  keeps how many of its cell's petals lie under it, `pUnder`), so none is left lying on nothing as
+  the oldest under it sink. Measured under Node after 130 s of loud talk (the cap sinking the
+  oldest), after 150 s of silence (sinking by age) and after five minutes at Petal density 100 (the
+  pool taking the oldest back), the ground is what lies on it, cell by cell, and each petal lies
+  exactly as high as those under it raise it.
 - **The visit.** `thump(sk, how)` is each peak the machine hears: a visit, or an accent while the
   visit is on or in the 10 s after the voice is answered again (`REST`; `accent`: a small draught, a
   short front down one side, the monarch's wings lifted, 3 to 6 petals off the crown; at most one
@@ -4018,34 +4023,44 @@ It follows Valentine's Day closely. It offers:
   front-left rim (`draughtU`, `frontU`: at the skull's foot at 0.5 s), each flame bowing as it
   passes; `layPath(sk)`, `assignSlots(sk)` and `pathStep(sk)`: the petals hop into a path 0.12 wide
   from the rim to the skull's foot as the front reaches each slot (measured under Node, 58 of 148
-  laid at 0.4 s, all by 0.8 s), lying flat, each slot taking the nearest bed petal shown (at Petal
-  density 0 its 24 come from the thin ring round the skull's base and the candles' feet, lent for
-  the visit; the middle head would drop petals only for a slot no bed petal is near, which the bed
-  always covers); `monarchStep(sk)`: born at 0.7 s from the two petals at
-  the path's rim end, rising as an open V with its body looking away from the camera, so the two are
-  always seen apart (at least 0.79 of a petal's width between their middles on the 1920 page, 0.78
-  on the small one, measured under Node; the spike's came to 0.13), unfolding by 1.2 s, its flight
-  up past the tall left candle and a loop over the crown (kept low on the small page, `LOOP_LOW`),
-  alighting at 2.7 s on the middle head, another grown head on each later visit (on the small page
-  always the outer side head on its path's side, its wings held up over the backdrop; there it is
-  3.2 times as large, at 1920 1.3, `MON`, its veins and margin bolder and its white spots left out),
-  the head it perches on held grown until it leaves whatever Petal density does, never turning more
-  than 0.12 radians in a step (`TURN_MOST`), three fans of 0.8 s from 3.9 s, leaving to the upper
-  right from 6.2 s and gone by 7.4 s, fading out as its wings' tips near the canvas's edge
-  (`EDGE_FADE`, 0.85 to 0.9 of the way out, which only the end of its leave-taking reaches):
-  measured under Node through four visits on each page at Camera drift 0, 50 and 100, it is seen
-  whole from its birth to the end of its hold and seen leaving for at least 0.83 s. `setStep(sk)`:
-  the icing matte over 0.4 s and the voice let go; the welcome's front
-  from the crown to the chin 2.7 to 3.9 s, all four colours at the most Pattern intensity allows;
-  the skull held so to 5.9 s (2 s, the owner's ruling, `T.HOLD1`); the clearing dries it from the
-  chin up 5.9 to 8.4 s and the path's petals hop home; the voice eased back in from 8.4 s and
-  answered by 8.9 s. With the mic turned off midway and Idle animation on the visit plays out; with
-  Idle animation off as well the skull stops where it is and goes on once the mic is back.
-- **The step.** `stepSkull(sk, how)` is one step of 1/60 s; `advance(sk, dt, how)` takes the
-  steps due, six at most. `createSkull(seed)` makes a skull from a seed (`SEED`); the same seed and
-  sound make the same skull to the last digit. `warmUp(sk)` lets the flames sway before the first
-  frame. `rehearse(sk)` runs the visit's code once on the scene's own skull as it is built (laid
-  again after), so that the first knock is not the first time it runs.
+  laid at 0.4 s, all by 0.8 s), lying flat, each slot taking the nearest bed petal shown within 0.9
+  of it (`SLOT_REACH`; at Petal density 0 its 24, 12 on the small page, come from the thin ring
+  round the skull's base and the candles' feet, lent for the visit): measured under Node, every slot
+  is filled from the bed on either page at Petal density 0, 1, 2, 3 and 100 through four visits from
+  either side, the farthest 0.70 from its slot (a slot with none near would be left empty; none is
+  ever dropped from the crown); `monarchStep(sk)`: born at 0.7 s from the two petals at the path's
+  rim end, rising as an open V with its body looking away from the camera, so the two are always
+  seen apart (at least 0.79 of a petal's width between their middles on the 1920 page, 0.78 on the
+  small one, measured under Node; the spike's came to 0.13), unfolding by 1.2 s, its flight up past
+  the tall left candle and a loop over the crown (kept low on the small page, `LOOP_LOW`), alighting
+  at 2.7 s on the middle head, another grown head on each later visit (on the small page always the
+  outer side head on its path's side, its wings held up over the backdrop; there it is 3.2 times as
+  large, at 1920 1.3, `MON`, its veins and margin bolder and its white spots left out), the head it
+  perches on held grown until it leaves whatever Petal density does, never turning more than 0.12
+  radians in a step (`TURN_MOST`), three fans of 0.8 s from 3.9 s, leaving to the upper right from
+  6.2 s and gone by 7.4 s (from a flower left of the crown's middle it comes forward as it lifts
+  off, and from a low one rises more, so it crosses in front of the crown and the dome, never
+  through them, `LEAVE_LEFT`), fading out as its wings' tips near the canvas's edge (`EDGE_FADE`,
+  0.85 to 0.9 of the way out, which only the end of its leave-taking reaches): measured under Node
+  through four visits on each page at Camera drift 0, 50 and 100, it is seen whole from its birth to
+  the end of its hold and its alpha stays over 0.5 for at least 0.85 s of its leave-taking; and
+  leaving from every flower it can perch on (all eleven on the 1920 and 1440 pages, the outer two on
+  the small one) it is seen for at least 0.85 s without a break, its body outside the sugar with the
+  camera's line to it clear of the sugar and the other heads and a third of its wing points seen at
+  least, its body never within 0.11 of the sugar. `setStep(sk)`: the icing matte over 0.4 s and the
+  voice let go; the welcome's front from the crown to the chin 2.7 to 3.9 s, all four colours at the
+  most Pattern intensity allows; the skull held so to 5.9 s (2 s, the owner's ruling, `T.HOLD1`);
+  the clearing dries it from the chin up 5.9 to 8.4 s and the path's petals hop home; the voice
+  eased back in from 8.4 s and answered by 8.9 s. With the mic turned off midway and Idle animation
+  on the visit plays out; with Idle animation off as well the skull stops where it is and goes on
+  once the mic is back.
+- **The step.** `stepSkull(sk, how)` is one step of 1/60 s; `advance(sk, dt, how)` takes the steps
+  due, six at most. `createSkull(seed)` makes a skull from a seed (`SEED`); the same seed and sound
+  make the same skull to the last digit. `warmUp(sk)` lets the flames sway before the first frame.
+  `rehearse(sk)` runs the visit's code once on the scene's own skull as it is built (laid again
+  after), so that the first knock is not the first time it runs; `ran()` is how often the visit's
+  code has run in the page on any skull (visits, accents, clearings), so a page can be shown to have
+  rehearsed before its first knock.
 - **What is drawn.** `createSheet()` is what `dress(out, sk)` fills: the icing's uniforms (each
   place's fronts and beads, the welcome and the clearing, the cascades, the idle wave, the sheen,
   the rest and wet colours, the look, the blanco sheen, the glow); the candles, the flames and the
@@ -4061,41 +4076,46 @@ It follows Valentine's Day closely. It offers:
   scene's to the last digit at every frame, and what three.js is handed is what it dressed. Of the
   face's deep colour beyond silence's, the recorded 150 Hz voice's is 1.00 warm and the 220 Hz
   voice's 0.20 (0.19 on the small page). The recorded music ices both halves alike (0.75 of each
-  other), the cool pair lighter than the warm (its pixels of any colour 20 times silence's, its
-  deep ones barely more): the colours are mixed over the white in linear light under a warm key, so
-  at music's 0.8 turquoise and violet come out mint and lilac where rose and marigold are deep.
-  Counted from every rendered frame at Candle flicker and Pattern intensity 100, over the eyes, the
-  crown, the tall left candle and the whole scene, the light pulses at most twice in any second in
-  quiet, loud talk, music, a visit with peaks and idle, with no WCAG general or red flash; the
-  flames' light (the point lights) 0.940 to 1.059 of its rest at every Candle flicker. At 4.8 s
-  into a visit the monarch is 76 px across on the 1920 page; on the 300x220 one, through four
-  visits at Camera drift 100, 34 to 37 px across (35 asked; the spike's 26), covering 445 to 517
-  pixels, 82 to 86% of it over the backdrop, always on the outer side head on its path's side, and
-  still seen 0.6 s into its leave-taking (alpha 0.98). The welcome holds the face in colour through
-  ruling 2's 2 s (32381 pixels of deep colour at 5.7 s, 32387 at 4.8 s, 13665 in silence) and is as
-  deep after the recorded 220 Hz voice as after the 150 Hz one (32360 pixels, 5604 of them cool,
-  each); at 7.0 s the clearing has dried the face's lower half back near silence's (8823, against
-  7819) while its upper half is still held (15981, against 16001). The skull posed with no time
-  passing: a front's tip on the face's longest coloured lines changes a run of pixels across the
-  line 1.33 times as wide as 0.1 behind it on the median (the nozzle's bead); a place half dried is
-  dry where the hand went first and wet where it went last (0.09 and 1.00 of the way from dry to
-  wet); the flames stood 1.4 tall rather than 0.9 add 0.99 of the glow's light round the tall left
-  candle and their own pixels are 1.01 times as bright on the mean.
+  other), the cool pair lighter than the warm (its pixels of any colour 20 times silence's, its deep
+  ones barely more): the colours are mixed over the white in linear light under a warm key, so at
+  music's 0.8 turquoise and violet come out mint and lilac where rose and marigold are deep. Counted
+  from every rendered frame at Candle flicker and Pattern intensity 100, over the eyes, the crown,
+  the tall left candle and the whole scene, the light pulses at most twice in any second in quiet,
+  loud talk, music, a visit with peaks and idle, with no WCAG general or red flash; the flames'
+  light (the point lights) 0.940 to 1.059 of its rest at every Candle flicker. At 4.8 s into a visit
+  the monarch is 76 px across on the 1920 page, and through four visits there (on heads 0, 7, 3 and
+  6) it is seen leaving: its footprint at 6.4, 6.65 and 6.9 s 0.39 to 1.27 of its perched footprint
+  (from head 6 it once flew through the dome, 0.00 to 0.02). On the 300x220 page, through four
+  visits at Camera drift 100, it is 34 to 37 px across (35 asked; the spike's 26), covering 445 to
+  517 pixels, 82 to 86% of it over the backdrop, always on the outer side head on its path's side,
+  drawn bold (187 to 217 near-black pixels of its footprint against 82 to 88 drawn as the 1920 page
+  draws it, its pale spots 0 or 1 against 25 to 32), and still seen leaving (178 to 304 pixels at
+  6.4 and 6.9 s, alpha 0.62 at 7.0 s). The welcome holds the face in colour through ruling 2's 2 s
+  (32381 pixels of deep colour at 5.7 s, 32387 at 4.8 s, 13665 in silence) and is as deep after the
+  recorded 220 Hz voice as after the 150 Hz one (32360 pixels, 5604 of them cool, each); at 7.0 s
+  the clearing has dried the face's lower half back near silence's (8823, against 7819) while its
+  upper half is still held (15981, against 16001). The skull posed with no time passing: a front's
+  tip on the face's longest coloured lines changes a run of pixels across the line 1.33 times as
+  wide as 0.1 behind it on the median (the nozzle's bead); a place half dried is dry where the hand
+  went first and wet where it went last (0.09 and 1.00 of the way from dry to wet); the flames stood
+  1.4 tall rather than 0.9 add 0.99 of the glow's light round the tall left candle and their own
+  pixels are 1.01 times as bright on the mean.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest: script and whole frame talking, then script mean, 99th percentile and whole frame
   through the visit, in ms: 0.96/2.27, then 1.05/1.50/2.04 (Valentine's hearts beside it 0.70/1.68,
-  then 0.77/1.00/1.71; measured on a machine shared with two other builds). Every
-  program is made on the first frame (19 at Petal density 100) and none after it, not at a knock.
-  The path's slots are searched 24 a step (`SLOT_CHUNK`; 11 steps for the 260 at Petal density 100),
-  and the visit's code is rehearsed as the scene is built: on a page opened afresh the first knock's
-  longest frame of script, with the twelve after it, is about 4 ms, 3.2 to 4.0 times the median
-  frame before it, the better of three pages (a later knock's 1.5 to 1.9 ms; with no rehearsal 7.3
-  to 8.3 ms, with the slots all searched at the knock 5.5 to 5.9 ms; the spike's first knock 6.5
-  ms). The first switch to the scene in an OBS session freezes the source while the scene is built
-  and its programs made: measured by the review in headless Edge on a fast GPU, about 3.7 to 4.0 s
-  on the 1920 page (some 0.4 s of geometry worked out, the rest making 23 programs on the first
-  frame) and about 2.9 s on the small one, the heaviest of the kit's scenes; each later switch about
-  0.3 s. Select it once before going live.
+  then 0.77/1.00/1.71; measured on a machine shared with two other builds). Every program is made on
+  the first frame (19 at Petal density 100) and none after it, not at a knock. The path's slots are
+  searched 24 a step (`SLOT_CHUNK`; 11 steps for the 260 at Petal density 100), and the visit's code
+  is rehearsed as the scene is built (before the first knock the page has run a visit, an accent and
+  a clearing, `ran()`): on a page opened afresh the first knock's longest frame of script, with the
+  twelve after it, is about 4 ms (3.1 to 5.6 ms), 3.0 to 3.9 times the interquartile mean of the
+  second before it, the better of three pages (a later knock's 1.5 to 1.9 ms; with no rehearsal 6.9
+  to 10.6 ms, 6.0 to 7.2 times and as low as 5.2 on a busy machine; with the slots all searched at
+  the knock 5.5 to 5.9 ms; the spike's first knock 6.5 ms). The first switch to the scene in an OBS
+  session freezes the source while the scene is built and its programs made: measured by the review
+  in headless Edge on a fast GPU, about 3.7 to 4.0 s on the 1920 page (some 0.4 s of geometry worked
+  out, the rest making 23 programs on the first frame) and about 2.9 s on the small one, the
+  heaviest of the kit's scenes; each later switch about 0.3 s. Select it once before going live.
 
 ## When Streamer.bot is away (the `offline` class)
 
