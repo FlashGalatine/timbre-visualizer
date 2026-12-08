@@ -241,8 +241,11 @@ spike's are the README's, measured the same way (each stop's mean colour along i
    spike's 0.86 to 1.14, the dark rim less), the reflections less bright (0.95, the spike's 1.25)
    over a little gold of their own, the colours pooled on them at half the spike's, and the
    veil ending just over the pot's mouth when the foot is in it. Lying coins lean their faces toward
-   the camera. Measured: every heap coin's middle gold on the canvas 3.8 s after a thump (hue 30 to 58,
-   saturation over 0.35; the check asks 80% of them, while talking too).
+   the camera. Measured at each drawn coin's middle on the canvas (gold: hue 30 to 58, saturation over 0.35,
+   lightness 0.3 to 0.92): the heap's 96% gold 3.8 s after a thump and 98% while talking, all 68
+   drawn then (the spilled ones in the clover too) 85%. A break that varied the coins' shades as the
+   spike's did was not caught by this measure (the plan's "Breaking it on purpose"); the heap was
+   looked at in a crop instead.
 5. **The clover** (low-poly in closeup, the dozing sprig a dark bow-tie). A finer leaflet (5 rings
    of 19 points, the spike's 4 of 13), and a folded leaflet's underside lit through (pale, as a leaf
    against the light). Measured: the dozing carpet's luminance 0.89 of the awake one's (the check asks
@@ -304,6 +307,8 @@ spike's are the README's, measured the same way (each stop's mean colour along i
   as the brief's "rain a little darker than white" asks.
 - **The ghost bow over a light page** is faint too (dE 7 to 10 in the scratch stills), as a ghost.
 - **The shower in steady talk** is nearer a loud phrase's than a quiet one's (above).
+- **A dry wall in a loud phrase** is near white under the key at 1.6 (seen in frames through loud
+  talk); the slower wetting keeps it dry for longer than the spike's rates did.
 - **The small page's stops** are 5.1 px, not 10 (above).
 - **The single points down the right leg** flicker as streaks cross them (8 pulses in a second at a
   single pixel); over any area the light pulses at most twice a second.

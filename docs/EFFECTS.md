@@ -4006,14 +4006,15 @@ offers:
   in any second over the pot, the bow and the whole canvas through talk and a thump; WCAG's general
   flashes 1, red 0. A run raises the right leg's light 1.43 times. The dozing clover is 0.89 of the
   awake clover's luminance. The squall darkens the wall to 0.35 of its dry luminance. At most 3
-  pixels are lit past the turf's left end in the squall. Nothing is lit at the canvas's edges on any
-  of the three pages through talk, music and two sun-showers with every setting at its most and the
-  camera drifting its furthest. Every program is made on the first frame (17 at Shamrock density
+  pixels are lit past the turf's left end in the squall. Nothing is lit at the canvas's edges on the
+  1920 and 1440 pages through talk, music and two sun-showers with every setting at its most and the
+  camera drifting its furthest, nor on the 300x220 page through talk and a sun-shower at Camera drift
+  100. Every program is made on the first frame (17 at Shamrock density
   100) and none after it.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (1458 plants, 110 coins spilling, the squall's 1200 streaks): script and whole frame
   talking, then script mean, 99th percentile and whole frame through the set piece, in ms:
-  0.96/2.19, then 1.01/1.50/2.34 (Valentine's hearts beside it 0.63/1.65, then 0.75/1.20/1.78);
+  1.05/2.77, then 1.15/1.90/2.73 (Valentine's hearts beside it 0.76/1.98, then 0.82/1.30/1.95);
   under Node a step and its dressing 0.75 ms on the mean through a sun-shower at the heaviest.
 
 ## When Streamer.bot is away (the `offline` class)
