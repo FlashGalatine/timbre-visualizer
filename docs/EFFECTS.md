@@ -3978,7 +3978,7 @@ Valentine's Day. It offers:
   old effect's, with their keys and any saved values.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (ten nest eggs, Bunny chance 100): script and whole frame talking, then script mean,
-  99th percentile and whole frame through the set piece, in ms: 1.05/2.34, then 1.01/1.60/2.30.
+  99th percentile and whole frame through the set piece, in ms: 1.07/2.17, then 1.03/1.40/2.08.
   Every program is made on the first frame (17) and none after it.
 
 ## When Streamer.bot is away (the `offline` class)
