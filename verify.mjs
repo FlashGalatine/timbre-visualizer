@@ -16004,15 +16004,23 @@ await import('./overlay/easter.js');
     const at60 = { stage: st.stage, courses: written(st).filter((n) => n > 0).length, n: st.written };
     ok(at10.stage === 0 && at10.courses === 1 && at60.stage >= 2 && at60.courses >= 3 && st.dips === at60.stage,
       'ten seconds of talk leave an ivory egg with one belt (' + at10.n + ' cells), a minute leaves it dyed ' + ['ivory', 'yellow', 'orange', 'red'][at60.stage] + ' (' + st.dips + ' dips, one each 16 s of writing) with belts in ' + at60.courses + ' courses round the voice\'s own');
-    const dips = [], s2 = mk(), v2 = voice(60 * 120, { pitch: () => 0.41, gap: 0 });
-    steps(s2, v2.length, along(v2), (s) => { if (dips[dips.length - 1] !== s.stage) dips.push(s.stage); });
-    ok(JSON.stringify(dips) === '[0,1,2,3]' && s2.stage === 3, 'the dips step ivory, yellow, orange, red and hold at red through two minutes of talk (' + dips.join(' ') + ')');
+    const dips = [], s2 = mk(), v2 = voice(60 * 120, { pitch: () => 0.41, gap: 0 }), dipAt = [];
+    steps(s2, v2.length, along(v2), (s) => { if (dips[dips.length - 1] !== s.stage) dips.push(s.stage); if (s.dips > dipAt.length) dipAt.push(s.written); });
+    ok(JSON.stringify(dips) === '[0,1,2,3]' && s2.stage === 3 && JSON.stringify(dipAt) === '[64,128,192]', 'the dips come each 64 cells of writing, 16 s (at ' + dipAt.join(', ') + ' cells), and step ivory, yellow, orange, red and hold at red through two minutes of talk (' + dips.join(' ') + ')');
     // an hour of talk with no knock: cells more than 3 minutes old wear away, so the egg keeps the last few minutes of the voice
     const s3 = mk(), v3 = voice(60 * 30, { pitch: (t) => 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(t / 37)) });
     let most = 0, oldest = 0;
     for (let k = 0; k < 120; k++) { steps(s3, v3.length, along(v3)); const now = E.phase(s3.clock, 1000); for (const q of cellsOf(s3)) { const a = ((now - q.t) % 1000 + 1000) % 1000; oldest = Math.max(oldest, a > 999 ? 0 : a); } most = Math.max(most, s3.DATA.length && written(s3).reduce((x, n) => x + n, 0)); }
     const share = written(s3).reduce((x, n) => x + n, 0) / (s3.nc * s3.ncell);
     ok(oldest <= 202 && share > 0.2 && share < 0.95, 'an hour of talk with no knock keeps the last few minutes of the voice: no cell older than ' + oldest.toFixed(0) + ' s (they wear away from 180 s and are gone by 200), ' + (100 * share).toFixed(0) + '% of the egg written at the end, never black mush');
+    // the wear's once-a-second pass never takes a cell just written (its stamp, kept as a 32-bit float, can read a hair after now)
+    const s4 = mk(), v4 = voice(60 * 40, { pitch: () => 0.41, gap: 0 }), lost = [];
+    steps(s4, v4.length, along(v4), (s, i) => { if (s.written > 0 && Math.floor(s.clock) !== Math.floor(s.clock - 1 / 60)) for (let c = 0; c < s.nc; c++) for (let k = 0; k < s.ncell; k++) { const o = E.at(s.hero, c, k, 2); if (!(s.DATA[o] > 0) && s.DATA[o + 3] !== 0) lost.push([i, c, k]); } });
+    // and the case itself: a cell written in the step the pass runs, at a time whose 32-bit stamp is a hair after it
+    const s5 = mk(), at524 = 524 + 4e-5, rows5 = new Float64Array(8).fill(0.5);
+    s5.clock = at524; E.writeCell(s5, s5.hero, 2, 5, rows5, 0.5, 0, 0, 0, E.phase(s5.clock, 1000), 1, 0.5, 0.5, 0.5); E.wearStep(s5);
+    const kept5 = s5.DATA[E.at(s5.hero, 2, 5, 2)] > 0, after5 = s5.DATA[E.at(s5.hero, 2, 5, 2) + 3] > E.phase(at524, 1000);
+    ok(lost.length === 0 && s4.written > 100 && after5 && kept5, 'the wear\'s once-a-second pass never takes a cell that was just written (' + lost.length + ' taken in 40 s of talk, ' + s4.written + ' cells written; one written at ' + at524 + ' s, its stamp read back a hair after it, kept)');
   }
 
   // MUSIC, SILENCE, IDLE ANIMATION
@@ -16084,9 +16092,10 @@ await import('./overlay/easter.js');
   // PEAKS: accents, the rest, the next reveal, the mic opening
   {
     const st = mk(); E.thump(st);
-    const res = [];
-    for (let k = 0; k < 24; k++) { steps(st, 30, how()); res.push(E.thump(st)); }
-    ok(res.every((r) => r === false) && st.accents === 6 && st.accentsHeld === 18 && st.reveals === 1, 'peaks while the set piece is on are accents, at most one each 1.5 s and six to a set piece and its rest (' + st.accents + ' of 24 peaks heard, ' + st.accentsHeld + ' held)');
+    const res = [], accAt = [];
+    for (let k = 0; k < 30; k++) { steps(st, 21, how()); const was = st.accents; res.push(E.thump(st)); if (st.accents > was) accAt.push(st.clock); }
+    let accGap = Infinity; for (let k = 1; k < accAt.length; k++) accGap = Math.min(accGap, accAt[k] - accAt[k - 1]);
+    ok(res.every((r) => r === false) && st.accents === 6 && st.accentsHeld === 24 && st.reveals === 1 && accGap >= 1.5 - 1e-9, 'peaks while the set piece is on are accents, at most one each 1.5 s (the nearest two ' + accGap.toFixed(2) + ' s apart) and six to a set piece and its rest (' + st.accents + ' of 30 peaks 0.35 s apart heard, ' + st.accentsHeld + ' held)');
     const s2 = mk(); E.thump(s2); steps(s2, Math.round(9.2 * 60), how());
     const cellsBefore = cellsOf(s2).filter((q) => q.motif === 3).length;
     const v = voice(60 * 3, { pitch: () => 0.41, gap: 0 }); steps(s2, v.length, along(v));
@@ -16098,8 +16107,14 @@ await import('./overlay/easter.js');
     // the real machine, by DNA's rule: no peak heard in the first 0.4 s the mic is on
     const s3 = mk(), m = HXe.createShatter({ random: HXe.rng(5) }), ask = { now: 0, dt: STEP, live: true, peak: 0, threshold: HXe.threshold(50), reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: () => [{ cx: 500, cy: 500 }] };
     const heard = [];
-    for (let i = 0; i < 90; i++) { ask.now += 1000 / 60; ask.peak = i === 10 || i === 60 ? 1 : 0; const e = E.heedMachine(s3, m, ask); if (e === 'shatter' || e === 'jostle') heard.push(i); }
-    ok(JSON.stringify(heard) === '[60]' && s3.reveals === 1, 'a peak in the first 0.4 s the mic is on is not heard (one at 0.17 s is not, one at 1 s brings the reveal: heard at ' + heard.join() + ')');
+    const fr3 = (i, live, peak) => { ask.now += 1000 / 60; ask.live = live; ask.peak = peak; const e = E.heedMachine(s3, m, ask); if (e === 'shatter' || e === 'jostle') heard.push(i); };
+    for (let i = 0; i < 180; i++) fr3(i, true, 0.05);                                  // three seconds of the mic on, quiet
+    for (let i = 180; i < 240; i++) fr3(i, false, 1);                                  // a second with the mic off (peaks not heard)
+    for (let i = 240; i < 300; i++) fr3(i, true, i === 252 ? 1 : 0.05);               // back on: a pop 0.2 s on
+    for (let i = 300; i < 400; i++) fr3(i, true, i === 360 ? 1 : 0.05);                 // and a thump 2 s on: heard
+    E.micOpening();                                                                   // the mic asked for again, on all along
+    for (let i = 400; i < 500; i++) fr3(i, true, i === 406 ? 1 : i === 480 ? 1 : 0.05); // a pop 0.1 s after: not heard; a peak 1.3 s after: an accent
+    ok(JSON.stringify(heard) === '[360,480]' && s3.reveals === 1 && s3.accents === 1, 'a peak in the first 0.4 s the mic is on is not heard (a pop 0.2 s after the mic comes back is not, nor one 0.1 s after it is asked for again with it on all along; a thump 2 s after it comes back brings the reveal, a peak later an accent: heard at frames ' + heard.join() + ')');
     // the mic off midway: with Idle animation on the set piece plays out; with both off no step is taken (the scene's update takes none)
     const s4 = mk(); E.thump(s4); steps(s4, 120, how()); steps(s4, Math.round(8 * 60), how({ mic: false, idle: true }));
     ok(s4.piece === E.NONE && s4.resumes === 1, 'with the mic turned off midway and Idle animation on, the set piece plays out');
