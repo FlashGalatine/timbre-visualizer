@@ -15957,15 +15957,22 @@ await import('./overlay/shamrocks.js');
     const onCircle = (B2, p) => Math.abs(Math.hypot(p[0] - B2.C[0], p[1] - B2.C[1]) - B2.R);
     S.bowOf(fd, 0.05, WIDE, B);
     const offC = Math.max(onCircle(B, pt(B.feet[0], B.feet[1])), onCircle(B, pt(B.feet[2], B.feet[3])), onCircle(B, pt(B.crown[0], B.crown[1])));
-    // the pot's right rim and its mouth on the picture
-    S.project(pr, fd.potP[0] + S.POT_R, fd.potP[1] + 0.2, fd.potP[2], 0.05, WIDE, 0); const rimX = pr[0] * WIDE;
+    // the pot's mouth on the picture
     S.project(pr, fd.potP[0], fd.potP[1] + S.POT_H + 0.03, fd.potP[2], 0.05, WIDE, 0); const mouth = [pr[0] * WIDE, pr[1]];
-    const offRight = B.feet[2] - rimX, offWidth = B.feet[2] - mouth[0];
+    // in ordinary talk the right foot's middle is just off the pot: right of the pot's drawn outline (its lathe, every way round) where it
+    // crosses the foot's height on the picture, in canvas pixels, on both pages, as the camera drifts at Camera drift 50 (0.12 radians
+    // either way) and at 100 (0.24)
+    const clearOf = (small, orbit) => { const f = S.createField(S.SEED); if (small) S.layOut(f, 1); const asp = small ? 2 : WIDE, per = small ? 65 : 312, Bf = S.bowOf(f, orbit, asp, S.createBow()), P = f.potP, pk = f.potK, prof = S.POT_PROFILE;
+      let edge = -Infinity; for (let k = 1; k < prof.length; k++) for (let s2 = 0; s2 <= 20; s2++) { const r = (prof[k - 1][0] + (prof[k][0] - prof[k - 1][0]) * s2 / 20) * pk, y = (prof[k - 1][1] + (prof[k][1] - prof[k - 1][1]) * s2 / 20) * pk;
+        for (let a = 0; a < 720; a++) { const t = a * Math.PI / 360; S.project(pr, P[0] + r * Math.cos(t), P[1] + y, P[2] + r * Math.sin(t), orbit, asp, small); if (Math.abs(pr[1] - Bf.feet[3]) < 0.6 / per) edge = Math.max(edge, pr[0] * asp); } }
+      return (Bf.feet[2] - edge) * per; };
+    const clear50 = [false, true].map((small) => Math.min(...[-0.12, -0.06, 0, 0.06, 0.12].map((o) => clearOf(small, o)))), clearRest = [false, true].map((small) => clearOf(small, 0)), clear100 = [false, true].map((small) => clearOf(small, -0.24));
+    const offWidth = B.feet[2] - mouth[0];
     fd.footK = 1; const B1 = S.bowOf(fd, 0.05, WIDE, S.createBow());
     const inMouth = Math.hypot(B1.feet[2] - mouth[0], B1.feet[3] - mouth[1]);
     // the left foot: behind the wall (its depth beyond the wall's at that place on the picture)
-    ok(offC < 1e-9 && B.phiL > B.phiR && B.phiL - B.phiR < 1.15 * Math.PI && offRight > 0 && inMouth < 1e-9 && B.zL > B.zR,
-      'the bow is a fixed circle on the picture through its left foot (in the field beyond the wall, further from the camera than its right), its crown and its right foot (each on it within ' + offC.toExponential(1) + '), over the top from left to right; in ordinary talk its right foot stands ' + offRight.toFixed(3) + ' of the picture\'s half-height to the right of the pot\'s rim (' + offWidth.toFixed(3) + ' from its mouth); moved by the thump it is in the pot\'s mouth');
+    ok(offC < 1e-9 && B.phiL > B.phiR && B.phiL - B.phiR < 1.15 * Math.PI && clear50.every((c) => c >= 1) && inMouth < 1e-9 && B.zL > B.zR,
+      'the bow is a fixed circle on the picture through its left foot (in the field beyond the wall, further from the camera than its right), its crown and its right foot (each on it within ' + offC.toExponential(1) + '), over the top from left to right; in ordinary talk its right foot\'s middle stands just off the pot, right of its drawn outline by ' + clearRest.map((c) => c.toFixed(1)).join(' and ') + ' px on the 1920 and the small page with the camera at rest, at least ' + clear50.map((c) => c.toFixed(1)).join(' and ') + ' px as it drifts at Camera drift 50 (' + clear100.map((c) => c.toFixed(1)).join(' and ') + ' px at 100\'s furthest swing; the band\'s inner half passes behind the pot) and ' + offWidth.toFixed(3) + ' of the picture\'s half-height right of its mouth; moved by the thump it is in the pot\'s mouth');
     const c150 = S.crownOf(0.41), c220 = S.crownOf(0.745);
     fd.footK = 0; fd.crownH = c150; const lowB = S.bowOf(fd, 0, WIDE, S.createBow()); fd.crownH = c220; const highB = S.bowOf(fd, 0, WIDE, S.createBow());
     ok(near(c150, 1.37, 1e-9) && near(c220, 2.04, 1e-9) && S.crownOf(0) === 1.2 && S.crownOf(1) === 2.3 && near(S.crownOf(0.575), 1.7, 1e-12) && Math.round(S.leadOf(0.41)) === 1 && Math.round(S.leadOf(0.745)) === 4 && S.leadOf(0) === 0 && near(S.leadOf(1), 6.05, 1e-12)
@@ -15986,6 +15993,18 @@ await import('./overlay/shamrocks.js');
     const paleBlue = lumOf(C1, 18), blueTint = lumOf(S.stopTints(0.6, new Float64Array(24)), 18);
     ok(tintOk && blueTint < 0.6 * paleBlue,
       'the veil\'s tint for each stop is the stop\'s own hue at no more than its own luminance and never over 0.22 (a grey of at most 0.1 at Rainbow saturation 0, the fogbow\'s rain): so a pastel stop is not a pale one over a light page (blue\'s tint ' + blueTint.toFixed(3) + ' in luminance where its light is ' + paleBlue.toFixed(3) + ' at saturation 60)');
+    // the double rainbow: the secondary stands at 1.27 times the radius, or further out where the band is wide, so that a darker band at
+    // least 0.35 of the first's width always lies between them (what the shader is handed: the secondary's radius as a share of the first's)
+    const doubles = [];
+    for (const sat of [0, 0.6, 1]) for (const when of ['music', 'thump']) {
+      const f = mk(how({ sat, drift: 0 }));
+      if (when === 'music') steps(f, 600, along(sound('music', 600, { sat, drift: 0 })));
+      else { steps(f, 180, along(sound('low', 180, { sat, drift: 0 }))); S.thump(f); steps(f, 3.8 * 60, how({ sat, drift: 0 })); }
+      const sh = S.dress(S.createSheet(), f), R = sh.bowC[2], W = sh.bowC[3], k2 = sh.bowG ? sh.bowG[0] : S.BOW.R2;
+      doubles.push({ sat, when, k2, gap: (k2 * R - 0.5 * W * (S.BOW.W2 || 1.1) - (R + 0.5 * W)) / W, sec: sh.bowA[3], dark: sh.bowE[0] });
+    }
+    ok(doubles.every((d) => d.k2 >= 1.27 - 1e-12 && d.gap >= 0.35 - 1e-9 && d.sec > 0.2 && d.dark > 0.85) && doubles.some((d) => d.k2 < 1.35),
+      'the double rainbow: the secondary stands outside the first at ' + doubles.map((d) => d.k2.toFixed(2)).join(', ') + ' times its radius (music and 3.8 s after a thump, at Rainbow saturation 0, 60 and 100), so the darker band between them is ' + doubles.map((d) => d.gap.toFixed(2)).join(', ') + ' of the first\'s width');
   }
 
   // THE EAR
@@ -16017,13 +16036,37 @@ await import('./overlay/shamrocks.js');
     steps(f3, 170, how());
     const held = f3.pitch;
     steps(f3, 600, how());
-    ok(near(first, 0.8, 1e-9) && oneSec === 0.8 && near(held, 0.8, 1e-12) && Math.abs(f3.pitch - 0.5) < 0.01 && near(S.PITCH_RATE, 0.8, 0),
-      'the pitch is weighed together over its first 0.1 s and then followed at 0.8 a second, held through a pause (' + held.toFixed(3) + ' after 2.8 s of silence), and eased to the middle after 3 s without a voice (' + f3.pitch.toFixed(3) + ' ten seconds later)');
+    ok(near(first, 0.8, 1e-9) && oneSec === 0.8 && near(held, 0.8, 1e-12) && Math.abs(f3.pitch - S.CROWN.at) < 0.01 && near(S.PITCH_RATE, 0.8, 0),
+      'the pitch is weighed together over its first 0.1 s and then followed at 0.8 a second, held through a pause (' + held.toFixed(3) + ' after 2.8 s of silence), and eased to the middle (the pitch of the middle crown, ' + S.CROWN.at + ') after 3 s without a voice (' + f3.pitch.toFixed(3) + ' ten seconds later)');
+    // a long silence with the mic on eases the bow back to the middle height, whichever voice it last heard (as music and Idle animation do)
+    const rested = ['low', 'high'].map((kind) => { const f = mk(how()); steps(f, 600, along(sound(kind, 600))); steps(f, 1200, how()); return f.crownH; });
+    ok(rested.every((c) => Math.abs(c - S.CROWN.mid) < 0.01),
+      'after a 150 Hz voice and after a 220 Hz voice, twenty seconds of silence with the mic on leave the crown at the middle height (' + rested.map((c) => c.toFixed(3)).join(' and ') + ', the middle ' + S.CROWN.mid + ')');
     const f4 = mk(how()), f5 = mk(how());
     steps(f4, 900, along(sound('high', 900)));
     steps(f5, 900, along(sound('music', 900)));
     ok(f4.voiceK > 0.99 && f4.crownWant > 1.95 && Math.round(f4.lead) === 4 && f5.voiceK < 0.01 && near(f5.crownWant, 1.7, 1e-9) && near(f5.secMusic, 0.45 * f5.music, 1e-12) && f5.secMusic > 0.4 && f5.music > 0.9,
       'a voice is told from music by the kit\'s clearness: the made-up 220 Hz voice holds a tall bow (' + f4.crownWant.toFixed(2) + ') led by green; music has no pitch, the crown at the middle (1.7) and no stop leading, and the secondary bow stands at ' + f5.secMusic.toFixed(2) + ' (0.45 of the primary)');
+  }
+
+  // THE STOPS ARE THE VOICE'S SHAPE: each row sets its stop's strength (0.25 to 1) and its share of the band (0.7 to 1.4 of an even
+  // share), the lead stop 1.4 times as wide and bright (its strength at most 1.25), followed up at 4 a second and down at 1.2
+  {
+    const f = mk(how({ drift: 0 })), rows = [1, -1, 0, 0.5, -0.5, 0, 0, 0], h = how({ drift: 0 });
+    const put = (leadK, pitch) => { for (let b = 0; b < 8; b++) f.rows[b] = rows[b]; f.voiceK = 1; f.leadK = leadK; f.pitch = pitch; };
+    const st0 = Array.from(f.stopS), wantS = rows.map((r) => Math.min(1, Math.max(0.25, 0.62 + 0.45 * r))), wantW = rows.map((r) => Math.min(1.4, Math.max(0.7, 1 + 0.45 * r)));
+    put(0, 0.5); S.lookStep(f, h);
+    const one = st0.every((s, i) => near(f.stopS[i], s + (wantS[i] - s) * (1 - Math.exp(-(wantS[i] > s ? 4 : 1.2) / 60)), 1e-12));
+    for (let i = 0; i < 900; i++) { put(0, 0.5); S.lookStep(f, h); }
+    const wsum = wantW.reduce((a, v) => a + v, 0), shares = Array.from({ length: 8 }, (_, i) => f.stopE[i + 1] - f.stopE[i]);
+    const settled = wantS.every((v, i) => near(f.stopS[i], v, 1e-6)) && wantW.every((v, i) => near(shares[i], v / wsum, 1e-6));
+    // the lead: a pitch whose lead is stop 3 (row 0.5), then stop 0 (row 1, its strength held to 1.25)
+    for (let i = 0; i < 900; i++) { put(1, (3 + S.LEAD[1]) / S.LEAD[0]); S.lookStep(f, h); }
+    const lead3 = f.stopS[3], share3 = f.stopE[4] - f.stopE[3], widest3 = shares.every((v, i) => i === 3 || f.stopE[i + 1] - f.stopE[i] < share3);
+    for (let i = 0; i < 900; i++) { put(1, S.LEAD[1] / S.LEAD[0]); S.lookStep(f, h); }
+    const lead0 = f.stopS[0];
+    ok(one && settled && near(lead3, 0.845 * 1.4, 1e-4) && widest3 && near(lead0, 1.25, 1e-4),
+      'the bow\'s stops are the voice\'s shape: a row of +1 gives its stop strength 1 and 1.4 of an even share, -1 gives 0.25 and 0.7 (the stops always fill the band), followed up at 4 a second and down at 1.2 (one step to the last digit); the lead stop is 1.4 times as bright (' + lead3.toFixed(3) + ' for a row of 0.5) and the widest, its strength held to 1.25');
   }
 
   // THE LEVEL, THE SHOWER, THE CLOVER AND THE WALL
@@ -16034,6 +16077,12 @@ await import('./overlay/shamrocks.js');
     steps(still, 600, how());
     ok(near(still.key, 0.55, 1e-3) && near(still.bow, 0.1, 1e-6) && still.rn === 40 && quiet.bow > 0.4 && quiet.bow < 0.5 && quiet.rainWant > 130 && quiet.rainWant < 175 && near(loud.key, 1.6, 1e-3) && near(loud.bow, 1, 1e-3) && near(loud.bowW, 1.15, 1e-3) && near(loud.rainWant, 500, 1e-9) && loud.warm > 0.95,
       'the level is the sun and the syllables the shower: in silence a drizzle of ' + still.rn + ' streaks, the key at 0.55 and the bow a ghost at ' + still.bow.toFixed(2) + ' (the owner\'s 0.1); quiet talk ' + Math.round(quiet.rainWant) + ' streaks and the bow at ' + quiet.bow.toFixed(2) + '; a loud phrase ' + Math.round(loud.rainWant) + ', the key at 1.6 and warm, the bow full and 1.15 times as wide');
+    // whatever the scene reads as silence holds the ghost: a mic's steady noise floor (no gate on the kit's level) through the kit's
+    // envelope, half a minute of it, leaves the bow at 0.1 wherever the clover still sleeps
+    const floorAt = (raw) => { const f = mk(how()), env = KIT.createEnvelope(); for (let i = 0; i < 1800; i++) { const a = env.step(raw, 100000 + i * 1000 / 60, STEP, true); S.stepField(f, how({ level: a.level, flame: a.flame, slow: a.slow, kick: a.kick, burst: a.burst, beat: a.beat })); } return f; };
+    const floors = [0, 0.02, 0.04, 0.06].map((raw) => { const f = floorAt(raw); return { raw, bow: f.bow, doze: f.doze, key: f.key }; });
+    ok(floors.every((x) => Math.abs(x.bow - 0.1) < 1e-3 && x.doze > 0.6 && x.key < 0.551) && floorAt(0.07).doze < 0.05,
+      'a mic\'s noise floor is silence to the bow as to the clover: at a steady level of ' + floors.map((x) => x.raw).join(', ') + ' (the kit\'s level has no gate) the bow stays a ghost (' + floors.map((x) => x.bow.toFixed(3)).join(', ') + ') while the clover dozes; at 0.07 the clover wakes');
     // a third of the streaks on the small page
     const sm = mk(how(), true); steps(sm, 600, how({ level: 0.95, flame: 0.95, slow: 0.9, burst: 1 }));
     let voiceN = 0, voiceB = 0; for (let i = 0; i < sm.rn; i++) if (sm.R[i * S.RF + S.RKIND] === S.VOICE_RAIN) voiceN++; for (let i = 0; i < loud.rn; i++) if (loud.R[i * S.RF + S.RKIND] === S.VOICE_RAIN) voiceB++;
@@ -16125,7 +16174,7 @@ await import('./overlay/shamrocks.js');
     const at = (t) => log.find((x) => x.t >= t - 1e-9);
     const stagesSeen = log.map((x) => x.stage).filter((v, i, a) => v !== a[i - 1]).join();
     const glowRises = rises(log.map((x) => x.glow)), luckRises = rises(log.map((x) => x.luck)), sunMono = log.filter((x) => x.sun < 90).every((x, i, a) => i === 0 || x.sun >= a[i - 1].sun);
-    ok(stagesSeen === 'squall,downpour,sunbreak,spring,found,clearing,none' && at(0.5).rn > 1100 && at(1.3).key < 0.42 && at(0.6).foot === 1 && at(0.6).bow < 0.2 && at(1.5).key === 2 && at(1.79).draw === 0 && at(2.2).draw > 0.3 && at(2.2).draw < 0.7 && at(2.65).draw === 1
+    ok(stagesSeen === 'squall,downpour,sunbreak,spring,found,clearing,none' && at(0.5).rn > 1100 && at(1.3).key < 0.42 && at(0.5).foot === 0 && at(0.65).foot === 1 && at(0.6).bow === 0 && at(1.5).key === 2 && at(1.79).draw === 0 && at(2.2).draw > 0.3 && at(2.2).draw < 0.7 && at(2.65).draw === 1
       && at(2.55).glow === 0 && at(2.95).glow > 0.999 && at(3.65).sec > 0.29 && at(3.39).luck === 0 && at(4.05).luck === 1 && at(5.1).out === 40 && at(9.1).out === 0 && at(9.1).foot === 0 && at(9.6).stage === 'none' && at(9.6).answer === 1 && glowRises === 1 && luckRises === 1 && sunMono,
       'a thump brings the sun-shower: the squall\'s front crosses in 0.6 s (' + at(0.5).rn + ' streaks), the light dims to 0.4 and the bow drains while its foot is moved onto the pot; the sun breaks from the left at 1.4 s (its front only ever moving on), the bow is drawn from its left foot 1.8 to 2.6 s, the gold lights at 2.6 s (rising once), ' + fd.spilled + ' coins spill from 2.7 s and lie in the clover, the secondary bow comes in, the luck unfolds 3.4 to 4.0 s (once), and over the clearing the coins sink and the foot steps back off the pot; the voice is answered again at 9.5 s (' + stagesSeen + ')');
     const g0 = run(0).fd.spilled, g100 = run(100).fd.spilled;
@@ -16156,6 +16205,23 @@ await import('./overlay/shamrocks.js');
     const restBig = restOn(false), restSmall = restOn(true);
     ok(restBig.n > 400 && restSmall.n > 400 && restBig.low >= 0.8 - 1e-9 && restSmall.low >= 0.8 - 1e-9,
       'the spilled coins come to rest on the solid turf, never on its feathered rim or the bare page: at Gold rate 100, four sun-showers on each page, the turf under the ' + restBig.n + ' and ' + restSmall.n + ' lying coins is at least ' + restBig.low.toFixed(2) + ' and ' + restSmall.low.toFixed(2) + ' of itself (' + restBig.under + ' and ' + restSmall.under + ' under 0.8)');
+    // the bow drains away under the squall, and only once nothing of it is drawn is its right foot moved onto the pot's mouth: what the
+    // shader is handed (the strength drawn, the right foot on the picture) never jumps, after quiet talk or loud (the camera held still)
+    const drains = [0.5, 0.95].map((loud) => {
+      const f = mk(how({ drift: 0 })), sh = S.createSheet(); steps(f, 240, along(sound('low', 240, { loud, drift: 0 })));
+      S.thump(f);
+      let fall = 0, movedDrawn = 0, moved = 0, gone = -1, prev = null;
+      for (let i = 0; i < 2.4 * 60; i++) {
+        S.stepField(f, how({ drift: 0 })); S.dress(sh, f);
+        const drawn = sh.bowA[2] * sh.bowD[0], foot = [sh.bowC[0] + sh.bowC[2] * Math.cos(sh.bowA[0]), sh.bowC[1] + sh.bowC[2] * Math.sin(sh.bowA[0])];
+        if (prev) { fall = Math.max(fall, prev.drawn - drawn); if (Math.hypot(foot[0] - prev.foot[0], foot[1] - prev.foot[1]) > 1e-9) { moved++; if (Math.max(drawn, prev.drawn) > 1e-6) movedDrawn++; } }
+        if (gone < 0 && drawn < 1e-6) gone = f.clock - f.thumpAt;
+        prev = { drawn, foot };
+      }
+      return { loud, fall, moved, movedDrawn, gone };
+    });
+    ok(drains.every((d) => d.fall < 0.06 && d.moved > 0 && d.movedDrawn === 0 && d.gone > 0.3 && d.gone <= S.T.FRONT),
+      'under the squall the bow drains away (the strength drawn falls at most ' + Math.max(...drains.map((d) => d.fall)).toFixed(3) + ' a step, and is gone ' + drains.map((d) => d.gone.toFixed(2)).join(' and ') + ' s after the knock, after quiet talk and loud); only then, with nothing of it drawn, is its right foot moved onto the pot\'s mouth (' + drains.map((d) => d.movedDrawn).join(' and ') + ' steps of it moving while any of it was drawn)');
     // the squall soaks each stone as its front passes; the shower passes off to the right and steam rises behind it
     let steamSeen = 0; const sf = mk(how()); S.thump(sf); steps(sf, 7 * 60, how(), (q) => { let n = 0; for (let j = S.SPLASH_POOL; j < S.SPOOL; j++) if (q.spA[4 * j + 3] > 0) n++; steamSeen = Math.max(steamSeen, n); });
     const soaked = (() => { const f = mk(how()); S.thump(f); steps(f, 45, how()); let n = 0, all = 0; for (let i = 0; i < f.stones; i++) if (f.stoneKind[i] !== S.HEARTING) { all++; if (f.wet[i] >= 0.9) n++; } return n / all; })();
@@ -16247,8 +16313,11 @@ await import('./overlay/shamrocks.js');
       'with the mic off and Idle animation on a light shower comes and goes every 9 s (crests ' + crests.map((c) => c.toFixed(2)).join(', ') + ' s), a wave of strength runs through the stops every 6 s, a coin hops every 5 s or so (' + hopsAt.length + ' in 36 s, none at Gold rate 0), and no sun-shower comes');
     const sm = mk(how(), true), B = S.bowOf(sm, 0, 2, S.createBow()), bb = mk(how()), BB = S.bowOf(bb, 0, 2, S.createBow());
     const sheet = S.dress(S.createSheet(), sm);
-    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && near(S.BOW.secSmall, 0.5, 0),
-      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, the supernumeraries are left out and the secondary bow is half as strong');
+    // the secondary, in music on both pages: on the small page there is no room for it outside a band 2.1 times as wide, below the rain's top
+    const musicOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 600, along(sound('music', 600, { aspect: small ? 2 : WIDE }))); return { sec: f.sec, sent: S.dress(S.createSheet(), f).bowA[3] }; };
+    const muBig = musicOn(false), muSmall = musicOn(true);
+    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && muSmall.sec > 0.4 && muSmall.sent === 0 && near(muBig.sent, 0.7 * muBig.sec, 1e-12) && muBig.sent > 0.28,
+      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, and the supernumeraries and the secondary bow are left out (in music the secondary is handed the shader at ' + muBig.sent.toFixed(2) + ' on the 1920 page and ' + muSmall.sent + ' on the small one)');
     // the field as made is the field laid again; the same seed makes the same field
     const a1 = mk(how()), a2 = mk(how());
     steps(a1, 400, along(sound('low', 400))); steps(a2, 400, along(sound('low', 400)));
@@ -16372,14 +16441,14 @@ await import('./overlay/shamrocks.js');
 
   // THE DESIGN'S NUMBERS
   {
-    const numbers = { FOV: S.FOV, PITCH: S.PITCH, SEED: S.SEED, SHALF: S.SHALF, FEATHER: S.FEATHER, RISE: S.RISE, WA: S.WA, WB: S.WB, WALL_H: S.WALL_H, WALL_T: S.WALL_T, POT: S.POT, POT_R: S.POT_R, POT_H: S.POT_H, FOOT_L: S.FOOT_L, FOOT_R: S.FOOT_R,
-      RAIN_V: S.RAIN_V, RAIN_TOP: S.RAIN_TOP, RAIN_IN: S.RAIN_IN, RAIN_N: S.RAIN_N, PATTER: S.PATTER, KNOCK_HZ: S.KNOCK[0] / TAU, ZETA: S.KNOCK[1], DOZE: S.DOZE, WAKE: S.WAKE, LUCK: S.LUCK, COIN_R: S.COIN_R,
-      BOW: S.BOW, CROWN: S.CROWN, LEAD: S.LEAD, KEY: S.KEY, RUN: S.RUN, T: S.T, REST: S.REST, ACCENT: S.ACCENT, MIC_REARM: S.MIC_REARM, SPILL: S.SPILL, STOP_RATE: S.STOP_RATE, PITCH_RATE: S.PITCH_RATE, PITCH_REST: S.PITCH_REST,
+    const numbers = { FOV: S.FOV, PITCH: S.PITCH, SEED: S.SEED, SHALF: S.SHALF, FEATHER: S.FEATHER, RISE: S.RISE, WA: S.WA, WB: S.WB, WALL_H: S.WALL_H, WALL_T: S.WALL_T, POT: S.POT, POT_R: S.POT_R, POT_H: S.POT_H, FOOT_L: S.FOOT_L, FOOT_R: S.FOOT_R, FOOT_SMALL: S.FOOT_SMALL,
+      RAIN_V: S.RAIN_V, RAIN_TOP: S.RAIN_TOP, RAIN_IN: S.RAIN_IN, RAIN_N: S.RAIN_N, PATTER: S.PATTER, KNOCK_HZ: S.KNOCK[0] / TAU, ZETA: S.KNOCK[1], DOZE: S.DOZE, IDLE_DOZE: S.IDLE_DOZE, WAKE: S.WAKE, HUSH: S.HUSH, LUCK: S.LUCK, COIN_R: S.COIN_R,
+      BOW: S.BOW, LOOK: S.LOOK, CROWN: S.CROWN, LEAD: S.LEAD, KEY: S.KEY, RUN: S.RUN, T: S.T, REST: S.REST, ACCENT: S.ACCENT, MIC_REARM: S.MIC_REARM, SPILL: S.SPILL, STOP_RATE: S.STOP_RATE, PITCH_RATE: S.PITCH_RATE, PITCH_REST: S.PITCH_REST,
       STOP_HEX: S.STOP_HEX.map((h) => '#' + h.toString(16).padStart(6, '0')), SLANT: +(S.SLANT / RAD).toFixed(9) };
-    const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],'
-      + '"RAIN_V":5.5,"RAIN_TOP":3,"RAIN_IN":2.5,"RAIN_N":{"silence":40,"quiet":150,"loud":500,"squall":1200,"pool":1600},"PATTER":[30,80],"KNOCK_HZ":4,"ZETA":0.25,"DOZE":[6,4,0.7,0.05,0.2],"WAKE":0.6,"LUCK":{"big":1.5,"small":2.2,"rise":0.12,"riseSmall":0.19},"COIN_R":{"big":0.044,"small":0.066},'
-      + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2.1,"fogW":1.4,"vividW":1.2,"R2":1.27,"sec":0.45,"secSmall":0.5},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
-      + '"KEY":{"silence":0.55,"loud":1.6,"squall":0.4,"sun":2,"up":2,"down":0.6},"RUN":[0.45,0.55,0.07,2],"T":{"FRONT":0.6,"BREAK0":1.4,"BREAK1":2,"SPRING0":1.8,"SPRING1":2.6,"GLOW":2.6,"GLOW_IN":0.3,"SPILL0":2.7,"SPILL1":5,"SEC0":2.9,"SEC1":3.6,"LUCK0":3.4,"LUCK1":4,"PASS0":3,"PASS1":7,"CLEAR0":7,"CLEAR1":9,"ANSWER":9.5},'
+    const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],"FOOT_SMALL":0.2,'
+      + '"RAIN_V":5.5,"RAIN_TOP":3,"RAIN_IN":2.5,"RAIN_N":{"silence":40,"quiet":150,"loud":500,"squall":1200,"pool":1600},"PATTER":[30,80],"KNOCK_HZ":4,"ZETA":0.25,"DOZE":[6,4,0.7,0.05,0.2],"IDLE_DOZE":1,"WAKE":0.6,"HUSH":0.06,"LUCK":{"big":1.5,"small":2.2,"rise":0.12,"riseSmall":0.19},"COIN_R":{"big":0.044,"small":0.066},'
+      + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2.1,"fogW":1.4,"vividW":1.2,"R2":1.27,"W2":0.85,"gap":0.35,"sec":0.45},"LOOK":{"veilA":0.55,"veilPow":0.5,"streakA":0.8,"tintMax":[0.1,0.22],"tintChroma":[0.55,0.15],"edge":0.55,"blend":0.5,"blendVivid":0.36,"glow":0.08,"boost":1.4,"ghostVeil":0.6},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
+      + '"KEY":{"silence":0.55,"loud":1.6,"squall":0.4,"sun":2,"up":2,"down":0.6},"RUN":[0.45,0.55,0.07,2],"T":{"FRONT":0.6,"DRAIN":0.55,"BREAK0":1.4,"BREAK1":2,"SPRING0":1.8,"SPRING1":2.6,"GLOW":2.6,"GLOW_IN":0.3,"SPILL0":2.7,"SPILL1":5,"SEC0":2.9,"SEC1":3.6,"LUCK0":3.4,"LUCK1":4,"PASS0":3,"PASS1":7,"CLEAR0":7,"CLEAR1":9,"ANSWER":9.5},'
       + '"REST":10,"ACCENT":[1.5,6],"MIC_REARM":0.4,"SPILL":[0.8,40,1.4],"STOP_RATE":[4,1.2],"PITCH_RATE":0.8,"PITCH_REST":[3,0.5],"STOP_HEX":["#e8402a","#f08a2a","#f5c23a","#b9d84a","#4cbf5a","#2fb0b8","#3a6fe0","#7a4cc8"],"SLANT":8}';
     ok(JSON.stringify(numbers) === pinned, 'the design\'s numbers, pinned: the camera, the strip, the wall, the pot and the bow\'s feet; the shower; the clover\'s spring and sleep; the luck and the coins; the bow (its ghost of 0.1, its crown, its lead stop, the run); the light; the thump\'s timings, the rest and the accents; the eight stops\' colours'
       + (JSON.stringify(numbers) === pinned ? '' : ': ' + JSON.stringify(numbers)));

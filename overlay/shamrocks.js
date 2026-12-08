@@ -126,6 +126,7 @@
   const TALK = [0.8, 5];                    // the talk: held through a pause of this long, then let go at this rate a second
   const ROW_RATE = [9, 3.5];                // how fast a row follows what it is asked, up and down, a second
   const SEA_RATE = [2.2, 0.6], LIFT_RATE = [14, 3];   // how fast the level and the syllables are followed, up and down, a second
+  const HUSH = 0.06;                        // a level at or under this is silence (the kit's level has no gate, so a mic's noise floor sits here): the clover sleeps through it and the bow stays its ghost
   const IDLE_SEA = [0.3, 0.2];              // with the mic off and Idle animation on, the shower's crest is as if at this level and these syllables
   const LOOK_RATE = 6;                      // how fast Rainbow saturation is followed, a second
   const DRIFT_RATE = 0.3;                   // how fast the camera's drift follows Camera drift moved, a second (slowly, so the camera never lurches)
@@ -133,7 +134,7 @@
   const FLOOR_RATE = [3, 0.05], TREBLE = 14, SPARKLE_RATE = [10, 3];   // Summer's sibilants: the treble's floor followed up and down, how far over it counts, the sparkle followed
   const CLEAR_RATE = [1.2, 0.6], EVEN = [0.25, 0.6];   // the kit's clearOf followed up and down; a voice from the first, wholly from the second
   // The pitch: followed at PITCH_RATE a second (its first PITCH_ONSET weighed together), held through pauses, and after PITCH_REST[0]
-  // seconds with none eased to the middle at PITCH_REST[1] a second.
+  // seconds with none eased at PITCH_REST[1] a second to the middle: CROWN.at, the pitch whose crown is the middle height.
   const PITCH_RATE = 0.8, PITCH_ONSET = 0.1, PITCH_REST = [3, 0.5];
   // Valentine's pitchAbove (see valentine.js): the 12 lowest log bands, each above a floor it learns, so music, a hum or a hiss under the
   // voice does not drag the bow down.
@@ -184,6 +185,9 @@
   const POT = [1.95, 0.25], POT_R = 0.275, POT_H = 0.42, POT_MOUTH = 0.205, POT_SMALL = 1.5;
   const FOOT_L = [-2.2, -1.05];             // the bow's left foot, in the field beyond the wall (the wall hides it)
   const FOOT_R = [2.3, 0.12];               // its right foot, 0.35 to the pot's right on the picture and a little behind it
+  const FOOT_SMALL = 0.2;                   // on the small page (its pot 1.5 times as large) the right foot this much further right, so its middle stays just off the pot as the camera drifts
+  // The pot's lathe (radius, height; unscaled): up the outside from the foot, over the worn rim and down the inside.
+  const POT_PROFILE = [[0.0, 0.05], [0.12, 0.055], [0.2, 0.08], [0.255, 0.13], [POT_R, 0.2], [0.268, 0.27], [0.24, 0.33], [0.215, 0.37], [0.212, 0.395], [0.226, 0.405], [0.232, POT_H - 0.006], [0.226, POT_H], [POT_MOUTH, POT_H - 0.004], [0.2, 0.39], [0.21, 0.3], [0.2, 0.15], [0.0, 0.1]];
   // The pot's outside radius at local height y (unscaled).
   function potSide(y) {
     if (y > 0.33) return 0.24 - (y - 0.33) * 0.4;
@@ -208,7 +212,6 @@
   // After DOZE[0] seconds of quiet the leaflets fold over DOZE[1] (a wave from the strip's ends), to DOZE[2], breathing DOZE[3] at DOZE[4] Hz.
   const DOZE = [6, 4, 0.7, 0.05, 0.2];
   const IDLE_DOZE = 1;                     // with the mic off and Idle animation on, the clover starts to fold this long behind each light shower (a 9 s cycle leaves under 5 s of quiet)
-
   const WAKE = 0.6;                         // and open again over this long
   const FOUR_LEAF = 1 / 300;                // the share of plants with four leaflets, hidden among the rest
   const LUCK = { big: 1.5, small: 2.2, rise: 0.12, riseSmall: 0.19 };   // the luck sprig: this much larger on each page, rising this far
@@ -220,14 +223,17 @@
 
   // ── The bow and the light ──
   // The bow's strength: a ghost in silence (the owner's 0.1), about quiet in quiet talk, full when loud; its band's width (picture units
-  // per world unit at the crown), wider when loud, on the small page, as a fogbow and vivid; the secondary at R2 times the radius and sec
-  // as strong (secSmall of that on the small page).
-  const BOW = { ghost: 0.1, quiet: 0.45, full: 1.0, width: 0.5, loudW: 1.15, smallW: 2.1, fogW: 1.4, vividW: 1.2, R2: 1.27, sec: 0.45, secSmall: 0.5 };
+  // per world unit at the crown), wider when loud, on the small page, as a fogbow and vivid; the secondary sec as strong, W2 as wide as the
+  // first, at R2 times the radius or further out where the band is wide, so that a darker band at least gap of the first's width lies between
+  // them (on the small page, where a band 2.1 times as wide leaves no room for it below the rain's top, it is left out).
+  const BOW = { ghost: 0.1, quiet: 0.45, full: 1.0, width: 0.5, loudW: 1.15, smallW: 2.1, fogW: 1.4, vividW: 1.2, R2: 1.27, W2: 0.85, gap: 0.35, sec: 0.45 };
   // The bow's look: the veil's most alpha and how its alpha grows with the bow's strength; the tint's highest luminance (so every stop is
   // darker than a light page) and its colour (the stop's own hue, none at Rainbow saturation 0, all of it by tintChroma[0], tintChroma[1]
   // more at 100); the dark edge of the wash; the blending of the stops (lower is wider), at default and at saturation 100;
-  // its glow (added light, over a dark page); how much fuller the tint is than the light.
-  const LOOK = { veilA: 0.55, veilPow: 0.5, streakA: 0.8, tintMax: [0.1, 0.22], tintChroma: [0.55, 0.15], edge: 0.55, blend: 0.5, blendVivid: 0.36, glow: 0.08, boost: 1.4 };
+  // its glow (added light, over a dark page); how much fuller the tint is than the light; the ghost's veil, this share of the veil the
+  // same strength would have in talk (so the ghost is fainter than the spike's 0.15 was, not only weaker: the veil's alpha grows as the square
+  // root of the strength, which alone would draw a 0.1 ghost as visibly as the spike's 0.15), the share rising to the whole by quiet talk.
+  const LOOK = { veilA: 0.55, veilPow: 0.5, streakA: 0.8, tintMax: [0.1, 0.22], tintChroma: [0.55, 0.15], edge: 0.55, blend: 0.5, blendVivid: 0.36, glow: 0.08, boost: 1.4, ghostVeil: 0.6 };
   const KEY = { silence: 0.55, loud: 1.6, squall: 0.4, sun: 2.0, up: 2, down: 0.6 };
   // The run: a swell of colour down the right leg in RUN[0] seconds, at most one each RUN[1]; RUN[2] its width along the bow, RUN[3] how
   // much brighter.
@@ -240,7 +246,7 @@
   // ── The thump ──
   const NONE = 0, SQUALLING = 1, DOWNPOUR = 2, SUNBREAK = 3, SPRING = 4, FOUND = 5, CLEARING = 6;
   const STAGE_NAMES = ['none', 'squall', 'downpour', 'sunbreak', 'spring', 'found', 'clearing'];
-  const T = { FRONT: 0.6, BREAK0: 1.4, BREAK1: 2.0, SPRING0: 1.8, SPRING1: 2.6, GLOW: 2.6, GLOW_IN: 0.3, SPILL0: 2.7, SPILL1: 5.0, SEC0: 2.9, SEC1: 3.6,
+  const T = { FRONT: 0.6, DRAIN: 0.55, BREAK0: 1.4, BREAK1: 2.0, SPRING0: 1.8, SPRING1: 2.6, GLOW: 2.6, GLOW_IN: 0.3, SPILL0: 2.7, SPILL1: 5.0, SEC0: 2.9, SEC1: 3.6,
     LUCK0: 3.4, LUCK1: 4.0, PASS0: 3.0, PASS1: 7.0, CLEAR0: 7.0, CLEAR1: 9.0, ANSWER: 9.5 };
   const REST = 10;
   const ACCENT = [1.5, 6];                  // an accent at most once each this long, and at most this many for a set piece and its rest
@@ -289,7 +295,7 @@
       // the set piece
       stage: NONE, thumpAt: -Infinity, restUntil: -Infinity, answer: 1, showers: 0, thumps: 0, accents: 0, accentsNow: 0, accentsHeld: 0, lastAccent: -Infinity,
       runAt: -Infinity, runs: 0, runHop: 0, hops: 0, lastHop: -Infinity, glintCoin: -1, glintAt: -10, turnAt: 3, turnCoin: -1, turnStart: -10, idleHopAt: 0,
-      potGlow: 0, pool: 0, luck: -1, lucks: 0, luckK: 0, spilled: 0, spillWant: 0, coinsOut: 0, hopping: 0, footK: 0, draw: 1, full: 0,
+      potGlow: 0, pool: 0, luck: -1, lucks: 0, luckK: 0, spilled: 0, spillWant: 0, coinsOut: 0, hopping: 0, footK: 0, draw: 1, full: 0, bowKnock: 0,
       front: 99, back: -99, sunFront: 99, sunAhead: 1, sunBand: 0, squallK: 0, showerL: -9, showerR: 9, sinkSet: 0, restarts: 0, resumes: 0,
     };
     if (!unlaid) lay(fd);
@@ -308,7 +314,7 @@
     fd.rn = 0; fd.R.fill(0); fd.spA.fill(0); fd.spT.fill(0); fd.spL.fill(0); fd.spN = 0; fd.dropped = 0; fd.patters = 0; fd.splashes = 0;
     fd.stage = NONE; fd.thumpAt = -Infinity; fd.restUntil = -Infinity; fd.answer = 1; fd.showers = 0; fd.thumps = 0; fd.accents = 0; fd.accentsNow = 0; fd.accentsHeld = 0; fd.lastAccent = -Infinity;
     fd.runAt = -Infinity; fd.runs = 0; fd.runHop = 0; fd.hops = 0; fd.lastHop = -Infinity; fd.glintCoin = -1; fd.glintAt = -10; fd.turnAt = 3; fd.turnCoin = -1; fd.turnStart = -10; fd.idleHopAt = 0;
-    fd.potGlow = 0; fd.pool = 0; fd.luck = -1; fd.lucks = 0; fd.luckK = 0; fd.spilled = 0; fd.spillWant = 0; fd.coinsOut = 0; fd.hopping = 0; fd.footK = 0; fd.draw = 1; fd.full = 0;
+    fd.potGlow = 0; fd.pool = 0; fd.luck = -1; fd.lucks = 0; fd.luckK = 0; fd.spilled = 0; fd.spillWant = 0; fd.coinsOut = 0; fd.hopping = 0; fd.footK = 0; fd.draw = 1; fd.full = 0; fd.bowKnock = 0;
     fd.front = 99; fd.back = -99; fd.sunFront = 99; fd.sunAhead = 1; fd.sunBand = 0; fd.squallK = 0; fd.showerL = -9; fd.showerR = 9; fd.sinkSet = 0; fd.restarts = 0; fd.resumes = 0;
     fd.quiet = 20; fd.beadAt = 2; fd.doze = DOZE[2];
     layOut(fd, fd.small);
@@ -532,7 +538,7 @@
       else fd.pitch = follow(fd.pitch, how.pitch, PITCH_RATE, PITCH_RATE);
       fd.sinceVoice = 0;
     } else fd.sinceVoice += STEP;
-    if (fd.sinceVoice > PITCH_REST[0]) fd.pitch = toward(fd.pitch, 0.5, 1 - Math.exp(-PITCH_REST[1] * STEP));
+    if (fd.sinceVoice > PITCH_REST[0]) fd.pitch = toward(fd.pitch, CROWN.at, 1 - Math.exp(-PITCH_REST[1] * STEP));
     if (how.mic && (how.told === undefined ? how.pitch >= 0 : how.told)) fd.clear = follow(fd.clear, how.clear, CLEAR_RATE[0], CLEAR_RATE[1]);
     else if (!how.mic) fd.clear = settle(follow(fd.clear, 0, CLEAR_RATE[1], CLEAR_RATE[1]));
     fd.voiceK = sstep(EVEN[0], EVEN[1], fd.clear);
@@ -650,7 +656,7 @@
     const lv = mic ? fd.sea : idle ? IDLE_SEA[0] * fd.idleShower : 0;
     fd.keyWant = KEY.silence + (KEY.loud - KEY.silence) * sstep(0.05, 0.85, lv);
     fd.warmWant = sstep(0.3, 0.9, lv);
-    fd.bowWant = BOW.ghost + (BOW.full - BOW.ghost) * Math.pow(clamp(lv / 0.82, 0, 1), 0.95);
+    fd.bowWant = BOW.ghost + (BOW.full - BOW.ghost) * Math.pow(clamp((lv - HUSH) / (0.82 - HUSH), 0, 1), 0.95);
     fd.bowWWant = 1 + (BOW.loudW - 1) * sstep(0.5, 0.9, lv);
     fd.secMusic = music * BOW.sec;
     const b = mic ? Math.max(how.burst || 0, 0.5 * fd.sea) : idle ? 0.55 * fd.idleShower : 0;
@@ -784,7 +790,7 @@
   function cloverStep(fd, how) {
     const t = fd.clock, k = 1 - Math.exp(-GROW_RATE * STEP), w0 = KNOCK[0], zeta = KNOCK[1];
     const mic = how.mic, idle = !mic && how.idle;
-    const talking = mic ? how.slow > 0.06 || fd.talk > 0.35 : idle ? fd.idleShower > 0.4 : false;
+    const talking = mic ? how.slow > HUSH || fd.talk > 0.35 : idle ? fd.idleShower > 0.4 : false;
     if (talking) fd.quiet = 0; else fd.quiet += STEP;
     const shiver = fd.stage !== NONE ? fd.squallK * 0.9 : sstep(0.6, 1, fd.sea) * 0.5;
     let shown = 0, foldSum = 0;
@@ -936,7 +942,7 @@
   }
   // The sun-shower: the coins jolt, the squall comes in, and the luck is chosen (a different sprig of the five each time).
   function shower(fd) {
-    fd.stage = SQUALLING; fd.thumpAt = fd.clock; fd.showers++; fd.accentsNow = 0; fd.spilled = 0; fd.sinkSet = 0;
+    fd.stage = SQUALLING; fd.thumpAt = fd.clock; fd.showers++; fd.accentsNow = 0; fd.spilled = 0; fd.sinkSet = 0; fd.bowKnock = fd.bow;
     const g = fd.gold;
     fd.spillWant = g <= 50 ? SPILL[0] * g : SPILL[1] + SPILL[2] * (g - 50);
     for (let q = 0; q < 6; q++) hop(fd, -1, false);
@@ -1003,9 +1009,10 @@
     else if (since < T.CLEAR0) { fd.key = KEY.sun; fd.sunFront = 99; fd.sunAhead = 1; fd.sunBand = 0; }
     else fd.key = follow(fd.key, fd.keyWant, 0.8, 0.8);
     fd.warm = since > T.BREAK0 && since < T.CLEAR0 ? follow(fd.warm, 1, 3, 3) : follow(fd.warm, since < T.BREAK0 ? 0 : fd.warmWant, 1, 1);
-    // the bow: drained to its ghost under the squall, its right foot moved onto the pot's mouth unseen; drawn from its left foot 1.8 to
-    // 2.6 s; eased back over the clearing, its foot stepping back off the pot
-    if (since < T.SPRING0) { fd.bow = follow(fd.bow, BOW.ghost * 0.6, 5, 5); fd.draw = since < T.FRONT ? 1 : 0; if (since > T.FRONT * 0.8) fd.footK = 1; }
+    // the bow: drained away under the squall (eased from its strength at the knock to nothing by T.DRAIN), and only once nothing of it is
+    // drawn its right foot moved onto the pot's mouth, unseen; drawn from its left foot 1.8 to 2.6 s; eased back over the clearing, its
+    // foot stepping back off the pot
+    if (since < T.SPRING0) { fd.bow = fd.bowKnock * (1 - sstep(0, T.DRAIN, since)); fd.draw = since < T.FRONT ? 1 : 0; if (since >= T.FRONT) fd.footK = 1; }
     else if (since < T.CLEAR0) { fd.draw = ease((since - T.SPRING0) / (T.SPRING1 - T.SPRING0)); fd.bow = follow(fd.bow, BOW.full, 6, 6); fd.footK = 1; }
     else { fd.draw = 1; fd.bow = follow(fd.bow, fd.bowWant, 0.9, 0.9); fd.footK = 1 - sstep(T.CLEAR0, T.CLEAR1, since); }
     fd.bowW = follow(fd.bowW, since > T.SPRING0 && since < T.CLEAR0 ? BOW.loudW : fd.bowWWant, 2, 1);
@@ -1134,7 +1141,7 @@
   function createBow() { return { C: new Float64Array(2), R: 1, W: 0.1, phiL: Math.PI, phiR: 0, zL: 10, zR: 10, cloud: 1, low: -1, scale: 1, feet: new Float64Array(4), crown: new Float64Array(2) }; }
   function bowOf(fd, orbit, aspect, B) {
     const small = fd.small, lx = FOOT_L[0], lz = FOOT_L[1], ly = groundY(lx, lz);
-    const ox = FOOT_R[0] + (small ? 0.12 : 0), oz = FOOT_R[1], oy = groundY(ox, oz);
+    const ox = FOOT_R[0] + (small ? FOOT_SMALL : 0), oz = FOOT_R[1], oy = groundY(ox, oz);
     const pk = fd.potK, mx = fd.potP[0], mz = fd.potP[2], my = fd.potP[1] + (POT_H + 0.03) * pk;
     const fk = ease(fd.footK), rx = mix(ox, mx, fk), ry = mix(oy, my, fk), rz = mix(oz, mz, fk);
     project(QL, lx, ly, lz, orbit, aspect, small); project(QR, rx, ry, rz, orbit, aspect, small);
@@ -1207,7 +1214,7 @@
       softA: new Float32Array(4 * SPOOL), softT: new Float32Array(4 * SPOOL),
       halo: new Float32Array(4 * HALOS), haloC: new Float32Array(3 * HALOS),
       veil: new Float32Array(3 * 2 * (VEIL_SEG + 1)),
-      bowC: new Float64Array(4), bowA: new Float64Array(4), bowD: new Float64Array(4), bowE: new Float64Array(4), bowF: new Float64Array(4),
+      bowC: new Float64Array(4), bowA: new Float64Array(4), bowD: new Float64Array(4), bowE: new Float64Array(4), bowF: new Float64Array(4), bowG: new Float64Array(4),
       stopC: new Float64Array(3 * VOICES), stopT: new Float64Array(3 * VOICES), stopS: new Float64Array(VOICES), stopE: new Float64Array(VOICES + 1),
       rainC: new Float64Array(3), keyC: new Float64Array(3), keyI: 0, key: 0, sun: new Float64Array(3), potGlow: 0, pool: 0, potLight: 0, potLightP: new Float64Array(3), dewBow: new Float64Array(4),
       potP: new Float64Array(3), potK: 1, orbit: 0, time: 0, phase: 0, sparkle: 0, satBoost: 1, blend: LOOK.blend, aspect: ASPECTS[0],
@@ -1307,16 +1314,19 @@
     const runAmp = rf >= 0 && rf < 1.15 ? Math.sin(Math.PI * clamp(rf / 1.15, 0, 1)) : 0;
     const darkK = clamp(fd.sec / 0.3, 0, 1) * 0.9;
     out.bowC[0] = B.C[0]; out.bowC[1] = B.C[1]; out.bowC[2] = B.R; out.bowC[3] = B.W;
-    out.bowA[0] = B.phiR; out.bowA[1] = B.phiL; out.bowA[2] = fd.bow; out.bowA[3] = fd.sec * 0.7 * (small ? BOW.secSmall : 1);
+    out.bowA[0] = B.phiR; out.bowA[1] = B.phiL; out.bowA[2] = fd.bow; out.bowA[3] = small ? 0 : fd.sec * 0.7;
     out.bowD[0] = fd.draw; out.bowD[1] = tTop + (1 - tTop) * clamp(rf, 0, 1); out.bowD[2] = runAmp; out.bowD[3] = small ? 0 : sstep(0.75, 1, satK);
     out.bowE[0] = darkK; out.bowE[1] = 1 - satK; out.bowE[2] = B.cloud; out.bowE[3] = B.low;
     out.bowF[0] = ease(fd.footK); out.bowF[1] = blendOf(satK); out.bowF[2] = LOOK.edge; out.bowF[3] = 0;
+    // the secondary's radius as a share of the first's (room for the dark band between); the ghost's own share of the veil
+    const R2 = Math.max(BOW.R2 * B.R, B.R + (0.5 + BOW.gap + 0.5 * BOW.W2) * B.W);
+    out.bowG[0] = R2 / B.R; out.bowG[1] = mix(LOOK.ghostVeil, 1, sstep(BOW.ghost, BOW.quiet, fd.bow)); out.bowG[2] = 0; out.bowG[3] = 0;
     out.blend = out.bowF[1];
     out.satBoost = 1 + LOOK.boost * sstep(0.1, 0.6, satK) * (1 - 0.7 * sstep(0.6, 1, satK));
     // the veil: a strip in the bow's place, its points on the bow's circle on the picture at depths running from the left foot (behind
     // the wall) to the right foot; wider out to the secondary while it shows
     const secOn = fd.sec > 0.003 || darkK > 0.003;
-    const rIn = B.R - 0.5 * B.W - 0.75 * B.W, rOut = secOn ? B.R * BOW.R2 + 0.65 * 1.1 * B.W : B.R + 0.62 * B.W;
+    const rIn = B.R - 0.5 * B.W - 0.75 * B.W, rOut = secOn && !small ? R2 + 0.65 * BOW.W2 * B.W : B.R + 0.62 * B.W;
     for (let i = 0; i <= VEIL_SEG; i++) {
       const tt = -0.04 + 1.08 * i / VEIL_SEG, phi = B.phiL + (B.phiR - B.phiL) * tt, z = mix(B.zL, B.zR, clamp(tt, 0, 1));
       for (let j = 0; j < 2; j++) {
@@ -1374,10 +1384,11 @@
   // The bow: a fixed circle on the picture. uBowC: its middle (the picture's units: x times the aspect, y up, -1..1), radius, band width;
   // uBowA: the angles of its right and left feet, its strength, the secondary's; uBowD: how far it is drawn from its left foot, where a run
   // is along it and how strong, the supernumeraries; uBowE: the dark band, the fog, where the rain's cloud base is, the lowest foot (picture
-  // y); uBowF: how far its right foot is in the pot (the veil ends just over the mouth), the stops' blend, the wash's dark edge. The stops:
+  // y); uBowF: how far its right foot is in the pot (the veil ends just over the mouth), the stops' blend, the wash's dark edge; uBowG: the
+  // secondary's radius as a share of the first's, the share of the veil drawn (the ghost's own, fainter, in silence). The stops:
   // colour (the light), tint (the veil's and the rain's), strength, and their edges across the band (0 outer, 1 inner).
   const BOW_GLSL = `
-    uniform vec4 uBowC, uBowA, uBowD, uBowE, uBowF;
+    uniform vec4 uBowC, uBowA, uBowD, uBowE, uBowF, uBowG;
     uniform vec3 uStopC[8], uStopT[8]; uniform float uStopS[8]; uniform float uStopE[9];
     uniform float uAspect, uSatBoost;
     vec3 fullOf(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(l) + (c - vec3(l)) * uSatBoost, vec3(0.0)); }
@@ -1412,7 +1423,7 @@
       a1 = env * st * uBowA.z * (1.0 + ${glf(RUN[3])} * run);
       float sb = b - 1.0, sup = uBowD.w * smoothstep(-0.04, 0.06, sb) * smoothstep(0.5, 0.2, sb) * (0.6 + 0.4 * cos((sb - 0.1) / 0.24 * 6.2832));
       vec3 supC = mix(vec3(0.95, 0.5, 0.8), vec3(0.5, 0.9, 0.6), smoothstep(0.12, 0.28, sb));
-      float R2 = R * ${BOW.R2.toFixed(2)}, W2 = W * 1.1, b2 = (r - (R2 - 0.5 * W2)) / W2;
+      float R2 = R * uBowG.x, W2 = W * ${glf(BOW.W2)}, b2 = (r - (R2 - 0.5 * W2)) / W2;
       float env2 = smoothstep(-0.07, 0.1, b2) * smoothstep(1.07, 0.9, b2);
       float st2; vec3 t2; vec3 col2 = spectrum(b2, st2, t2);
       float low2 = smoothstep(uBowE.w - 0.02, uBowE.w + 0.14, q.y + uBowC.y);
@@ -1514,11 +1525,11 @@
       // the wash's darker edge, at the band's outer and inner edges
       float ed = (exp(-pow(bb / 0.07, 2.0)) + exp(-pow((bb - 1.0) / 0.07, 2.0))) * step(0.001, a1);
     #if MODE == 0
-      float a = uVeilA * pow(min(amt, 1.0), uVeilPow) * (0.74 + 0.26 * h);
+      float a = uVeilA * pow(min(amt, 1.0), uVeilPow) * (0.74 + 0.26 * h) * uBowG.y;
       vec3 c = tn * (1.0 - uBowF.z * ed);
       a = min(1.0, a * (1.0 + 0.6 * uBowF.z * ed));
       float ad = dk * 0.16 * (0.6 + 0.4 * h);
-      vec3 col = (c * a + vec3(0.16, 0.17, 0.19) * ad) / max(a + ad, 1e-4);
+      vec3 col = (c * a + vec3(0.008, 0.009, 0.011) * ad) / max(a + ad, 1e-4);
       float aa = clamp(a + ad, 0.0, 1.0) * mask;
       if (aa < 0.003) discard;
       gl_FragColor = vec4(viaAlpha(col, aa), aa);
@@ -1699,8 +1710,7 @@
     }
     // The pot: a lathe up the outside from the foot, over the worn rim and down the inside.
     function potGeometry() {
-      const H = POT_H, prof = [[0.0, 0.05], [0.12, 0.055], [0.2, 0.08], [0.255, 0.13], [POT_R, 0.2], [0.268, 0.27], [0.24, 0.33], [0.215, 0.37], [0.212, 0.395], [0.226, 0.405], [0.232, H - 0.006], [0.226, H], [POT_MOUTH, H - 0.004], [0.2, 0.39], [0.21, 0.3], [0.2, 0.15], [0.0, 0.1]];
-      return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 40);
+      return new THREE.LatheGeometry(POT_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 40);
     }
     // A coin of radius 1: a plain disc with a raised rim, lying flat.
     function coinGeometry() {
@@ -1748,7 +1758,7 @@
       const scene = k.scene, V3 = (c) => new THREE.Vector3(c[0], c[1], c[2]);
       U = {
         uRes: { value: new THREE.Vector2(1728, 624) }, uAspect: { value: 1728 / 624 }, uCH: { value: 624 },
-        uBowC: { value: new THREE.Vector4(0, -1, 2, 0.2) }, uBowA: { value: new THREE.Vector4(0.3, 2.8, 0, 0) }, uBowD: { value: new THREE.Vector4(1, 0, 0, 0) }, uBowE: { value: new THREE.Vector4(0, 0, 2, -2) }, uBowF: { value: new THREE.Vector4(0, LOOK.blend, LOOK.edge, LOOK.tintMax) },
+        uBowC: { value: new THREE.Vector4(0, -1, 2, 0.2) }, uBowA: { value: new THREE.Vector4(0.3, 2.8, 0, 0) }, uBowD: { value: new THREE.Vector4(1, 0, 0, 0) }, uBowE: { value: new THREE.Vector4(0, 0, 2, -2) }, uBowF: { value: new THREE.Vector4(0, LOOK.blend, LOOK.edge, 0) }, uBowG: { value: new THREE.Vector4(BOW.R2, LOOK.ghostVeil, 0, 0) },
         uStopC: { value: STOPS.map((c) => V3(c)) }, uStopT: { value: STOPS.map((c) => V3(c)) }, uStopS: { value: new Array(VOICES).fill(0.6) }, uStopE: { value: Array.from({ length: VOICES + 1 }, (_, i) => i / VOICES) },
         uVel: { value: new THREE.Vector3(Math.sin(SLANT), -Math.cos(SLANT), 0) }, uMinW: { value: 1 }, uMinL: { value: 3 }, uTop: { value: RAIN_TOP }, uIn: { value: RAIN_IN },
         uRainC: { value: V3(RAIN_C) }, uBowStreakA: { value: LOOK.streakA }, uGlowK: { value: LOOK.glow }, uSatBoost: { value: 1 },
@@ -2070,6 +2080,7 @@
       U.uBowD.value.set(sent.bowD[0], sent.bowD[1], sent.bowD[2], sent.bowD[3]);
       U.uBowE.value.set(sent.bowE[0], sent.bowE[1], zoom * sent.bowE[2] + oy, zoom * sent.bowE[3] + oy);
       U.uBowF.value.set(sent.bowF[0], sent.bowF[1], sent.bowF[2], sent.bowF[3]);
+      U.uBowG.value.set(sent.bowG[0], sent.bowG[1], sent.bowG[2], sent.bowG[3]);
       for (let i = 0; i < VOICES; i++) { U.uStopC.value[i].set(sent.stopC[3 * i], sent.stopC[3 * i + 1], sent.stopC[3 * i + 2]); U.uStopT.value[i].set(sent.stopT[3 * i], sent.stopT[3 * i + 1], sent.stopT[3 * i + 2]); U.uStopS.value[i] = sent.stopS[i]; }
       for (let i = 0; i <= VOICES; i++) U.uStopE.value[i] = sent.stopE[i];
       U.uSatBoost.value = sent.satBoost;
@@ -2169,10 +2180,10 @@
 
   globalThis.TimbreShamrocks = {
     FOV, PITCH, FRAME, FRAME_SMALL, TAN_V, ASPECTS, SWAY, ORBIT_MOST, CANVAS_FADE, SMALL_H, VOICES, BAND_RUNS,
-    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, IDLE_SEA, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
+    STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, HUSH, IDLE_SEA, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
     CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, LEAD, CROWN, STOP, STOP_RATE,
     SC, SA, SN, SHALF, FEATHER, RISE, WA, WB, WLEN, WD, WN, WALL_H, WALL_T, COURSES, STONE_LEN, COPE_T, MAXSTONES, HEARTING, COPE, COURSED,
-    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, FOOT_L, FOOT_R, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
+    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, POT_PROFILE, FOOT_L, FOOT_R, FOOT_SMALL, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
     MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, IDLE_DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
     BOW, LOOK, KEY, RUN, WET, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
     STOP_HEX, STOPS, FOG, RAIN_C, RAIN_SILVER, WARM_BAND, HALOS, VEIL_SEG, LINGER, KEY_DIR,
