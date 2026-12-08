@@ -8642,7 +8642,7 @@ async function main() {
     limbE.red = redE.limb;
     const f1 = (v) => v.toFixed(1);
     check('Easter Eggs: every egg keeps its outline over a dark page and a light one (CIE76 dE of its outline, the least of twenty rows and the median, over grey 30 and 217): the fresh ivory ' + f1(limbE.ivory[30][0]) + '/' + f1(limbE.ivory[30][1]) + ' and ' + f1(limbE.ivory[217][0]) + '/' + f1(limbE.ivory[217][1]) + ', the madder red (stage ' + redE.state.stage + ') ' + f1(limbE.red[30][0]) + ' and ' + f1(limbE.red[217][0]) + ', the wet dark egg of the knock ' + f1(limbE.wet[30][0]) + '/' + f1(limbE.wet[30][1]) + ' over the dark grey (' + f1(limbE.wet[217][0]) + ' over the light one), the finished egg ' + f1(limbE.finished[217][0]) + '/' + f1(limbE.finished[217][1]) + ' over the light grey (' + f1(limbE.finished[30][0]) + ' over the dark one)',
-      limbE.ivory[217][0] >= 15 && limbE.ivory[30][0] >= 15 && limbE.red[30][0] >= 10 && limbE.red[217][0] >= 15 && limbE.wet[30][0] >= 14 && limbE.wet[217][0] >= 10 && limbE.finished[217][0] >= 15 && limbE.finished[30][0] >= 15 && redE.state.stage === 3,
+      limbE.ivory[217][0] >= 15 && limbE.ivory[30][0] >= 15 && limbE.red[30][0] >= 10 && limbE.red[217][0] >= 15 && limbE.wet[30][0] >= 14 && limbE.wet[217][0] >= 20 && limbE.finished[217][0] >= 15 && limbE.finished[30][0] >= 15 && redE.state.stage === 3,
       JSON.stringify(limbE));
 
     // The light's pulses, from every rendered frame: the egg's box, the bead's and the whole canvas over a dark grey; a pulse a rise and fall
