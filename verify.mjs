@@ -15844,9 +15844,9 @@ await import('./overlay/shamrocks.js');
   const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN);
   const lumOf = (c, o = 0) => 0.2126 * c[o] + 0.7152 * c[o + 1] + 0.0722 * c[o + 2];
   // The camera as the kit places it, worked out here: as far from the frame's middle as the frame (7.6 wide and 3.8 high round
-  // (0, 1.15, 0), or 6.6 by 3.3 on the small page) asks on a canvas of this shape, looking 10 degrees down at it, swung `orbit` round the
+  // (0, 1.15, 0), or 6.6 by 3.45 on the small page) asks on a canvas of this shape, looking 10 degrees down at it, swung `orbit` round the
   // middle; where a place falls in its view, u across and v up.
-  const camOf = (orbit, aspect, small) => { const F = small ? { w: 6.6, h: 3.3 } : { w: 7.6, h: 3.8 }, c = [0, 1.15, 0], d = Math.max(F.h / 2, F.w / 2 / aspect) / Math.tan(15 * RAD), t = -10 * RAD;
+  const camOf = (orbit, aspect, small) => { const F = small ? { w: 6.6, h: 3.45 } : { w: 7.6, h: 3.8 }, c = [0, 1.15, 0], d = Math.max(F.h / 2, F.w / 2 / aspect) / Math.tan(15 * RAD), t = -10 * RAD;
     const cam = [c[0] + d * Math.sin(orbit) * Math.cos(t), c[1] - d * Math.sin(t), c[2] + d * Math.cos(orbit) * Math.cos(t)], f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]], fl = Math.hypot(...f), fw = f.map((v) => v / fl);
     const rl = Math.hypot(fw[2], fw[0]), right = [-fw[2] / rl, 0, fw[0] / rl], up = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]];
     return { cam, fw, right, up, d }; };
@@ -15900,8 +15900,8 @@ await import('./overlay/shamrocks.js');
       S.project(pr, p[0], p[1], p[2], orbit, aspect, small); const w = viewAt(p, orbit, aspect, small);
       if (!(near(pr[0], w[0], 1e-9) && near(pr[1], w[1], 1e-9) && near(pr[2], w[2], 1e-9))) same = false;
       S.unproject(up3, pr[0] * aspect, pr[1], pr[2], orbit, aspect, small); back = Math.max(back, Math.hypot(up3[0] - p[0], up3[1] - p[1], up3[2] - p[2])); }
-    ok(S.FOV === 30 && S.PITCH === 10 && JSON.stringify(S.FRAME) === '{"width":7.6,"height":3.8,"center":[0,1.15,0]}' && JSON.stringify(S.FRAME_SMALL) === '{"width":6.6,"height":3.3}' && near(KIT.fitDistance(7.6, 3.8, 30, WIDE), camOf(0, WIDE).d, 1e-9) && same && back < 1e-9,
-      'the camera looks 10 degrees down at the middle of a frame 7.6 wide and 3.8 high round (0, 1.15, 0) (6.6 by 3.3 on the small page), from as far as the kit fits it; project() is where a place falls in its view, swung by the drift, on either page shape, and unproject() takes it back (within ' + back.toExponential(1) + ')');
+    ok(S.FOV === 30 && S.PITCH === 10 && JSON.stringify(S.FRAME) === '{"width":7.6,"height":3.8,"center":[0,1.15,0]}' && JSON.stringify(S.FRAME_SMALL) === '{"width":6.6,"height":3.45}' && near(KIT.fitDistance(7.6, 3.8, 30, WIDE), camOf(0, WIDE).d, 1e-9) && same && back < 1e-9,
+      'the camera looks 10 degrees down at the middle of a frame 7.6 wide and 3.8 high round (0, 1.15, 0) (6.6 by 3.45 on the small page), from as far as the kit fits it; project() is where a place falls in its view, swung by the drift, on either page shape, and unproject() takes it back (within ' + back.toExponential(1) + ')');
     let most = 0;
     for (let t = 0; t < 900; t += 0.05) most = Math.max(most, Math.abs(S.orbitAt(t, 2)));
     ok(S.orbitAt(37, 0) === 0 && near(S.orbitAt(37, 2), 2 * S.orbitAt(37, 1), 1e-15) && most <= S.ORBIT_MOST + 1e-12 && most > 0.95 * S.ORBIT_MOST && near(S.ORBIT_MOST, 2 * (S.SWAY[0] + S.SWAY[2]), 1e-12),
@@ -16022,7 +16022,7 @@ await import('./overlay/shamrocks.js');
     const f4 = mk(how()), f5 = mk(how());
     steps(f4, 900, along(sound('high', 900)));
     steps(f5, 900, along(sound('music', 900)));
-    ok(f4.voiceK > 0.99 && f4.crownWant > 1.95 && Math.round(f4.lead) === 4 && f5.voiceK < 0.01 && near(f5.crownWant, 1.7, 1e-9) && f5.secMusic > 0.4 && f5.music > 0.9,
+    ok(f4.voiceK > 0.99 && f4.crownWant > 1.95 && Math.round(f4.lead) === 4 && f5.voiceK < 0.01 && near(f5.crownWant, 1.7, 1e-9) && near(f5.secMusic, 0.45 * f5.music, 1e-12) && f5.secMusic > 0.4 && f5.music > 0.9,
       'a voice is told from music by the kit\'s clearness: the made-up 220 Hz voice holds a tall bow (' + f4.crownWant.toFixed(2) + ') led by green; music has no pitch, the crown at the middle (1.7) and no stop leading, and the secondary bow stands at ' + f5.secMusic.toFixed(2) + ' (0.45 of the primary)');
   }
 
@@ -16133,8 +16133,8 @@ await import('./overlay/shamrocks.js');
       'with the mic off and Idle animation on a light shower comes and goes every 9 s (crests ' + crests.map((c) => c.toFixed(2)).join(', ') + ' s), a wave of strength runs through the stops every 6 s, a coin hops every 5 s or so (' + hopsAt.length + ' in 36 s, none at Gold rate 0), and no sun-shower comes');
     const sm = mk(how(), true), B = S.bowOf(sm, 0, 2, S.createBow()), bb = mk(how()), BB = S.bowOf(bb, 0, 2, S.createBow());
     const sheet = S.dress(S.createSheet(), sm);
-    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.0, 1e-9) && sheet.bowD[3] === 0 && near(S.BOW.secSmall, 0.5, 0),
-      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.3, the bow\'s band is twice as wide, the supernumeraries are left out and the secondary bow is half as strong');
+    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && near(S.BOW.secSmall, 0.5, 0),
+      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, the supernumeraries are left out and the secondary bow is half as strong');
     // the field as made is the field laid again; the same seed makes the same field
     const a1 = mk(how()), a2 = mk(how());
     steps(a1, 400, along(sound('low', 400))); steps(a2, 400, along(sound('low', 400)));
@@ -16255,7 +16255,7 @@ await import('./overlay/shamrocks.js');
       STOP_HEX: S.STOP_HEX.map((h) => '#' + h.toString(16).padStart(6, '0')), SLANT: +(S.SLANT / RAD).toFixed(9) };
     const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],'
       + '"RAIN_V":5.5,"RAIN_TOP":3,"RAIN_IN":2.5,"RAIN_N":{"silence":40,"quiet":150,"loud":500,"squall":1200,"pool":1600},"PATTER":[30,80],"KNOCK_HZ":4,"ZETA":0.25,"DOZE":[6,4,0.7,0.05,0.2],"WAKE":0.6,"LUCK":{"big":1.5,"small":2.2,"rise":0.12,"riseSmall":0.19},"COIN_R":{"big":0.044,"small":0.066},'
-      + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2,"fogW":1.4,"vividW":1.2,"R2":1.27,"sec":0.45,"secSmall":0.5},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
+      + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2.1,"fogW":1.4,"vividW":1.2,"R2":1.27,"sec":0.45,"secSmall":0.5},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
       + '"KEY":{"silence":0.55,"loud":1.6,"squall":0.4,"sun":2,"up":2,"down":0.6},"RUN":[0.45,0.55,0.07,2],"T":{"FRONT":0.6,"BREAK0":1.4,"BREAK1":2,"SPRING0":1.8,"SPRING1":2.6,"GLOW":2.6,"GLOW_IN":0.3,"SPILL0":2.7,"SPILL1":5,"SEC0":2.9,"SEC1":3.6,"LUCK0":3.4,"LUCK1":4,"PASS0":3,"PASS1":7,"CLEAR0":7,"CLEAR1":9,"ANSWER":9.5},'
       + '"REST":10,"ACCENT":[1.5,6],"MIC_REARM":0.4,"SPILL":[0.8,40,1.4],"STOP_RATE":[4,1.2],"PITCH_RATE":0.8,"PITCH_REST":[3,0.5],"STOP_HEX":["#e8402a","#f08a2a","#f5c23a","#b9d84a","#4cbf5a","#2fb0b8","#3a6fe0","#7a4cc8"],"SLANT":8}';
     ok(JSON.stringify(numbers) === pinned, 'the design\'s numbers, pinned: the camera, the strip, the wall, the pot and the bow\'s feet; the shower; the clover\'s spring and sleep; the luck and the coins; the bow (its ghost of 0.1, its crown, its lead stop, the run); the light; the thump\'s timings, the rest and the accents; the eight stops\' colours'

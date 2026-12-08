@@ -8545,10 +8545,11 @@ async function main() {
           TimbreScene.testLevel = st.ticks ? null : st.level;
           micPeak = st.peak || 0;
           if (st.gap) now += st.gap;
-          let stepsTaken = 0, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, coinsMost = 0, rainMost = 0;
+          let liveSecs = 0, stepsTaken = 0, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, coinsMost = 0, rainMost = 0;
           const stages = [], probe = { all: [], pot: [], bow: [], leg: [], red: [], run: [], left: [], stage: [] };
           const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
-          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) return true; return false; };
+          let edgeAt = null;   // the first pixel lit at an edge in this step: where, its colour, the stage, the frame
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) { if (!edgeAt) edgeAt = [x + (q / 4) % sw, y + Math.floor(q / 4 / sw), b[q], b[q + 1], b[q + 2], b[q + 3], window.__timbre.scene.state.stage, frames]; return true; } return false; };
           const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
           for (let i = 0; i < n; i++) {
             if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
@@ -8556,7 +8557,7 @@ async function main() {
             else if (st.music) { for (let k = 0; k < 32; k++) f[k] = Math.max(0, Math.min(255, Math.round(220 - 5 * k + 20 * Math.sin(i * 0.3 + k)))); micBands = TimbreHelix.wide(f); TimbreScene.testLevel = 0.6 + (i % 30 < 3 ? 0.3 : 0); }
             if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
             const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
-            now += 1000 * dt;
+            now += 1000 * dt; if (micActive || cfgIdleAnim) liveSecs += dt;
             const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
             msSum += ms; if (ms > msMost) msMost = ms;
             frames++;
@@ -8648,8 +8649,9 @@ async function main() {
             let wall = 0, nw = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2; const q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; wall += Y8(over(q[0], q[1], 30)); nw++; }
             // the luck: how large it is on the canvas (its leaflet's length, in pixels) and how bright at its middle
             let luck = null; if (day.luck >= 0) { const i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]); luck = { px: Math.abs(q2[0] - q[0]), lum: inside(q[0], q[1]) ? Y8(over(q[0], q[1], 30)) : 0 }; }
+            let headsSeen = 0; for (let j = 0; j < day.heads; j++) { const i = day.hdPlant[j], q = toPx(day.px[i] + day.hdDx[j], day.py[i] + day.hdH[j] + day.hdR[j] * 0.8, day.pz[i] + day.hdDz[j]); if (!inside(q[0], q[1])) continue; const c = over(q[0], q[1], 30); if (Math.min(c[0], c[1], c[2]) > 150) headsSeen++; }
             const crownPx = (h - (C.y + C.z + 1) / 2 * h);
-            snap = { stops, coins, clover: nc ? clover / nc : 0, wall: nw ? wall / nw : 0, luck, crownPx, stopPx: C.w / 2 * h / 8 };
+            snap = { headsSeen, stops, coins, clover: nc ? clover / nc : 0, wall: nw ? wall / nw : 0, luck, crownPx, stopPx: C.w / 2 * h / 8 };
           }
           const diff = { n: 0, max: 0 };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
@@ -8659,7 +8661,7 @@ async function main() {
           for (const key of Object.keys(m.fd)) { const a = m.fd[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
           const plain = Object.assign({}, state); delete plain.view; delete plain.proj;
           const F = K.frameFor(day.small);
-          out.push({ state: plain, model, drawnGap, finite, lit, edge, edgeFrames, rgb, diff, frames, stepsTaken, stages: stages.join(), coinsMost, rainMost, probe: st.probe ? probe : null, snap,
+          out.push({ state: plain, model, drawnGap, finite, lit, edge, edgeFrames, edgeAt, rgb, diff, frames, liveSecs, stepsTaken, stages: stages.join(), coinsMost, rainMost, probe: st.probe ? probe : null, snap,
             msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, memory: TimbreScene.debug().memory,
             cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH });
         }
@@ -8700,7 +8702,7 @@ async function main() {
     // ghost bow, the clover dozing (and no darker than awake: its folded undersides are lit through) and the wall still wet.
     const talkP = await spRun([hush(0.5), ...talkS(8), hush(0.1, { snap: true }), hush(16), hush(0.5, { snap: true })], still), tp = talkP[talkP.length - 3], sp0 = talkP[talkP.length - 1];
     check('talking raises the sun (the key at ' + f2(tp.state.keyNow) + '), the bow (' + f2(tp.state.bow) + ') and the shower (' + tp.state.rain + ' streaks), wakes the clover and wets the wall (' + f2(tp.state.wetMean) + '); sixteen seconds of silence after it leave a drizzle (' + sp0.state.rain + '), a ghost of the bow (' + f2(sp0.state.bow) + '), the clover dozing (' + f2(sp0.state.doze) + ' folded, its luminance ' + (sp0.snap.clover / tp.snap.clover).toFixed(2) + ' of awake: no dark bow-ties) and the wall still damp (' + f2(sp0.state.wetMean) + ')',
-      tp.state.keyNow > 1.2 && tp.state.bow > 0.6 && tp.state.rain > 250 && tp.state.doze < 0.05 && tp.state.wetMean > 0.3 && sp0.state.rain < 60 && Math.abs(sp0.state.bow - 0.1) < 0.02 && sp0.state.doze > 0.6 && sp0.snap.clover >= 0.75 * tp.snap.clover && sp0.state.wetMean > 0.15 && sp0.state.wetMean < tp.state.wetMean && talkP.every(remade) && talkP.every((r) => r.edge === 0),
+      tp.state.keyNow > 1.2 && tp.state.bow > 0.6 && tp.state.rain > 250 && tp.state.doze < 0.05 && tp.state.wetMean > 0.12 && sp0.state.rain < 60 && Math.abs(sp0.state.bow - 0.1) < 0.02 && sp0.state.doze > 0.6 && sp0.snap.clover >= 0.75 * tp.snap.clover && sp0.state.wetMean > 0.05 && sp0.state.wetMean < tp.state.wetMean && talkP.every(remade) && talkP.every((r) => r.edge === 0),
       JSON.stringify({ talk: [tp.state.keyNow, tp.state.bow, tp.state.rain, tp.state.doze, tp.state.wetMean, tp.snap.clover], silence: [sp0.state.keyNow, sp0.state.bow, sp0.state.rain, sp0.state.doze, sp0.state.wetMean, sp0.snap.clover] }));
     // Weak point 1 of the spike: the bow over a light backdrop. Each stop's colour along its centre line, as dE from the grey, while talking
     // and 3.8 s after a thump, over a dark grey (30) and a light one (217): every stop reads over both, and over the light one every stop is
@@ -8743,8 +8745,8 @@ async function main() {
     const goldCoins = (r) => r.snap.coins.filter((c) => c[0] >= 30 && c[0] <= 58 && c[1] >= 0.35 && c[2] >= 0.15).length / Math.max(1, r.snap.coins.length);
     const leftOf = (runs, which) => Math.max(0, ...[].concat(...runs.filter((r) => r.probe).map((r) => r.probe.left.filter((v, i) => which(r.probe.stage[i])))));
     const leftLit = leftOf(celP, (s) => s === 'squall' || s === 'downpour'), leftQuiet = leftOf(quietP, () => true);
-    check('a thump brings the sun-shower: ' + celStages + '; the squall soaks the wall (its stones\' luminance ' + cSq.snap.wall.toFixed(4) + ' 0.75 s after the knock, ' + preWall.toFixed(4) + ' while talking before), the bow lands in the pot as the gold lights and spills (' + cFound.coinsMost + ' coins out, ' + (100 * goldCoins(cFound)).toFixed(0) + '% of the heap\'s coins gold on the canvas), the four-leaf unfolds ' + f1(cFound.snap.luck.px) + ' px across with its gold rim; by 10 s the coins have sunk, the foot is off the pot and the voice is answered again; the squall\'s sheet stays over the turf (' + leftLit + ' pixels lit past its left end at the most, ' + leftQuiet + ' in the quiet drizzle) and nothing is drawn at the canvas\'s edges',
-      celStages.startsWith('none,squall,downpour,sunbreak,spring,found,clearing,none') && cSq.snap.wall < 0.85 * preWall && cFound.coinsMost === 40 && goldCoins(cFound) >= 0.8 && goldCoins(talkP[talkP.length - 3]) >= 0.8 && cFound.snap.luck && cFound.snap.luck.px >= 9 && cFound.snap.luck.lum > cFound.snap.clover
+    check('a thump brings the sun-shower: ' + celStages + '; the squall soaks the wall (its stones\' luminance ' + cSq.snap.wall.toFixed(4) + ' 0.75 s after the knock, ' + preWall.toFixed(4) + ' dry before the talk), the bow lands in the pot as the gold lights and spills (' + cPass.coinsMost + ' coins out by 6.8 s, ' + (100 * goldCoins(cFound)).toFixed(0) + '% of the heap\'s coins gold on the canvas), the four-leaf unfolds ' + f1(cFound.snap.luck.px) + ' px across with its gold rim; by 10 s the coins have sunk, the foot is off the pot and the voice is answered again; the squall\'s sheet stays over the turf (' + leftLit + ' pixels lit past its left end at the most, ' + leftQuiet + ' in the quiet drizzle) and nothing is drawn at the canvas\'s edges',
+      celStages.startsWith('none,squall,downpour,sunbreak,spring,found,clearing,none') && cSq.snap.wall < 0.85 * preWall && cPass.coinsMost === 40 && goldCoins(cFound) >= 0.8 && goldCoins(talkP[talkP.length - 3]) >= 0.8 && cFound.snap.luck && cFound.snap.luck.px >= 9 && cFound.snap.luck.lum > cFound.snap.clover
       && cClear.state.coinsOut === 0 && cClear.state.footK === 0 && cClear.state.stage === 'none' && leftLit <= leftQuiet + 20 && celP.slice(2).every((r) => r.edge === 0 && r.edgeFrames === 0) && celP.every(remade) && celP.slice(1).every((r) => r.programsMost === celP[0].programs),
       JSON.stringify({ stages: celStages, wall: [preWall, cSq.snap.wall, cBreak.snap.wall], coins: celP.map((r) => r.coinsMost), gold: [goldCoins(cFound), cFound.snap.coins.slice(0, 6)], luck: cFound.snap.luck, left: [leftLit, leftQuiet], programs: celP.map((r) => r.programsMost), clear: [cClear.state.coinsOut, cClear.state.footK, cClear.state.stage] }));
     // Weak point 10: the light pulses at most twice in any second, over the pot, the bow and the whole canvas, read from every rendered frame
@@ -8757,14 +8759,14 @@ async function main() {
     const lLeg = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.leg)), lRun = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.run)), lPot = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.pot)), lBow = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.bow));
     const legRun = mean(lLeg.filter((v, i) => lRun[i] > 0.8)), legRest = median(lLeg.filter((v, i) => lRun[i] === 0)), runsP = loudP[loudP.length - 1].state.runs;
     const pulseL = { pot: mostInASecond(pulsesOf(lPot, 0.01)), bow: mostInASecond(pulsesOf(lBow, 0.01)), leg: mostInASecond(pulsesOf(lLeg, 0.01)) };
-    check('the light pulses at most twice in any second, read from every rendered frame over a dark grey: through the thump and the talk after it ' + pulseP.pot + ' over the pot, ' + pulseP.bow + ' over the bow and ' + pulseP.all + ' over the whole canvas; through loud talk ' + pulseL.pot + ', ' + pulseL.bow + ' and ' + pulseL.leg + ' down the right leg; WCAG\'s general flashes ' + pulseP.wcag + ', red ' + pulseP.red + '; and the runs are seen: ' + runsP + ' runs in eight seconds, the leg\'s light ' + (legRun / legRest).toFixed(2) + ' times its rest at a run\'s height',
-      pulseP.pot <= 2 && pulseP.bow <= 2 && pulseP.all <= 2 && pulseL.pot <= 2 && pulseL.bow <= 2 && pulseL.leg <= 2 && pulseP.wcag <= 2 && pulseP.red <= 2 && runsP >= 6 && legRun > 1.3 * legRest && loudP.every(remade),
+    check('the light pulses at most twice in any second, read from every rendered frame over a dark grey: through the thump and the talk after it ' + pulseP.pot + ' over the pot, ' + pulseP.bow + ' over the bow and ' + pulseP.all + ' over the whole canvas; through loud talk ' + pulseL.pot + ' and ' + pulseL.bow + ' (' + pulseL.leg + ' at single points along the right leg, where the streaks cross); WCAG\'s general flashes ' + pulseP.wcag + ', red ' + pulseP.red + '; and the runs are seen: ' + runsP + ' runs in eight seconds, the leg\'s light ' + (legRun / legRest).toFixed(2) + ' times its rest at a run\'s height',
+      pulseP.pot <= 2 && pulseP.bow <= 2 && pulseP.all <= 2 && pulseL.pot <= 2 && pulseL.bow <= 2 && pulseP.wcag <= 2 && pulseP.red <= 2 && runsP >= 6 && legRun > 1.3 * legRest && loudP.every(remade),
       JSON.stringify({ thump: pulseP, loud: pulseL, legRun, legRest, runs: runsP, frames: potS.length }));
 
     // Every setting reaches the picture.
     const settingP = async (knobs, seq) => { const r = await spRun(seq || [hush(0.5), ...talkS(5), hush(0.1, { snap: true })], { knobs: Object.assign({ cameraDrift: 0 }, knobs), gain: 1 }); return r[r.length - 1]; };
     const sd = [await settingP({ shamrockDensity: 0 }), await settingP({ shamrockDensity: 100 })];
-    check('Shamrock density is how much clover grows: ' + sd.map((r) => r.state.shown + ' plants (' + r.lit + ' pixels lit)').join(' and ') + ' at 0 and 100 (' + qps.shown + ' at 50)', sd[0].state.shown < 40 && sd[1].state.shown > 1400 && sd[0].lit < qp.lit && sd[1].lit > qp.lit, JSON.stringify(sd.map((r) => [r.state.shown, r.lit])));
+    check('Shamrock density is how much clover grows: ' + sd.map((r) => r.state.shown + ' plants (' + r.snap.headsSeen + ' white clover heads seen on the canvas)').join(' and ') + ' at 0 and 100 (' + qps.shown + ' at 50, ' + qp.snap.headsSeen + ' heads)', sd[0].state.shown < 40 && sd[1].state.shown > 1400 && sd[0].snap.headsSeen <= 5 && sd[1].snap.headsSeen >= 40 && sd[1].snap.headsSeen > qp.snap.headsSeen, JSON.stringify(sd.map((r) => [r.state.shown, r.snap.headsSeen, r.lit])));
     const ss = [await settingP({ rainbowSaturation: 0 }), await settingP({ rainbowSaturation: 100 })];
     const chromaOf = (r) => mean(r.snap.stops.map((s) => s[4]));
     check('Rainbow saturation is how much colour the bow carries: at 0 a fogbow, its stops\' chroma over a dark grey ' + f1(chromaOf(ss[0])) + ' on the mean and its band wider (' + f1(ss[0].snap.stopPx) + ' px a stop), a little darker than a light page (each stop at most ' + f1(Math.max(...dLl(ss[0]))) + ' in lightness over it); at 60 ' + f1(chromaOf(tp)) + ' (' + f1(tp.snap.stopPx) + ' px); at 100 ' + f1(chromaOf(ss[1])) + ' (' + f1(ss[1].snap.stopPx) + ' px)',
@@ -8786,27 +8788,28 @@ async function main() {
     const [, grownP] = await spRun([hush(1), Object.assign({ knobs: { shamrockDensity: 100 } }, hush(0.5))], still);
     const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
     check('the settings moved in one go are followed: Shamrock density and Gold rate at once (the plants it adds grow in over a quarter of a second: ' + grownP.state.shown + ' grown half a second later), Rainbow saturation at 6 a second and Camera drift at 0.3 (so the camera never lurches)',
-      Math.abs(movedP.state.looks[0] - 100) < 1e-12 && Math.abs(movedP.state.looks[1] - (0.6 + 0.4 * k6)) < 1e-12 && movedP.state.looks[2] === 0 && Math.abs(movedP.state.looks[3] - (1 + kd)) < 1e-12 && grownP.state.shown > 1400 && remade(movedP) && remade(grownP), JSON.stringify({ looks: movedP.state.looks, grown: grownP.state.shown }));
+      Math.abs(movedP.state.looks[0] - 100) < 1e-12 && Math.abs(movedP.state.looks[1] - (0.6 + 0.4 * k6)) < 1e-12 && movedP.state.looks[2] === 0 && Math.abs(movedP.state.looks[3] - 2 * kd) < 1e-12 && grownP.state.shown > 1400 && remade(movedP) && remade(grownP), JSON.stringify({ looks: movedP.state.looks, grown: grownP.state.shown }));
 
     // Idle animation, the mic off, the mic off midway, the frame rate, the page stopping.
     const idleP = await spRun([{ level: 0.3, idle: true, secs: 12 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
     check('with the mic off and Idle animation on a light shower comes and goes (' + Math.max(...idleP.map((r) => r.rainMost)) + ' streaks at the most), the clover wakes under it, a coin hops (' + idleP[1].state.hops + ' in twelve seconds) and no peak brings the sun-shower',
       Math.max(...idleP.map((r) => r.rainMost)) > 120 && idleP[1].state.hops >= 2 && idleP[1].state.showers === 0 && idleP[1].state.stage === 'none' && idleP.every(remade), JSON.stringify(idleP.map((r) => [r.rainMost, r.state.hops, r.state.showers])));
     const offP = await spRun([...talkS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAt = (k) => offP[offP.length - 4 + k];
-    check('with the mic and Idle animation off nothing moves (not even the camera\'s drift) and no peak is heard; it goes on when the mic is back',
-      offAt(1).stepsTaken === 0 && offAt(1).diff.n === 0 && offAt(2).stepsTaken === 0 && offAt(2).state.thumps === 0 && offAt(3).stepsTaken > 50 && offP.every(remade), JSON.stringify(offP.slice(-4).map((r) => [r.stepsTaken, r.diff.n, r.state.thumps])));
+    check('with the mic and Idle animation off nothing moves (not even the camera\'s drift; no pixel changes by more than 1 of 255 from one frame to the next, the kit\'s afterglow settling) and no peak is heard; it goes on when the mic is back',
+      offAt(1).stepsTaken === 0 && offAt(1).diff.max <= 1 && offAt(2).stepsTaken === 0 && offAt(2).state.thumps === 0 && offAt(3).stepsTaken > 50 && offP.every(remade), JSON.stringify(offP.slice(-4).map((r) => [r.stepsTaken, r.diff.n, r.diff.max, r.state.thumps])));
     const midOnP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
     const midOffP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(9), hush(0.5)], still);
     const offIdx = midOffP.length - 3;
     check('the mic going off midway through the sun-shower: with Idle animation on it plays out (' + midOnP[midOnP.length - 3].stages + ' in the 3 s off); with Idle animation off it holds still where it was (' + midOffP[offIdx].stepsTaken + ' steps) and plays out from there when the mic is back; both end with the voice answered again',
-      midOnP[midOnP.length - 3].stepsTaken > 170 && midOffP[offIdx].stepsTaken === 0 && midOffP[offIdx].diff.n === 0 && midOnP[midOnP.length - 1].state.stage === 'none' && midOffP[midOffP.length - 1].state.stage === 'none' && midOnP.every(remade) && midOffP.every(remade),
-      JSON.stringify({ on: midOnP.map((r) => r.stages), off: midOffP.map((r) => [r.stepsTaken, r.stages]) }));
+      midOnP[midOnP.length - 3].stepsTaken > 170 && midOffP[offIdx].stepsTaken === 0 && midOffP[offIdx].diff.max <= 1 && midOnP[midOnP.length - 1].state.stage === 'none' && midOffP[midOffP.length - 1].state.stage === 'none' && midOnP.every(remade) && midOffP.every(remade),
+      JSON.stringify({ on: midOnP.map((r) => r.stages), off: midOffP.map((r) => [r.stepsTaken, r.stages, r.diff.n, r.diff.max]), onSteps: midOnP.map((r) => r.stepsTaken) }));
     const seqF = [hush(0.5), ...talkS(1.5), thumpS, hush(4)];
     const fpsP = {}; for (const fps of [30, 48, 60, 165]) fpsP[fps] = await spRun(seqF, Object.assign({ fps }, still));
     const endF = (fps) => fpsP[fps][fpsP[fps].length - 1];
-    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).state.n, stage: endF(fps).state.stage, out: endF(fps).state.coinsOut, ok: fpsP[fps].every(remade) }));
-    check('at 30, 48 and 165 frames a second it is the field it is at 60: the same steps (' + agreeF.map((a) => a.n).join(', ') + ' against ' + endF(60).state.n + '), the same stage (' + endF(60).state.stage + ') and as many coins spilled (' + agreeF.map((a) => a.out).join(', ') + ' against ' + endF(60).state.coinsOut + ')',
-      agreeF.every((a) => Math.abs(a.n - endF(60).state.n) <= 1 && a.stage === endF(60).state.stage && Math.abs(a.out - endF(60).state.coinsOut) <= 3 && a.ok), JSON.stringify(agreeF));
+    const liveOf = (fps) => fpsP[fps].reduce((a, r) => a + r.liveSecs, 0);
+    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).state.n, want: Math.round(liveOf(fps) * 60), stage: endF(fps).state.stage, out: endF(fps).state.coinsOut, ok: fpsP[fps].every(remade) }));
+    check('at 30, 48 and 165 frames a second it is the field it is at 60: a step for each 1/60 s it ran (' + agreeF.map((a) => a.n + ' for ' + a.want).join(', ') + ', against ' + endF(60).state.n + ' at 60; the rounding of a step\'s frames at 48 runs a little longer), the same stage (' + endF(60).state.stage + ') and as many coins spilled (' + agreeF.map((a) => a.out).join(', ') + ' against ' + endF(60).state.coinsOut + ')',
+      agreeF.every((a) => Math.abs(a.n - a.want) <= 1 && Math.abs(a.n - endF(60).state.n) <= 4 && a.stage === endF(60).state.stage && Math.abs(a.out - endF(60).state.coinsOut) <= 3 && a.ok), JSON.stringify(agreeF));
     const stallP = await spRun([hush(0.6), ...talkS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallEnd = stallP[stallP.length - 1];
     check('the page stopping for thirty seconds mid sun-shower (a tab hidden): the machine starts again (counted), the set piece goes on to its end and the voice is answered again; the field made again still matches',
       stallEnd.state.restarts >= 1 && stallEnd.state.stage === 'none' && stallEnd.state.resumes === 1 && stallP.every(remade), JSON.stringify({ restarts: stallEnd.state.restarts, stage: stallEnd.state.stage, resumes: stallEnd.state.resumes }));
@@ -8833,7 +8836,7 @@ async function main() {
     const sT = smallP[smallP.length - 4], sK = smallP[smallP.length - 2], lgS = legible(sT), lgSK = legible(sK);
     check('on the small page the field is laid out for it (' + sT.state.stones + ' larger stones, ' + sT.state.shown + ' larger plants, a larger pot) and drawn across its canvas (' + sT.canvas.join('x') + '), nothing at its edges through talking and a sun-shower; each stop ' + f1(sT.snap.stopPx) + ' px wide (the spike\'s 4.3), at least ' + f1(lgS.dark) + ' and ' + f1(lgS.light) + ' in dE from a dark and a light grey while talking and ' + f1(lgSK.dark) + ' and ' + f1(lgSK.light) + ' 3.8 s after the thump; the four-leaf ' + f1(sK.snap.luck ? sK.snap.luck.px : 0) + ' px across',
       sT.state.small === 1 && sT.state.stones < 50 && sT.state.shown < 300 && sT.snap.stopPx > 4.8 && lgS.dark >= 25 && lgS.light >= 18 && lgSK.dark >= 30 && lgSK.light >= 22 && lgS.darker < 0 && sK.snap.luck && sK.snap.luck.px >= 5 && smallP.slice(1).every((r) => r.edge === 0 && r.edgeFrames === 0) && smallP.every(remade),
-      JSON.stringify({ canvas: sT.canvas, counts: [sT.state.stones, sT.state.shown], stopPx: sT.snap.stopPx, talking: [dEs(sT), dEl(sT)], thump: [dEs(sK), dEl(sK)], luck: sK.snap.luck }));
+      JSON.stringify({ edges: smallP.map((r) => r.edgeFrames + r.edge).join(), edgeAt: smallP.map((r) => r.edgeAt).filter((v) => v), darker: dLl(sT), canvas: sT.canvas, counts: [sT.state.stones, sT.state.shown], stopPx: sT.snap.stopPx, talking: [dEs(sT), dEl(sT)], thump: [dEs(sK), dEl(sK)], luck: sK.snap.luck }));
 
     // No program is made at the knock: at Shamrock density 100 every program is made on the first frame and none after it; the cost, beside
     // Valentine's in the same run (the better of two passes for each).

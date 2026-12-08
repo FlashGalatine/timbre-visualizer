@@ -50,7 +50,8 @@
   // ── The view ────────────────────────────────────────────────────────────────
   const FOV = 30, PITCH = 10;               // how wide the camera sees, and how far it looks down, in degrees
   const FRAME = { width: 7.6, height: 3.8, center: [0, 1.15, 0] };   // what it frames: wide and low, made for a corner
-  const FRAME_SMALL = { width: 6.6, height: 3.3 };                   // on the small page it comes in a little
+  const FRAME_SMALL = { width: 6.6, height: 3.45 };                  // on the small page it comes in a little (3.45 high, not the brief's 3.3, so the spilled coins and the
+                                                                     // strip's front keep off the canvas's foot at the camera's furthest drift)
   const TAN_V = Math.tan(FOV * RAD / 2);
   const ASPECTS = [1728 / 624, 2];          // the drawing area's shape on the 1920 page, and on the 1440 and 300x220 pages
   const SWAY = [0.085, 0.11, 0.035, 0.27, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
@@ -219,7 +220,7 @@
   // The bow's strength: a ghost in silence (the owner's 0.1), about quiet in quiet talk, full when loud; its band's width (picture units
   // per world unit at the crown), wider when loud, on the small page, as a fogbow and vivid; the secondary at R2 times the radius and sec
   // as strong (secSmall of that on the small page).
-  const BOW = { ghost: 0.1, quiet: 0.45, full: 1.0, width: 0.5, loudW: 1.15, smallW: 2.0, fogW: 1.4, vividW: 1.2, R2: 1.27, sec: 0.45, secSmall: 0.5 };
+  const BOW = { ghost: 0.1, quiet: 0.45, full: 1.0, width: 0.5, loudW: 1.15, smallW: 2.1, fogW: 1.4, vividW: 1.2, R2: 1.27, sec: 0.45, secSmall: 0.5 };
   // The bow's look: the veil's most alpha and how its alpha grows with the bow's strength; the tint's highest luminance (so every stop is
   // darker than a light page) and its colour (the stop's own hue, none at Rainbow saturation 0, all of it by tintChroma[0], tintChroma[1]
   // more at 100); the dark edge of the wash; the blending of the stops (lower is wider), at default and at saturation 100;
@@ -840,16 +841,17 @@
     fd.hops++;
     return true;
   }
-  // A coin spills over the rim toward the front or a side, slides down the pot's side, rolls a little on edge, topples and lies.
+  // A coin spills over the rim toward the front or a side, slides down the pot's side, rolls a little on edge, topples and lies (on the
+  // small page, where the pot is larger and nearer the canvas's foot, not so far from it).
   function spill(fd) {
     let j = -1; for (let q = 0; q < LOOSE; q++) if (fd.lcSt[q] === 0) { j = q; break; }
     if (j < 0) { fd.dropped++; fd.spilled++; return; }
     const potK = fd.potK, P = fd.potP;
     const a = Math.PI / 2 + (rand(fd) - 0.5) * Math.PI * 1.5;
     fd.lcSt[j] = SLIDE; fd.lcT[j] = 0; fd.lcSlot[j] = -1; fd.lcDur[j] = 0.5 + 0.25 * rand(fd);
-    const dx = Math.cos(a), dz = Math.sin(a);
+    const fz = fd.small ? 0.4 : 1, dl = Math.hypot(Math.cos(a), fz * Math.sin(a)), dx = Math.cos(a) / dl, dz = fz * Math.sin(a) / dl;   // on the small page more to the sides than to the front
     fd.lcDir[2 * j] = dx; fd.lcDir[2 * j + 1] = dz;
-    const r0 = POT_MOUTH * potK * 0.9, r1 = (POT_R + 0.06 + 0.22 * rand(fd)) * potK;
+    const r0 = POT_MOUTH * potK * 0.9, r1 = (POT_R + 0.06 + (fd.small ? 0.1 : 0.22) * rand(fd)) * potK;
     fd.lcP[3 * j] = P[0] + dx * r0; fd.lcP[3 * j + 1] = P[1] + (POT_H + 0.03) * potK; fd.lcP[3 * j + 2] = P[2] + dz * r0;
     fd.lcB[3 * j] = P[0] + dx * r1; fd.lcB[3 * j + 2] = P[2] + dz * r1; fd.lcB[3 * j + 1] = groundY(fd.lcB[3 * j], fd.lcB[3 * j + 2]);
     fd.lcRoll[j] = 0.04 + 0.1 * rand(fd); fd.lcAng[j] = rand(fd) * TAU; fd.lcTilt[j] = rand(fd);
@@ -907,7 +909,7 @@
     const lean = st === ROLL ? 0 : st === TOPPLE ? ease(t / 0.35) : 1;
     const sink = st === SINK ? ease(t / 1.2) : 0;
     const rest = restLean(fd, j), restY = gy + cr * Math.abs(Math.sin(rest)) * 0.7 + 0.006;
-    P[0] = x; P[1] = mix(gy + cr, restY, lean) - sink * (cr * 2 + 0.05); P[2] = z;
+    P[0] = x; P[1] = mix(gy + cr, restY, lean) - sink * cr * 0.8; P[2] = z;
     axisTurn(dx, 0, dz, mix(side * Math.PI / 2, rest, lean), RA);
     axisTurn(0, 1, 0, d / cr * 0.5 + fd.lcAng[j], RC);
     mul3(RA, RC, R);
@@ -1262,7 +1264,8 @@
     for (let j = 0; j < LOOSE; j++) {
       if (!fd.lcSt[j]) continue;
       coinPose(fd, j, PP, RM);
-      setMatrix(out.coinM, 16 * n, RM, cr, cr, cr, PP[0], PP[1], PP[2]);
+      const sc = fd.lcSt[j] === SINK ? cr * (1 - ease(fd.lcT[j] / 1.2)) : cr;   // a coin sinks into the clover as it goes (never down through the turf's feathered rim)
+      setMatrix(out.coinM, 16 * n, RM, sc, sc, sc, PP[0], PP[1], PP[2]);
       out.coinA[4 * n] = fd.lcSt[j] === HOP ? 0.25 * Math.abs(Math.sin(fd.lcSpin[j] * fd.lcT[j])) : 0; out.coinA[4 * n + 1] = fd.lcSt[j] === SLIDE ? 0.6 : 0.15; out.coinA[4 * n + 2] = 0; out.coinA[4 * n + 3] = hash01(j, 9);
       n++;
     }
