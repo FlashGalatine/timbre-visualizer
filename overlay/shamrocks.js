@@ -186,6 +186,7 @@
   const FOOT_L = [-2.2, -1.05];             // the bow's left foot, in the field beyond the wall (the wall hides it)
   const FOOT_R = [2.3, 0.12];               // its right foot, 0.35 to the pot's right on the picture and a little behind it
   const FOOT_SMALL = 0.2;                   // on the small page (its pot 1.5 times as large) the right foot this much further right, so its middle stays just off the pot as the camera drifts
+  const FOOT_DRIFT = 0.04;                  // and this much further right at Camera drift 100 (none at 50 or under), so its middle stays off the pot at the drift's furthest swing too
   // The pot's lathe (radius, height; unscaled): up the outside from the foot, over the worn rim and down the inside.
   const POT_PROFILE = [[0.0, 0.05], [0.12, 0.055], [0.2, 0.08], [0.255, 0.13], [POT_R, 0.2], [0.268, 0.27], [0.24, 0.33], [0.215, 0.37], [0.212, 0.395], [0.226, 0.405], [0.232, POT_H - 0.006], [0.226, POT_H], [POT_MOUTH, POT_H - 0.004], [0.2, 0.39], [0.21, 0.3], [0.2, 0.15], [0.0, 0.1]];
   // The pot's outside radius at local height y (unscaled).
@@ -1141,9 +1142,12 @@
   // of its feet, their depths, where the rain's cloud base is and the lower foot (picture y), and the scale of a world unit at the crown.
   const QL = new Float64Array(3), QR = new Float64Array(3), QC = new Float64Array(3), QU = new Float64Array(3), QK = new Float64Array(3);
   function createBow() { return { C: new Float64Array(2), R: 1, W: 0.1, phiL: Math.PI, phiR: 0, zL: 10, zR: 10, cloud: 1, low: -1, scale: 1, feet: new Float64Array(4), crown: new Float64Array(2) }; }
+  // Where the bow's right foot stands across the field in ordinary talk (x): FOOT_R's, further right on the small page, and further right
+  // again as Camera drift goes past 50 (the camera swinging further).
+  const footX = (fd) => FOOT_R[0] + (fd.small ? FOOT_SMALL : 0) + FOOT_DRIFT * clamp(fd.drift - 1, 0, 1);
   function bowOf(fd, orbit, aspect, B) {
     const small = fd.small, lx = FOOT_L[0], lz = FOOT_L[1], ly = groundY(lx, lz);
-    const ox = FOOT_R[0] + (small ? FOOT_SMALL : 0), oz = FOOT_R[1], oy = groundY(ox, oz);
+    const ox = footX(fd), oz = FOOT_R[1], oy = groundY(ox, oz);
     const pk = fd.potK, mx = fd.potP[0], mz = fd.potP[2], my = fd.potP[1] + (POT_H + 0.03) * pk;
     const fk = ease(fd.footK), rx = mix(ox, mx, fk), ry = mix(oy, my, fk), rz = mix(oz, mz, fk);
     project(QL, lx, ly, lz, orbit, aspect, small); project(QR, rx, ry, rz, orbit, aspect, small);
@@ -1347,7 +1351,7 @@
     out.sun[0] = fd.sunFront; out.sun[1] = fd.sunAhead; out.sun[2] = fd.sunBand;
     out.potGlow = fd.potGlow; out.pool = fd.pool * (0.3 + 0.7 * satK) * POOL_K; out.potLight = 0.15 * fd.potGlow;
     out.potLightP[0] = P[0]; out.potLightP[1] = P[1] + (POT_H + 0.06) * pk; out.potLightP[2] = P[2];
-    out.dewBow[0] = mix(FOOT_R[0], P[0], ease(fd.footK)); out.dewBow[1] = 0; out.dewBow[2] = mix(FOOT_R[1], P[2], ease(fd.footK)); out.dewBow[3] = sstep(0.3, 0.5, fd.bow) * sstep(0.2, 0.6, satK);
+    out.dewBow[0] = mix(footX(fd), P[0], ease(fd.footK)); out.dewBow[1] = 0; out.dewBow[2] = mix(FOOT_R[1], P[2], ease(fd.footK)); out.dewBow[3] = sstep(0.3, 0.5, fd.bow) * sstep(0.2, 0.6, satK);
     // the halos: the pot's glow (a wide one and its core), the luck's warm halo
     const hs = (i, x, y, z, size, r, g, b, k) => { const o = 4 * i, p = 3 * i; out.halo[o] = x; out.halo[o + 1] = y; out.halo[o + 2] = z; out.halo[o + 3] = k > 0.003 ? size : 0; out.haloC[p] = r * k; out.haloC[p + 1] = g * k; out.haloC[p + 2] = b * k; };
     hs(0, P[0], P[1] + (POT_H + 0.04) * pk, P[2] + 0.05, 0.36 * pk, 1.0, 0.6, 0.2, 0.2 * fd.potGlow);
@@ -2186,7 +2190,7 @@
     STEP, STEPS_MAX, SEED, NORM, EAR0, SHAPE, TONE, GATE, VOICE_RATE, TALK, ROW_RATE, SEA_RATE, LIFT_RATE, HUSH, IDLE_SEA, LOOK_RATE, DRIFT_RATE, GROW_RATE, FLOOR_RATE, TREBLE, SPARKLE_RATE,
     CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, LEAD, CROWN, STOP, STOP_RATE,
     SC, SA, SN, SHALF, FEATHER, RISE, WA, WB, WLEN, WD, WN, WALL_H, WALL_T, COURSES, STONE_LEN, COPE_T, MAXSTONES, HEARTING, COPE, COURSED,
-    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, POT_PROFILE, FOOT_L, FOOT_R, FOOT_SMALL, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
+    POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, POT_PROFILE, FOOT_L, FOOT_R, FOOT_SMALL, FOOT_DRIFT, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
     MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, IDLE_DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
     BOW, LOOK, KEY, RUN, WET, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
     STOP_HEX, STOPS, FOG, RAIN_C, RAIN_SILVER, WARM_BAND, HALOS, VEIL_SEG, LINGER, KEY_DIR,
@@ -2195,6 +2199,6 @@
     createField, lay, layOut, fit, rand, plantNear, voiceStep, leadOf, crownOf, pitchAbove, hear, looks, snapLooks, lookStep,
     spawnStreak, rainStep, land, splash, steam, softStep, patter, cloverStep, wallStep, hop, spill, coinStep, coinPose, restLean,
     thump, shower, accent, run, runStep, setStep, heedGap, micOpening, heedMachine, stepField, advance, warmUp,
-    createBow, bowOf, spectrumAt, stopColours, stopTints, blendOf, createSheet, setMatrix, mul3, axisTurn, eulerTurn, dress, definition,
+    createBow, footX, bowOf, spectrumAt, stopColours, stopTints, blendOf, createSheet, setMatrix, mul3, axisTurn, eulerTurn, dress, definition,
   };
 })();

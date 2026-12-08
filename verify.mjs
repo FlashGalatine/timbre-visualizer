@@ -15960,19 +15960,21 @@ await import('./overlay/shamrocks.js');
     // the pot's mouth on the picture
     S.project(pr, fd.potP[0], fd.potP[1] + S.POT_H + 0.03, fd.potP[2], 0.05, WIDE, 0); const mouth = [pr[0] * WIDE, pr[1]];
     // in ordinary talk the right foot's middle is just off the pot: right of the pot's drawn outline (its lathe, every way round) where it
-    // crosses the foot's height on the picture, in canvas pixels, on both pages, as the camera drifts at Camera drift 50 (0.12 radians
-    // either way) and at 100 (0.24)
-    const clearOf = (small, orbit) => { const f = S.createField(S.SEED); if (small) S.layOut(f, 1); const asp = small ? 2 : WIDE, per = small ? 65 : 312, Bf = S.bowOf(f, orbit, asp, S.createBow()), P = f.potP, pk = f.potK, prof = S.POT_PROFILE;
+    // crosses the foot's height on the picture, in canvas pixels, on both pages (the 1440 page's picture is the 1920 page's in its units),
+    // as the camera drifts at Camera drift 50 (0.12 radians either way), and at every Camera drift up to 100 at its furthest swing (0.24 at
+    // 100), the foot standing further right as the drift grows past 50
+    const clearOf = (small, orbit, share = 1) => { const f = S.createField(S.SEED); if (small) S.layOut(f, 1); f.drift = share; const asp = small ? 2 : WIDE, per = small ? 65 : 312, Bf = S.bowOf(f, orbit, asp, S.createBow()), P = f.potP, pk = f.potK, prof = S.POT_PROFILE;
       let edge = -Infinity; for (let k = 1; k < prof.length; k++) for (let s2 = 0; s2 <= 20; s2++) { const r = (prof[k - 1][0] + (prof[k][0] - prof[k - 1][0]) * s2 / 20) * pk, y = (prof[k - 1][1] + (prof[k][1] - prof[k - 1][1]) * s2 / 20) * pk;
         for (let a = 0; a < 720; a++) { const t = a * Math.PI / 360; S.project(pr, P[0] + r * Math.cos(t), P[1] + y, P[2] + r * Math.sin(t), orbit, asp, small); if (Math.abs(pr[1] - Bf.feet[3]) < 0.6 / per) edge = Math.max(edge, pr[0] * asp); } }
       return (Bf.feet[2] - edge) * per; };
-    const clear50 = [false, true].map((small) => Math.min(...[-0.12, -0.06, 0, 0.06, 0.12].map((o) => clearOf(small, o)))), clearRest = [false, true].map((small) => clearOf(small, 0)), clear100 = [false, true].map((small) => clearOf(small, -0.24));
+    const clear50 = [false, true].map((small) => Math.min(...[-0.12, -0.06, 0, 0.06, 0.12].map((o) => clearOf(small, o)))), clearRest = [false, true].map((small) => clearOf(small, 0));
+    const clearDrift = [false, true].map((small) => Math.min(...[1.25, 1.5, 1.75, 2].map((share) => clearOf(small, -S.ORBIT_MOST * share / 2, share)))), clear100 = [false, true].map((small) => clearOf(small, -S.ORBIT_MOST, 2)), rest100 = clearOf(false, 0, 2);
     const offWidth = B.feet[2] - mouth[0];
     fd.footK = 1; const B1 = S.bowOf(fd, 0.05, WIDE, S.createBow());
     const inMouth = Math.hypot(B1.feet[2] - mouth[0], B1.feet[3] - mouth[1]);
     // the left foot: behind the wall (its depth beyond the wall's at that place on the picture)
-    ok(offC < 1e-9 && B.phiL > B.phiR && B.phiL - B.phiR < 1.15 * Math.PI && clear50.every((c) => c >= 1) && inMouth < 1e-9 && B.zL > B.zR,
-      'the bow is a fixed circle on the picture through its left foot (in the field beyond the wall, further from the camera than its right), its crown and its right foot (each on it within ' + offC.toExponential(1) + '), over the top from left to right; in ordinary talk its right foot\'s middle stands just off the pot, right of its drawn outline by ' + clearRest.map((c) => c.toFixed(1)).join(' and ') + ' px on the 1920 and the small page with the camera at rest, at least ' + clear50.map((c) => c.toFixed(1)).join(' and ') + ' px as it drifts at Camera drift 50 (' + clear100.map((c) => c.toFixed(1)).join(' and ') + ' px at 100\'s furthest swing; the band\'s inner half passes behind the pot) and ' + offWidth.toFixed(3) + ' of the picture\'s half-height right of its mouth; moved by the thump it is in the pot\'s mouth');
+    ok(offC < 1e-9 && B.phiL > B.phiR && B.phiL - B.phiR < 1.15 * Math.PI && clear50.every((c) => c >= 1) && clearDrift.every((c) => c >= 1) && inMouth < 1e-9 && B.zL > B.zR,
+      'the bow is a fixed circle on the picture through its left foot (in the field beyond the wall, further from the camera than its right), its crown and its right foot (each on it within ' + offC.toExponential(1) + '), over the top from left to right; in ordinary talk its right foot\'s middle stands just off the pot, right of its drawn outline by ' + clearRest.map((c) => c.toFixed(1)).join(' and ') + ' px on the 1920 and the small page with the camera at rest, at least ' + clear50.map((c) => c.toFixed(1)).join(' and ') + ' px as it drifts at Camera drift 50, and at least ' + clearDrift.map((c) => c.toFixed(1)).join(' and ') + ' px at the furthest swing of every Camera drift up to 100 (' + clear100.map((c) => c.toFixed(1)).join(' and ') + ' px at 100\'s, where it stands further right, ' + rest100.toFixed(1) + ' px off the pot at rest on the 1920 page; the band\'s inner half passes behind the pot) and ' + offWidth.toFixed(3) + ' of the picture\'s half-height right of its mouth; moved by the thump it is in the pot\'s mouth');
     const c150 = S.crownOf(0.41), c220 = S.crownOf(0.745);
     fd.footK = 0; fd.crownH = c150; const lowB = S.bowOf(fd, 0, WIDE, S.createBow()); fd.crownH = c220; const highB = S.bowOf(fd, 0, WIDE, S.createBow());
     ok(near(c150, 1.37, 1e-9) && near(c220, 2.04, 1e-9) && S.crownOf(0) === 1.2 && S.crownOf(1) === 2.3 && near(S.crownOf(0.575), 1.7, 1e-12) && Math.round(S.leadOf(0.41)) === 1 && Math.round(S.leadOf(0.745)) === 4 && S.leadOf(0) === 0 && near(S.leadOf(1), 6.05, 1e-12)
@@ -16278,6 +16280,16 @@ await import('./overlay/shamrocks.js');
       const fogDew = S.dress(S.createSheet(), fogF).dewBow[3];
       ok(twinkles > 20 && tremble > 0.01 && talkDew > 0.9 && quietDew === 0 && fogDew === 0,
         'the treble twinkles the dew (' + twinkles + ' beads in four seconds of sibilants) and trembles the clover heads (by up to ' + tremble.toFixed(3) + '); while the bow stands the beads by its right foot glint in its colours (the dewbow at ' + talkDew.toFixed(2) + ', none for the ghost nor the fogbow)');
+      // the dewbow gathers round the ground under the bow's right foot wherever it stands: on both pages (further right on the small one),
+      // at Camera drift 50 and 100 (further right again), and on its way into the pot at the knock
+      let offFoot = 0, far = 0;
+      for (const small of [false, true]) for (const share of [1, 2]) for (const footK of [0, 0.5, 1]) {
+        const asp = small ? 2 : WIDE, g = mk(how({ aspect: asp }), small); g.drift = share; g.footK = footK; g.aspect = asp;
+        const sh = S.dress(S.createSheet(), g), Bf = S.bowOf(g, sh.orbit, asp, S.createBow()), w = S.unproject(new Float64Array(3), Bf.feet[2], Bf.feet[3], Bf.zR, sh.orbit, asp, small);
+        offFoot = Math.max(offFoot, Math.hypot(sh.dewBow[0] - w[0], sh.dewBow[2] - w[2]));
+        if (footK === 0) far = Math.max(far, Math.hypot(sh.dewBow[0] - S.FOOT_R[0], sh.dewBow[2] - S.FOOT_R[1]));
+      }
+      ok(offFoot < 1e-9 && far > 0.2, 'the dewbow\'s beads gather round the ground under the bow\'s right foot wherever it stands, on both pages, at Camera drift 50 and 100 and on its way into the pot (within ' + offFoot.toExponential(1) + '; the foot itself as much as ' + far.toFixed(2) + ' right of where it stands on the 1920 page at Camera drift 50)');
     }
     // the rain: crowns splash off the coping; each beat a patter of 30 to 80 heavier, wider drops by its loudness; the squall falls 1.4 times
     // as fast; at Shamrock density 0 the patter shows as small splashes on the bare turf
@@ -16457,11 +16469,11 @@ await import('./overlay/shamrocks.js');
 
   // THE DESIGN'S NUMBERS
   {
-    const numbers = { FOV: S.FOV, PITCH: S.PITCH, SEED: S.SEED, SHALF: S.SHALF, FEATHER: S.FEATHER, RISE: S.RISE, WA: S.WA, WB: S.WB, WALL_H: S.WALL_H, WALL_T: S.WALL_T, POT: S.POT, POT_R: S.POT_R, POT_H: S.POT_H, FOOT_L: S.FOOT_L, FOOT_R: S.FOOT_R, FOOT_SMALL: S.FOOT_SMALL,
+    const numbers = { FOV: S.FOV, PITCH: S.PITCH, SEED: S.SEED, SHALF: S.SHALF, FEATHER: S.FEATHER, RISE: S.RISE, WA: S.WA, WB: S.WB, WALL_H: S.WALL_H, WALL_T: S.WALL_T, POT: S.POT, POT_R: S.POT_R, POT_H: S.POT_H, FOOT_L: S.FOOT_L, FOOT_R: S.FOOT_R, FOOT_SMALL: S.FOOT_SMALL, FOOT_DRIFT: S.FOOT_DRIFT,
       RAIN_V: S.RAIN_V, RAIN_TOP: S.RAIN_TOP, RAIN_IN: S.RAIN_IN, RAIN_N: S.RAIN_N, PATTER: S.PATTER, KNOCK_HZ: S.KNOCK[0] / TAU, ZETA: S.KNOCK[1], DOZE: S.DOZE, IDLE_DOZE: S.IDLE_DOZE, WAKE: S.WAKE, HUSH: S.HUSH, LUCK: S.LUCK, COIN_R: S.COIN_R,
       BOW: S.BOW, LOOK: S.LOOK, CROWN: S.CROWN, LEAD: S.LEAD, KEY: S.KEY, RUN: S.RUN, T: S.T, REST: S.REST, ACCENT: S.ACCENT, MIC_REARM: S.MIC_REARM, SPILL: S.SPILL, STOP_RATE: S.STOP_RATE, PITCH_RATE: S.PITCH_RATE, PITCH_REST: S.PITCH_REST,
       STOP_HEX: S.STOP_HEX.map((h) => '#' + h.toString(16).padStart(6, '0')), SLANT: +(S.SLANT / RAD).toFixed(9) };
-    const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],"FOOT_SMALL":0.2,'
+    const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],"FOOT_SMALL":0.2,"FOOT_DRIFT":0.04,'
       + '"RAIN_V":5.5,"RAIN_TOP":3,"RAIN_IN":2.5,"RAIN_N":{"silence":40,"quiet":150,"loud":500,"squall":1200,"pool":1600},"PATTER":[30,80],"KNOCK_HZ":4,"ZETA":0.25,"DOZE":[6,4,0.7,0.05,0.2],"IDLE_DOZE":1,"WAKE":0.6,"HUSH":0.06,"LUCK":{"big":1.5,"small":2.2,"rise":0.12,"riseSmall":0.19},"COIN_R":{"big":0.044,"small":0.066},'
       + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2.1,"fogW":1.4,"vividW":1.2,"R2":1.27,"W2":0.85,"gap":0.35,"sec":0.45},"LOOK":{"veilA":0.55,"veilPow":0.5,"streakA":0.8,"tintMax":[0.1,0.22],"tintChroma":[0.55,0.15],"edge":0.55,"blend":0.5,"blendVivid":0.36,"glow":0.08,"boost":1.4,"ghostVeil":0.6},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
       + '"KEY":{"silence":0.55,"loud":1.6,"squall":0.4,"sun":2,"up":2,"down":0.6},"RUN":[0.45,0.55,0.07,2],"T":{"FRONT":0.6,"DRAIN":0.55,"BREAK0":1.4,"BREAK1":2,"SPRING0":1.8,"SPRING1":2.6,"GLOW":2.6,"GLOW_IN":0.3,"SPILL0":2.7,"SPILL1":5,"SEC0":2.9,"SEC1":3.6,"LUCK0":3.4,"LUCK1":4,"PASS0":3,"PASS1":7,"CLEAR0":7,"CLEAR1":9,"ANSWER":9.5},'
