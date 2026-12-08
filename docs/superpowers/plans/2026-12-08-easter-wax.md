@@ -142,7 +142,81 @@ fade; Reveal sensitivity, Bunny chance, Egg count and Camera drift each ignored;
 skipped in the arithmetic. One slipped at first: the wet egg's sheen put back (its outline over grey
 217 fell from 30.9 to 15.1 under a limit of 10); the limit is now 20.
 
+## The first review
+
+Independent reviewers examined the build and a second reviewer confirmed thirty findings. Each was
+fixed with a check that fails without the fix (run against the build's code before it, and, for the
+gaps, against the reviewers' breaks in a detached worktree, `.worktrees/easter-eggs-brk`, made and
+removed for this).
+
+- **On air.** The bead followed the raw level up at 4 a second, so its light pulsed three times a
+  second under the recorded kick (and a level beating 3 to 8 times a second pulsed it as often). It
+  now follows the level twice over, up at 3 and down at 1.5 (a beating level swings it 0.028 at the
+  most, under Node), and the render block reads its pulses from frames with only it and its halo
+  drawn (once a second at the most), under the kick, the talk, the music and the kick at Gain 200%,
+  and a level beating 3 and 6 times a second. The bead's box read with everything drawn still counts
+  three small pulses in a second under the music at Gain 200%: the bolder cells written on its beats,
+  rises of 0.01 to 0.02, not the bead's; it is not limited (the second reviewer found the same).
+- **Wrong, fixed.** The finished egg's worn writing came back at the melt and was cleared during the
+  set piece (the shell now wears each egg by its own clock, held at its knock, and the wear's pass
+  waits out a set piece); Egg count moved down and up within 1.2 s left the nest short (every seat is
+  filled once a slot is free), and its eggs sank over 1.2 s, not at 4 a second (they sink at 4 a
+  second now; the set piece's oldest still over 1.2 s); the hare knocked while sitting up lost its
+  body for 0.3 s, and a hop snapped back to where it began (it gathers from where it was); the fresh
+  egg cast its whole shadow while unseen (the eggs' shadow takes each egg's fade and clip); a rosette
+  from a knock in a silent rest waited a minute or more, onto the next egg (it is let go after 2 s,
+  and at a reveal); the ears' swing grew while the hare was away (at rest while it is); the rosette's
+  pairs were never sized by the voice (they are its shares); at Bunny chance 50 the bolting hare was
+  seen whole (the long grass now runs along its way and the hare is not drawn under its tops, its
+  back, ears and scut over them); through the varnish's gloss the finished egg's outline over grey 217
+  fell to 9.2 (the cut reaches further in while the gloss is part way; revealed lines darken toward
+  a dark egg's outline: 15.2 at the least, 21.3 on an egg written for 36 s, which had fallen to 11.0);
+  after a minute of talk a 150 Hz voice's arm rose above a 220 Hz voice's (a voice's belts are its
+  course and the one beside it toward its pitch: the arm keeps showing the pitch, as the owner's first
+  ruling has it; the egg is written in two courses a voice).
+- **Check gaps, closed.** Under Node: the bead's rates, the trail's cooling and the key light; the
+  collar's spring and no writing while it travels; music below a followed clearness of about 0.43;
+  every cell's stage and the grounds by turns; the accents' effects; the nest's, hare's and catkins'
+  reactions and paces; the bolt's whole body and its legs under the grass; the flash rules read from
+  the scene each step; a hot mic and Gain; the frame rates with the beats heard at each. In the
+  picture: ruling 2 (the shell's dyes, the near-black wax, each line in its stage's colour on the
+  knock's ground); the hare sitting dark and on the bolt; the mic and Idle animation off, and off
+  mid-set-piece; the small page's forms and stroke floor; the outline mid-melt and through the
+  varnish. Two clauses that could not fail were dropped or made to fail.
+- **Documents.** The spec's ruling rings on the small page, the music threshold, the sink rate, the
+  belts; `tools/input-readers.mjs` group 15's names; the render suite's header; the nest's move (0.2,
+  not 0.13).
+
+Breaking it on purpose again: under Node each of these failed a check: a cell's stage lost, the
+grounds all black, the bolt drawing only the ears, the sitting hare not darkened, the bolt's cut taken
+out, the dip late, the gleam early, the bead deaf to the level, the bead at its old rates, the cooling
+fixed, the key light fixed, the collar snapping, the collar underdamped, writing while travelling, no
+bead press in the rest, a set piece's accent doing nothing, no beat kick, no knock jolt, the arm not
+swinging back, catkins shivering each 0.05 s, gleams each 0.05 s, a beat never taken, beats let go
+with a frame, each row straight from the band, music below a clearness of 0.05, the wear by `live`. In
+the picture: the wax amber, every line ivory, every dye ivory, every ground black (in the shader and
+in the scene), the fresh egg's shadow put back, the bead at its old rates, the scene stepping with the
+mic and Idle animation off, the small page told the large page's forms and stroke floor, the
+varnish's cut put back, the lines' edge put back, the hare's cut ignored by its shader, the bolt drawing
+only the ears, the sitting hare not darkened. The fresh trail with no glow now passes, as it should
+(it was caught before only by the bead's pulses read with the egg in the box).
+
 ## Final figures
+
+After the first review (the build's own figures before it are kept below them):
+
+- `npm run verify`: 2094/2094 (the Easter Eggs section `[26i]` 63/63), on its first run on the
+  final code.
+- `npm run verify:render` (`SB_HTTP_PORT=7577 SB_WS_PORT=8191`): 1375/1375 on the final code (the
+  Easter Eggs block 20/20). The run before it, made while `npm run verify` ran beside it and two
+  sibling builds ran their own suites, failed two cost checks untouched here, the autumn ring's and
+  the lanterns' (script time through their thumps over 2 ms); both passed on the final run.
+- The cost, the better of two passes with every setting at its heaviest: script and whole frame
+  talking 1.20/2.44 ms, then script mean, 99th percentile and whole frame through a set piece
+  1.13/1.70/2.30 ms; 18 programs, all on the first frame.
+- The figures in the spec and in `docs/EFFECTS.md` are those of these runs.
+
+Before the first review:
 
 - `npm run verify`: 2077/2077 (the Easter Eggs section `[26i]` 46/46), on its first run on the
   final code. The totals on main were 2031 and 1355.
@@ -155,4 +229,3 @@ skipped in the arithmetic. One slipped at first: the wet egg's sheen put back (i
 - The cost, the better of two passes with every setting at its heaviest: script and whole frame
   talking 1.07/2.17 ms, then script mean, 99th percentile and whole frame through a set piece
   1.03/1.40/2.08 ms; 17 programs, all on the first frame.
-- The figures in the spec and in `docs/EFFECTS.md` are those of these runs.

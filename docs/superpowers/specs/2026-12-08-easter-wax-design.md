@@ -232,8 +232,8 @@ a frame while talking). The shell is one shader on one lathe mesh, instanced for
 is one mesh whose 324 points `dress()` works out from its pose. Every part is in the scene from the
 first frame (the hare and the melt's ring drawn at nothing), so no program is made at a knock (18 on
 the first frame, the eggs' shadow material among them, none after, render suite). Script time a frame
-with every setting at its heaviest: about 1 ms (render suite: 0.94 ms talking, 0.93 through a set
-piece, its 99th percentile 1.60).
+with every setting at its heaviest: about 1 ms (render suite: 1.20 ms talking, 1.13 through a set
+piece, its 99th percentile 1.70).
 
 ## What had to be better than the spike
 
