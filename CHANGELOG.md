@@ -10,6 +10,57 @@ traceability.
 
 ## [Unreleased]
 
+Easter Eggs is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new: `overlay/easter.js`;
+changed: `overlay/factories/easter-eggs.js`, the three overlay pages and `shared/viz-config.js`), then
+refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **Easter Eggs settings**: `revealSensitivity` (0 to 100, default 50: how hard a knock on the mic
+  must be to bring the reveal, never at 0) and `cameraDrift` (0 to 100, default 50; moved in one go,
+  the camera follows slowly) for Easter Eggs, which also has the shared Scene placement sliders now.
+  What the new effect is made of is in `overlay/easter.js` (`TimbreEaster`), loaded by all three
+  overlay pages and by `verify` under Node, and documented in `docs/EFFECTS.md` ("Easter Eggs").
+
+### Changed
+
+- **Easter Eggs is now Written in wax**, a scene on the scene kit. The row of bouncing pastel eggs,
+  the painted sky and the little pixel bunny are gone. A goose egg turns slowly on a turned wooden
+  stand on a cushion of moss, and your voice writes its pattern in hot wax: a brass pen on a wooden
+  arm touches the egg, the arm sliding up and down a post to the height of your voice (a low voice
+  writes round the egg's belly, a high one near its point), how loud you are sets how bold the
+  ornament is and how bright the bead of molten wax at the pen glows, the shape of your voice picks
+  the ornament word by word (bands of lozenges, wolf's teeth, wheat ears), your pauses are left as
+  plain shell, and the rise and fall of a lively voice bends the band it writes. The fresh wax glows
+  amber and cools to near-black; every 16 s of writing the egg is dipped a shade darker (ivory,
+  yellow, orange, madder red), so a minute of talking looks plainly different from ten seconds.
+  Music writes one unbroken band round the middle. A nest of finished eggs lies beside it, rocking
+  and hopping to your low syllables, a hare hides in the long grass behind it with only its ears
+  showing, and hazel catkins tremble at your s-sounds; the backdrop is your stream's own. A thump of
+  the mic is the reveal: the egg is dipped dark, a ring of warmth melts the wax off from the top
+  down so every line you wrote comes out in the colour it was written over, the egg is varnished,
+  laid in the nest, and a fresh egg is lowered onto the stand; the hare bolts and comes back. A
+  peak during that, or in the 10 s after, nudges the nest or stamps a small flower into the band
+  instead; a peak in the first 0.4 s the mic is on is not heard. Nothing reaches the edge of the
+  source, every egg keeps its outline over a bright backdrop as well as a dark one, the light never
+  pulses more than twice a second, and on the 300x220 page the egg is ruled in fewer, larger
+  cells so its ornament reads there. The scene keeps its own colours (the palette never applied to
+  the 2D effect either). The effect's name and id are unchanged.
+- **Easter Eggs's settings, for saved profiles**: `eggCount`, `patternStyle` and `bunnyChance` stay,
+  with their dock labels, any saved values and their defaults (50, 75 and 50), but what they do has
+  changed. Egg count is now how many finished eggs lie in the nest (none at 0, where each finished
+  egg is laid in the moss instead; 5 at 50; 10 at 100). Pattern style is now the hand the pen
+  writes in, with the old steps: stripes under 25, wheat ears to 49, wolf's teeth to 74, mixed from
+  75 (moved, the egg's writing fades into the new hand over 0.6 s). Bunny chance is now how bold the
+  hare is: no hare at 0; its ears, its hops and its bolt above that; at 100 it may also sit up in
+  the grass on a loud phrase. What each does is in `docs/EFFECTS.md` ("What each setting does").
+- **Trail veil no longer affects Easter Eggs** (the 2D effect painted a veil at Trail veil's
+  opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
+- **Easter Eggs hears the log bands**, not the old 750 Hz slices: `npm run verify` now lists two
+  seasonal 2D effects that read `slices`, and `tools/input-readers.mjs` has the eggs' eight runs as
+  a group of their own (15). The render suite's old check that the Pattern knob rebuilt the 2D row of
+  eggs is replaced by checks of the new scene.
+
 ## [1.0.424] — 2026-12-07
 
 Valentine's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:

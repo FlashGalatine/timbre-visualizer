@@ -52,8 +52,8 @@ shell, twig, fur) with light added over it.
 - **The dyeing.** Every 16 s of writing the egg is dipped a stage: ivory, yellow, orange, madder
   red, holding at red. A dip is a glossy waterline climbing the shell; the wax lines stay dark
   through every dip and each remembers the colour it was drawn over.
-- **The nest** of birch and willow twigs and dry grass with a moss lining lies at the front right,
-  holding finished eggs on their sides (ivory, yellow, orange and red ornament on dark varnished
+- **The nest** of birch and willow twigs and dry grass with a moss lining lies at the front right (1.3,
+  0.15), holding finished eggs on their sides (ivory, yellow, orange and red ornament on dark varnished
   grounds), made at build by the scene's own writing arithmetic on seeded made-up voices.
 - **The hare** (the owner's third ruling) lies hidden in a tuft of long spring grass behind the
   nest; usually only its ears show. There is never a face or an eye.
@@ -72,36 +72,46 @@ shell, twig, fur) with light added over it.
   (0.667 s) on the small page. A cell stores the eight rows averaged over its time, its weight (the
   kit's flame), its motif, the dye stage it was written in, its line's bend and when it was written.
   A cell is written only if the voice was over the gate for half its time, so pauses are left as
-  plain shell and speech is written as words with gaps.
+  plain shell and speech is written as words with gaps (measured under Node: a voice of short words
+  with pauses writes 40 of its course's 64 cells, in 18 runs).
 - **The motif** in Mixed (the default) is chosen word by word by the balance of the low runs (0-2),
   the mid (3-5) and the high (6-7) at a word's start: a low-led band of lozenges between edge lines,
-  mid-led wolf's teeth, high-led wheat ears. A motif lasts at least 0.5 s and changes only at a gap
-  or after 1.5 s.
+  mid-led wolf's teeth, high-led wheat ears (64%, 67% and 67% of the cells of a made-up low-, mid- and
+  high-led voice). A motif lasts at least 0.5 s and changes only at a gap or after 1.5 s.
 - **The pitch moves the carriage.** It is read with Valentine's `pitchAbove` (the 12 lowest log
-  bands above a floor each band learns). The course it holds is round((pitch - 0.1) x 7.5) of seven
-  (scaled to five on the small page), held by the kit's `heldPlace`; the collar glides there on a
-  damped spring (3 Hz, damping ratio 0.6), and the pen lifts while it travels. A 150 Hz voice writes
-  in course 2 and a 220 Hz voice in course 5. Within the held course the pitch's finer movement
-  bends the belt's centre line by up to a quarter of a course either way (weak point 6, below).
+  bands above a floor each band learns; number for number the same function), and followed three
+  ways: at 0.8 a second for the course, at 3 for its finer movement, at 0.25 for its drone. The course
+  it holds is round((pitch - 0.1) x 7.5) of seven (the same share of five on the small page), held by
+  the kit's `heldPlace`; the collar glides there on a damped spring (3 Hz, damping ratio 0.6), and the
+  pen lifts while it travels. A voice is placed after 1 s of it and writes a turn in its home course,
+  then the courses next to it in turn. A made-up 150 Hz voice writes all of its first 12 s in course 2
+  and a 220 Hz voice in course 5, the arm's tip at 1.021 against 1.512 (a course is 36.4 px on the
+  1920 page); on the small page courses 2 and 3, the arm 10.6 px higher; the recorded voices of
+  `tools/input-replay.mjs` the same courses, the bead 109 px higher on the 1920 page (render suite).
+  Within the held course the pitch's rise and fall bends the belt (weak point 6, below).
 - **The level is the bead**: its glow and size from 0.25 in silence to 1 loud, up at 4 a second and
   down at 1.5; the fresh trail cools over 0.8 to 1.6 s, longer when loud; the key light goes from 0.8
   to 1.25 with the kit's slow level.
 - **The syllables and the bass are the nest** (the old effect's toss): each nest egg rocks on its
   own damped spring (1.6 Hz, damping ratio 0.15); the kit's beat kicks them, weighted by the low runs
   times the level, each after its own delay of 0 to 0.12 s; a strong low syllable hops one 0.06 to
-  0.12 up, at most one each 0.5 s.
+  0.12 up, at most one each 0.5 s (48 hops in 30 s of a deep made-up voice, the nearest 0.6 s apart).
 - **The treble** over its own floor (Summer's sibilants) trembles the catkins (at most one shiver
   each 0.6 s) and slides a soft gleam across a nest egg's varnish (each egg at most once each 0.6 s).
 - **The hare hears strong syllables** (a beat with the level over 0.6) as Bunny chance allows.
 - **Music** (the kit's clearness under 0.25, wholly a voice from 0.6): the pen holds the middle
-  course with a level line and writes an unbroken belt, each beat a bolder tooth or grain.
-- **Silence**: the egg turns on, the bead breathes (0.2 to 0.3 at 0.25 Hz), an ear twitches every 3
-  to 6 s, a nest egg settles with a tiny rock every 5 to 8 s, the catkins sway, the camera drifts.
+  course with a level line and writes an unbroken belt, each beat a bolder tooth or grain (made-up
+  music: 64 of 64 cells of the middle course; the recorded music: 60 of 64, render suite).
+- **Silence**: the egg turns on, the bead breathes (0.216 to 0.297 at 0.25 Hz, measured), an ear
+  twitches every 3 to 6 s, a nest egg settles with a tiny rock every 5 to 8 s, the catkins sway, the
+  camera drifts.
 - **Mic off with Idle animation on**: the collar writes half a turn in each course, middle first,
   then out by belts, a calm continuous meander (the endless line); dips happen, no reveal ever comes.
   With the mic and Idle animation both off nothing moves, not even the camera.
-- **The writing remembers**: old cells are overwritten when the pen writes them again; a cell more
-  than 3 minutes old wears away over 20 s.
+- **The writing remembers**: old cells are overwritten when the pen writes them again; every 64
+  cells of writing (16 s) the egg is dipped a stage (at 64, 128 and 192 cells, measured); a cell more
+  than 180 s old wears away by 200 s, so an hour of talk with no knock leaves the last few minutes
+  (81% of the egg written at the end, no cell older than 201 s).
 
 ## The thump: the last dip and the reveal
 
@@ -114,29 +124,35 @@ new Reveal sensitivity by DNA's rule. From the knock:
   oxblood by turns) climbs from the foot to the crown, its waterline a wavy meniscus; the wax stands
   proud and glints. From 0.3 s the hare bolts (Settings).
 - 1.35 to 1.7 s the film drains, leaving the egg matte and dark.
-- 1.7 s the lathe turns again, never faster than a turn in 6 s, so that the most-written side comes
-  face-on by 4.8 s.
+- 1.7 s the lathe turns again, the shorter way to the most-written quarter, 8 s a whole turn and
+  2.4 s at the least, its speed eased in and out over a quarter each, so it is never faster than a
+  turn in 6 s and face-on by 5.7 s at the latest (5.08 s at the latest in 40 set pieces under Node,
+  0.1667 turns a second at the most).
 - 2.0 to 2.4 s a ring of warmth settles round the crown; 2.4 to 4.4 s it travels down to the foot,
   the wax glistening molten once at each place at its front and wiping away just behind it, each
   line coming out in the colour it was drawn over.
-- 4.8 to 5.4 s the varnish: one soft gleam sweeps across from left to right, and the surface is
-  glossy.
-- To 6.6 s the hold: the finished egg turns slowly (a turn in 24 s).
-- 6.6 to 7.8 s the finished egg lifts off its ring, floats on an arc and is laid on its side at the
+- 5.8 to 6.4 s the varnish: one soft gleam sweeps across from left to right, and the surface is
+  glossy; to 7.0 s the hold, the finished egg turning slowly (a turn in 24 s).
+- 7.0 to 8.2 s the finished egg lifts off its ring, floats on an arc and is laid on its side at the
   front of the nest; the nest eggs shift to make room, and if the nest is full the oldest sinks into
-  the lining over 1.2 s (at Egg count 0 it is laid in the moss at the stand's foot).
-- 7.2 to 8.4 s a fresh ivory egg is lowered into the ring from just above it, fading in as it comes
-  (weak point 5, below); 7.8 to 8.4 s a new bead gathers; the hare's ears rise in the tuft again.
-- 8.7 s the lathe turns at its own pace and the pen writes again.
+  the lining over 1.2 s (at Egg count 0 it is laid in the moss at the stand's foot, the one there
+  before sinking away). The old bead is spent as the egg goes.
+- 7.6 to 8.8 s a fresh ivory egg is lowered into the ring from 0.45 above it, fading in over its
+  first 45% (weak point 5, below); 8.2 to 8.8 s a new bead gathers; from 7.6 s the hare's ears rise
+  in the tuft again.
+- 9.1 s the lathe eases back to its own pace and the pen writes again.
 
-A peak while the set piece is on, or in the 10 s after the voice is answered again (its rest), is an
-accent: during the set piece the nest eggs jump with one gleam on their varnish and the hare's ears
-flick; during the rest the pen stamps a rosette (six drop strokes round a dot in three opposite pairs
-sized by the low, mid and high rows) into the current course, with one press of the bead. Accents
-come at most once each 1.5 s and six to a set piece and its rest. The first peak heard after the
-rest brings the next reveal. A peak in the first 0.4 s after the mic comes on is not heard (DNA's
-rule). With the mic turned off midway and Idle animation on, the set piece plays out; with Idle
-animation off as well, it stops where it is and plays out once the mic is back.
+At every height of the shell the dip's darkening comes at least 1.32 s before the melt's brightening,
+and the glisten at least 1.71 s before the varnish's gleam (measured under Node), as the brief's flash
+rules ask. A peak while the set piece is on, or in the 10 s after the voice is answered again (its
+rest), is an accent: during the set piece the nest eggs jump with one gleam on their varnish and the
+hare's ears flick; during the rest the pen stamps a rosette (six drop strokes round a dot in three
+opposite pairs sized by the low, mid and high rows) into the current course, with one press of the
+bead. Accents come at most once each 1.5 s and six to a set piece and its rest. The first peak heard
+after the rest brings the next reveal. A peak in the first 0.4 s after the mic comes on, or after
+it is asked for again, is not heard (DNA's rule). With the mic turned off midway and Idle animation
+on, the set piece plays out; with Idle animation off as well, it stops where it is and plays out once
+the mic is back.
 
 ## Colours
 
@@ -164,12 +180,22 @@ placement sliders apply.
 
 ## On the small page and over a light backdrop
 
-On a canvas under 520 pixels high the frame comes in to 4.4 by 2.65, there are 5 courses and 24
-cells a turn, the ornament draws its simple forms (below), the bead and its halo are 1.5 times as
-large, at most 6 nest eggs are drawn, each 1.3 times as large, the hare's ears are 1.6 times as
-thick, there are 8 larger catkins and no primroses. Nothing is cut by the canvas edge: everything is
-clear of the outer 1% at the sides and 1.5% at the top and foot and comes in over 2.5% and 3% more
-(Lunar's rule), whatever the drift and Scene placement do.
+On a canvas under 520 pixels high the frame is 4.4 by 2.85, there are 5 courses and 24 cells a turn
+(a unit motif 12.8 px wide on the egg's belly, a course 10.6 px high: measured under Node), the
+ornament draws its simple forms (below), the bead and its halo are 1.5 times as large, at most 6 nest
+eggs are drawn, each 1.3 times as large, the hare's ears are 1.6 times as thick, there are 8 larger
+catkins and no primroses. The egg is 341 px tall on the 1920 page and 71 px on the small one.
+Everything is framed clear of the canvas's fade (the outer 1% at the sides and 1.5% at the top and
+foot, coming in over 2.5% and 3% more, Lunar's rule) with the camera drifting its furthest; pushed
+off the canvas by Scene placement the scene fades out before the edge (render suite: no pixel lit
+in the outer 3 px on any of the three pages through talk and a set piece at every setting's most,
+nor at Scene placement x 100 and size 200).
+
+Every egg keeps its outline over a dark page and a light one. Measured in the render suite, CIE76 dE
+of the outline (the outline pixel and the two inside it, against the grey), the least of twenty
+rows: the fresh ivory 22.0 over grey 30 and 28.2 over grey 217; the madder red 17.1 and 25.3; the
+wet dark egg of the knock 15.9 over grey 30 and 30.9 over 217; the finished egg 16.1 over grey 217
+and 21.6 over 30; on the small page the ivory 24.7 and 21.7.
 
 ## How it is made
 
@@ -177,53 +203,83 @@ clear of the outer 1% at the sides and 1.5% at the top and foot and comes in ove
 all of its arithmetic as pure functions over the scene's state (`createWax(seed)`), stepped at 1/60 s
 (six steps a frame at most) from its own seeded generator, with no clock and no `Math.random`;
 `dress()` reads the state into what is drawn (the eggs' matrices and per-egg values, the rig, the
-hare's sculpted body, the catkins, the halos, the uniforms); `definition()` last. The factory file is
-the kit's one line. The writing lives in one float texture (14 eggs x 7 courses x 64 cells, four
-texels a cell); a course the pen writes is sent alone (`copyTextureToTexture`, one row of 256 texels),
-never the whole texture. The shell is one shader on one lathe mesh, instanced for every egg; the hare
-is one mesh whose vertices `dress()` works out from its pose. Every part is in the scene from the
-first frame, so no program is made at a knock.
+hare's sculpted body, the catkins, the halos, the uniforms), with three.js's own matrix arithmetic,
+so the scene is dressed under Node too; `definition()` last. The factory file is the kit's one line.
+The writing lives in one float texture (14 eggs x 7 courses x 64 cells, four texels a cell); a course
+the pen writes is sent alone (`copyTextureToTexture`, one row of 256 texels, from the eggs'
+`onBeforeRender`), the whole texture only when the scene is laid out (render suite: at most one row
+a frame while talking). The shell is one shader on one lathe mesh, instanced for every egg; the hare
+is one mesh whose 324 points `dress()` works out from its pose. Every part is in the scene from the
+first frame (the hare and the melt's ring drawn at nothing), so no program is made at a knock (17 on
+the first frame, none after, render suite). Script time a frame with every setting at its heaviest:
+about 1 ms (render suite, below).
 
 ## What had to be better than the spike
 
-1. **The sitting hare** is sculpted: one smooth body swept along a spine through the haunch, the
-   back, the shoulders, the neck and a long head held nose down, with elliptic sections of the
-   haunch's width, plus long spoon-shaped ears, forelegs and a scut; the same body, posed from four
-   key spines (in its form, sitting, gathered, stretched), runs the bolt. Seen dark and backlit with
-   a rim, never a face or an eye.
-2. **The wet dark egg over a dark page**: the wet dye catches the sky at grazing angles as a wet
-   surface does, so its outline holds over grey 30 through the dip and the drain.
-3. **The finished black egg over a light page**: the varnish's highlight is kept off the last rows
-   of the outline, which are drawn down a little, so no outline row is lost over grey 217.
-4. **The small page**: 24 cells a turn in place of 32, so a motif is about twice as wide; strokes
-   never under 2 px; stripes become 4 rings, ears 3 grains, teeth solid with no needles, the rosette
-   a single bold drop flower, no ruling rings.
+1. **The sitting hare** is sculpted: one smooth body swept along an 11-point spine through the
+   haunch, the back, the shoulders, the neck and a long head held nose forward, its sections ellipses
+   of their own depth and width (widest at the haunch), with long spoon-shaped ears rising 0.34 over
+   the head (dark-tipped, pale-edged), forelegs, hind legs and a scut; 324 points and 588 triangles,
+   every one facing out (Node). The same body, posed from four key spines (low in its form with its
+   head up, sitting, gathered, stretched), runs the bolt, the hind feet landing ahead of the forefeet.
+   Sitting up it is darkened to 0.45 and rim-lit against the light; never a face or an eye.
+2. **The wet dark egg over a dark page**: a dark ground's edge catches the sky in a band just inside
+   the outline, so the wet egg of the knock keeps its outline over grey 30 (least 15.9 against the
+   spike's 11.7), and its wet reflection is held down a little so it does not melt into a light page
+   (30.9 over 217).
+3. **The finished black egg over a light page**: the last rows of a dark egg's outline are drawn down
+   and no highlight (the varnish's reflection or the lights' specular) is let onto them, so no row is
+   lost over grey 217 (least 16.1 against the spike's 11.4).
+4. **The small page**: 24 cells a turn in place of 32, so a unit motif is 12.8 px wide; strokes never
+   under 2 px; stripes become 4 rings, ears 3 grains, teeth solid with no needles, the rosette a single
+   bold drop flower, no ruling rings.
 5. **The fresh egg** no longer rises through the ring (an egg wider than the ring, cut flat at it,
-   read as a mushroom cap on the stand): it is lowered into the ring from just above, fading in.
-6. **The lively belt**: the bend is the fine pitch's departure from the slowly followed pitch, past a
-   small dead zone, so a monotone writes a level belt; the ornament's height gives way to the bend,
-   so a lively voice's belt swings a quarter of a course either way.
-7. **The cross-fade between pattern styles** over 0.6 s.
-8. **Light pulses counted from rendered frames** over the egg, the bead and the whole scene, with
-   WCAG's general and red flash counts.
-9. **Frame-rate determinism**: 30, 60 and 165 frames a second agree.
+   read as a mushroom cap on the stand): it is lowered into the ring from 0.45 above, fading in over
+   the first 45% of the way. Measured in the render suite as it comes down, the eggs alone drawn: its
+   lowest rows are at most 62% as wide as its widest (an egg's own foot; a cap cut flat would be 100%).
+6. **The lively belt**: the bend is the fine pitch's departure from the voice's drone, in courses of
+   seven, past a dead zone of 0.12 of a course and in full at 0.35, up to a quarter course either way,
+   the ornament's height giving way to it. Under Node on made-up voices: a monotone 0.000 of a course
+   on the mean, one jittering 0.04 from syllable to syllable 0.025, a lively voice (0.09 either way at
+   0.35 Hz) 0.148 (5.4 px on the 1920 page; 0.124 of a course on the small page). The spike's figures
+   were 0.27 against 0.142 of its own offset, about 2 px apart.
+7. **The cross-fade between pattern styles** over 0.6 s: the hero's whole writing fades from the
+   old hand to the new (render suite: 832 pixels of the egg changed 0.3 s after a move and 1149 at
+   0.8 s, against the same run with no move).
+8. **Light pulses counted from rendered frames** over the egg, the bead and the whole scene in
+   silence, talk, music, a set piece, a set piece under peaks and Idle animation: at most two a
+   second, WCAG's general flashes at most 1 and its red flashes 0 in any second (render suite).
+9. **Frame-rate determinism**: the scene steps at 1/60 s from what has accumulated; under Node 30, 60
+   and 165 frames a second end a run of talk and a thump in the same stage with the lathe within
+   0.0065 radians, and in the render suite in the same place with the same cells written.
 10. **The small page's simplifications** (4, above).
 
 ## Departures from the brief
 
-- The frame is 4.6 by 2.75 round (0.25, 1.0, 0) and 4.4 by 2.65 on the small page (the spike's), not
-  5.2 by 3.0 round (0.15, 1.05) and 4.6 by 2.65.
+- The frame is 4.6 by 2.85 round (0.25, 0.83, 0) and 4.4 by 2.85 on the small page, not 5.2 by 3.0
+  round (0.15, 1.05) and 4.6 by 2.65 (the spike had 4.6 by 2.75 round (0.25, 1.0) and 4.4 by 2.65,
+  which put the nest's front and the moss's grass in the canvas's fade on the small page). The nest
+  lies at (1.3, 0.15), not (1.3, 0.35), and is 1.15 times as wide at ten eggs, not about 1.24; its
+  twigs are shorter and kept above the moss; the hazel twigs end at 2.04 and 1.93, not 2.25 and 2.12.
 - The ivory is `#ecdcc0` with an edge of `#9f8a68` (the spike's), not `#efe6d3` and `#cfc3ab`, so the
   ivory limb holds over grey 217.
 - The small page has 24 cells a turn, not 32 (weak point 4), and strokes never under 2 px, not 1.5.
-- The set piece's times after the drain move (the warmth settles 2.0 to 2.4 s and the melt runs 2.4
-  to 4.4 s, not 1.7 to 2.0 and 2.0 to 4.2; the varnish gleam 4.8 to 5.4 s, not 4.2 to 4.8; the hold to
-  6.6 s, the flight 6.6 to 7.8 s, the fresh egg 7.2 to 8.4 s, the answer at 8.7 s), so that at every
-  place of the shell the dip's darkening and the melt's brightening are more than a second apart,
-  and the glisten and the gleam at least 0.6 s apart, as the brief's flash rules ask.
+- The pitch's finer movement is followed at 3 a second, not 1.5, and measured from a drone followed
+  at 0.25 (weak point 6); at 1.5 a lively voice's bend was a third of what it is now.
+- The set piece is longer and its times after the drain move: the lathe is face-on by 5.7 s at the
+  latest, not 4.8 (a half turn cannot be made in 3.1 s at a turn in 6 s with its speed eased in and
+  out); the warmth settles 2.0 to 2.4 s and the melt runs 2.4 to 4.4 s, not 1.7 to 2.0 and 2.0 to
+  4.2; the varnish's gleam 5.8 to 6.4 s, not 4.2 to 4.8; the hold to 7.0 s, the flight 7.0 to 8.2 s,
+  the fresh egg 7.6 to 8.8 s, the new bead 8.2 to 8.8 s, the answer at 9.1 s, not 8.5. So the dip's
+  darkening and the melt's brightening are more than a second apart at every place, and the glisten
+  and the gleam at least 0.6 s apart, as the brief's flash rules ask.
 - The fresh egg is lowered into the ring, not raised through it (weak point 5).
 - With the mic off and Idle animation on the collar writes half a turn in each course in turn (the
   spike's), not a glide through the courses once each 14 s, which left a stray mark in each course.
 - The pen waits for about 1 s of voice before it writes, so the register can be placed (the spike's).
+- Music writes in the middle course only, never stepping out to the courses beside it as a voice's
+  belts do (our call: the brief's one unbroken level belt).
 - A Bunny chance above 0 but under 50 still bolts at the knock (the brief described 0, 50 and 100
   only; our call: a timid hare bolts too).
+- The writing is sent a course at a time with `copyTextureToTexture` (three.js 160 has no update
+  ranges for a texture), one row of 256 texels, not "a few texels".
