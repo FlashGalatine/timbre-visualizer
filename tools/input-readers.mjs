@@ -17,7 +17,9 @@ import '../overlay/fireworks.js';
 import '../overlay/lunar.js';
 import '../overlay/valentine.js';
 import '../overlay/shamrocks.js';
+import '../overlay/easter.js';
 const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer, AUTUMN = globalThis.TimbreAutumn, FIREWORKS = globalThis.TimbreFireworks, LUNAR = globalThis.TimbreLunar, VALENTINE = globalThis.TimbreValentine;
+const EASTER = globalThis.TimbreEaster;
 
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const avg = (f, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += f[i]; return sum / ((to - from) * 255); };
@@ -26,7 +28,7 @@ const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
 const SHAMROCKS = globalThis.TimbreShamrocks;
-const SEASONAL = ['dia-de-muertos-calavera', 'easter-eggs'];
+const SEASONAL = ['dia-de-muertos-calavera'];
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -73,8 +75,8 @@ export const readers = [
   // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
   { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
   { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
-  // (No effect in the render suite's guard shows the treble: read as 0 it moves the Dia de Muertos candles and the eggs'
-  // sparkles by under a tenth of the guard's tolerance in that frame. So for each of the two, every line of bandAverage is written out here and held (its guard against no slices, held with the line naming the function; the
+  // (No effect in the render suite's guard shows the treble: read as 0 it moves the Dia de Muertos candles
+  // by under a tenth of the guard's tolerance in that frame. So for that one, every line of bandAverage is written out here and held (its guard against no slices, held with the line naming the function; the
   // slices it picks, a and b; the sum's start, held with the line summing them; the count; the line dividing the sum), and the treble line
   // together with what follows it to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
   { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
@@ -82,7 +84,7 @@ export const readers = [
       'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
 
   // Group 6: the scene kit's level.
-  { group: 6, name: "the scene kit's level", effects: ['every kit scene (27 effects)'], limit: 0.05,
+  { group: 6, name: "the scene kit's level", effects: ['every kit scene (29 effects)'], limit: 0.05,
     mirrors: [['overlay/scene-kit.js', 'if (bands) return Math.min(1, bands.level * cfgGain);']],
     old: (t) => Math.min(1, Math.max(rms64(t.w) * 3, avg(t.f, 0, 6) * 1.1)), new: (t) => (t.b ? Math.min(1, t.b.level) : NaN) },
 
@@ -158,6 +160,13 @@ export const readers = [
   ...Array.from({ length: SHAMROCKS.VOICES }, (_, b) => ({ group: 15, name: `st patrick's stop ${b} (was the bass, mids and treble, values 0-31; now log bands ${SHAMROCKS.runOf(b)[0]}-${SHAMROCKS.runOf(b)[1] - 1})`, effects: ['st-patricks-shamrocks'],
     mirrors: b === 0 ? [['overlay/shamrocks.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
     old: (t) => avg(t.f, 0, 32), new: (t) => SHAMROCKS.loudness(t.f, b, 1) })),
+
+  // Group 16: the Easter eggs' eight runs, which shape the ornament the voice writes. The 2D eggs heard the bass, the mids and the treble of
+  // the slices (bandAverage: values 0-4, 5-16 and 17-31); run b is the mean of a run of three log bands (runOf(b)), from 84 Hz to 4.4 kHz, as
+  // its loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit.
+  ...Array.from({ length: EASTER.VOICES }, (_, b) => ({ group: 16, name: `the eggs' run ${b} (was the bass, the mids and the treble, values 0-31; now log bands ${EASTER.runOf(b)[0]}-${EASTER.runOf(b)[1] - 1})`, effects: ['easter-eggs'],
+    mirrors: b === 0 ? [['overlay/easter.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 32), new: (t) => EASTER.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is

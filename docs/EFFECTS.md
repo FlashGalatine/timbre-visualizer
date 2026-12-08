@@ -100,13 +100,13 @@ on reads a little differently with it off: Gain is where the streamer evens that
   of 255 (`npm run verify:render` checks it against a real 64-point `AnalyserNode`).
 - **Which one to read.** A new effect, or one being rebuilt, reads `micBands` or the log
   bands. `slices` exists for the effects tuned before this change: 11 scene modules
-  (`loudness(slices, band, gain)`), the seasonal 2D effects not yet rebuilt (`bandAverage`), and the
+  (`loudness(slices, band, gain)`), the one seasonal 2D effect not yet rebuilt (`bandAverage`), and the
   blob's outline. Each scene moves to the log bands in a change of its own; the chladni
   plate was the first (its tone is weighed over log bands 0 to 11, see its section) and the
   phosphor the second (its ten bands are runs of log bands 4 to 30, see its section). The
   Halloween lanterns, rebuilt from a seasonal 2D effect, hear `micBands` (see their section); the
   Spring cherry tree, the Summer sea, the Autumn ring, the New Year fireworks, the Lunar New Year,
-  Valentine's Day and St Patrick's Day, each rebuilt from another, hear runs of the log bands (see their sections); and
+  Valentine's Day, St Patrick's Day and the Easter eggs, each rebuilt from another, hear runs of the log bands (see their sections); and
   `npm run verify` lists exactly which files still read `slices`. Do not read `frequencies` by position (`frequencies[3]`): a position is a
   band a quarter of an octave wide, not 750 Hz. To lay bars over the spectrum use
   `TimbreHelix.spread(frequencies, i, count)`: bar `i` of `count` reads the mean of the
@@ -4067,6 +4067,149 @@ offers:
   talking, then script mean, 99th percentile and whole frame through the set piece, in ms:
   1.06/2.04, then 1.09/1.50/2.12 (Valentine's hearts beside it 0.64/1.55, then 0.71/1.00/1.50);
   under Node a step and its dressing 0.21 ms on the mean through a sun-shower at the heaviest.
+
+## Easter Eggs (`TimbreEaster`)
+
+`overlay/easter.js` is the Easter Eggs effect (id `easter-eggs`), as `globalThis.TimbreEaster`:
+Written in wax. A goose egg stands in the ring of a turned ash stand on a cushion of moss and turns
+like work on a lathe while the voice writes its wax-resist pattern; a nest of finished eggs lies at
+the front right, a hare hides in a tuft of long grass behind it, two hazel twigs with catkins stand
+behind the egg and primroses grow at the front left. The backdrop is the stream's own: nothing is
+painted there. A thump of the mic dyes the egg dark and melts the wax off to reveal every line in
+the colour it was drawn over. `factories/easter-eggs.js` is one line,
+`VIZ_FACTORIES['easter-eggs'] = TimbreScene.factory(() => TimbreEaster.definition())`. It follows
+Valentine's Day. It offers:
+
+- **The view.** The camera looks 12 degrees down (`PITCH`) at a frame 4.6 wide and 2.85 high round
+  (0.25, 0.83, 0) (`FRAME`; 4.4 by 2.85 on the small page, `FRAME_SMALL`), with a field of view of
+  30 degrees (`FOV`). `project(out, x, y, z, orbit, aspect, small)` is where a place falls in the
+  view; `orbitAt(t, share)` the camera's drift, Valentine's two slow waves (`SWAY`), never further
+  than 0.24 radians. Everything fades out over the outer 1% and 2.5% more of the canvas at its sides
+  and 1.5% and 3% more at its top and foot (`CANVAS_FADE`), whatever the drift and Scene placement
+  do; the scene itself is framed clear of that fade on every page.
+- **The settings.** `eggCountOf(v)` is Egg count (50 if missing) and `nestOf(count, small)` the eggs
+  in the nest, a tenth of it rounded (0, 5 and 10 at 0, 50 and 100; at most 6 on the small page,
+  `NEST_MOST`). `styleOf(v)` is Pattern style's hand (`STRIPES` under 25, `EARS` to 49, `TEETH` to
+  74, `MIXED` from 75; mixed if missing). `bunnyOf(v)` is Bunny chance, `sensOf(v)` Reveal
+  sensitivity (both 50 if missing), `driftOf(v)` Camera drift's share of the usual drift. Reveal
+  sensitivity is the shatter machine's threshold (`TimbreHelix.threshold`, DNA's rule): never at 0,
+  a peak of 0.9 at 50, 0.5 at 100. What each does across its range is below.
+- **The ear.** Summer's, as Valentine's (`hear(st, how)`): the eight runs of three log bands
+  (`runOf(b)`, from band 2, 84 Hz, to band 25, 4.4 kHz; `loudness(bins, b, gain)`), each against
+  its own running average and spread, what all eight share taken out, the voice's own colour kept
+  beside it. The pitch is Valentine's `pitchAbove` (the 12 lowest log bands above a floor each
+  learns), followed three ways (`voiceStep`): at 0.8 a second for the course (`PITCH_RATE`), at 3
+  for its finer movement (`FINE_RATE`), at 0.25 for its drone (`DRONE_RATE`). It reads the log
+  bands only through `loudness` (mirrored in `tools/input-readers.mjs`, group 16) and never
+  `slices`.
+- **The writing.** The shell is ruled in 7 courses of 64 cells a turn (5 of 24 on the small page:
+  `COURSES`, `CELLS`); a cell is 0.25 s of sound (0.667 s). The pen writes the cell it has just left
+  if the voice was over the gate for half its time, so pauses are plain shell (`penStep`). A cell
+  keeps the eight rows, its weight (the kit's flame from 0.06 to 0.72, `WEIGHT`), its motif, the dye
+  stage, its bend and when it was written (`writeCell`), in one float texture of 14 eggs x 7 courses
+  x 64 cells, four texels a cell (`TW`, `TH`); a course the pen changes is sent alone, one row of 256
+  texels, never the whole texture. The course a pitch asks for is round((pitch - 0.1) x 7.5) of
+  seven, the same share of five (`courseOf`), held by the kit's rule (`heldPlace`, 0.4 past an
+  edge); the collar glides there on a damped spring (3 Hz, damping ratio 0.6, `COLLAR`) and the pen
+  lifts while it travels, writing nothing. A voice is placed after 1 s of it (`PLACE_AFTER`) and writes
+  a turn in its home course, then a turn in the course beside it on the side of it the pitch sits on,
+  and back (`beltCourse`), so the arm is never more than a course from where the pitch asks, and of two
+  voices more than two courses apart the higher's arm is never under the lower's, however long the
+  talk (closer voices can write in each other's courses: the arm shows a pitch to within a course). The motif (`scoreOf`): low runs lead a
+  band of lozenges, mid runs wolf's teeth, high runs wheat ears; it lasts at least 0.5 s and changes
+  only at a gap or after 1.5 s (`MOTIF`). The ornament is 0.35 of its course quiet and 0.92 loud
+  (`HEIGHT`, `heightOf`). The belt's bend (`bendOf`) is the fine pitch's departure from the drone,
+  in courses of seven, past 0.12 of a course and in full at 0.35, up to a quarter course either way
+  (`BEND`), the ornament's height giving way to it. Music (a sound whose clearness, as followed, is
+  under about 0.43, where the kit's clearness counts it half a voice) writes one level belt in the
+  middle course, a beat 0.25 bolder (`BEAT_BOLD`). Every 16 s of writing the egg
+  is dipped a stage (`DIP_EVERY`, `DIP`: a waterline climbing in 1.0 s, its film draining in 0.6 s),
+  ivory, yellow, orange, madder red, holding at red; each cell keeps the stage it was written in. A
+  cell more than 180 s old wears away by 200 s (`WEAR`), by its egg's own clock: at a knock the wear
+  is held as it is, and the finished egg keeps it. With the mic off and Idle animation on the pen writes an endless line half a turn in each
+  course in turn (`IDLE`). Measured under Node on made-up voices: 150 Hz writes all of its first
+  12 s in course 2 and 220 Hz in course 5, the arm 0.49 higher, and in three minutes courses 2 and 3
+  against 4 and 5 (two voices half a course apart cross in 44% of the steps); a lively voice's belt
+  bends 0.148 of a course on the mean, a monotone's none, one
+  jittering 0.04 from syllable to syllable 0.025. The bead (`BEAD`) is the level followed twice over,
+  up at 3 a second and down at 1.5, from 0.25 in silence to 1 loud (63% of the way in 0.72 s), so no
+  syllable, kick or beat pulses its light (its glow and its light on the shell follow it, not the
+  level); the fresh trail cools over 0.8 s written quietly to 1.6 s
+  loud (`COOL`); the key light goes from 0.8 to 1.25 with the kit's slow level (`debug().lights`
+  shows it in the scene).
+- **The set piece.** `thump(st)` brings the reveal (`reveal`), or while it is on or in the 10 s after
+  (`REST`) an accent (`accent`, at most one each 1.5 s and six to a set piece and its rest:
+  `ACCENT`). From the knock (`T`): the lathe stops in 0.15 s; the last dip in the knock's ground
+  (black, forest, indigo, oxblood by turns) climbs to 1.35 s and drains to 1.7 s; from 1.7 s the
+  lathe turns the shorter way to the most-written quarter, 8 s a whole turn and 2.4 s at the least
+  (`TURN_D`), never faster than a turn in 6 s, face-on by 5.7 s at the latest; a ring of warmth
+  settles round the crown 2.0 to 2.4 s and melts the wax from the crown to the foot 2.4 to 4.4 s; the
+  varnish's one gleam 5.8 to 6.4 s; the finished egg goes to the nest 7.0 to 8.2 s; a fresh egg is
+  lowered into the ring 7.6 to 8.8 s from 0.45 above, fading in over its first 45% (`FRESH_FALL`); a
+  new bead gathers 8.2 to 8.8 s; the voice is answered again at 9.1 s. At every height of the shell
+  the dip's darkening comes at least 1.32 s before the melt's brightening, and the glisten 1.72 s
+  before the gleam (read from the scene as it steps, under Node). An accent in the rest stamps a
+  rosette sized by the voice's low, mid and high shares, with one press of the bead; one the pen has
+  not written 2 s after (`STAMP_FOR`), or at a reveal, is let go. `heedMachine` is Valentine's: no peak is heard in the first
+  0.4 s the mic is on (`MIC_REARM`).
+- **The nest, the hare, the catkins.** Each nest egg rocks on its own spring (1.6 Hz, damping ratio
+  0.15, `ROCK`); a beat kicks them by the low rows times the level, each after its own delay; a
+  strong low syllable hops one 0.06 to 0.12, at most one each 0.5 s (`HOP`). Every seat is kept
+  filled: one left empty while Egg count's lowered eggs still sink is filled once a slot is free. The seats (`seatsFor`)
+  are relaxed in three dimensions, the top layer of a nest of more than five 1.6 radii higher, so no
+  two eggs come nearer than 0.91 of two radii at their ends. The hare (`hareStep`, `hareHears`):
+  ears in its form, a hop (at most one each 6 s, each 3 s at Bunny chance 100: `HOP_GAP`), sitting
+  up 1.5 s at Bunny chance 100 only (at most once each 10 s: `SIT`), darkened to 0.45 and rim-lit, the
+  bolt at the knock in three bounds of 0.4 s from 0.3 s (`BOLT`), its ears shooting up on their spring
+  as it gathers from wherever it was (in its form, part way through a hop, sitting up), back in the
+  tuft at 7.6 s with its ears at rest. In its form and on a hop only its ears are drawn. The
+  long grass runs from its tuft along the bolt's way (`BOLT_PATH`), and the hare is not drawn under
+  its tops (`BOLT_GRASS`, `grassTop`: a cut in its shader that follows the grass, a little lower toward
+  the end of the way), so on the bolt only its back, ears and scut rise over them; at Bunny chance 100
+  the third bound leaps clear of the grass, the whole hare seen at its top, rising out of it and
+  dropping back in (it never pops into view). On the small page the long grass and the bounds are
+  1.35 times as high (`BOLT_SMALL`, as the hare is larger there) and the grass's blades 150, so the
+  grass is seen past the nest's larger eggs. Its body is one mesh worked out
+  from its pose each frame (`hareMesh`): a tube of elliptic sections swept along an 11-point spine
+  from the rump to the nose, long spoon-shaped ears, forelegs, hind legs and a scut, posed from four
+  key spines (`HARE_POSES`: alert, sit, gather, stretch); 324 points, 588 triangles. The catkins are
+  chains of four segments on springs (`CAT`), a treble over its floor shivering them at most each
+  0.6 s.
+- **What is drawn.** `createSheet()` is what `dress(out, st)` fills: every egg's matrix and its five
+  vec4s for the shell (`iA` to `iE`: slot, ground, style and stage; the dip; the melt, gloss and
+  gleam; clip, live, fade and warmth; the style it fades from and how far), the rig, the bead and
+  its halos, the melt's ring, the hare's points and normals, the catkins' matrices. The matrices are
+  three.js's own arithmetic (`compose`, `qEuler`, `qUnit`, `qSlerp`), so the scene is dressed under
+  Node too. The eggs' shadow is three's depth material with each egg's fade and clip put on it (a 4x4
+  ordered dither of the shadow map's texels under the fade, which the soft shadow's filter smooths), so
+  the fresh egg's shadow fades in with it, evenly. The shell is one shader on one lathe mesh, instanced for every egg: the four hands as
+  signed-distance shapes from the texture, anti-aliased and raised as wax relief, never a stroke
+  under 1.5 px (2 px on the small page: `MIN_PX`; `minPxOf(small, scale)` is the floor in the shader's
+  own pixels, the kit drawing the small page 4 times over); on the small page stripes are 4 rings, ears 3
+  grains, teeth solid, the rosette a bold drop flower, no ruling rings. Pattern style moved fades
+  from one hand to the other over 0.6 s (`STYLE_FADE`). A pale shell's lit limb and a dark egg's
+  last rows are drawn down, and a dark egg's edge is kept free of highlights, so every egg keeps its
+  outline over a dark page and a light one (while the varnish's gloss is part way the edge is kept
+  off the sky further in, the varnish's gleam is kept off a dark egg's outer half, and revealed lines
+  darken toward a dark egg's outline): measured in the
+  render suite (CIE76 dE of the outline, the least of twenty rows), the fresh ivory 22.0 over grey 30
+  and 28.2 over 217, the madder red 14.2 and 25.1, the wet dark egg of the knock 16.4 over 30 (30.9
+  over 217), mid-melt 13.6 over 217, through the varnish 15.2 (14.7 on the small page; every frame), the finished egg 21.0 over 217
+  (21.6 over 30), eggs written for 36 s and 84 s 21.3 and 20.4 over 217. The scene asks the kit for no afterglow (`LINGER`), so Trail veil does not
+  change it, and the palette does not recolour it.
+- **What each setting does.** Egg count: how many finished eggs lie in the nest (above); at 0 there
+  is no nest and each finished egg is laid in the moss at the stand's foot, the one before sinking
+  away; moved while running, eggs rise out of or sink into the lining at 4 a second (`NEST_RATE`; the
+  set piece's oldest egg sinks over 1.2 s, `NEST_SINK`), every seat kept filled.
+  Pattern style: the hand the whole of the hero's writing is drawn in (the cells keep the voice, not
+  drawn wax); a finished egg keeps the hand it was finished in. Bunny chance: no hare at 0; above it
+  the ears, the hops and the bolt (its back, ears and scut over the long grass); at 100 only, sitting
+  up and the bolt's third bound leaping clear of the grass. Reveal sensitivity and Camera drift: above. The dock's labels for the kept three are the
+  old effect's, with their keys and any saved values.
+- **The cost.** Measured in the render suite, the better of two passes with every setting at its
+  heaviest (ten nest eggs, Bunny chance 100): script and whole frame talking, then script mean,
+  99th percentile and whole frame through the set piece, in ms: 1.04/2.15, then 1.01/1.50/2.04.
+  Every program is made on the first frame (18) and none after it.
 
 ## When Streamer.bot is away (the `offline` class)
 

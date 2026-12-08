@@ -156,9 +156,23 @@
 //           setting at its most through two arrows on all three pages and at Scene Size 40; the small
 //           page; Scene placement; every program made on the first frame; and the cost of a frame
 //           beside the lanterns' •
-//           three fixes of the 10 November audit: the Easter eggs' Pattern knob reaches every kind;
-//           Ring Bars' bottom spoke follows the last bin; Matrix repaints a cell with the glyph that
-//           was there •
+//           Easter Eggs: a kit scene of a goose egg turning on a lathe stand while the voice writes its
+//           wax-resist pattern; in silence blank, nothing at the edges, every program made on the first
+//           frame; a 150 Hz and a 220 Hz voice write low and high, music one belt in the middle; Gain
+//           does not change the pattern; a thump is the last dip and the reveal (the dip, the melt, the
+//           varnish, the egg to the nest, a fresh egg lowered whole, its shadow coming with it, evenly);
+//           every egg's outline over a dark page and a light one, through the melt and every frame of
+//           the varnish on the 1920 and small pages; the shell's dyes, the near-black wax and each line
+//           revealed in its stage's colour on the knock's ground; the finished egg's wear held in the
+//           nest; the light pulsing at most twice a second, read from the frames (the bead drawn alone);
+//           each setting does what it says; the hare only its ears at rest, sitting dark, its back over
+//           the grass on the bolt, never popping into view, its lower edge on the grass on both pages;
+//           the key light in the scene; the mic and Idle animation off, and off mid-set-piece; every
+//           setting at its most on all three pages; the small page's forms each alone and its thinnest
+//           stroke measured; the writing sent a course at a time; 30, 60 and 165 fps; the GL resources;
+//           and the cost of a frame •
+//           two fixes of the 10 November audit: Ring Bars' bottom spoke follows the last bin; Matrix
+//           repaints a cell with the glyph that was there •
 //           beside today's Timbre Push the dock says in its own words why a config was refused and
 //           that a saved one is damaged, and then does not retry until a setting is changed; an
 //           error with no code and an exception are still retried; a partial config an older
@@ -9133,6 +9147,449 @@ async function main() {
       spCost.thumps === 1 && spCost.loud[0] < 2 && spCost.through[0] < 2 && spCost.through[2] < 4 && spCost.loud[1] < 8 && spCost.through[1] < 8, JSON.stringify({ shamrocks: spCost, hearts: vnCostP }));
     }
 
+    // ── Easter Eggs: Written in wax (overlay/easter.js) ─────────────────────
+    // The scene driven by hand in one evaluate a run (eeRun), its sound scripted or a recording's looks, as the hearts' block does. A step:
+    // level, secs, bands, peak (the first frames of the step), idle, off, knobs, track (a recording, the step as long as it is), poke (a
+    // line run on the scene's state first, to put it somewhere), and what to read: boxes (every frame, the mean relative luminance over a
+    // grey of 30 of the egg's box, the bead's box and the whole canvas, and WCAG's red measure of the egg's box), watchEdge (every frame,
+    // whether anything is lit in the outer 3 px of the canvas), limb (at the step's end, a frame with only the eggs drawn: the outline of the
+    // hero over a grey of 30 and of 217, CIE76 dE of the outline and the two pixels inside it, on rows from a fifth to four fifths of its
+    // height, both sides), shot (at the step's end, the egg's box of the frame as numbers, to tell two frames apart), fresh (every frame of
+    // the fresh egg coming down, with only the eggs drawn: the widths of its rows). And, the second review's: limbEach (every frame, drawn
+    // with only the eggs: the limb), bolt (every frame, drawn with only the hare: its alpha summed, and what lies under its lower edge),
+    // formsRows, stroke, nestSig and shadowShare (at the step's end, the same moment drawn again with no time passing: see each below).
+    {
+    const EE_ID = 'easter-eggs';
+    const eeRun = (steps, { fps = 60, knobs = null, gain = null, size = null, x = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, gain, size, x }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        Object.assign(perViz[id], { eggCount: 50, patternStyle: 75, bunnyChance: 50, revealSensitivity: 50, cameraDrift: 0 }, knobs || {});
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        if (x !== null) timbreConfig.placement.x = x;
+        TimbreScene.testLevel = 0; micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const E = TimbreEaster, gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const programsAtStart = TimbreScene.debug().programs;
+        let now = 100000 + 1000 / 120, tpos = 0;
+        // where a world place falls on the canvas, through the camera as it drew the frame (x across, y up, in drawing-buffer pixels)
+        const toPx = (live, x, y, z) => { const Vw = live.view, Pj = live.proj, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14];
+          const cx = Pj[0] * vx + Pj[4] * vy + Pj[8] * vz + Pj[12], cy = Pj[1] * vx + Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+        const boxAt = (live, x0, y0, x1, y1, z) => { const a = toPx(live, x0, y0, z), b = toPx(live, x1, y1, z), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          const X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1]))); return [X0, Y0, X1, Y1]; };
+        let px = null;
+        const grab = () => { const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; if (!px || px.length !== W * H * 4) px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        // a box's mean relative luminance over a grey (the colours premultiplied: each plus the grey times what it leaves of it), and its mean red measure
+        const lumOf = (b, g, step) => { const W = gl.drawingBufferWidth; let sum = 0, red = 0, n = 0; for (let y = b[1]; y < b[3]; y += step) for (let x = b[0]; x < b[2]; x += step) { const i = 4 * (y * W + x), lv = g * (1 - px[i + 3] / 255);
+          const R = LIN[Math.min(255, Math.round(px[i] + lv))], G = LIN[Math.min(255, Math.round(px[i + 1] + lv))], B = LIN[Math.min(255, Math.round(px[i + 2] + lv))]; sum += 0.2126 * R + 0.7152 * G + 0.0722 * B; const t = R + G + B; if (t > 0 && R / t >= 0.8) red += Math.max(0, R - G - B) * 320; n++; }
+          return [sum / Math.max(1, n), red / Math.max(1, n)]; };
+        // CIE76 dE of an sRGB colour against a grey
+        const lab = (r, g, b) => { const l = [LIN[r], LIN[g], LIN[b]], X = (0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.95047, Y = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2], Z = (0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.08883, fn = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+          return [116 * fn(Y) - 16, 500 * (fn(X) - fn(Y)), 200 * (fn(Y) - fn(Z))]; };
+        const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const onGrey = (i, g) => { const lv = g * (1 - px[i + 3] / 255); return [Math.min(255, Math.round(px[i] + lv)), Math.min(255, Math.round(px[i + 1] + lv)), Math.min(255, Math.round(px[i + 2] + lv))]; };
+        // (the nest's group is shown or hidden by the scene each frame, so its twigs and lining are hidden one by one)
+        const hideBut = (names) => { const parts = window.__timbre.scene.state.parts, was = {}, kids = parts.nest.children.map((c) => c.visible); for (const k of Object.keys(parts)) { was[k] = parts[k].visible; parts[k].visible = names.includes(k); }
+          parts.nest.children.forEach((c) => { c.visible = names.includes('nest'); });
+          return () => { for (const k of Object.keys(parts)) parts[k].visible = was[k]; parts.nest.children.forEach((c, j) => { c.visible = kids[j]; }); }; };
+        const only = (names, fn) => { const back = hideBut(names); try { now += 1000 / fps; currentViz.draw(now, 1 / fps); return fn(window.__timbre.scene.state); } finally { back(); } };
+        // (the same moment drawn again, with no time passing: the scene takes no step, so two such frames differ only by what is changed between)
+        const still = (names, fn) => { const back = hideBut(names); try { currentViz.draw(now, 0); return fn(window.__timbre.scene.state); } finally { back(); } };
+        // the mean CIE Lab of the pixels of a box (eggs only drawn, over a grey) that pass a test of their Lab; how many passed
+        const labOf = (b, g, keep) => { const W = gl.drawingBufferWidth; const s = [0, 0, 0]; let n = 0; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); if (px[i + 3] < 250) continue; const c = lab(...onGrey(i, g)); if (keep && !keep(c)) continue; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; n++; } return n ? [s[0] / n, s[1] / n, s[2] / n, n] : [NaN, NaN, NaN, 0]; };
+        const limbOf = (live) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, res = {};
+          const top = toPx(live, E.EGG.X, E.EGG.Y + E.EGG.H / 2, 0)[1], foot = toPx(live, E.EGG.X, E.EGG.Y - E.EGG.H / 2, 0)[1], mid = toPx(live, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(live, E.EGG.X + 0.8, E.EGG.Y, 0)[0] - mid);
+          for (const g of [30, 217]) { const grey = lab(g, g, g), rows = [];
+            for (let k = 0; k < 10; k++) { const y = Math.round(foot + (top - foot) * (0.2 + 0.6 * k / 9));
+              for (const side of [-1, 1]) { let found = null; for (let s = Math.round(half); s > 0; s--) { const x = Math.round(mid + side * s); if (x < 0 || x >= W) continue; const i = 4 * (y * W + x); if (dE(lab(...onGrey(i, g)), grey) >= 4) { found = x; break; } }
+                if (found === null) { rows.push(0); continue; }
+                const c = [0, 0, 0]; for (let q = 0; q < 3; q++) { const i = 4 * (y * W + found - side * q), v = onGrey(i, g); c[0] += v[0] / 3; c[1] += v[1] / 3; c[2] += v[2] / 3; }
+                rows.push(dE(lab(Math.round(c[0]), Math.round(c[1]), Math.round(c[2])), grey)); } }
+            rows.sort((a, b) => a - b); res[g] = [rows[0], rows[Math.floor(rows.length / 2)]]; }
+          return res; };
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : true;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (st.poke) new Function('wax', st.poke)(window.__timbre.scene.state.wax);
+          const n = st.track ? 2 * st.track.length : Math.round(st.secs * fps);
+          const rec = { limbs: [], bolt: [], boxes: st.boxes ? { egg: [], bead: [], all: [], red: [] } : null, beadOnly: st.beadBox ? [] : null, edge: 0, edgeFrames: 0, ms: [], programsMost: 0, programsFirst: -1, stepsTaken: 0, stages: [], fresh: [], rowsMost: 0, fullSent: 0 };
+          let boxes = null, rowsWas = window.__timbre.scene.state.rowsSent, fullWas = window.__timbre.scene.state.fullSent;
+          for (let i = 0; i < n; i++) {
+            if (st.track) { const tk = st.track[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); frequencies = slices = f; micBands = tk.b; TimbreScene.testLevel = null; }
+            else { f.fill(st.bands || 0); frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = st.beat ? (i % st.beat[0] < st.beat[1] ? st.level : st.beat[2]) : st.level || 0; }
+            micPeak = st.peak && i < 3 ? st.peak : 0;
+            const dt = 1 / fps; now += 1000 * dt;
+            let back = st.drawOnly ? hideBut(st.drawOnly) : null;
+            const t0 = performance.now(); currentViz.draw(now, dt); rec.ms.push(performance.now() - t0);
+            const live = window.__timbre.scene.state;
+            rec.stepsTaken += live.steps;
+            if (i === 0) rec.programsFirst = TimbreScene.debug().programs;
+            rec.programsMost = Math.max(rec.programsMost, TimbreScene.debug().programs);
+            // (the bead's box alone, read from a frame with only the bead and its halo drawn: its mean relative luminance over a grey of 30)
+            if (st.beadBox) { const bp = live.sent.bead, bb = boxAt(live, bp[0] - 0.12, bp[1] - 0.12, bp[0] + 0.12, bp[1] + 0.12, bp[2]), W = gl.drawingBufferWidth, bw = bb[2] - bb[0], bh = bb[3] - bb[1], buf = new Uint8Array(Math.max(1, bw * bh * 4)); gl.readPixels(bb[0], bb[1], bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+              let sum = 0; for (let q = 0; q < buf.length; q += 4) { const lv = 30 * (1 - buf[q + 3] / 255); sum += 0.2126 * LIN[Math.min(255, Math.round(buf[q] + lv))] + 0.7152 * LIN[Math.min(255, Math.round(buf[q + 1] + lv))] + 0.0722 * LIN[Math.min(255, Math.round(buf[q + 2] + lv))]; } rec.beadOnly.push(sum / Math.max(1, bw * bh)); void W; }
+            // (limbEach, with drawOnly ['eggs']: the hero's outline in this frame)
+            if (st.limbEach) rec.limbs.push(Object.assign({ since: live.since }, limbOf(live)));
+            // (bolt, with drawOnly ['hare']: the hare's alpha summed over the canvas, and each column's lowest pixel of it; then the same moment
+            // drawn with everything but the hare, and whether the scene is drawn one or two pixels under that lowest pixel)
+            if (st.bolt) { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, low = new Int32Array(W).fill(-1); let sum = 0;
+              for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const al = px[4 * (y * W + x) + 3]; sum += al / 255; if (al > 100) low[x] = y; }
+              if (back) back(); back = hideBut(Object.keys(live.parts).filter((k) => k !== 'hare')); currentViz.draw(now, 0); grab();
+              let cols = 0, held = 0; for (let x = 0; x < W; x++) { const y0 = low[x]; if (y0 < 0) continue; cols++; if ((y0 > 0 && px[4 * ((y0 - 1) * W + x) + 3] > 100) || (y0 > 1 && px[4 * ((y0 - 2) * W + x) + 3] > 100)) held++; }
+              rec.bolt.push({ mode: live.hareMode, e: live.wax.clock - live.wax.hareAt, a: live.sent.hareA, sum, cols, held }); }
+            if (back) back();
+            if (rec.stages[rec.stages.length - 1] !== live.piece) rec.stages.push(live.piece);
+            rec.rowsMost = Math.max(rec.rowsMost, live.rowsSent - rowsWas); rowsWas = live.rowsSent;
+            rec.fullSent += live.fullSent - fullWas; fullWas = live.fullSent;
+            if (st.boxes || st.watchEdge) {
+              grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+              if (st.watchEdge) { let e = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x >= 3 && x < W - 3 && y >= 3 && y < H - 3) { x = W - 4; continue; } const i = 4 * (y * W + x); if (px[i + 3] >= 25 || px[i] + px[i + 1] + px[i + 2] >= 36) e++; } rec.edge += e; if (e) rec.edgeFrames++; }
+              if (st.boxes) {
+                if (!boxes) boxes = { egg: boxAt(live, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), all: [0, 0, W, H] };
+                const bp = live.sent.bead, bb = boxAt(live, bp[0] - 0.12, bp[1] - 0.12, bp[0] + 0.12, bp[1] + 0.12, bp[2]);
+                const eg = lumOf(boxes.egg, 30, 2); rec.boxes.egg.push(eg[0]); rec.boxes.red.push(eg[1]); rec.boxes.bead.push(lumOf(bb, 30, 1)[0]); rec.boxes.all.push(lumOf(boxes.all, 30, 3)[0]);
+              }
+            }
+            if (st.fresh && live.fresh >= 0 && live.flying < 0) rec.fresh.push(only(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, cx = Math.round(toPx(l2, E.EGG.X, E.EGG.Y, 0)[0]), half = Math.round(Math.abs(toPx(l2, E.EGG.X + 0.75, E.EGG.Y, 0)[0] - cx)), rows = [];
+              for (let y = 0; y < H; y++) { let w = 0; for (let x = Math.max(0, cx - half); x < Math.min(W, cx + half); x++) if (px[4 * (y * W + x) + 3] > 128) w++; rows.push(w); } return { since: l2.since, rows, a: l2.sent.freshAt[3] }; }));
+          }
+          const live = window.__timbre.scene.state;
+          rec.state = { piece: live.piece, since: live.since, course: live.course, home: live.home, stage: live.stage, written: live.written, byCourse: live.byCourse, motifs: live.motifs, tipY: live.tipY, bead: live.bead, nestN: live.nestN, hareMode: live.hareMode, reveals: live.reveals, accents: live.accents, resumes: live.resumes,
+            phase: live.phase, fresh: live.fresh, flying: live.flying, nc: live.nc, ncell: live.ncell, small: live.small, style: live.style, styleMix: live.styleMix, hops: live.hops, sits: live.sits, bolts: live.bolts, orbit: live.orbit, phi: live.phi, drawn: live.drawn, slots: live.slots, screen: live.screen, rowsSent: live.rowsSent, fullSent: live.fullSent,
+            beadAt: Array.from(live.sent.bead), beadPx: toPx(live, live.sent.bead[0], live.sent.bead[1], live.sent.bead[2]), nestPx: toPx(live, E.NEST[0], 0.3, E.NEST[1]), hareA: live.sent.hareA, hareCount: live.sent.hareCount, freshA: live.sent.freshAt[3],
+            hareDark: live.sent.hareDark, hareRim: live.sent.hareRim, hareCut: live.sent.hareCut, uSmall: live.uniforms.uSmall.value, uMinPx: live.uniforms.uMinPx.value, clock: live.clock, live: live.live,
+            key: live.lights.key.intensity, hareEars: E.hareTopology().earIndex };
+          rec.programs = TimbreScene.debug().programs; rec.programsAtStart = programsAtStart;
+          rec.canvas = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+          if (st.limb) rec.limb = only(['eggs'], limbOf);
+          // (swatch: a frame with only the eggs drawn, over a grey of 30; for each course of the hero, on the middle of its rows and on the egg's
+          // face right of its middle (clear of the key light's highlight at its upper left; its rows where the course lies on the shell's front), the mean CIE Lab of the darkest and the brightest
+          // sixth of its pixels and the median of those 25 lighter than the darkest sixth (its lines, on a dark ground); and of the crown above the ruled band)
+          if (st.swatch) rec.swatch = only(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, cx = toPx(l2, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(l2, E.EGG.X + E.R0 * 0.9, E.EGG.Y, 0)[0] - cx), out2 = { courses: [] };
+            const front = (y) => 0.94 * E.eggR((y - (E.EGG.Y - E.EGG.H / 2)) / E.EGG.H), band = (y0, y1) => { const a = toPx(l2, E.EGG.X, y0, front(y0))[1], b = toPx(l2, E.EGG.X, y1, front(y1))[1], all = []; for (let y = Math.round(Math.min(a, b)); y <= Math.round(Math.max(a, b)); y++) for (let x = Math.round(cx + 0.12 * half); x <= Math.round(cx + 0.55 * half); x++) { const i = 4 * (y * W + x); if (px[i + 3] < 250) continue; all.push(lab(...onGrey(i, 30))); }
+              all.sort((p, q) => p[0] - q[0]); const n6 = Math.max(1, Math.floor(all.length / 6)), mean = (list) => [0, 1, 2].map((k) => list.reduce((s, c) => s + c[k], 0) / Math.max(1, list.length)); const dk = mean(all.slice(0, n6)), lit = all.filter((c) => c[0] > dk[0] + 25); return { dark: dk, bright: mean(all.slice(-n6)), mid: all.length ? all[all.length >> 1] : [NaN, NaN, NaN], lines: lit.length ? lit[lit.length >> 1] : [NaN, NaN, NaN], n: all.length, nLines: lit.length }; };
+            const ch = E.EGG.H / l2.nc * (E.V1 - E.V0);
+            for (let c = 0; c < l2.nc; c++) { const yc = E.courseY(c, l2.nc); out2.courses.push(band(yc - 0.3 * ch, yc + 0.3 * ch)); }
+            out2.crown = band(E.EGG.Y - E.EGG.H / 2 + 0.9 * E.EGG.H, E.EGG.Y - E.EGG.H / 2 + 0.95 * E.EGG.H);
+            return out2; });
+          // (hare: a frame with only the hare drawn: its pixels, their mean relative luminance over a grey of 217; and of the points of its lower
+          // legs that lie under the long grass's tops (its cut), how many fall on a pixel of it)
+          if (st.hare) rec.hare = only(['hare'], (l2) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, P = l2.sent.harePos, n = l2.sent.hareCount; let mx = 0, mz = 0; for (let p = 0; p < P.length / 3; p++) { mx += P[3 * p]; mz += P[3 * p + 2]; } mx /= P.length / 3; mz /= P.length / 3;
+            let k = 0, sum = 0, legs = 0, legsLit = 0; void mx; void mz;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (px[i + 3] <= 100) continue; k++; const g = onGrey(i, 217); sum += 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; }
+            if (l2.sent.hareCut > -1) { const topo = E.hareTopology(); for (let p = 0; p < topo.count; p++) { if (topo.part[p] !== 3 || topo.along[p] <= 0.3 || P[3 * p + 1] >= l2.sent.hareCut - 0.03) continue; const q = toPx(l2, P[3 * p], P[3 * p + 1], P[3 * p + 2]), x = Math.round(q[0]), y = Math.round(q[1]); if (x < 0 || y < 0 || x >= W || y >= H) continue; legs++; if (px[4 * (y * W + x) + 3] > 100) legsLit++; } }
+            return { pixels: k, lum: k ? sum / k : 0, legs, legsLit, cut: l2.sent.hareCut, count: n, dark: l2.sent.hareDark, mode: l2.hareMode }; });
+          // (formsFlip: the egg's box drawn three times with only the eggs, the second with the small page's forms turned the other way: how many
+          // pixels the forms change against how many a frame's own turn does)
+          if (st.formsFlip) { const sigOf = (l2) => { grab(); const b = boxAt(l2, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } return sig; };
+            const U = window.__timbre.scene.state.uniforms, was = U.uSmall.value, a = only(['eggs'], sigOf); U.uSmall.value = 1 - was; const b = only(['eggs'], sigOf); U.uSmall.value = was; const c = only(['eggs'], sigOf);
+            const d = (p, q) => { let k = 0; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 30) k++; return k; };
+            rec.forms = { flipped: d(a, b), turned: d(a, c), uSmall: was }; }
+          // (formsRows: the eggs alone drawn twice at this moment, the second with the shell told the other page's forms: per row of the canvas,
+          // how many pixels differ)
+          if (st.formsRows) { const rowsOf = () => { grab(); return px.slice(); }; const U = window.__timbre.scene.state.uniforms, was = U.uSmall.value, a = still(['eggs'], rowsOf); U.uSmall.value = 1 - was; const b = still(['eggs'], rowsOf); U.uSmall.value = was;
+            const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, n = new Array(H).fill(0); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n[y]++; } rec.formsRows = { flipped: n, uSmall: was }; }
+          // (stroke [line, bare, solid]: the eggs alone drawn over grey 217; for each column across the hero's face, the width in page pixels of the
+          // stroke written round course `line`, as the sum over that course's rows of how dark each pixel is between the bare shell (the median
+          // of course `bare`) and the wax (the darkest third of course `solid`, written solid); its 10th percentile and median)
+          if (st.stroke) rec.stroke = still(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, nc = l2.nc, ch = (E.V1 - E.V0) * E.EGG.H / nc, front = (y) => 0.97 * E.eggR((y - (E.EGG.Y - E.EGG.H / 2)) / E.EGG.H);
+            const lumAt = (x, y) => { const g = onGrey(4 * (y * W + x), 217); return 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; };
+            const band = (c) => { const y0 = E.courseY(c, nc) - 0.5 * ch, y1 = E.courseY(c, nc) + 0.5 * ch, a = toPx(l2, E.EGG.X, y0, front(y0))[1], b = toPx(l2, E.EGG.X, y1, front(y1))[1]; return [Math.ceil(Math.min(a, b)), Math.floor(Math.max(a, b))]; };
+            const cx = toPx(l2, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(l2, E.EGG.X + E.eggR(0.5), E.EGG.Y, 0)[0] - cx), xs = []; for (let x = Math.round(cx - 0.45 * half); x <= Math.round(cx + 0.45 * half); x++) xs.push(x);
+            const [l0, l1] = band(st.stroke[0]), [b0, b1] = band(st.stroke[1]), [t0, t1] = band(st.stroke[2]), sorted = (list) => list.sort((p, q) => p - q);
+            const bare = []; for (const x of xs) for (let y = b0; y <= b1; y++) bare.push(lumAt(x, y)); const Ls = sorted(bare)[bare.length >> 1];
+            const solid = []; for (const x of xs) for (let y = t0; y <= t1; y++) solid.push(lumAt(x, y)); sorted(solid); const n3 = Math.max(1, Math.floor(solid.length / 3)), Lw = solid.slice(0, n3).reduce((p, v) => p + v / n3, 0);
+            const widths = sorted(xs.map((x) => { let w = 0; for (let y = l0; y <= l1; y++) w += Math.max(0, Math.min(1, (Ls - lumAt(x, y)) / (Ls - Lw))); return w; }));
+            return { p10: widths[Math.floor(0.1 * widths.length)], p50: widths[widths.length >> 1], cols: xs.length, shell: Ls, wax: Lw }; });
+          // (nestSig: the eggs alone drawn at this moment, the nest's box as numbers)
+          if (st.nestSig) rec.nestSig = still(['eggs'], (l2) => { grab(); const b = boxAt(l2, E.NEST[0] - 0.8, -0.05, E.NEST[0] + 0.8, 0.8, E.NEST[1]), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } return sig; });
+          // (shadowShare: this moment drawn three times, as it is, with the fresh egg's fade put at 1, and without the fresh egg; where the full
+          // shadow darkens what it falls on by more than 30% (the eggs' own pixels left out), the part shadow's darkening over the full one's:
+          // the share of the shadow cast there, its mean and its spread)
+          if (st.shadowShare) rec.shadow = (() => { const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, lum = () => { grab(); const L = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const g = onGrey(4 * i, 30); L[i] = 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; } return L; };
+            const wax2 = window.__timbre.scene.state.wax, keep = E.FRESH_FALL[1], fade = window.__timbre.scene.state.sent.freshAt[3];
+            const A = still(Object.keys(live.parts), lum); E.FRESH_FALL[1] = 1e-9; const F = still(Object.keys(live.parts), lum); const eggs = still(['eggs'], () => { grab(); return px.slice(); }); E.FRESH_FALL[1] = keep;
+            const fresh = wax2.fresh; wax2.fresh = -1; const N = still(Object.keys(live.parts), lum); wax2.fresh = fresh;
+            const egg = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (eggs[4 * (y * W + x) + 3] > 0) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W) egg[yy * W + xx] = 1; }
+            const sh = []; for (let i = 0; i < W * H; i++) { if (egg[i]) continue; const full = (N[i] - F[i]) / Math.max(1e-4, N[i]); if (full >= 0.3) sh.push((N[i] - A[i]) / Math.max(1e-4, N[i]) / full); }
+            const m = sh.reduce((p, v) => p + v, 0) / Math.max(1, sh.length); return { fade, pixels: sh.length, share: m, spread: Math.sqrt(sh.reduce((p, v) => p + (v - m) * (v - m), 0) / Math.max(1, sh.length)) }; })();
+          if (st.shot) { grab(); const b = boxAt(live, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y += 2) for (let x = b[0]; x < b[2]; x += 2) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } rec.shot = sig; rec.lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 25) rec.lit++;
+            let sx = 0, sn = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 200) { sx += (i / 4) % W; sn++; } rec.centroidX = sn ? sx / sn : 0;
+            const solid = () => { grab(); let k = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 100) k++; return k; };
+            rec.hareBox = only(['hare'], solid); rec.nestBox = only(['nest'], solid); }
+          out.push(rec);
+        }
+        return out;
+      } finally { TimbreScene.testLevel = null; frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgGain = saved.cfgGain; Object.assign(timbreConfig.placement, saved.placement); if (saved.micPeak !== undefined) micPeak = saved.micPeak; Object.assign(perViz[id], knobs0); }
+    }, { id: EE_ID, steps, fps, knobs, gain, size, x });
+    const eeHush = (secs, extra) => Object.assign({ secs, level: 0 }, extra || {}), eeThump = { secs: 0.05, level: 0, peak: 1 };
+    const E_T = { VARN0: 5.8, VARN1: 6.4 };   // the varnish's gleam, after the knock (TimbreEaster.T)
+    const eeEdge = (st) => Object.assign({ watchEdge: true }, st);
+    // (the hearts' recordings when they are still there, else its own; and the kick, which the hearts' block does not record)
+    const recordE = async (names) => { const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs'); const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); }); const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } }); const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); }; const t = {}; for (const name of names) t[name] = await record(name); await vctx.close(); await wide.bringToFront(); return t; };
+    const tracksE = Object.assign({}, (typeof tracksV !== 'undefined' && tracksV) || await recordE(['speech', 'speech220', 'music']));
+    if (!tracksE.kick) Object.assign(tracksE, await recordE(['kick']));
+    const twice = (k) => [{ track: tracksE[k] }, { track: tracksE[k] }];
+    await activate(EE_ID);
+
+    // The scene on the 1920 page, in silence: drawn whole on its canvas, nothing at the edges, every program made on its first frame.
+    const quietE = await eeRun([eeEdge(eeHush(1.5, { shot: true }))]);
+    check('Easter Eggs: in silence the egg turns blank on its stand with the nest of ' + quietE[0].state.nestN + ' and the hare\'s ears in the tuft (' + quietE[0].lit + ' pixels lit on a ' + quietE[0].canvas.join('x') + ' canvas), the bead breathing (' + quietE[0].state.bead.toFixed(3) + '); nothing at the canvas\'s edges; every program made on the first frame (' + (quietE[0].programsFirst - quietE[0].programsAtStart) + ' then, ' + (quietE[0].programs - quietE[0].programsFirst) + ' after)',
+      quietE[0].canvas.join() === '1728,624' && quietE[0].state.small === 0 && quietE[0].state.nc === 7 && quietE[0].state.nestN === 5 && quietE[0].state.drawn.eggs === 6 && quietE[0].state.written === 0 && quietE[0].lit > 0.12 * 1728 * 624 && quietE[0].edge === 0 && quietE[0].programsFirst > quietE[0].programsAtStart && quietE[0].programs === quietE[0].programsFirst && quietE[0].state.hareMode === 'ears',
+      JSON.stringify(Object.assign({}, quietE[0], { shot: undefined, ms: undefined })));
+
+    // The recorded voices at 150 Hz and 220 Hz (tools/input-replay.mjs), each played twice through: the lower writes low on the belly, the
+    // higher near the point, three courses apart, the arm and its bead seen higher on the canvas for the higher voice.
+    const lowE = await eeRun([eeHush(1), ...twice('speech'), { secs: 0.02, level: 0, shot: true }]), highE = await eeRun([eeHush(1), ...twice('speech220'), { secs: 0.02, level: 0, shot: true }]);
+    const lE = lowE[lowE.length - 1].state, hE = highE[highE.length - 1].state, beadRise = hE.beadPx[1] - lE.beadPx[1];
+    check('Easter Eggs: the recorded 150 Hz voice writes in course ' + lE.home + ' (cells by course ' + lE.byCourse.join(' ') + ') and the 220 Hz voice in course ' + hE.home + ' (' + hE.byCourse.join(' ') + '); the arm\'s bead is ' + beadRise.toFixed(0) + ' px higher on the canvas for the higher voice',
+      lE.home === 2 && hE.home === 5 && lE.byCourse[2] > 8 && hE.byCourse[5] > 8 && lE.byCourse.reduce((a, v) => a + v, 0) === lE.byCourse[2] && hE.byCourse.reduce((a, v) => a + v, 0) === hE.byCourse[5] && beadRise > 90,
+      JSON.stringify({ low: lE, high: hE }));
+    const musicE = await eeRun([eeHush(1), ...twice('music'), ...twice('music'), { secs: 0.02, level: 0 }]), mE = musicE[musicE.length - 1].state;
+    check('Easter Eggs: the recorded music writes one unbroken belt in the middle course (' + mE.byCourse.join(' ') + ' cells by course), its motifs changing with it (' + mE.motifs.slice(0, 3).join(' ') + ' bands, teeth and ears)',
+      mE.byCourse[3] >= 0.8 * mE.ncell && mE.byCourse.reduce((a, v) => a + v, 0) === mE.byCourse[3] && mE.motifs.slice(0, 3).filter((v) => v > 0).length >= 2, JSON.stringify(mE));
+
+    // The thump from start to end: the last dip, the melt, the varnish, the egg to the nest, a fresh egg lowered into the ring; nothing at the
+    // edges and no program made; the fresh egg whole (not cut flat at the ring, so never a mushroom cap); the voice answered again.
+    const setE = await eeRun([eeHush(0.5), ...twice('speech'), eeEdge(eeThump), eeEdge(eeHush(1.2, { limb: true })), eeEdge(eeHush(1.75 - 1 / 60, { limb: true })), eeEdge(eeHush(3.15 - 1 / 60, { limb: true })), eeEdge(eeHush(0.1 - 1 / 60, { limb: true })), eeEdge(eeHush(0.35 - 1 / 60, { limb: true, shot: true })), eeEdge(eeHush(3.3, { fresh: true })), eeEdge({ track: tracksE.speech })]);
+    const setStages = setE.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join(), endE = setE[setE.length - 1].state;
+    const fr = setE[9].fresh.filter((q) => q.a > 0.5), shapes = fr.map((q) => { const lit = q.rows.map((w, y) => [y, w]).filter(([, w]) => w > 0); const widest = Math.max(...lit.map(([, w]) => w)), low = lit.slice(0, Math.max(1, Math.round(lit.length * 0.08))); return Math.max(...low.map(([, w]) => w)) / widest; });
+    check('Easter Eggs: a thump is the last dip and the reveal, start to end (' + setStages + '), the finished egg laid in the nest and a fresh blank egg in the ring, the voice answered again (' + endE.written + ' cells written after); nothing at the edges, no program made at the knock; the fresh egg comes down whole, its foot ' + (Math.max(...shapes) * 100).toFixed(0) + '% of its widest at the most in ' + fr.length + ' frames (a cap cut flat at the ring would be 100%)',
+      setStages === 'none,stop,dip,melt,varnish,hold,nest,fresh,none' && endE.reveals === 1 && endE.resumes === 1 && endE.nestN === 5 && endE.written > 0 && setE.every((r) => r.edge === 0 && r.edgeFrames === 0) && setE.every((r) => r.programsMost === setE[0].programsAtStart || r.programsMost === setE[0].programs)
+      && setE.slice(1).every((r) => r.programsMost === setE[0].programs) && fr.length >= 10 && Math.max(...shapes) < 0.75 && setE[5].state.piece === 'melt' && setE[6].state.piece === 'varnish' && setE[7].state.piece === 'varnish' && setE[8].state.piece === 'hold',
+      JSON.stringify({ stages: setStages, edge: setE.map((r) => r.edge), programs: setE.map((r) => r.programsMost), shapes: shapes.map((v) => +v.toFixed(2)) }));
+    // Weak points 2 and 3, and the fresh ivory: the hero's outline against a dark grey (30) and a light one (217), the least of ten rows each
+    // side and their median. The wet dark egg of the knock over the dark grey, and the finished egg (varnished, its highlight kept off the
+    // outline) over the light one.
+    const limbE = { ivory: (await eeRun([eeHush(1, { limb: true })]))[0].limb, wet: setE[4].limb, melt: setE[5].limb, finished: setE[8].limb };
+    // (the varnish, 5.8 to 6.4 s, every frame, on the 1920 page and the small one: its gleam's passing over the limb and the gloss part way)
+    const varnRun = async (on) => (await eeRun([eeHush(0.5), ...twice('speech'), eeThump, eeHush(5.75 - 1 / 60), { secs: 0.65, level: 0, drawOnly: ['eggs'], limbEach: true }], { on })).pop().limbs.filter((q) => q.since >= E_T.VARN0 && q.since < E_T.VARN1);
+    limbE.varnish = await varnRun(wide); limbE.varnishSmall = await varnRun(page);
+    const least = (frames, g) => frames.reduce((m, q) => (q[g][0] < m[0] ? [q[g][0], q.since] : m), [Infinity, 0]);
+    const varnLeast = (g) => least(limbE.varnish, g)[0], varnLeastS = (g) => least(limbE.varnishSmall, g)[0];
+    // (the red egg, written for 84 s, then knocked: at the hold, every line revealed in colour on its dark ground, the most written finished egg)
+    const redRun = await eeRun([eeHush(0.5), ...Array.from({ length: 14 }, () => ({ track: tracksE.speech })), { secs: 0.02, level: 0, limb: true }, eeThump, eeHush(6.55, { limb: true })]), redE = redRun[redRun.length - 3], heavyE = redRun[redRun.length - 1];
+    // (and an egg written for 36 s, its lines mostly ivory and yellow, knocked: at the hold its pale lines are where they cross its outline)
+    const paleE = (await eeRun([eeHush(0.5), ...Array.from({ length: 6 }, () => ({ track: tracksE.speech })), eeThump, eeHush(6.55, { limb: true })])).pop();
+    limbE.heavy = heavyE.limb; limbE.pale = paleE.limb;
+    limbE.red = redE.limb;
+    const f1 = (v) => v.toFixed(1);
+    check('Easter Eggs: every egg keeps its outline over a dark page and a light one (CIE76 dE of its outline, the least of twenty rows and the median, over grey 30 and 217): the fresh ivory ' + f1(limbE.ivory[30][0]) + '/' + f1(limbE.ivory[30][1]) + ' and ' + f1(limbE.ivory[217][0]) + '/' + f1(limbE.ivory[217][1]) + ', the madder red (stage ' + redE.state.stage + ') ' + f1(limbE.red[30][0]) + ' and ' + f1(limbE.red[217][0]) + ', the wet dark egg of the knock ' + f1(limbE.wet[30][0]) + '/' + f1(limbE.wet[30][1]) + ' over the dark grey (' + f1(limbE.wet[217][0]) + ' over the light one), the finished egg ' + f1(limbE.finished[217][0]) + '/' + f1(limbE.finished[217][1]) + ' over the light grey (' + f1(limbE.finished[30][0]) + ' over the dark one); mid-melt (' + setE[5].state.since.toFixed(2) + ' s) ' + f1(limbE.melt[217][0]) + ' over the light grey and ' + f1(limbE.melt[30][0]) + ' over the dark, and through the varnish (every frame of its ' + limbE.varnish.length + ', 5.8 to 6.4 s) ' + f1(varnLeast(217)) + ' (at ' + least(limbE.varnish, 217)[1].toFixed(2) + ' s) and ' + f1(varnLeast(30)) + ' at the least, on the small page ' + f1(varnLeastS(217)) + ' (at ' + least(limbE.varnishSmall, 217)[1].toFixed(2) + ' s) and ' + f1(varnLeastS(30)) + '; finished after 36 s of writing ' + f1(limbE.pale[217][0]) + ' and ' + f1(limbE.pale[30][0]) + ', the red egg after 84 s ' + f1(limbE.heavy[217][0]) + ' and ' + f1(limbE.heavy[30][0]) + ' (the spike\'s finished egg 11.4 over the light grey)',
+      limbE.ivory[217][0] >= 15 && limbE.ivory[30][0] >= 15 && limbE.red[30][0] >= 10 && limbE.red[217][0] >= 15 && limbE.wet[30][0] >= 14 && limbE.wet[217][0] >= 20 && limbE.finished[217][0] >= 18 && limbE.finished[30][0] >= 15 && limbE.melt[217][0] >= 12 && limbE.melt[30][0] >= 14 && limbE.varnish.length >= 35 && limbE.varnishSmall.length >= 35 && varnLeast(217) >= 13 && varnLeast(30) >= 15 && varnLeastS(217) >= 13 && varnLeastS(30) >= 15 && heavyE.state.piece === 'hold' && paleE.state.piece === 'hold' && limbE.heavy[217][0] >= 15 && limbE.heavy[30][0] >= 15 && limbE.pale[217][0] >= 18 && limbE.pale[30][0] >= 15 && redE.state.stage === 3,
+      JSON.stringify(limbE));
+
+    // Ruling 2, in the picture (the eggs alone drawn): the blank shell dyed ivory, yellow, orange and madder red; the wax near-black on it
+    // while talking (every course written, its trail cooled); and at the hold every line in the colour of the stage it was written in (course
+    // c in stage c mod 4) on the knock's ground (the third, indigo).
+    const lchE = (c) => [c[0], Math.hypot(c[1], c[2]), (Math.atan2(c[2], c[1]) * 180 / Math.PI + 360) % 360];
+    const writeAllE = 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.6), t = E.phase(wax.clock - 3, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 1, 0, 0, c % 4, t, 1, 0.7, 0.7, 0.7);';
+    const rulingE = await eeRun([eeHush(0.5, { swatch: true }), eeHush(0.05, { poke: 'wax.stage = 1;', swatch: true }), eeHush(0.05, { poke: 'wax.stage = 2;', swatch: true }), eeHush(0.05, { poke: 'wax.stage = 3;', swatch: true }),
+      eeHush(2.2, { poke: 'wax.stage = 0; ' + writeAllE, swatch: true }), { secs: 0.05, level: 0, peak: 1, poke: 'wax.groundTurn = 2;' }, eeHush(6.55, { swatch: true })]);
+    const shellE = [0, 1, 2, 3].map((k) => lchE(rulingE[k].swatch.courses[3].mid)), waxE = rulingE[4].swatch.courses.map((q) => lchE(q.dark)), holdE = rulingE[6].swatch.courses.map((q) => lchE(q.lines)), groundE = rulingE[6].swatch.crown.mid;
+    const dyed = (s) => s[1][1] > 35 && s[2][1] > 35 && s[3][1] > 35 && s[0][1] < 20 && s[1][2] > s[2][2] + 15 && s[2][2] > s[3][2] + 10;
+    const fmtE = (a) => a.map((c) => c.map((v) => v.toFixed(0)).join('/')).join(', ');
+    check('Easter Eggs: ruling 2 in the picture: the shell dyed ivory, yellow, orange and madder red (CIE LCh ' + fmtE(shellE) + '); the wax near-black on it while talking (its darkest, by course, L* ' + waxE.map((c) => c[0].toFixed(0)).join(' ') + '); at the hold every line in the colour of the stage it was written in (' + fmtE(holdE) + ' by course, stages 0 1 2 3 0 1 2) on the knock\'s ground, indigo by turns (Lab ' + groundE.map((v) => v.toFixed(0)).join('/') + ')',
+      dyed(shellE) && waxE.every((c) => c[0] < 25 && c[1] < 15) && rulingE[6].state.piece === 'hold' && dyed([holdE[0], holdE[1], holdE[2], holdE[3]]) && dyed([holdE[4], holdE[5], holdE[6], holdE[3]]) && groundE[2] < -10 && groundE[0] < 35,
+      JSON.stringify({ shell: shellE, wax: waxE, hold: holdE, ground: groundE }));
+    // The fresh egg's shadow fades in with it: at the frame it comes into the ring (still unseen), the picture is the same as with no fresh egg
+    // at all (the same run, the fresh egg taken out at that frame).
+    const freshSeqE = (poke) => [eeHush(0.5), { track: tracksE.speech }, eeThump, eeHush(7.6 - 0.05), Object.assign({ secs: 1 / 60, level: 0, shot: true }, poke ? { poke } : {})];
+    const freshA = (await eeRun(freshSeqE(null))).pop(), freshB = (await eeRun(freshSeqE('wax.fresh = -1;'))).pop();
+    let freshDiff = 0; for (let i = 0; i < freshA.shot.length; i += 3) if (Math.abs(freshA.shot[i] - freshB.shot[i]) + Math.abs(freshA.shot[i + 1] - freshB.shot[i + 1]) + Math.abs(freshA.shot[i + 2] - freshB.shot[i + 2]) > 12) freshDiff++;
+    check('Easter Eggs: the fresh egg casts no shadow before it is seen: as it comes into the ring (' + freshA.state.since.toFixed(2) + ' s after the knock, faded in ' + freshA.state.freshA.toFixed(3) + '), the picture differs from the same frame without it in ' + freshDiff + ' pixels (its shadow on the stand\'s ring was 194 in full)',
+      freshA.state.fresh >= 0 && freshA.state.freshA < 0.01 && freshB.state.fresh === -1 && freshDiff <= 5, JSON.stringify({ since: freshA.state.since, a: freshA.state.freshA, diff: freshDiff }));
+    // As it fades in, its shadow is an even part shadow, not a grain: where the full shadow (the same moment, its fade put at 1) darkens the
+    // ground by more than 30%, the share of it cast (the part shadow's darkening over the full one's) is the fade, and spreads little.
+    const shadowE = (await eeRun([eeHush(0.5), eeThump, eeHush(7.86 - 0.05), { secs: 0.05, level: 0, shadowShare: true }, { secs: 0.05, level: 0, shadowShare: true }, { secs: 0.05, level: 0, shadowShare: true }])).slice(-3).map((r) => r.shadow);
+    check('Easter Eggs: the fresh egg\'s shadow fades in evenly: at fades of ' + shadowE.map((q) => q.fade.toFixed(2)).join(', ') + ' the share of its shadow cast is ' + shadowE.map((q) => q.share.toFixed(2)).join(', ') + ', spreading ' + shadowE.map((q) => q.spread.toFixed(3)).join(', ') + ' (a grain of the shadow map\'s own texels spread 0.15) over ' + shadowE.map((q) => q.pixels).join(', ') + ' pixels',
+      shadowE.every((q) => q.pixels > 300 && q.fade > 0.2 && q.fade < 0.8 && Math.abs(q.share - q.fade) < 0.1 && q.spread <= 0.11), JSON.stringify(shadowE));
+
+    // The light's pulses, from every rendered frame: the egg's box, the bead's and the whole canvas over a dark grey; a pulse a rise and fall
+    // of 0.01 of relative luminance (a tenth of WCAG's step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 each way).
+    // (A pulse counted where a series has risen at least h from its last trough and then falls at least h, as the hearts' block counts them;
+    // the most in any one second at 60 frames a second.)
+    const eePulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const eeMostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    // The bead's own box is read from frames with only the bead and its halo drawn (the same run again), so that the egg's wax and the
+    // stylus in that box do not decide its count; the egg's box and the whole canvas from frames with everything drawn. The recorded kick,
+    // and the talk, the music and the kick at Gain 200%, are where the bead was at risk; so is a level beating 3 and 6 times a second.
+    const eePulses = {};
+    const eeFlashRuns = {
+      quiet: [eeHush(0.5), eeHush(6, { boxes: true })],
+      talk: [eeHush(0.5), ...twice('speech').map((s) => Object.assign({ boxes: true }, s))],
+      music: [eeHush(0.5), ...twice('music').map((s) => Object.assign({ boxes: true }, s))],
+      kick: [eeHush(0.5), ...twice('kick').map((s) => Object.assign({ boxes: true }, s))],
+      talk200: [eeHush(0.5), ...twice('speech').map((s) => Object.assign({ boxes: true }, s))],
+      music200: [eeHush(0.5), ...twice('music').map((s) => Object.assign({ boxes: true }, s))],
+      kick200: [eeHush(0.5), ...twice('kick').map((s) => Object.assign({ boxes: true }, s))],
+      beat3: [eeHush(0.5), { secs: 6, level: 0.75, beat: [20, 7, 0.03], bands: 120, boxes: true }],
+      beat6: [eeHush(0.5), { secs: 6, level: 0.75, beat: [10, 3, 0.03], bands: 120, boxes: true }],
+      setPiece: [eeHush(0.5), { track: tracksE.speech, boxes: true }, Object.assign({ boxes: true }, eeThump), eeHush(10, { boxes: true })],
+      setPiecePeaks: [eeHush(0.5), { track: tracksE.speech, boxes: true }, Object.assign({ boxes: true }, eeThump), ...Array.from({ length: 10 }, () => ({ secs: 1, level: 0.4, bands: 110, peak: 1, boxes: true }))],
+      idle: [{ secs: 0.5, idle: true, level: 0 }, { secs: 8, idle: true, level: 0, boxes: true }],
+    };
+    for (const [name, seq] of Object.entries(eeFlashRuns)) {
+      const gainE = /200$/.test(name) ? { gain: 2 } : {}, r = await eeRun(seq, gainE), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
+      const rb = await eeRun(seq.map((s) => (s.boxes ? Object.assign({}, s, { boxes: false, beadBox: true, drawOnly: ['bead', 'halo'] }) : s)), gainE), beadOnly = [].concat(...rb.filter((x) => x.beadOnly).map((x) => x.beadOnly));
+      const count = (s, h) => eeMostInASecond(eePulsesOf(s, h)), egg = joined('egg'), bead = joined('bead'), all = joined('all'), red = joined('red');
+      eePulses[name] = { frames: egg.length, egg: count(egg, 0.01), bead: count(beadOnly, 0.01), beadBox: count(bead, 0.01), all: count(all, 0.01), wcag: Math.max(count(egg, 0.1), count(beadOnly, 0.1), count(all, 0.1)), red: count(red, 20), stages: r.map((x) => x.stages).join(), end: r[r.length - 1].state };
+    }
+    check('Easter Eggs: the light pulses at most twice in any second, read from every rendered frame (over the egg, the bead (drawn alone) and the whole scene, over a dark grey): ' + Object.entries(eePulses).map(([k, v]) => k + ' ' + v.egg + ', ' + v.bead + ' and ' + v.all).join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(eePulses).map((v) => v.wcag)) + ' in any second (the limit one) and its red flashes ' + Math.max(...Object.values(eePulses).map((v) => v.red)) + ' (none allowed)',
+      Object.values(eePulses).every((v) => v.egg <= 2 && v.bead <= 2 && v.all <= 2 && v.wcag <= 1 && v.red === 0) && eePulses.setPiece.stages.includes('melt') && eePulses.setPiecePeaks.stages.includes('fresh'), JSON.stringify(Object.fromEntries(Object.entries(eePulses).map(([k, v]) => [k, Object.assign({}, v, { end: undefined })]))));
+    // Gain does not change the pattern: the recorded speech at Gain 200% writes in the same course, and leads with the same motif, as at 100%
+    const g1 = eePulses.talk.end, g2 = eePulses.talk200.end, lead = (m) => m.slice(0, 3).indexOf(Math.max(...m.slice(0, 3)));
+    check('Easter Eggs: Gain does not change the pattern: the recorded speech at Gain 100% and 200% is written in the same course (' + g1.byCourse.join(' ') + ' against ' + g2.byCourse.join(' ') + ') with the same motif leading (' + g1.motifs.slice(0, 3).join(' ') + ' against ' + g2.motifs.slice(0, 3).join(' ') + ' bands, teeth and ears)',
+      g1.home === g2.home && g1.home === 2 && g1.byCourse[2] > 8 && g2.byCourse[2] > 8 && lead(g1.motifs) === lead(g2.motifs), JSON.stringify({ g1: [g1.byCourse, g1.motifs], g2: [g2.byCourse, g2.motifs] }));
+
+    // Every setting reaches the picture.
+    const diffShot = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]) > 24 ? 1 : 0; return d / 3; };
+    const nest0 = (await eeRun([eeHush(1, { shot: true })], { knobs: { eggCount: 0 } }))[0], nest100 = (await eeRun([eeHush(1, { shot: true })], { knobs: { eggCount: 100 } }))[0];
+    check('Easter Eggs: Egg count lays the nest: none at 0 (' + nest0.nestBox + ' pixels of nest drawn, ' + nest0.state.drawn.eggs + ' eggs drawn), ten at 100 (' + nest100.nestBox + ' pixels, ' + nest100.state.drawn.eggs + ' eggs), five at 50 (' + quietE[0].nestBox + ', ' + quietE[0].state.drawn.eggs + ')',
+      nest0.state.drawn.eggs === 1 && nest100.state.drawn.eggs === 11 && nest0.nestBox === 0 && quietE[0].nestBox > 1000 && nest100.nestBox > 1.1 * quietE[0].nestBox, JSON.stringify({ nest0: nest0.nestBox, nest50: quietE[0].nestBox, nest100: nest100.nestBox }));
+    // Pattern style: the same writing (the same recording, the same frame) in each hand differs on the egg; moved, it fades over 0.6 s.
+    const styleShot = async (v) => (await eeRun([eeHush(0.5), ...twice('speech'), { secs: 0.02, level: 0, shot: true }], { knobs: { patternStyle: v } })).pop().shot;
+    const shots = []; for (const v of [0, 30, 60, 90]) shots.push(await styleShot(v));
+    const diff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]) > 24 ? 1 : 0; return d / 3; };
+    const fadeRun = (move) => eeRun([eeHush(0.5), ...twice('speech'), { secs: 0.02, level: 0, shot: true }, { secs: 0.3, level: 0, knobs: move ? { patternStyle: 10 } : null, shot: true }, { secs: 0.5, level: 0, shot: true }]);
+    const fade = await fadeRun(true), kept = await fadeRun(false), n = fade.length, dSame = diff(fade[n - 3].shot, kept[n - 3].shot), dHalf = diff(fade[n - 2].shot, kept[n - 2].shot), dAll = diff(fade[n - 1].shot, kept[n - 1].shot);
+    const pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(([a, b]) => diff(shots[a], shots[b]));
+    check('Easter Eggs: Pattern style reaches the picture: the same voice written in stripes, wheat ears, wolf\'s teeth and mixed differs on the egg in every pair (' + pairs.map((v) => v.toFixed(0)).join(', ') + ' pixels); moved, the hand fades over 0.6 s (against the same run with the style left alone: ' + dSame.toFixed(0) + ' pixels different before the move, ' + dHalf.toFixed(0) + ' 0.3 s after it, ' + dAll.toFixed(0) + ' at 0.8 s)',
+      pairs.every((v) => v > 150) && dSame === 0 && dAll > 150 && dHalf > 0.2 * dAll && dHalf < 0.85 * dAll && fade[n - 1].state.styleMix === 1, JSON.stringify({ pairs, dSame, dHalf, dAll }));
+    const bun0 = (await eeRun([eeHush(1.5, { shot: true })], { knobs: { bunnyChance: 0 } }))[0], sitE = (await eeRun([eeHush(1), eeHush(0.6, { poke: 'wax.hareMode = "sit"; wax.sitAt = wax.clock;', shot: true })], { knobs: { bunnyChance: 100 } }))[1];
+    const sense0 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 1 }], { knobs: { revealSensitivity: 0 } }), sense100 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 0.6 }], { knobs: { revealSensitivity: 100 } }), sense50 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 0.6 }]);
+    check('Easter Eggs: Bunny chance 0 leaves the tuft empty (' + bun0.hareBox + ' pixels of hare drawn, ' + quietE[0].hareBox + ' at 50: the ears only, ' + quietE[0].state.hareCount + ' indices); at 100 the hare sits up, its whole sculpted body drawn (' + sitE.state.hareCount + ' indices, ' + sitE.hareBox + ' pixels); Reveal sensitivity: no reveal at 0 for the hardest knock, a peak of 0.6 brings it at 100 and not at 50',
+      bun0.state.hareMode === 'none' && bun0.state.hareA === 0 && bun0.hareBox === 0 && quietE[0].hareBox > 100 && quietE[0].hareBox < 0.4 * sitE.hareBox && quietE[0].state.hareCount === quietE[0].state.hareEars && sitE.state.hareMode === 'sit' && sitE.state.hareCount > 1000 && sitE.hareBox > 1.5 * quietE[0].hareBox
+      && sense0[1].state.reveals === 0 && sense100[1].state.reveals === 1 && sense50[1].state.reveals === 0, JSON.stringify({ bun0: bun0.hareBox, ears: quietE[0].hareBox, sit: sitE.hareBox, reveals: [sense0[1].state.reveals, sense50[1].state.reveals, sense100[1].state.reveals] }));
+    // Ruling 3: the hare sitting up is darkened against the light (its pixels over grey 217 against its ears in the tuft); on the bolt, at Bunny
+    // chance 50, its back rises over the long grass and its lower legs under the grass's tops are not drawn (at the tops of the second and third
+    // bounds); at 100 the third bound clears the grass, the whole hare seen.
+    const sitL = (await eeRun([eeHush(1), eeHush(0.6, { poke: 'wax.hareMode = "sit"; wax.sitAt = wax.clock;', hare: true })], { knobs: { bunnyChance: 100 } }))[1].hare, earsL = (await eeRun([eeHush(1.5, { hare: true })], { knobs: { bunnyChance: 100 } }))[0].hare;
+    const boltE = {}; for (const b of [50, 100]) boltE[b] = (await eeRun([eeHush(1), eeThump, eeHush(0.85, { hare: true }), eeHush(0.4 - 1 / 60, { hare: true })], { knobs: { bunnyChance: b } })).slice(2).map((r) => r.hare);
+    check('Easter Eggs: ruling 3: sitting up, the hare is dark against the light (' + sitL.lum.toFixed(3) + ' over grey 217 against ' + earsL.lum.toFixed(3) + ' for its ears, darkened to ' + sitL.dark.toFixed(2) + '); on the bolt at Bunny chance 50 its back rises over the long grass (' + boltE[50].map((h) => h.pixels).join(' and ') + ' pixels at the tops of two bounds) and of its lower legs under the grass\'s tops ' + boltE[50].map((h) => h.legsLit + ' of ' + h.legs).join(' and ') + ' points fall on a pixel of it (those the back hides; drawn, nearly all would); at 100 the third bound leaps clear of the grass (' + boltE[100][1].pixels + ' pixels, the whole hare, none of its legs under the grass\'s tops)',
+      sitL.dark < 0.5 && sitL.lum < 0.6 * earsL.lum && sitL.count === 1764 && boltE[50].every((h) => h.count === 1764 && h.cut > 0 && h.pixels > 500 && h.legs > 20 && h.legsLit <= 0.3 * h.legs) && boltE[100][1].cut > 0 && boltE[100][1].legs === 0 && boltE[100][1].pixels > 1.3 * boltE[50][1].pixels,
+      JSON.stringify({ sit: sitL, ears: earsL, bolt: boltE }));
+    // The bolt frame by frame (the hare drawn alone), at Bunny chance 50 and 100 on the 1920 and small pages: it never pops into view (its
+    // alpha summed changes by at most half its largest from one frame to the next); and at 50 its lower edge, cut at the long grass's tops,
+    // lies on the scene (the grass, the nest, its eggs: drawn just under each column's lowest pixel of it), through the bolt and in its third
+    // bound, not in open air.
+    const boltF = {}; for (const [name, on] of [['wide', wide], ['small', page]]) for (const b of [50, 100]) {
+      const r = (await eeRun([eeHush(1), eeThump, { secs: 1.8, level: 0, drawOnly: ['hare'], bolt: true }], { knobs: { bunnyChance: b }, on })).pop().bolt.filter((q) => q.mode === 'bolt'), most = Math.max(...r.map((q) => q.sum));
+      let jump = 0; for (let k = 1; k < r.length; k++) jump = Math.max(jump, Math.abs(r[k].sum - r[k - 1].sum) / most);
+      const seen = r.filter((q) => q.e >= 0 && q.a >= 0.5 && q.cols > 0), third = seen.filter((q) => q.e >= 0.8), on2 = (l) => l.reduce((p, q) => p + q.held, 0) / Math.max(1, l.reduce((p, q) => p + q.cols, 0));
+      boltF[name + b] = { frames: r.length, most: Math.round(most), jump: +jump.toFixed(3), held: +on2(seen).toFixed(3), third: +on2(third).toFixed(3) }; }
+    check('Easter Eggs: ruling 3, the bolt frame by frame: the hare never pops into view (its pixels change by at most ' + Object.entries(boltF).map(([k, v]) => v.jump.toFixed(2) + ' (' + k + ')').join(', ') + ' of its largest in a frame; a whole hare popping out of the grass was 0.79); at Bunny chance 50 its lower edge lies on the grass, the nest or its eggs in ' + (100 * boltF.wide50.held).toFixed(0) + '% of its columns on the 1920 page and ' + (100 * boltF.small50.held).toFixed(0) + '% on the small one (in the third bound ' + (100 * boltF.wide50.third).toFixed(0) + '% and ' + (100 * boltF.small50.third).toFixed(0) + '%; where before the second review, the cut flat along the way and the small page\'s grass the 1920 page\'s, behind its larger nest, 33% and 21%)',
+      Object.values(boltF).every((v) => v.frames >= 100 && v.jump <= 0.45) && ['wide50', 'small50'].every((k) => boltF[k].held >= 0.65 && boltF[k].third >= 0.45), JSON.stringify(boltF));
+    // The key light follows the kit's slow level, in the scene: its intensity in silence and after 5 s of a loud sound.
+    const keyE = await eeRun([eeHush(2), { secs: 5, level: 0.9, bands: 120 }]);
+    check('Easter Eggs: the key light follows the kit\'s slow level: ' + keyE[0].state.key.toFixed(2) + ' in silence, ' + keyE[1].state.key.toFixed(2) + ' after 5 s of a loud sound (2.4 times 0.8, and times up to 1.25)',
+      Math.abs(keyE[0].state.key - 2.4 * 0.8) < 0.02 && keyE[1].state.key > 2.6 && keyE[1].state.key <= 2.4 * 1.25 + 1e-6, JSON.stringify(keyE.map((r) => r.state.key)));
+    // The finished egg keeps the wear it had at the knock, in the picture: the hero's cells written 184 s before the knock (by the live clock
+    // they would be worn away in 16 s), knocked; the eggs alone drawn over the nest 10.5 s after the knock and 15 s after that, the nest settled
+    // and still (no settling rock); and the same with a blank egg.
+    const wearPoke = 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.6), t = E.phase(wax.clock - 184, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 1, 0, 0, c % 4, t, 1, 0.7, 0.7, 0.7);';
+    const wearSeq = (poke) => [eeHush(0.5, poke ? { poke } : {}), eeThump, eeHush(10.5, { poke: 'wax.nextSettle = 1e9;' }), { secs: 1 / 60, level: 0, nestSig: true }, eeHush(15), { secs: 1 / 60, level: 0, nestSig: true }];
+    const wornE = await eeRun(wearSeq(wearPoke)), bareE = await eeRun(wearSeq(null)), sigDiff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) d++; return d; };
+    const wearLines = sigDiff(wornE[3].nestSig, bareE[3].nestSig), wearKept = sigDiff(wornE[3].nestSig, wornE[5].nestSig), bareKept = sigDiff(bareE[3].nestSig, bareE[5].nestSig);
+    check('Easter Eggs: the finished egg keeps the wear it had at the knock, in the picture: in the nest its lines (written 184 s before the knock, and so a little worn) differ from a blank finished egg\'s in ' + wearLines + ' pixels, and 15 s later they are as they were (' + wearKept + ' pixels changed, ' + bareKept + ' for the blank egg; worn by the live clock they would be gone)',
+      wornE[3].state.piece === 'none' && wearLines > 150 && wearKept <= 0.1 * wearLines, JSON.stringify({ wearLines, wearKept, bareKept }));
+    // The small page's forms, each alone (the hero written whole in one hand, the eggs alone drawn twice at one moment, the second with the
+    // shell told the large page's forms): stripes, wheat ears, wolf's teeth and the rosette each differ from the large page's form, off the rows
+    // the large page's ruling rings take (where a blank egg differs); and its thinnest stroke, the endless line, is at least 2 px wide (2.35 as
+    // measured, its antialiasing adding about 0.6 px).
+    const formsSmall = {}; for (const [name, style, motif] of [['blank', 90, -1], ['stripes', 10, 0], ['ears', 30, 0], ['teeth', 60, 0], ['rosette', 90, 3]]) {
+      const poke = motif < 0 ? '' : 'const E = TimbreEaster, rows = Float64Array.from([0.9, 0.2, 0.7, 0.4, 0.8, 0.3, 0.6, 0.5]), t = E.phase(wax.clock - 3, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 0.7, 0, ' + motif + ', 0, t, 1, 0.75, 0.5, 0.65);';
+      formsSmall[name] = (await eeRun([{ secs: 0.5, level: 0, poke }, { secs: 1 / 60, level: 0, formsRows: true }], { knobs: { eggCount: 0, bunnyChance: 0, patternStyle: style }, on: page })).pop().formsRows; }
+    const ringRows = formsSmall.blank.flipped.map((n) => n > 0), offRings = (name) => formsSmall[name].flipped.reduce((p, n, y) => p + (ringRows[y] ? 0 : n), 0);
+    const formBars = { stripes: 330, ears: 220, teeth: 430, rosette: 110 }, formFig = Object.fromEntries(Object.keys(formBars).map((k) => [k, offRings(k)]));
+    const strokeE = (await eeRun([{ secs: 0.5, level: 0, poke: 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.3), t = E.phase(wax.clock - 3, 1000); for (let i = 0; i < wax.ncell; i++) { E.writeCell(wax, wax.hero, 1, i, rows, 0.3, 0, 4, 0, t, 1, 0.3, 0.3, 0.3); E.writeCell(wax, wax.hero, 3, i, rows, 0.9, 0, 1, 0, t, 1, 0.3, 0.3, 0.3); }' }, { secs: 1 / 60, level: 0, stroke: [1, 2, 3] }], { knobs: { eggCount: 0, bunnyChance: 0, patternStyle: 90 }, on: page })).pop();
+    check('Easter Eggs: the small page\'s forms, each alone, differ from the large page\'s (off the rows of its ruling rings, which the small page does not draw: ' + ringRows.filter(Boolean).length + ' rows): stripes ' + formFig.stripes + ', wheat ears ' + formFig.ears + ', wolf\'s teeth ' + formFig.teeth + ' and the rosette ' + formFig.rosette + ' pixels (each its large form once more, ' + 'nearly none); its thinnest stroke, the endless line, is ' + strokeE.stroke.p10.toFixed(2) + ' px wide at the least of most columns, as measured with its antialiasing (about 0.6 px more than the stroke: a floor of 1.5 px measures 2.07 and the line\'s own half pixel 1.23; the median ' + strokeE.stroke.p50.toFixed(2) + '; the shader told ' + strokeE.state.uMinPx + ' of its own pixels, the small page drawn 4 times over)',
+      formsSmall.blank.uSmall === 1 && ringRows.filter(Boolean).length > 5 && Object.keys(formBars).every((k) => formFig[k] >= formBars[k]) && strokeE.state.small === 1 && strokeE.stroke.p10 >= 2.35, JSON.stringify({ formFig, stroke: strokeE.stroke, minPx: strokeE.state.uMinPx }));
+    const drift0 = await eeRun([eeHush(20, { shot: true })], { knobs: { cameraDrift: 0 } }), drift100 = await eeRun([eeHush(20, { shot: true })], { knobs: { cameraDrift: 100 } });
+    const placed = await eeRun([eeHush(1, { shot: true })], { x: 40 }), offside = await eeRun([eeEdge(eeHush(2)), eeEdge(eeThump), eeEdge(eeHush(3))], { x: 100, size: 200, knobs: { cameraDrift: 100, eggCount: 100 } });
+    const nestShift = Math.hypot(drift100[0].state.nestPx[0] - drift0[0].state.nestPx[0], drift100[0].state.nestPx[1] - drift0[0].state.nestPx[1]);
+    check('Easter Eggs: Camera drift swings the camera (' + drift100[0].state.orbit.toFixed(3) + ' radians at 100 after 20 s, ' + drift0[0].state.orbit + ' at 0) and the scene with it (the nest ' + nestShift.toFixed(1) + ' px across the canvas); Scene placement slides it (' + (placed[0].centroidX - quietE[0].centroidX).toFixed(0) + ' px to the right), and pushed off the canvas\'s side at twice its size the scene fades out before the edge (' + offside.reduce((a, r) => a + r.edge, 0) + ' pixels lit there through a knock)',
+      offside.every((r) => r.edge === 0 && r.edgeFrames === 0) && drift0[0].state.orbit === 0 && Math.abs(drift100[0].state.orbit) > 0.05 && nestShift > 4 && diffShot(drift0[0].shot, drift100[0].shot) > 200 && placed[0].centroidX - quietE[0].centroidX > 150, JSON.stringify({ orbit: [drift0[0].state.orbit, drift100[0].state.orbit], cx: [quietE[0].centroidX, drift0[0].centroidX, drift100[0].centroidX, placed[0].centroidX] }));
+
+    // The other pages: the 1440 page (a 2:1 drawing area) and the small page (5 courses of 24 cells, the simple forms), each through talk and a
+    // set piece with every setting at its most and the camera drifting its furthest: nothing at the edges; the outline over both greys on the
+    // small page.
+    const busyE = [eeHush(0.5), eeEdge({ track: tracksE.speech }), eeEdge(eeThump), eeEdge(eeHush(9.5)), eeEdge({ track: tracksE.speech })], mostE = { eggCount: 100, bunnyChance: 100, revealSensitivity: 100, cameraDrift: 100, patternStyle: 90 };
+    const busyWide = await eeRun(busyE, { knobs: mostE });
+    const smallE = await eeRun([eeHush(0.5), ...busyE.slice(1), eeHush(0.5, { limb: true, formsFlip: true })], { knobs: mostE, on: page });
+    const ee43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await ee43.setViewportSize({ width: 1440, height: 1080 });
+      await ee43.goto(overlay43Url, { waitUntil: 'load' });
+      await ee43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await eeRun(busyE, { knobs: mostE, on: ee43 });
+    } finally { await ee43.close(); }
+    await wide.bringToFront();
+    const smallLimb = smallE[smallE.length - 1].limb, smallForms = smallE[smallE.length - 1].forms, smallU = smallE[smallE.length - 1].state, edgesE = [busyWide, smallE, busy43].map((r) => r.reduce((a, x) => a + x.edge + x.edgeFrames, 0));
+    check('Easter Eggs: on all three pages (' + [busyWide, busy43, smallE].map((r) => r[0].canvas.join('x')).join(', ') + '), with every setting at its most and the camera drifting its furthest, talking and a set piece draw nothing at the canvas\'s edges (' + edgesE.join(', ') + '); the small page is laid out for it (' + smallE[1].state.nc + ' courses of ' + smallE[1].state.ncell + ' cells, ' + smallE[1].state.nestN + ' eggs in the nest), its shell drawn in the simple forms with no stroke under 2 px (the shader told the small forms (' + smallU.uSmall + ') and a floor of ' + smallU.uMinPx + ' of its own pixels a half-width, the small page drawn 4 times over; the forms turned the other way change ' + smallForms.flipped + ' pixels of the egg against ' + smallForms.turned + ' for two frames of its turn), and its egg keeps its outline over both greys (' + f1(smallLimb[30][0]) + ' and ' + f1(smallLimb[217][0]) + ')',
+      edgesE.every((v) => v === 0) && smallE[1].state.small === 1 && smallE[1].state.nc === 5 && smallE[1].state.ncell === 24 && smallE[1].state.nestN === 6 && busy43[0].canvas[0] === 1248 && smallLimb[30][0] >= 15 && smallLimb[217][0] >= 15 && smallU.uSmall === 1 && smallU.uMinPx === 4 && smallForms.uSmall === 1 && smallForms.flipped > 2 * smallForms.turned
+      && busyWide[busyWide.length - 1].state.uSmall === 0 && busyWide[busyWide.length - 1].state.uMinPx === 0.75
+      && [busyWide, busy43, smallE].every((r) => r.some((x) => x.state.reveals === 1)), JSON.stringify({ edges: edgesE, small: smallE[1].state, smallLimb }));
+
+    // The writing is sent a course at a time: while talking, at most one row of the texture a frame (four kilobytes), the whole of it only
+    // when the scene is laid out.
+    const rowsE = await eeRun([eeHush(0.5), ...twice('speech')]);
+    check('Easter Eggs: the writing reaches the GPU a course at a time: at most ' + Math.max(...rowsE.map((r) => r.rowsMost)) + ' row of the texture a frame while talking, the whole texture sent ' + rowsE.reduce((a, r) => a + r.fullSent, 0) + ' times after the first frame',
+      Math.max(...rowsE.map((r) => r.rowsMost)) <= 1 && rowsE.slice(1).reduce((a, r) => a + r.fullSent, 0) === 0 && rowsE[rowsE.length - 1].state.rowsSent > 10, JSON.stringify(rowsE.map((r) => [r.rowsMost, r.fullSent])));
+
+    // With the mic and Idle animation both off nothing moves (not the lathe, the camera's drift, nor a set piece) and no peak is heard; the
+    // scene goes on when the mic is back. Off in the middle of a set piece, it stops where it is and plays out once the mic is back.
+    const sameE = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
+    const offE = await eeRun([eeHush(0.5), { track: tracksE.speech }, { secs: 1, level: 0, off: true, shot: true }, { secs: 2, level: 0.5, bands: 120, off: true, shot: true }, { secs: 0.3, level: 0, off: true, peak: 1, shot: true }, eeHush(1)], { knobs: { cameraDrift: 100 } });
+    const midOffE = await eeRun([eeHush(0.5), { track: tracksE.speech }, eeThump, eeHush(1.5), { secs: 1.5, level: 0, off: true, shot: true }, { secs: 1.5, level: 0, off: true, shot: true }, eeHush(9), eeHush(0.5)]);
+    const offStill = [3, 4].every((k) => offE[k].stepsTaken === 0 && offE[k].state.clock === offE[2].state.clock && offE[k].state.phi === offE[2].state.phi && offE[k].state.orbit === offE[2].state.orbit && sameE(offE[2].shot, offE[k].shot) <= 8);
+    check('Easter Eggs: with the mic and Idle animation off nothing moves: no step is taken (' + offE.slice(2, 5).map((r) => r.stepsTaken).join(', ') + '), the lathe, the clock and the camera\'s drift hold (' + offE[2].state.phi.toFixed(3) + ', ' + offE[2].state.clock.toFixed(2) + ' s, ' + offE[2].state.orbit.toFixed(3) + ') and the picture with them; no peak is heard; it goes on when the mic is back (' + offE[5].stepsTaken + ' steps in a second); off in the middle of a set piece it stops where it is (' + midOffE[4].stepsTaken + ' and ' + midOffE[5].stepsTaken + ' steps, ' + sameE(midOffE[4].shot, midOffE[5].shot) + ' pixels changed) and plays out once the mic is back (' + midOffE.map((r) => r.stages.join('/')).filter((s, i, a) => s !== a[i - 1]).join(', ') + ')',
+      offE[2].state.live === false && offStill && offE[4].state.reveals === 0 && offE[5].stepsTaken === 60 && midOffE[4].stepsTaken === 0 && midOffE[5].stepsTaken === 0 && midOffE[5].state.since === midOffE[4].state.since && sameE(midOffE[4].shot, midOffE[5].shot) <= 8 && midOffE[6].stages.includes('fresh') && midOffE[7].state.resumes === 1 && midOffE[7].state.piece === 'none',
+      JSON.stringify({ steps: offE.map((r) => r.stepsTaken), mid: midOffE.map((r) => [r.stepsTaken, r.stages]) }));
+
+    // 30, 60 and 165 frames a second agree through update(): the same span of the same sound, a thump at the same moment.
+    const atRate = async (fps) => (await eeRun([eeHush(0.5), { secs: 4, level: 0.5, bands: 120 }, { secs: 0.05, level: 0, peak: 1 }, { secs: 5, level: 0 }], { fps })).pop().state;
+    const r30 = await atRate(30), r60 = await atRate(60), r165 = await atRate(165);
+    check('Easter Eggs: at 30, 60 and 165 frames a second the same sound and thump leave the scene in the same place (' + [r30, r60, r165].map((r) => r.piece + ' ' + r.since.toFixed(2) + ' s, the lathe at ' + r.phi.toFixed(3)).join('; ') + ')',
+      r30.piece === r60.piece && r165.piece === r60.piece && Math.abs(r30.since - r60.since) < 0.04 && Math.abs(r165.since - r60.since) < 0.04 && Math.abs(r30.phi - r60.phi) < 0.05 && Math.abs(r165.phi - r60.phi) < 0.05 && r30.written === r60.written && r165.written === r60.written,
+      JSON.stringify([r30, r60, r165].map((r) => [r.piece, r.since, r.phi, r.written])));
+
+    // GL resources: switching to the scene and away again frees every texture and buffer it made.
+    const glE = await wide.evaluate((id) => {
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), make = { t: gl.createTexture, b: gl.createBuffer }, free = { t: gl.deleteTexture, b: gl.deleteBuffer };
+      let t = 0, b = 0;
+      gl.createTexture = function () { t++; return make.t.call(gl); }; gl.deleteTexture = function (x) { t--; return free.t.call(gl, x); };
+      gl.createBuffer = function () { b++; return make.b.call(gl); }; gl.deleteBuffer = function (x) { b--; return free.b.call(gl, x); };
+      try { setActiveViz('visualizer'); t = 0; b = 0; setActiveViz(id); for (let i = 0; i < 3; i++) currentViz.draw(performance.now() + 16 * i, 1 / 60); const made = [t, b]; setActiveViz('visualizer'); return { made, left: [t, b] }; }
+      finally { gl.createTexture = make.t; gl.createBuffer = make.b; gl.deleteTexture = free.t; gl.deleteBuffer = free.b; }
+    }, EE_ID);
+    check('Easter Eggs: switching to the scene makes its textures and buffers (' + glE.made.join(' and ') + ') and switching away frees every one (' + glE.left.join(' and ') + ' left)', glE.made[0] >= 4 && glE.made[1] > 10 && glE.left[0] === 0 && glE.left[1] === 0, JSON.stringify(glE));
+
+    // The cost: script time a frame, talking with every setting at its heaviest and through a set piece (the mean and the 99th percentile),
+    // and a frame drawn and finished by the GPU. The better of two passes, figure by figure.
+    const costE = () => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        Object.assign(perViz[id], { eggCount: 100, bunnyChance: 100, patternStyle: 75, revealSensitivity: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), sound = (i) => { const site = Math.floor(i / 18) % 8, run = TimbreEaster.runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } each.sort((x, y) => x - y); return [script / n, whole / n, each[Math.floor(0.99 * n)]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        return { loud, through, reveals: window.__timbre.scene.state.reveals };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, EE_ID);
+    const ca = await costE(), cb = await costE(), eeCost = { loud: ca.loud.map((v, i) => Math.min(v, cb.loud[i])), through: ca.through.map((v, i) => Math.min(v, cb.through[i])), reveals: Math.min(ca.reveals, cb.reveals) };
+    check('Easter Eggs: talking with every setting at its heaviest (ten nest eggs, the bold hare), and through a set piece, draw() averages ' + eeCost.loud[0].toFixed(2) + ' and ' + eeCost.through[0].toFixed(2) + ' ms of script time (under 2), its worst frames through the set piece (the 99th percentile) ' + eeCost.through[2].toFixed(2) + ' ms (under 3), and a frame drawn and finished by the GPU ' + eeCost.loud[1].toFixed(2) + ' and ' + eeCost.through[1].toFixed(2) + ' ms (under 7)',
+      eeCost.reveals === 1 && eeCost.loud[0] < 2 && eeCost.through[0] < 2 && eeCost.through[2] < 3 && eeCost.loud[1] < 7 && eeCost.through[1] < 7, JSON.stringify(eeCost));
+    await pushConfig((c) => { c.activeViz = 'visualizer'; });
+    await wide.waitForTimeout(300);
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -9163,7 +9620,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5, 'easter-eggs': 7 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
@@ -10817,27 +11274,10 @@ async function main() {
       console.log(`        (${costs.length} effects drawn; slowest draw() averages: ${slowest})`);
     }
 
-    // ── Three fixes of the 10 November audit that are still live code ─────
-    // (Commit edabb4b fixed seven effects. Jelly, Shards, Chladni and the New Year fireworks were
-    // rebuilt since and have their own checks; these three had none.) Each runs in one evaluate,
+    // ── Two fixes of the 10 November audit that are still live code ───────
+    // (Commit edabb4b fixed seven effects. Jelly, Shards, Chladni, the New Year fireworks and the Easter eggs
+    // were rebuilt since and have their own checks; these two had none.) Each runs in one evaluate,
     // with the mic off or a scripted sound, a clock of its own, and the page's state put back.
-    const eggs = await smoke.evaluate(() => {
-      const was = perViz['easter-eggs'].patternStyle, push = Array.prototype.push;
-      try {
-        setActiveViz('visualizer'); setActiveViz('easter-eggs');
-        // The kinds of egg built by one draw after the Pattern knob moves ('' when the row was not rebuilt).
-        const built = (knob) => {
-          perViz['easter-eggs'].patternStyle = knob;
-          const seen = [];
-          Array.prototype.push = function (...items) { for (const p of items) if (p && p.pattern && p.slotX !== undefined) seen.push(p.pattern); return push.apply(this, items); };
-          try { currentViz.draw(performance.now(), 1 / 60); } finally { Array.prototype.push = push; }
-          return [...new Set(seen)].sort().join();
-        };
-        return { dots: built(30), mixed: built(90), stripes: built(10), again: built(10) };
-      } finally { Array.prototype.push = push; perViz['easter-eggs'].patternStyle = was; }
-    });
-    check('easter eggs: the Pattern knob rebuilds the row for dots, for mixed and for stripes, and not when it has not moved',
-      eggs.dots === 'dots' && eggs.mixed === 'dots,stripes,zigzag' && eggs.stripes === 'stripes' && eggs.again === '', JSON.stringify(eggs));
     const spoke = await smoke.evaluate((over) => {
       const saved = { frequencies, micActive, spokes: perViz['ring-bars'].spokes }, fill = ctx.fillRect;
       try {
