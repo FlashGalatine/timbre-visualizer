@@ -1969,7 +1969,10 @@
           { vec2 lb = vLeaf.xy - vec2(0.09, 0.0) + vec2(0.03, -0.03);
             float hl = (1.0 - smoothstep(0.0, 0.035, length(lb))) * leafBead;
             vec3 bc = vec3(1.0, 0.98, 0.94);
-            if (vDew > 0.001) { int hi = int(mod(floor(vShape.z * 47.0), 8.0)); for (int i = 0; i < 8; i++) if (i == hi) bc = mix(bc, uStopC[i] * 1.6, vDew * vFx.y); }
+            // the dewbow: by the bow's right foot a twinkling bead glints in one of its colours, the whole bead (its highlight alone is
+            // under a pixel on the 1920 page)
+            if (vDew > 0.001) { int hi = int(mod(floor(vShape.z * 47.0), 8.0)); vec3 dc = uStopC[0]; for (int i = 0; i < 8; i++) if (i == hi) dc = uStopC[i];
+              bc = mix(bc, dc * 1.6, vDew * vFx.y); totalEmissiveRadiance += dc * leafBead * vDew * vFx.y * 0.9; }
             totalEmissiveRadiance += bc * hl * (0.35 + 2.2 * vFx.y);
             // a folded leaflet's underside, lit through (pale, as a leaf against the light), so a dozing sprig is no dark bow-tie
             totalEmissiveRadiance += diffuseColor.rgb * leafUnder * (0.18 + 0.32 * clamp(vFold / 0.7, 0.0, 1.0));
