@@ -135,17 +135,136 @@ Render, 7 breaks, 6 caught:
 | the run no brighter than the bow | the pulses and the run seen |
 | the coins' shades as the spike's (0.3 to 1.7 of the gold) | **missed**, and still: a coin's middle on the canvas reads gold either way (at the thump the heap is lit by the pot's glow; while talking 96% of the heap's middles read gold under the break, 98% without it). The heap's gold was looked at in a crop of the pot at 1920 instead: uniform gold where the break, taken to 0.05, turns it dark. |
 
+## The first review's round
+
+Independent reviewers examined the build, a second reviewer confirmed what they found, and each
+finding was fixed by first writing or tightening a check that failed because of it (or, where the
+code was right and only a check was missing, a check that a break of the code fails), then the code
+or the document. By number:
+
+1. and 21. **The bow's foot moved where it could be seen, and the bow was cut in one frame.** At the
+   knock the right foot jumped about 80 px onto the pot at 0.48 s while the bow was drawn, and what
+   was left of it went in one frame at 0.6 s. Now the bow drains away to nothing by 0.55 s (from its
+   strength at the knock, eased) and the foot moves at 0.6 s, with nothing drawn. Node: the strength
+   handed the shader falls at most 0.045 a step and the foot moves only once it is gone; render: the
+   canvas along the band thins by at most 0.02 a frame (0.11 in one frame before).
+2. **A mic's noise floor lifted the ghost** (0.13 to 0.18 at steady levels of 0.02 to 0.06, where the
+   clover slept). A level up to 0.06 (`HUSH`) is silence to the bow too.
+3. **Spilled coins came to rest on the turf's feathered rim or the bare page** (a third on the small
+   page). Where one lands and rolls to is drawn back toward the pot until the turf there is at least
+   0.8 of itself; checked on both pages at Gold rate 100.
+4. **The heap's treble glints were hard steps**, up to three a second at a coin (partly true: they
+   cannot be held at full sparkle for long). Each glint eases in and out, a coin at most once each
+   0.6 s.
+5. **The veil's rain hatch jumped once every 100 s.** Each column's speed is held to a hundredth, so
+   it moves a whole number of dashes in the 100 s the phase runs; a check reads the shader's source,
+   and the unused `uTime` is gone.
+6. **The field was laid out twice on every switch.** `definition()` makes it unlaid and `build()`
+   lays it out once. (The render block's own field made again is made the same way.)
+7. **No check covered the stops following the voice.** Node: a row's strength and share, the lead's
+   1.4 times, the follow at 4 and 1.2; render: each recorded voice's lead stop is handed the widest
+   share and reads stronger in its own voice, and the strengths away from the lead are not one.
+8. and 19. **The 0.1 ghost was drawn as visibly as the spike's 0.15.** The veil's square-root curve
+   gave the strength back. In silence the veil is 0.6 of what the same strength gets in talk: each
+   stop 9.0 and 5.9 in dE from a dark and a light grey (12.5 and 8.9 before; the spike's 0.15 ghost
+   12.9 to 13.4 and 8.1 to 8.5); a render check bounds it above and below, and `LOOK` is pinned.
+9. **The double rainbow was never measured, and its dark band could not show:** at 1.27 times the
+   radius the two bands touched or overlapped in every state, and the dark band was a light grey
+   over a dark page. The secondary stands where a darker band at least 0.35 of the first's width
+   fits (1.31 to 1.45 times), 0.85 as wide, the band between darkening what is behind it; on the
+   small page it is left out. Node: the room for the band, the small page; render: the secondary
+   drawn, red inside, the band between darker than inside and outside (7.8 and 5.0 in lightness over
+   a light grey, 0.0 and -1.5 over a dark one).
+10. **The clover's sleep and sway were checked only as numbers, and idle never dozed (20).** Render:
+    dozing to awake, drawn bare (no rain, veil, splashes, halos or coins), 29108 pixels change against
+    59 in the next 0.2 s; in loud talk 1202 pixels move from frame to frame; with Idle animation it
+    is folded 0.00 under a crest and 0.72 behind it. Node: a streak's knock, the spring's damping
+    (each swing 0.178 of the last, 0.197 for a damping ratio of 0.25 in continuous time), the
+    squall's shiver. With Idle animation the clover starts to fold 1 s behind each shower.
+11. **The sun-shower's look was unchecked.** Render: at 1.7 s the stones behind the sun's front are
+    2.28 times as bright as those ahead; at 2.2 s the left leg is drawn (55.0 in dE) and the right
+    not (1.5), landed at 2.65 s (57.7); Node: the sweep's numbers, the jolt, the coins sinking one by
+    one, rolling and leaning toward the camera.
+12. **The drawing's own rules were unchecked.** Render: the streaks in the band carry its colours
+    (chroma 26.6 with the veil hidden, 1.5 outside); nothing lit above the rain's top; the turf's
+    rim feathered (2% covered just inside its outline) and lit by its own light over a light page;
+    the band's edges darker than the stops inside them; the supernumeraries at saturation 100; the
+    veil ending over the pot's mouth (the heap's coins change by 0.2 in dE with it hidden).
+13. **The four-leaf's rim and halo were not measured** (partly true: the halo did make its pixel
+    brighter; the rim was invisible to the check). Drawn again with the halos, the coins and the pot hidden,
+    the rim's bright gold pixels in a disc of the sprig's size span 26 px (19 on the small page) and the
+    halo adds 10.1 to the luminance round it.
+14. **Small details passed with no check, and the silence check counted timers.** Each is now checked
+    by what it does; half the bead drops picked a plant that had not grown, so a drop now picks a grown
+    one (30 a minute that show, 17 before).
+15. **Heads seen counted bright pixels that were not heads.** Now the heads that change their place
+    when drawn again without them: 0, 36 and 87 at Shamrock density 0, 50 and 100.
+16. **The pot's pulses at their limit, the gold's glow unmeasured.** The pulse count is recorded with
+    its margin (2 at rises of 0.007 and 0.01, 1 at 0.015); the heap's coins are 1.70 times as bright
+    at 2.95 s as at 2.55 s.
+17. **The foot's clearance was measured at one point.** Against the pot's drawn lathe, across the
+    drift, on both pages: 7.0 and 4.3 px at rest, at least 1.5 and 2.0 at Camera drift 50 (the small
+    page's foot moved 0.2 right, from the spike's 0.12, where it sat on the outline and went behind it).
+18. A condition that could not fail is gone.
+22. The veil's alpha (0.55, about 0.73 at the band's edges) is listed among the departures.
+23. EFFECTS.md gives the shower in talk as about 450 to 470 streaks.
+24. The changelog scopes the light's pulses to the pot, the bow and the whole picture.
+25. **The crown rested at 1.55 in a mic-on silence.** The silent pitch eases to 0.575, the middle
+    crown's.
+26. **Reader group 15 is used by all three seasonal branches** (partly true: only labels and one
+    message). The check now asks that no other effect's readers share the group, so the merge fails
+    loudly until the three are renumbered (15, 16 and 17 in merge order, say) with their messages and
+    EFFECTS.md's group numbers.
+27. Two stale comments now say 4 at Shamrock density 100 and 0.035 and 0.01.
+
+Found on the way: a redraw in place (dt 0) calls the scene's `update()` again, and `pitchAbove`
+works its floors' excess out again from floors the frame's first call raised, so the field made
+again in the page stopped matching through a voiced run; the render block puts the pitch reader's
+state back after each redraw.
+
+### Breaking it on purpose, round 1
+
+In detached worktrees (`.worktrees/shamrocks-brk`, `.worktrees/shamrocks-brk2`), one break at a
+time. Node, section 26i: 48 breaks, all caught (the reviewers' N01 to N46 that still apply, and one
+for each fix, each undoing it). Render, the scene's block alone: 26 breaks, all caught in the end;
+five slipped past the first measures, which were made sharper (in the table):
+
+| Break | Caught by |
+|---|---|
+| the lead stop no wider or brighter (N01) | the stops on the canvas |
+| the stops' strengths not following their rows (N03) | missed at first (the lead's width and boost still read); now also the strengths handed the stops two or more from the lead, which must not be one |
+| the ghost's veil heavier, to the power 0.25 (R19) | the ghost as drawn; the drain |
+| the ghost drawn at 0.2 while the field says 0.1 (N31) | the ghost as drawn; the drain |
+| the secondary never drawn (R02) | the double rainbow |
+| no dark band in the shader (R03), or none handed (N22) | the double rainbow |
+| the secondary's colours not reversed (R05) | the double rainbow |
+| the leaflets never folding (R09) | the clover on the canvas |
+| the plants never swaying or knocked (R24) | the clover on the canvas |
+| the clover never waking under the idle shower (N15) | idle |
+| the sun's sweep never applied (R06) | the sun-shower as drawn |
+| the bow whole at once in the shader (R12) | the sun-shower as drawn |
+| the streaks never taking the band's colours (R01) | the drawing's rules |
+| the rain not faded in (R10) | missed at first: measured above the rain's top, which is the canvas's top; now what is drawn strongly above where 2.8 up falls (6 pixels, 177 under the break) |
+| the veil over the pot's mouth (R11) | missed at first: the heap's mean hardly moved; now within 10 px of the mouth's middle (0 pixels change, 32 under the break) |
+| no darker edge (R20) | the drawing's rules |
+| no supernumeraries (R04) | Rainbow saturation 100's fringes |
+| the turf's rim with no light of its own (R17) | the drawing's rules |
+| the turf not feathered (R18) | the drawing's rules |
+| the four-leaf with no rim and no halo (LK) | the four-leaf; on the small page missed at first (other gold-bright pixels in its box, at Camera drift 100), now read in a disc of the sprig's own size |
+| the four-leaf with no rim (R14), or no halo (N34) | the four-leaf |
+| wet stones not darker (R07) | the thump (the wall) and the sun-shower as drawn; the heads seen no longer fail with it |
+| the gold not lit from within (R13) | the thump (the heap's gold share); the glow measure at first let it through (1.49 against 1.70, with a limit of 1.15), now asks 1.6 |
+| the old drain, the foot moved while drawn and the ghost cut (F01) | the sun-shower as drawn (the drain) |
+
 ## Final figures
 
-From the last full runs on the branch (`feat/shamrocks-rainbow`), from the worktree:
+From the last full runs on the branch (`feat/shamrocks-rainbow`), from the worktree, after the first
+review's round:
 
-- `npm run verify`: 2070/2070 (section 26i, St Patrick's Day, 39/39).
-- `SB_HTTP_PORT=7576 SB_WS_PORT=8190 npm run verify:render`: 1379/1379 on the last run (the scene's own block 25 checks, and its place in the generic checks). The run before it was 1378/1379: one of Summer's checks (its picture with the mic and Idle animation off moved 86 pixels by 1 of 255, more than it allows) failed once and passed in the runs before and after; in the first full run two other scenes' cost checks (Autumn's and the lanterns') failed once under the load of the sibling builds' suites and passed in both later runs. The scene's own block
-  run alone, with the suite's setup, was 91/91 on its last run.
+- `npm run verify`: 2085/2085 (section 26i, St Patrick's Day, 54/54).
+- `SB_HTTP_PORT=7576 SB_WS_PORT=8190 npm run verify:render`: 1387/1387. The scene's own
+  block run alone, with the suite's setup, was 49/49 on its last run.
 - The render block's figures are the spec's ("What had to be better than the spike") and
   docs/EFFECTS.md's ("Measured", "The cost").
-- Scratch stills (not in the repo): a strip through the thump at 1920 (the squall's darkening, the
-  half-swept sunbreak, the bow drawn from its left foot into the pot, the gold, the second bow, the
-  clearing) and frames through loud talk were looked at; a crop of the pot compared the coins' gold
-  with the coins turned dark.
-
+- Before the round: `npm run verify` 2070/2070 (section 26i 39/39) and `npm run verify:render`
+  1379/1379.

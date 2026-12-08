@@ -58,7 +58,8 @@ clover, iron, gold, rain) with light added over it.
   slightly darker edge. Every streak fades out where it falls past the strip's ends.
 - **The rainbow.** A low sun behind the viewer's left shoulder lights the rain, so a rainbow stands
   in it: its left foot in the field beyond the wall (hidden by the wall), its right foot just off the
-  pot (0.35 to its right on the picture and a little behind it) except at the knock. It is a real
+  pot (0.35 to its right on the picture and a little behind it; on the small page, where the pot is
+  1.5 times as large, 0.2 further right) except at the knock. It is a real
   bow: a fixed circle on the picture, worked out each frame from where the camera is, so the rain
   falls through a bow that stands still and any streak inside its band takes the band's colour
   there. Under the streaks lies a veil in the bow's place carrying a faint tinted veil of the same
@@ -81,14 +82,17 @@ clover, iron, gold, rain) with light added over it.
   the stops always fill the band), followed up at 4 a second and down at 1.2, so syllables swell the
   bow and never flash it.
 - **The pitch** is Valentine's `pitchAbove` (the 12 lowest log bands, above a floor each learns),
-  followed at 0.8 a second, held through pauses, eased to the middle after 3 s of silence. It sets
+  followed at 0.8 a second, held through pauses, eased to the middle after 3 s of silence (0.575, the
+  pitch of the middle crown, so the crown rests at 1.7 whichever voice it last heard). It sets
   the crown's height and the lead stop (index clamp(8 x pitch - 1.95, 0, 7), drawn 40% wider and
   brighter): a 150 Hz voice holds a low bow led by orange, a 220 Hz voice a tall bow led by green.
 - **The level is the sun:** the key from 0.55 in silence to 1.6 loud, warming toward #ffd9a0 (up at
   2 a second, down at 0.6); the bow's strength from the ghost (0.1) in silence to about 0.45 in quiet
-  talk and 1.0 loud, its band 1.15 times as wide when loud.
-- **The syllables are the shower:** about 40 streaks in silence, 150 in quiet talk and 500 in a loud
-  phrase (from a pool of 1600), following the kit's burst; each beat a patter of 30 to 80 heavier
+  talk and 1.0 loud, its band 1.15 times as wide when loud. A level up to 0.06 is silence to the bow,
+  as it is to the clover: the kit's level has no gate, and a mic's noise floor sits there.
+- **The syllables are the shower:** about 40 streaks in silence and 500 in a loud phrase (from a pool
+  of 1600), following the kit's burst (in talk with a beat on most syllables about 450: see the
+  departures); each beat a patter of 30 to 80 heavier
   drops over a third of the strip; a streak that lands on a plant knocks it on a damped spring (4 Hz,
   damping ratio 0.25); streaks on the cope stones throw splash crowns.
 - **The clover wakes and sleeps:** open while you talk (over 0.6 s); after 6 s of quiet it folds over
@@ -99,18 +103,23 @@ clover, iron, gold, rain) with light added over it.
 - **Runs into the gold:** a loud syllable or a strong beat sends a swell of colour down the bow's
   right leg in 0.45 s, at most one each 0.55 s; at the foot the gold stirs and coins hop as Gold rate
   allows.
-- **The treble** twinkles the dew beads (each at most once each 0.6 s), glints the coins' rims, makes
+- **The treble** twinkles the dew beads (each at most once each 0.6 s), glints the coins' rims (each
+  glint easing in and out over a fifth of a second, a coin at most once each 0.6 s), makes
   the clover heads tremble; beads near the bow's right foot glint in its colours (a small dewbow).
 - **Music** (clearness under 0.25, wholly a voice from 0.6) has no pitch: the crown eases to the
-  middle and no stop leads; a secondary bow stands outside the first at 1.27 times its radius,
-  colours reversed, 0.45 as strong, with a darker band between, its strength following 1 minus the
-  clearness; the kick lights the red stops, cymbals and hi-hats the blue and violet; beats send runs.
+  middle and no stop leads; a secondary bow stands outside the first at 1.27 times its radius, or
+  further out where the band is wide (1.31 to 1.45 times), so that a darker band at least 0.35 of the
+  first's width lies between them, darkening what is behind it; it is 0.85 as wide as the first,
+  colours reversed, 0.45 as strong, its strength following 1 minus the clearness (on the small page
+  there is no room for it below the rain's top, and it is left out); the kick lights the red stops,
+  cymbals and hi-hats the blue and violet; beats send runs.
 - **Silence:** a drizzle of about 40 streaks in a cool overcast light; the ghost bow at 0.1; the
-  clover dozing and breathing; the wall slowly drying; a bead drops every 2 s or so; a coin turns to
-  catch the light every 3 to 5 s; the camera drifts.
+  clover dozing and breathing; the wall slowly drying; a bead drops off a leaf every 2 s or so; a coin
+  turns to catch the light every 3 to 5 s; the camera drifts.
 - **Mic off with Idle animation on:** a light shower comes and goes every 9 s as if at level 0.3; a
   slow wave of strength runs through the stops from red to violet every 6 s; the clover wakes under
-  the shower and dozes behind it; a coin hops every 5 s or so if Gold rate is above 0; no sun-shower
+  the shower and dozes behind it (it starts to fold 1 s behind each shower: the cycle leaves under 5 s
+  of quiet); a coin hops every 5 s or so if Gold rate is above 0; no sun-shower
   ever comes. **Mic and Idle animation both off:** nothing moves, not even the camera.
 
 ## The thump: the sun-shower, and the rainbow's end found
@@ -120,8 +129,9 @@ knock:
 
 - 0.00 s: the coins jolt; a squall sweeps in from the left, its front crossing the strip in 0.6 s
   (1200 streaks falling 1.4 times as fast, the clover shivering, crowns along the coping, each stone
-  going dark and wet as the front passes it); the light dims to 0.4 and the bow drains to its ghost.
-  While it is drained its right foot is moved onto the pot's mouth, unseen.
+  going dark and wet as the front passes it); the light dims to 0.4 and the bow drains away, to
+  nothing by 0.55 s. Only then, with nothing of it drawn, is its right foot moved onto the pot's
+  mouth, unseen.
 - 0.6 to 1.4 s: the downpour holds.
 - 1.4 to 2.0 s: the sun breaks, a band of warm light (#ffd9a0) sweeping from the left, the key rising
   to 2.0, the wet stones gleaming, one rise at each place; behind it the rain thins.
@@ -130,7 +140,9 @@ knock:
 - 2.6 s: the foot lands in the pot; the gold lights from within over 0.3 s; the bow's colours pool
   on the coins.
 - 2.7 to 5.0 s: the gold brims and spills (about 40 coins at Gold rate 50, 110 at 100, none at 0),
-  each rolling a little on edge and toppling flat among the leaves, no faster than a turn a second.
+  each rolling a little on edge and toppling flat among the leaves, no faster than a turn a second,
+  and coming to rest on the solid turf (where one would rest on the turf's feathered rim or past it,
+  it lands and rolls nearer the pot).
 - 2.9 to 3.6 s: the secondary bow fades in (0.3, or its music strength if higher).
 - 3.4 to 4.0 s: the luck: one sprig just in front of the pot rises and unfolds a fourth leaflet with
   a thin gold rim, a different sprig each time.
@@ -188,7 +200,9 @@ seeded generator (no Math.random, no clock), so `verify` can check it under Node
 `lay`, `layOut`, the ear, the steps, the set piece, the bow's geometry on the picture (`bowOf`, from
 the module's own `project` and `unproject`, the kit's camera worked out without three.js), and
 `dress()`, which reads the state into every number three.js is handed (a sheet from
-`createSheet()`). `definition()` builds the meshes, hands the sheet to three.js, and puts Scene
+`createSheet()`). `definition()` makes the field unlaid (`createField(SEED, true)`), and `build()`
+lays it out once, for the page it is on; `definition()` builds the meshes, hands the sheet to
+three.js, and puts Scene
 placement on the bow's circle (the camera's zoom and offset move a circle on the picture to a
 circle). `factories/st-patricks-shamrocks.js` is one line. The thump machine is
 `TimbreHelix.createShatter`, heard through `heedMachine` (Valentine's: the 0.4 s after the mic opens,
@@ -201,8 +215,10 @@ and steam (instanced soft points), halos; one 512 shadow pass for the wall and t
 1600 streaks, 264 coins (64 places in the heap, 48 used on the 1920 page, 22 on the small one, and
 200 loose), 200 splashes, 60 steam wisps. Every part is in the scene from the first frame (the bow
 and the secondary at no strength), so no program is made at the knock (17 made on the first frame at
-Shamrock density 100, none after, measured in the render suite). Time reaches shaders only through
-`TimbreScene.phase`. Everything fades out over the canvas's outer 1% to 3.5% at its sides and 1.5% to
+Shamrock density 100, none after, measured in the render suite). Time reaches the shaders only as the
+phase wrapped at 100 s (`TimbreScene.phase`), read by the veil's rain hatch alone, each of whose
+columns moves a whole number of its dashes in that time (its speed held to a hundredth), so the wrap
+is not seen. Everything fades out over the canvas's outer 1% to 3.5% at its sides and 1.5% to
 4.5% at its top and foot (`CANVAS_FADE`, Lunar's rule), whatever the drift and Scene placement do.
 
 ## What had to be better than the spike
@@ -214,20 +230,20 @@ spike's are the README's, measured the same way (each stop's mean colour along i
 
 1. **The light backdrop** (the bow read by hue alone, a pastel arc as light as the page, blue and
    violet weakest). The glow (added light) made the bow lighter than a light page, and at Rainbow
-   saturation 60 the stops are mixed 36% toward the fogbow's white, which made blue's tint a pale sky
-   blue. Now the veil carries its own tint for each stop (`stopTints`: the stop's own hue at no more
-   than its own luminance and never over 0.22; 0.1 for the fogbow), apart from the light the glow
-   adds; the glow is 0.08 (the spike's 0.12); the veil's alpha grows faster with the bow's strength
-   (to the power 0.5, at most 0.55, where the spike's was 0.7 and 0.4); a darker edge runs along the
-   band's inner and outer edges. Measured: while talking, each stop at least 24.7 (mean 30.4) from a
-   light grey (217) and 33.0 (mean 41.1) from a dark one (30); 3.8 s after a thump 30.2 (39.1) and
-   41.7 (52.1). The spike: 15.6 (32.8) and 28.5 (48.7) talking, 15.6 (36.7) and 44.6 (57.8) at the
-   thump. Over the light grey every stop is now darker than the page (its CIE lightness at most -2.0
-   over it, amber and yellow-green the nearest). Over the dark grey the means are a little lower
-   than the spike's (41.1 against 48.7 talking): the cost of less glow.
+   saturation 60 the stops are mixed 36% toward the fogbow's white, which made blue's tint a pale
+   sky blue. Now the veil carries its own tint for each stop (`stopTints`: the stop's own hue at no
+   more than its own luminance and never over 0.22; 0.1 for the fogbow), apart from the light the
+   glow adds; the glow is 0.08 (the spike's 0.12); the veil's alpha grows faster with the bow's
+   strength (to the power 0.5, at most 0.55, where the spike's was 0.7 and 0.4; see the departures);
+   a darker edge runs along the band's inner and outer edges. Measured: while talking, each stop at
+   least 24.4 (mean 30.2) from a light grey (217) and 32.9 (mean 41.0) from a dark one (30); 3.8 s
+   after a thump 31.2 (39.1) and 42.9 (52.0). The spike: 15.6 (32.8) and 28.5 (48.7) talking, 15.6
+   (36.7) and 44.6 (57.8) at the thump. Over the light grey every stop is now darker than the page
+   (its CIE lightness at most -1.6 over it, amber and yellow-green the nearest). Over the dark grey
+   the means are a little lower than the spike's (41.0 against 48.7 talking): the cost of less glow.
 2. **The small page** (stops about 4.3 px wide). The band is 2.1 times as wide there (the spike's
-   1.6): each stop 5.1 px wide on the 260x130 canvas; at least 33.3 and 23.1 from a dark and a light
-   grey while talking, 42.5 and 30.6 after a thump. Not the brief's 10 px a stop: that is a band 80
+   1.6): each stop 5.1 px wide on the 260x130 canvas; at least 32.9 and 23.0 from a dark and a light
+   grey while talking, 42.4 and 30.6 after a thump. Not the brief's 10 px a stop: that is a band 80
    px wide on a canvas 130 high, more than half its height, and the arch no longer reads as a bow
    (our call, not the owner's).
 3. **Rainbow saturation 100 close to flag-like bands.** The stops blend wider (`blendOf`: a kernel
@@ -239,23 +255,27 @@ spike's are the README's, measured the same way (each stop's mean colour along i
 4. **The coins** (tiny, some copper or silver, tinted inside the bow). Larger (radius 0.044, the
    spike's 0.036; fewer in the heap, 48), their shades held to gold (0.95 to 1.05 of the gold, the
    spike's 0.86 to 1.14, the dark rim less), the reflections less bright (0.95, the spike's 1.25)
-   over a little gold of their own, the colours pooled on them at half the spike's, and the
-   veil ending just over the pot's mouth when the foot is in it. Lying coins lean their faces toward
-   the camera. Measured at each drawn coin's middle on the canvas (gold: hue 30 to 58, saturation over 0.35,
-   lightness 0.3 to 0.92): the heap's 96% gold 3.8 s after a thump and 98% while talking, all 68
-   drawn then (the spilled ones in the clover too) 85%. A break that varied the coins' shades as the
-   spike's did was not caught by this measure (the plan's "Breaking it on purpose"); the heap was
-   looked at in a crop instead.
+   over a little gold of their own, the colours pooled on them at half the spike's, and the veil
+   ending just over the pot's mouth when the foot is in it (3.8 s after a thump, the heap's coins
+   change by 0.2 in dE on the mean when the veil is hidden). Lying coins lean their faces toward the
+   camera, and come to rest on the solid turf (on the small page a third of them came to rest on its
+   feathered rim or the bare page past it). Measured at each drawn coin's middle on the canvas
+   (gold: hue 30 to 58, saturation over 0.35, lightness 0.3 to 0.92): the heap's 96% gold 3.8 s
+   after a thump and 98% while talking, all 68 drawn then (the spilled ones in the clover too) 84%.
+   A break that varied the coins' shades as the spike's did was not caught by this measure (the
+   plan's "Breaking it on purpose"); the heap was looked at in a crop instead.
 5. **The clover** (low-poly in closeup, the dozing sprig a dark bow-tie). A finer leaflet (5 rings
    of 19 points, the spike's 4 of 13), and a folded leaflet's underside lit through (pale, as a leaf
    against the light). Measured: the dozing carpet's luminance 0.89 of the awake one's (the check asks
    0.75 at the least). Not looked at in a closeup still; OBS is the owner's.
 6. **The four-leaf and the darkening stones** (closeups only). The luck sprig is 1.5 times a plant's
-   size (2.2 on the small page), rises 0.12 (0.19), with a rim 1.7 times as bright as the spike's and a soft
-   warm halo that rises once: 14 px across on the 1920 page and 12 on the small one, brighter than the
-   clover round it. The squall soaks each stone as its front passes (to 0.95) and wet stone is darker
-   (#3c3c3a toward 0.42 of the dry): the wall's luminance 0.75 s after the knock is 0.35 of what it is
-   dry.
+   size (2.2 on the small page), rises 0.12 (0.19), with a rim 1.7 times as bright as the spike's
+   and a soft warm halo that rises once. Measured on the canvas 3.8 s after a thump, drawn again
+   with the halos, the coins and the pot hidden: its gold rim's bright pixels, in a disc of the
+   sprig's own size, span 26 px on the 1920 page and 19 on the small one, and its halo adds 10.1 to
+   the luminance round it (0 to 255). The squall soaks each stone as its front passes (to 0.95) and
+   wet stone is darker (#3c3c3a toward 0.42 of the dry): the wall's luminance 0.75 s after the knock
+   is 0.35 of what it is dry.
 7. **The squall's sheet past the turf's left end.** Every streak fades out past the strip's ends, in
    its own shader, along its length. Measured: at most 3 pixels lit past the turf's left end through
    the squall and the downpour (0 in the quiet drizzle).
@@ -264,14 +284,23 @@ spike's are the README's, measured the same way (each stop's mean colour along i
    the brief says 1.3 to 2.1). The recorded 150 Hz and 220 Hz voices (tools/input-replay.mjs's), 11 s
    in: crowns 1.38 and 2.06 over the turf, 108 px apart on the 1920 canvas, led by orange (stop 1.41)
    and green (4.12). The spike's rule put the made-up voices' crowns at 1.63 and 1.90.
-9. **The ghost bow:** 0.1 (the owner's ruling); measured 0.10 sixteen seconds into silence.
+9. **The ghost bow:** 0.1 (the owner's ruling); measured 0.10 sixteen seconds into silence. And drawn
+   fainter, not only weaker: the veil's alpha grows as the square root of the strength, so a 0.1 ghost
+   through the built veil was drawn as visibly as the spike's 0.15 (each stop's mean dE 12.5 and 8.9
+   from a dark and a light grey, measured the same way, against the spike's 12.9 to 13.4 and 8.1 to
+   8.5). In
+   silence the veil is 0.6 of what the same strength gets in talk (`LOOK.ghostVeil`, the share rising
+   to the whole by quiet talk): measured 9.0 and 5.9, about the owner's ruling put on the spike's
+   look (9.7 to 10.0 and 5.9 to 6.2). A mic's noise floor up to a level of 0.06 holds it at 0.1. The
+   owner's look in OBS decides it.
 10. **Nothing seen in motion.** The run down the right leg is wider (0.07 of the bow, the spike's
-    0.05) and twice as bright at its height (the spike's 1.3 times): through loud talk the leg's light
-    at a run's height is 1.43 times its rest (12 runs in 8 s), while the light pulses at most twice in
-    any second over the pot and over the bow (2 and 0 through loud talk; 2, 1 and 1 over the pot, the
-    bow and the whole canvas through a thump), WCAG's general flashes 1 and red 0, counted from every
-    rendered frame. Strips of frames through a run and through the thump were looked at in the
-    build's scratch stills, not in OBS: that look is the owner's.
+    0.05) and twice as bright at its height (the spike's 1.3 times): through loud talk the leg's
+    light at a run's height is 1.43 times its rest (12 runs in 8 s), while the light pulses at most
+    twice in any second over the pot and over the bow (2 and 0 through loud talk; 2, 1 and 1 over
+    the pot, the bow and the whole canvas through a thump: the pot's 2 counted at rises of 0.01, 1
+    at 0.015, so a third would have to be about 1.5 times as large to count), WCAG's general flashes
+    1 and red 0, counted from every rendered frame. Strips of frames through a run and through the
+    thump were looked at in the build's scratch stills, not in OBS: that look is the owner's.
 
 ## Departures from the brief
 
@@ -293,6 +322,23 @@ spike's are the README's, measured the same way (each stop's mean colour along i
   under Node and in the render suite, 469 at a syllable each 0.3 s).
 - Four hidden four-leaf plants at Shamrock density 100, not about five (one in each 300 of the
   carpet as it grows in, which gives the brief's 2 at 50).
+- The veil's alpha is up to 0.55 in the band and about 0.73 along its inner and outer edges (the
+  darker edge raises it by up to a third there, where the bow is strong), against the brief's 0.4 at
+  most (our call, for the light backdrop: weak point 1). The brief calls the veil's alpha the knife
+  edge; the owner's look in OBS judges it.
+- The secondary bow stands at 1.27 times the radius or further out, and is 0.85 as wide as the first
+  (the brief: 1.27, its width not given), so that the darker band between them always shows: this
+  band is far wider than a real bow's, and at 1.27 the two bands touched or overlapped in every state
+  measured. On the small page it is left out, not halved: a band 2.1 times as wide leaves no room for
+  it below the rain's top (our call).
+- The bow drains away to nothing under the squall, by 0.55 s, not to its ghost: a ghost left standing
+  would have to vanish in one frame when the foot is moved onto the pot.
+- A level up to 0.06 is silence to the bow (the brief's bow grows from any level), so a mic's noise
+  floor does not lift the ghost (our call).
+- On the small page the right foot stands 0.2 further right than on the 1920 page (the spike's 0.12),
+  so that its middle stays just off the pot as the camera drifts at Camera drift 50 (our call).
+- With Idle animation on, the clover starts to fold 1 s behind each light shower, not after 6 s of
+  quiet: the 9 s cycle leaves under 5 s of quiet, so it never dozed (our call).
 - As spiked: the luck sprig turns toward the viewer rather than up to the sun (from this camera,
   turned up it is edge-on); the redrawn bow fades in behind a soft bright head; the wall's shadow on
   the turf cannot be seen from this camera, so the sunbreak shows in the stones' gleam and the warm
@@ -305,12 +351,18 @@ spike's are the README's, measured the same way (each stop's mean colour along i
 - **The fogbow over a light page** is faint in its middle stops (dE 6 to 7 from the grey at Rainbow
   saturation 0 in the scratch stills; the check asks only that every stop be darker than the page),
   as the brief's "rain a little darker than white" asks.
-- **The ghost bow over a light page** is faint too (dE 7 to 10 in the scratch stills), as a ghost.
+- **The ghost bow over a light page** is faint too (each stop 5.9 in dE from the light grey on the
+  mean), as a ghost.
+- **The bow's right foot at Camera drift 100.** Its middle clears the pot's drawn outline by 7.0 px
+  with the camera at rest on the 1920 page (4.3 on the small one) and by at least 1.5 (2.0) as it
+  drifts at Camera drift 50; past that, at Camera drift 100's furthest swing, it is 3.8 px behind the
+  pot on the 1920 page. Near the foot the band's inner half passes behind the pot at every drift, as
+  spiked.
 - **The shower in steady talk** is nearer a loud phrase's than a quiet one's (above).
 - **A dry wall in a loud phrase** is near white under the key at 1.6 (seen in frames through loud
   talk); the slower wetting keeps it dry for longer than the spike's rates did.
 - **The small page's stops** are 5.1 px, not 10 (above).
-- **The single points down the right leg** flicker as streaks cross them (8 pulses in a second at a
-  single pixel); over any area the light pulses at most twice a second.
+- **The single points down the right leg** flicker as streaks cross them (6 to 8 pulses in a second at
+  a single pixel); over the pot, the bow and the whole canvas the light pulses at most twice a second.
 - **Pitch's known limits** are Valentine's (music within about 21 dB under the voice drags it down;
   a held hum; endless talk with no pause), as the brief says.

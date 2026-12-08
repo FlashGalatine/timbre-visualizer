@@ -36,16 +36,19 @@ re-paste into Streamer.bot.
   voice as Valentine's Day reads it. How loud you are is the sun and the bow's strength; your
   syllables are the shower, and the wall gets wet and stays wet a while, so a minute of talk looks
   different from the first seconds. A loud syllable sends a swell of colour down the bow's right leg
-  and the gold stirs (Gold rate). Music is a double rainbow. In silence a drizzle falls, a ghost of
-  the bow stands and the clover folds up and dozes, as white clover does at night. A thump of the mic
+  and the gold stirs (Gold rate). Music is a double rainbow, with a darker band between the two (on
+  the small 300x220 page a single bow). In silence a drizzle falls, a faint ghost of the bow stands
+  (a mic's low hiss counts as silence) and the clover folds up and dozes, as white clover does at
+  night. A thump of the mic
   brings the sun-shower: a squall sweeps in and drains the bow, the sun breaks through, the bow is
   redrawn from its far foot and comes down into the pot, the gold glows and spills into the clover,
   a four-leaf clover unfolds by the pot, and by about 10 s it has cleared and answers your voice
   again; in ordinary talk the bow's foot stands just off the pot. Over a light backdrop the bow is
   a watercolour band darker than the page. The settings keep their names and saved values:
   Shamrock density is how much clover grows, Rainbow saturation how much colour the bow carries (a
-  white fogbow at 0), Gold rate how lively the gold is (how many coins hop and spill). The light
-  never pulses more than twice in any second. Trail veil no longer changes this effect, and the
+  white fogbow at 0), Gold rate how lively the gold is (how many coins hop and spill). Over the pot,
+  the bow and the whole picture the light pulses at most twice in a second (single points down the
+  bow's right leg flicker as raindrops cross them). Trail veil no longer changes this effect, and the
   palette does not recolour it.
 
 ## [1.0.424] — 2026-12-07
