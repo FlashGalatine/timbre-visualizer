@@ -201,9 +201,89 @@ varnish's cut put back, the lines' edge put back, the hare's cut ignored by its 
 only the ears, the sitting hare not darkened. The fresh trail with no glow now passes, as it should
 (it was caught before only by the bead's pulses read with the egg in the box).
 
+## The second review
+
+Independent reviewers examined the build again and a second reviewer confirmed sixteen findings. Each
+was fixed with a check that fails without the fix, run against the code before it and against the
+reviewers' breaks (and some more) in a detached worktree (`.worktrees/easter-eggs-brk`, made and
+removed for this).
+
+- **Wrong, fixed.** At Bunny chance 100 the third bound took the long grass's cut away at its start,
+  with the hare still down in the grass, so the whole hare popped into view in one frame (0 to 1830
+  of its 2313 pixels). The cut now stays at the grass's tops and the hare leaps out of the grass and
+  back in: its pixels change by at most 0.38 of its largest in a frame (render suite, both pages, Bunny
+  chance 50 and 100), and the share of its points seen by at most 0.40 (Node), where the pop was 0.79
+  and 1.00. On the small page the cut at the 1920 page's grass left the hare's back a flat-bottomed
+  slice in open air, the grass hidden behind the nest's larger eggs: there the long grass and the
+  bounds are now 1.35 times as high and the grass's blades 150, and on both pages the cut follows the
+  grass's tops, a little lower toward the end of the way; at Bunny chance 50 the hare's lower edge
+  lies on the scene in 75% of its columns on the small page (56% in the third bound, where it was
+  21%) and 79% on the 1920 page (76%, where with the cut flat along the way it was 33%).
+- **Fixed in the picture.** On the small page the varnish's gleam crossed the outline's few pixels,
+  and the finished egg's outline over grey 217 fell to 5.2; the gleam is kept off a dark egg's outer
+  half and the outline holds at 14.7 every frame of the varnish (15.2 on the 1920 page). The fresh
+  egg's shadow was dithered by a hash of the shadow map's own texels, a grain that stayed on the ground
+  as the egg moved; a 4x4 ordered dither, which the soft shadow's filter smooths, makes an even part
+  shadow (the share cast spreading 0.06 to 0.09, where the hash spread 0.15). The small page's stroke
+  floor was told the shader in page pixels though the kit draws that page 4 times over, so it was half
+  a pixel, not 2: it is now told in the shader's own pixels (`minPxOf`), and the thinnest stroke
+  measures 2.66 px with its antialiasing (1.23 before). The knock's "ears shoot up" was never drawn: the ears now shoot up on
+  their spring through the bolt's wind-up (1.21 times as long 0.08 s after the knock).
+- **The documents.** "A higher voice's arm is never under a lower one's" holds for voices more than
+  two courses apart (48 pairs of steady voices under Node), not for any two: voices half a course apart
+  write in each other's courses (44% of the steps crossed); the spec, `docs/EFFECTS.md`, the module and
+  the check now say so. The spec's red flashes are given with their limit (none), and the check allows
+  none.
+- **Check gaps, closed.** Under Node: the wear's pass waiting out a set piece (the scenario's oldest
+  cell is now 199.25 s old at the knock); the collar's spring (its three figures held to the 1/60 s
+  step they are read on, so 2.75 and 3.25 Hz, or a damping ratio of 0.55 or 0.65, each fail); the
+  accents' and reactions' effects as drawn and moved, not their counters (the bead's press in its
+  glow, a gleam handed to the shell, a shiver's kick, the sway, a twitch's swing, the ears turned to a
+  loud syllable, the settling rock, music's beats written bolder); only the ears drawn at rest and on a
+  hop; the bead's light on the shell following the bead, not the level; a knock at Bunny chance 20
+  bolting. In the picture: the finished egg's held wear (its lines unchanged in the nest 15 s on,
+  where by the live clock they would be gone), replacing a test of the shader's text; the small page's
+  four forms each alone, off the rows of the large page's ruling rings; the key light's intensity in
+  the scene; an upper bound on the hare's pixels at rest; the revealed lines' darkening held to 18 on
+  the egg written for 36 s and the finished egg (its removal gave 14.5 and 15.4).
+
+Breaking it on purpose again (35 breaks under Node, 18 in the picture, on the final code): under Node
+each of these failed a check: the third bound's cut taken away at its start (as before the fix), eased
+away over a tenth of a second, or never there; the small page's cut at the 1920 page's grass; the cut
+flat along the way; the whole hare drawn in its form, or on a hop; the knock's shoot-up taken out, or
+kicked and not drawn (as before the fix); the bolt only from Bunny chance 50; the collar at 2, 2.5,
+2.75, 3.25, 3.5 and 4.5 Hz, at damping ratios of 0.5, 0.55 and 0.65, and at 1.5 Hz and 0.7; the wear's
+pass through the set piece; the hero or the nest eggs handed the live clock; the bead's press or a nest
+egg's gleam not drawn; the catkins' shiver kick taken out, its count kept; a twitch's swing nothing, its
+count kept; the ears never turned to a loud syllable; no settling rock, or one of nothing; no sway;
+music's beats no bolder; the bead's light, or its glow, on the raw level; the small page's stroke floor
+unscaled. In the picture each of these failed a check: the third bound's cut taken away (the pop, 0.79
+and 0.54 of the hare a frame); the small page's grass as the 1920 page's (its third bound's edge on the
+scene 43%), and with the cut flat along the way as well (21%, and 33% on the 1920 page); the gleam let
+onto the outer half again (5.2); the hash dither again (spreading 0.15 and 0.16); the wear by the live
+clock, or from the live age with the line still naming the held clock (the lines 3166 pixels from a
+blank egg's and gone 15 s later); the stroke floor unscaled (1.23 px), or 1.5 px (2.07 as measured);
+stripes with 8 rings, ears with 8 grains, teeth with their needles, the rosette as the large page's,
+each on the small page (202, 51, 1 and 1 pixels from the large form); the whole hare in its form (4555
+pixels); the key light held (1.92 loud); the lines' darkening taken out (14.5 and 15.4), or 0.35 in place
+of 0.75 (17.6). One slipped: the cut flat along the way with the grass laid as tall along it, which is
+the same picture; it is caught under Node.
+
 ## Final figures
 
-After the first review (the build's own figures before it are kept below them):
+After the second review (the figures of the runs before it are kept below them):
+
+- `npm run verify`: 2101/2101 (the Easter Eggs section `[26i]` 70/70), on its first run on the final
+  code.
+- `npm run verify:render` (`SB_HTTP_PORT=7577 SB_WS_PORT=8191`): 1380/1380 on its first run on the
+  final code (the Easter Eggs block 25/25), while two sibling builds ran their own suites and OBS was
+  live.
+- The cost, the better of two passes with every setting at its heaviest: script and whole frame
+  talking 1.04/2.15 ms, then script mean, 99th percentile and whole frame through a set piece
+  1.01/1.50/2.04 ms; 18 programs, all on the first frame.
+- The figures in the spec and in `docs/EFFECTS.md` are those of these runs.
+
+After the first review:
 
 - `npm run verify`: 2094/2094 (the Easter Eggs section `[26i]` 63/63), on its first run on the
   final code.
