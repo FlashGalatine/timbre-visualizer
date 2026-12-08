@@ -55,8 +55,8 @@
 
   // ── The view ────────────────────────────────────────────────────────────────
   const FOV = 30, PITCH = 12;               // how wide the camera sees, and how far it looks down, in degrees
-  const FRAME = { width: 4.6, height: 2.75, center: [0.25, 1.0, 0] };   // what it frames
-  const FRAME_SMALL = { width: 4.4, height: 2.65 };                     // on the small page it frames the scene a little closer
+  const FRAME = { width: 4.6, height: 2.85, center: [0.25, 0.83, 0] };  // what it frames (the nest's front, the hazel's tips and the moss's grass all clear of the fade at its edges)
+  const FRAME_SMALL = { width: 4.4, height: 2.85 };                     // on the small page a little closer across (its larger nest is held clear of the foot)
   const TAN_V = Math.tan(FOV * RAD / 2);
   const ASPECTS = [1728 / 624, 2];          // the drawing area's shape on the 1920 page, and on the 1440 and 300x220 pages
   const SWAY = [0.085, 0.11, 0.035, 0.27, 1];   // the camera's drift at Camera drift 50: radians, and how fast, on two slow waves
@@ -127,7 +127,8 @@
   const HEAR = [16, 6, 3, 40, 16, 2.56, 6.94], HEAR_LEAST = 0.02, BYTE_DB = 70 / 255;
   const FLOOR_HOLD = [20, 0.5];
   const PITCH_ONSET = 0.1;                  // the first 0.1 s of a voice's pitch is weighed together before it is followed
-  const PITCH_RATE = 0.8, FINE_RATE = 1.5;  // the pitch that holds the course, followed at this rate a second; its finer movement, at this
+  const PITCH_RATE = 0.8, FINE_RATE = 3, DRONE_RATE = 0.25;   // the pitch that holds the course, followed at this rate a second; its finer movement,
+  // at this; and its drone, at this, which the belt's bend is measured from (so a held pitch writes level, and only the voice's rise and fall bends it)
   const PITCH_REST = [4, 0.5];              // after this long with no voice the course eases to the middle at this rate (and the next voice is placed afresh)
 
   // ── The egg ─────────────────────────────────────────────────────────────────
@@ -163,7 +164,7 @@
   const HEIGHT = [0.35, 0.57];              // the ornament's height in its course: this quiet, this more loud
   // The belt's bend: its fine pitch's departure from the course's pitch, in courses, past a dead zone of BEND[1], in full at BEND[2], bends
   // its centre line up to BEND[0] of a course; the ornament's height gives way to it (it is never higher than 0.96 less twice the bend).
-  const BEND = [0.25, 0.08, 0.3];
+  const BEND = [0.25, 0.12, 0.35];
   const BEAT_BOLD = 0.25;                   // music: a beat makes its cell's ornament this much bolder
   const DIP_EVERY = 16, DIP = [1.0, 0.6];   // a dip each 16 s of writing; its waterline climbs in 1.0 s, its film drains in 0.6 s
   const WEAR = [180, 200];                  // a cell this old (s) starts to wear away, and is gone by this
@@ -173,7 +174,7 @@
   const BEAD = [0.25, 0.75, 4, 1.5, 0.05, 0.25, 0.3, 0.1];   // the bead: rest, more loud, up and down rates; its breath (either way, Hz) in silence and its rest and breath with Idle animation
 
   // ── The nest, the hare, the catkins ─────────────────────────────────────────
-  const NEST = [1.3, 0.35], NEST_EGG = 0.32;   // where the nest lies, and a nest egg's size (of the hero's)
+  const NEST = [1.3, 0.15], NEST_EGG = 0.32;   // where the nest lies, and a nest egg's size (of the hero's)
   const NEST_RATE = 4;                      // eggs rise out of and sink into the lining at this rate a second as Egg count moves
   const ROCK = [1.6, 0.15];                 // a nest egg's rocking spring: Hz, damping ratio
   const KICK = [0.12, 0.5, 0.4, 1.2];       // a beat kicks the nest eggs, each after up to this delay; by this, times the level, times (this + this times the low rows)
@@ -209,8 +210,8 @@
   const mossY = (x, z) => { const th = Math.atan2(z - MOSS.z, x - MOSS.x), rho = Math.hypot(x - MOSS.x, z - MOSS.z) / mossR(th); return 0.035 * (1 - Math.min(1, rho * rho)) + 0.012 * Math.sin(5.3 * x + 1.1) * Math.sin(4.7 * z + 0.3) - 0.03 * sstep(0.85, 1.05, rho); };
   // The hazel twigs: Catmull-Rom curves through these points (as three.js's CatmullRomCurve3, 'catmullrom', tension 0.5).
   const HAZEL = [
-    [[0.38, -0.02, -0.62], [0.36, 0.7, -0.58], [0.26, 1.45, -0.52], [0.1, 2.05, -0.46], [0.0, 2.25, -0.44]],
-    [[0.62, -0.02, -0.7], [0.68, 0.85, -0.66], [0.84, 1.55, -0.6], [1.02, 1.98, -0.55], [1.12, 2.12, -0.52]],
+    [[0.38, -0.02, -0.62], [0.36, 0.65, -0.58], [0.26, 1.33, -0.52], [0.1, 1.86, -0.46], [0.0, 2.04, -0.44]],
+    [[0.62, -0.02, -0.7], [0.68, 0.78, -0.66], [0.84, 1.42, -0.6], [1.02, 1.8, -0.55], [1.12, 1.93, -0.52]],
     [[0.31, 1.2, -0.54], [0.52, 1.5, -0.5], [0.66, 1.68, -0.47]],
   ];
   function catmull(pts, t, out) {
@@ -336,7 +337,7 @@
       avg: new Float64Array(VOICES), spread: new Float64Array(VOICES), size: 0, gate: 0, voice: 0, talk: 0, hush: 0, tone: new Float64Array(VOICES), rows: new Float64Array(VOICES), z: new Float64Array(VOICES), shape: new Float64Array(VOICES),
       trebleFloor: 0, sparkle: 0, level: 0, flame: 0, slow: 0,
       floor: new Float64Array(12), excess: new Float64Array(12), loudest: 0, floorFor: 0,
-      pitch: 0.5, fine: 0.5, pitchFor: 0, sinceVoice: 99, clear: 0, voiceK: 0,
+      pitch: 0.5, fine: 0.5, drone: 0.5, pitchFor: 0, sinceVoice: 99, clear: 0, voiceK: 0,
       // the settings, as followed
       eggCount: 50, style: MIXED, styleFrom: MIXED, styleMix: 1, bunny: 50, drift: 1,
       // the lathe and the pen
@@ -381,7 +382,7 @@
     st.avg.fill(EAR0[0]); st.spread.fill(EAR0[1]); st.size = EAR0[2]; st.gate = 0; st.voice = 0; st.talk = 0; st.hush = 0; st.tone.fill(0); st.rows.fill(0); st.z.fill(0); st.shape.fill(0);
     st.trebleFloor = 0; st.sparkle = 0; st.level = 0; st.flame = 0; st.slow = 0;
     st.floor.fill(-1); st.excess.fill(0); st.loudest = 0; st.floorFor = 0;
-    st.pitch = 0.5; st.fine = 0.5; st.pitchFor = 0; st.sinceVoice = 99; st.clear = 0; st.voiceK = 0;
+    st.pitch = 0.5; st.fine = 0.5; st.drone = 0.5; st.pitchFor = 0; st.sinceVoice = 99; st.clear = 0; st.voiceK = 0;
     st.phi = 0; st.omega = TAU / TURN_S; st.rock = 0;
     st.piece = NONE; st.thumpAt = -Infinity; st.restUntil = -Infinity; st.thumps = 0; st.reveals = 0; st.accents = 0; st.accentsHeld = 0; st.accentsNow = 0; st.lastAccent = -Infinity; st.resumes = 0; st.restarts = 0;
     st.groundTurn = 0; st.melt = 2; st.gloss = 0; st.gleam = 0; st.gleamX = -3; st.warmK = 0; st.made = 0;
@@ -494,7 +495,7 @@
     if ((small ? 1 : 0) !== st.small) layOut(st, small);
   }
   // The nest for n eggs: its seats, its size, its twigs; full: its eggs made at once (as at the start).
-  function nestK(n, small) { return (small ? 1.3 : 1) * (n > 5 ? mix(1, 1.24, clamp((n - 5) / 5, 0, 1)) : 1); }
+  function nestK(n, small) { return (small ? 1.3 : 1) * (n > 5 ? mix(1, 1.15, clamp((n - 5) / 5, 0, 1)) : 1); }
   function layNest(st, n, full) {
     st.nestN = n;
     const S = SEATS[st.small][n];
@@ -520,25 +521,25 @@
       const rr = bottom === 1 ? 0 : Rin * (bottom <= 3 ? 0.35 : 0.52);
       E.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, yaw: a + Math.PI / 2 + (r() - 0.5) * 0.6, layer: 0 });
     }
-    for (let it = 0; it < 400; it++) {
+    for (let j = 0; j < top; j++) {
+      const a = j / Math.max(1, top) * TAU + 1.1;
+      E.push({ x: Math.cos(a) * Rin * 0.3, z: Math.sin(a) * Rin * 0.3, yaw: a + 0.3 + (r() - 0.5) * 0.8, layer: 1 });
+    }
+    // each egg's height: on the lining's slope, the top layer 1.6 radii higher, in the hollows of the bottom one
+    const yOf = (e) => { const rr = Math.hypot(e.x, e.z) / Math.max(Rin, 1e-6); return (0.05 + 0.2 * rr * rr) * (small ? 1.3 : 1) + rad + (e.layer ? rad * 1.6 : 0); };
+    for (let it = 0; it < 900; it++) {
       for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+        const yi = yOf(E[i]), yj = yOf(E[j]);
         for (const si of [-1, 1]) for (const sj of [-1, 1]) {
           const ax = E[i].x + Math.cos(E[i].yaw) * half * 0.55 * si, az = E[i].z - Math.sin(E[i].yaw) * half * 0.55 * si;
           const bx = E[j].x + Math.cos(E[j].yaw) * half * 0.55 * sj, bz = E[j].z - Math.sin(E[j].yaw) * half * 0.55 * sj;
-          const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), want = 2 * rad * 0.92;
-          if (d < want && d > 1e-6) { const push = (want - d) / d * 0.25; E[i].x -= dx * push; E[i].z -= dz * push; E[j].x += dx * push; E[j].z += dz * push; }
+          const dx = bx - ax, dz = bz - az, dh = Math.hypot(dx, dz), d = Math.hypot(dh, yj - yi), want = 2 * rad * 0.92;
+          if (d < want && dh > 1e-6) { const push = (want - d) / dh * 0.25; E[i].x -= dx * push; E[i].z -= dz * push; E[j].x += dx * push; E[j].z += dz * push; }
         }
       }
-      for (const e of E) { const d = Math.hypot(e.x, e.z) + half * 0.6; if (d > Rin) { const f = (Rin - half * 0.6) / Math.max(1e-6, Math.hypot(e.x, e.z)); e.x *= f; e.z *= f; } }
+      for (const e of E) { const lim = Rin - half * 0.6, d = Math.hypot(e.x, e.z); if (d > lim) { e.x *= lim / Math.max(1e-6, d); e.z *= lim / Math.max(1e-6, d); } }
     }
-    for (let j = 0; j < top; j++) {
-      const a = j / Math.max(1, top) * TAU + 1.1;
-      E.push({ x: Math.cos(a) * Rin * 0.22, z: Math.sin(a) * Rin * 0.22, yaw: a + 0.3 + (r() - 0.5) * 0.8, layer: 1 });
-    }
-    for (const e of E) {
-      const rr = Math.hypot(e.x, e.z) / Math.max(Rin, 1e-6);
-      e.y = (0.05 + 0.2 * rr * rr) * (small ? 1.3 : 1) + rad + (e.layer ? rad * 1.15 : 0);
-    }
+    for (const e of E) e.y = yOf(e);
     E.sort((a, b) => (a.layer - b.layer) || (b.z - a.z));
     E.forEach((e, j) => { out.x[j] = e.x; out.y[j] = e.y; out.z[j] = e.z; out.yaw[j] = e.yaw; out.layer[j] = e.layer; });
     return out;
@@ -572,6 +573,7 @@
   function putTwig(st, n, x, y, z, dx, dy, dz, len, rad, c0, c1, c2) {
     if (n >= 320) return n;
     const dl = Math.hypot(dx, dy, dz);
+    y = Math.max(y, 0.01 + 0.5 * len * Math.abs(dy) / dl);   // both ends above the moss
     qUnit(Q1, 0, 1, 0, dx / dl, dy / dl, dz / dl);
     compose(st.twigM, 16 * n, Q1, rad, len, rad, x, y, z);
     st.twigC[3 * n] = c0; st.twigC[3 * n + 1] = c1; st.twigC[3 * n + 2] = c2;
@@ -582,22 +584,22 @@
     let n = 0;
     const RinW = 0.5 * k, RoutW = 0.66 * k;
     for (let j = 0; j < 190; j++) {
-      const th = r() * TAU, rr = mix(RinW, RoutW, r()), y = (0.03 + 0.25 * r()) * yk;
+      const th = r() * TAU, rr = mix(RinW, 0.9 * RoutW, r()), y = (0.03 + 0.25 * r()) * yk;
       const tx = -Math.sin(th), tz = Math.cos(th), pitch = (r() - 0.5) * 0.7;
       let c0, c1, c2;
       if (r() < 0.75) { const f = r(); c0 = mix(TW0[0], TW1[0], f); c1 = mix(TW0[1], TW1[1], f); c2 = mix(TW0[2], TW1[2], f); }
       else { const f = 0.8 + 0.3 * r(); c0 = DGR[0] * f; c1 = DGR[1] * f; c2 = DGR[2] * f; }
-      n = putTwig(st, n, Math.cos(th) * rr, y, Math.sin(th) * rr, tx, pitch, tz, (0.28 + 0.3 * r()) * k, (0.011 + 0.01 * r()) * tw, c0, c1, c2);
+      n = putTwig(st, n, Math.cos(th) * rr, y, Math.sin(th) * rr, tx, pitch, tz, (0.22 + 0.24 * r()) * k, (0.011 + 0.01 * r()) * tw, c0, c1, c2);
     }
     for (let j = 0; j < 40; j++) {
-      const th = r() * TAU, rr = mix(RinW * 0.9, RoutW, r()), y = (0.12 + 0.18 * r()) * yk;
+      const th = r() * TAU, rr = mix(RinW * 0.9, 0.9 * RoutW, r()), y = (0.12 + 0.18 * r()) * yk;
       const f = 0.85 + 0.3 * r();
-      n = putTwig(st, n, Math.cos(th) * rr, y, Math.sin(th) * rr, -Math.sin(th) + (r() - 0.5), 0.3 * (r() - 0.5), Math.cos(th) + (r() - 0.5), (0.35 + 0.3 * r()) * k, 0.005 * tw, DGR[0] * f, DGR[1] * f, DGR[2] * f);
+      n = putTwig(st, n, Math.cos(th) * rr, y, Math.sin(th) * rr, -Math.sin(th) + (r() - 0.5), 0.3 * (r() - 0.5), Math.cos(th) + (r() - 0.5), (0.26 + 0.22 * r()) * k, 0.005 * tw, DGR[0] * f, DGR[1] * f, DGR[2] * f);
     }
     for (let j = 0; j < 22; j++) {
-      const th = r() * TAU, rr = RoutW * (0.85 + 0.1 * r()), y = (0.08 + 0.2 * r()) * yk;
+      const th = r() * TAU, rr = RoutW * (0.8 + 0.1 * r()), y = (0.08 + 0.2 * r()) * yk;
       const f = r();
-      n = putTwig(st, n, Math.cos(th) * (rr + 0.08), y + 0.03, Math.sin(th) * (rr + 0.08), Math.cos(th) + (r() - 0.5) * 0.8, 0.25 + 0.4 * r(), Math.sin(th) + (r() - 0.5) * 0.8, (0.18 + 0.2 * r()) * k, 0.008 * tw,
+      n = putTwig(st, n, Math.cos(th) * (rr + 0.04), y + 0.03, Math.sin(th) * (rr + 0.04), Math.cos(th) + (r() - 0.5) * 0.8, 0.25 + 0.4 * r(), Math.sin(th) + (r() - 0.5) * 0.8, (0.14 + 0.16 * r()) * k, 0.008 * tw,
         mix(TW0[0], TW1[0], f), mix(TW0[1], TW1[1], f), mix(TW0[2], TW1[2], f));
     }
     st.twigN = n; st.twigV++;
@@ -692,12 +694,12 @@
   function voiceStep(st, how) {
     const p = how.mic ? how.pitch : -1;
     if (p >= 0) {
-      if (st.pitchFor < PITCH_ONSET - 1e-9) { st.pitch = (st.pitch * st.pitchFor + p * STEP) / (st.pitchFor + STEP); st.fine = st.pitch; st.pitchFor += STEP; }
-      else { st.pitch = follow(st.pitch, p, PITCH_RATE, PITCH_RATE); st.fine = follow(st.fine, p, FINE_RATE, FINE_RATE); }
+      if (st.pitchFor < PITCH_ONSET - 1e-9) { st.pitch = (st.pitch * st.pitchFor + p * STEP) / (st.pitchFor + STEP); st.fine = st.drone = st.pitch; st.pitchFor += STEP; }
+      else { st.pitch = follow(st.pitch, p, PITCH_RATE, PITCH_RATE); st.fine = follow(st.fine, p, FINE_RATE, FINE_RATE); st.drone = follow(st.drone, p, DRONE_RATE, DRONE_RATE); }
       st.sinceVoice = 0;
     } else st.sinceVoice += STEP;
     // (a long silence forgets the voice: the next one is weighed over its first 0.1 s and placed directly)
-    if (st.sinceVoice > PITCH_REST[0]) { st.pitch = follow(st.pitch, 0.5, PITCH_REST[1], PITCH_REST[1]); st.fine = follow(st.fine, st.pitch, 2, 2); st.pitchFor = 0; }
+    if (st.sinceVoice > PITCH_REST[0]) { st.pitch = follow(st.pitch, 0.5, PITCH_REST[1], PITCH_REST[1]); st.fine = follow(st.fine, st.pitch, 2, 2); st.drone = st.fine; st.pitchFor = 0; }
     if (how.mic && (how.told === undefined ? how.pitch >= 0 : how.told)) st.clear = follow(st.clear, how.clear, CLEAR_RATE[0], CLEAR_RATE[1]);
     else if (!how.mic) st.clear = settle(follow(st.clear, 0, CLEAR_RATE[1], CLEAR_RATE[1]));
     st.voiceK = sstep(EVEN[0], EVEN[1], st.clear);
@@ -788,9 +790,10 @@
     }
     return st.home;
   }
-  // The bend a cell is written with, from its fine pitch (the mean over the cell) against the course's pitch, in courses of nc.
-  function bendOf(fine, pitch, nc) {
-    const d = (fine - pitch) * COURSE_OF[1] * (nc - 1) / 6, a = Math.abs(d);
+  // The bend a cell is written with, from its fine pitch (the mean over the cell) against the voice's drone, in courses of seven (so the
+  // small page's five courses bend as far for the same voice), as a share of the page's own course.
+  function bendOf(fine, pitch) {
+    const d = (fine - pitch) * COURSE_OF[1], a = Math.abs(d);
     return BEND[0] * Math.sign(d) * clamp((a - BEND[1]) / (BEND[2] - BEND[1]), 0, 1);
   }
   // One step of the carriage and the pen: the course the pitch holds, the collar and the tip, the pen down or lifted, and the cell the pen
@@ -860,7 +863,7 @@
     if (st.accBeat > 0 && music) w = Math.min(1, w + BEAT_BOLD);
     let bend = 0;
     if (idle) bend = BEND[0] * IDLE[1] * Math.sin(TAU * t / IDLE[2]);
-    else if (st.accFineN > 0 && st.voiceK > 0.5 && !music) bend = bendOf(st.accFine / st.accFineN, st.pitch, nc);
+    else if (st.accFineN > 0 && st.voiceK > 0.5 && !music) bend = bendOf(st.accFine / st.accFineN, st.drone);
     if (motif === 3) { lo = 0.75; mi = 0.65; hi = 0.6; w = 1; bend = 0; }
     const cool = COOL[0] + COOL[1] * sstep(COOL[2], COOL[3], st.level);
     const stamp = phase(t, 1000);
@@ -894,13 +897,16 @@
     DIPS[2] = 1;
     return DIPS;
   }
+  // How long ago a cell was written, from its stamp (both phases of 1000 s; the stamp is kept as a 32-bit float, so one written now can read a
+  // hair after now: that is now, not 1000 s ago).
+  function ageOf(now, stamp) { const a = ((now - stamp) % 1000 + 1000) % 1000; return a > 999 ? 0 : a; }
   // The wear: once a second, a cell older than WEAR[1] (it wore away in the shader over the 20 s before) is cleared.
   function wearStep(st) {
     if (Math.floor(st.clock) === Math.floor(st.clock - STEP)) return;
     const now = phase(st.clock, 1000), D = st.DATA;
     for (let c = 0; c < st.nc; c++) for (let i = 0; i < st.ncell; i++) {
       const o = at(st.hero, c, i, 2);
-      if (D[o] > 0) { const age = ((now - D[o + 3]) % 1000 + 1000) % 1000; if (age > WEAR[1] + 1) { D[o] = 0; markRow(st, st.hero * MAXC + c); } }
+      if (D[o] > 0) { const age = ageOf(now, D[o + 3]); if (age > WEAR[1] + 1) { D[o] = 0; markRow(st, st.hero * MAXC + c); } }
     }
   }
 
@@ -985,7 +991,7 @@
     st.gleamX = gf >= 0 && gf < 1 ? -1.6 + 3.2 * gf : -3;
     st.gleam = gf >= 0 && gf < 1 ? Math.sin(Math.PI * gf) : 0;
     // the finished egg to the nest; the nest makes room, the oldest sinks into the lining
-    if (since >= T.HOLD1 && !st.flown) { st.flown = 1; st.flying = st.hero; st.kind[st.hero] = 3; st.flyPhi = st.phi; makeRoom(st); }
+    if (since >= T.HOLD1 && !st.flown) { st.flown = 1; st.flying = st.hero; st.kind[st.hero] = 3; st.slotStyle[st.hero] = st.style; st.flyPhi = st.phi; makeRoom(st); }
     // a fresh ivory egg lowered into the ring
     if (since >= T.FRESH0 && !st.freshDone) {
       const slot = freeSlot(st);
@@ -1019,7 +1025,6 @@
   function landFlight(st) {
     const slot = st.flying; st.flying = -1;
     st.kind[slot] = st.nestN === 0 ? 5 : 2;
-    st.slotStyle[slot] = st.style;
     seatOf(st, 0, SEAT);
     st.neSeat[slot] = 0; st.neX[slot] = st.neFx[slot] = SEAT[0]; st.neY[slot] = st.neFy[slot] = SEAT[1]; st.neZ[slot] = st.neFz[slot] = SEAT[2]; st.neYaw[slot] = st.neFyaw[slot] = SEAT[3];
     st.neSpin[slot] = st.flyPhi + (T.FLY1 - T.HOLD1) * TAU / HOLD_TURN - SEAT[3];
@@ -1356,7 +1361,8 @@
       qSlerp(Q1, Q2, Q3, sstep(0.1, 0.95, f));
       compose(out.eggM, 16 * n, Q1, sc, sc, sc, x, y, z);
       out.flyAt[0] = x; out.flyAt[1] = y; out.flyAt[2] = z;
-      setEgg(out, n++, st.flying, st.ground[st.flying], st.style, 4, -1, 0, 0, 2, -1, 1, 0, -3, -99, 0, 1, 0, st.style, 1);
+      const fs = st.slotStyle[st.flying] >= 0 ? st.slotStyle[st.flying] : st.style;
+      setEgg(out, n++, st.flying, st.ground[st.flying], fs, 4, -1, 0, 0, 2, -1, 1, 0, -3, -99, 0, 1, 0, fs, 1);
     }
     // the fresh egg, lowered into the ring from just above it, fading in
     if (st.fresh >= 0) {
@@ -1532,7 +1538,7 @@
     uniform float uNC, uNCell, uCellDur, uClock, uSmall, uPhase, uRelief, uMinPx;
     uniform vec3 uDye[4]; uniform vec3 uGround[4]; uniform vec3 uEdgeK, uWaxC, uAmberC, uMeltC;
     varying vec3 vLoc; varying vec4 vA, vB, vC, vD, vE; varying vec3 vWorld, vCenter; varying float vScale;
-    float gH = 0.0, gRough = 0.5, gEnv = 1.0, gLimb = 0.0, gEdge = 0.0, gCut = 0.0; vec3 gEmit = vec3(0.0);
+    float gH = 0.0, gRough = 0.5, gEnv = 1.0, gLimb = 0.0, gEdge = 0.0, gCut = 0.0, gWet = 0.0; vec3 gEmit = vec3(0.0);
     vec4 cellAt(int slot, int c, int i, int j) { int n = int(uNCell + 0.5); i = ((i % n) + n) % n; return texelFetch(uData, ivec2(i * 4 + j, slot * ${MAXC} + c), 0); }
     float cv(float d, float aa) { return 1.0 - smoothstep(-aa, aa, d); }
     float sdSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
@@ -1571,7 +1577,7 @@
       if (t2.x <= 0.0) return 0.0;
       int m = motifOf(t2, style); stg = stageOf(t2);
       vec4 t3 = cellAt(slot, c, i, 3);
-      float age = mod(uClock - t2.w + 1000.0, 1000.0);
+      float age = mod(uClock - t2.w + 1000.0, 1000.0); if (age > 999.0) age = 0.0;
       glow = live * (1.0 - smoothstep(0.0, t3.x, age));
       float wear = live * smoothstep(${glf(WEAR[0])}, ${glf(WEAR[1])}, age);
       vec4 tl = cellAt(slot, c, i - 1, 2), tr = cellAt(slot, c, i + 1, 2);
@@ -1770,15 +1776,16 @@
       em += vec3(1.0, 0.96, 0.88) * exp(-pow((gx - vC.w) / 0.17, 2.0)) * vC.z * ndv * 0.45;
       em += shell * 0.035 * (1.0 - rev);
       // a dark ground's edge: the varnish (or the wet dye) catching the pale sky at grazing angles, in a band just inside the outline, so a
-      // dark egg keeps its outline over a dark page; the outline's very last rows are drawn down, so it keeps one over a light page too
-      float band = smoothstep(0.45, 0.85, e) * (1.0 - 0.6 * smoothstep(0.9, 0.99, e));
+      // dark egg keeps its outline over a dark page; the outline's very last rows are drawn down and no highlight is let onto them, so it
+      // keeps one over a light page too (the wet dye's reflection is held down a little, so its sheen does not melt into a light page)
+      float band = smoothstep(0.4, 0.78, e) * (1.0 - 0.9 * smoothstep(0.84, 0.95, e));
       em += vec3(0.4, 0.46, 0.54) * band * darkG * (1.0 - 0.35 * wax * (1.0 - rev)) * mix(0.3, 0.45, uSmall);
-      em += vec3(0.5, 0.55, 0.62) * band * darkG * vB.z * wet * 0.45;
+      gWet = wet * darkG;
       gEmit = em;
       // a pale shell's outline: its lit limb drawn down after lighting, so it keeps an edge over a light page
       gLimb = smoothstep(0.45, 0.9, e) * (1.0 - darkG);
-      gEdge = smoothstep(0.9, 0.99, e) * darkG;
-      gCut = smoothstep(0.84, 0.96, e) * darkG;
+      gEdge = smoothstep(0.86, 0.97, e) * darkG;
+      gCut = smoothstep(0.8, 0.95, e) * darkG;
     }`;
   // Turned ash: long streaks of grain that turn with the wood.
   const WOOD_COLOR = `
@@ -1920,6 +1927,7 @@
         if (o.normal) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.normal);
         if (o.emissive) fs = fs.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.emissive);
         if (o.lightsMaps) fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + o.lightsMaps);
+        if (o.lightsEnd) fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + o.lightsEnd);
         if (o.opaque) fs = fs.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + o.opaque);
         fs = fs.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= canvasMask(gl_FragCoord.xy);');
         sh.vertexShader = vs; sh.fragmentShader = fs;
@@ -2081,8 +2089,9 @@
         rough: 'roughnessFactor = gRough;',
         normal: 'normal = waxBump(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)), faceDirection);',
         emissive: 'totalEmissiveRadiance += gEmit;',
-        lightsMaps: 'radiance *= mix(0.3, 1.0, gEnv) * (1.0 - 0.85 * gCut);',
-        opaque: 'gl_FragColor.rgb *= (1.0 - 0.72 * gLimb * smoothstep(0.1, 0.32, dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - 0.5 * gEdge);',
+        lightsMaps: 'radiance *= mix(0.3, 1.0, gEnv) * (1.0 - 0.9 * gCut) * (1.0 - 0.45 * gWet);',
+        lightsEnd: 'reflectedLight.directSpecular *= 1.0 - 0.9 * gCut;',
+        opaque: 'gl_FragColor.rgb *= (1.0 - 0.72 * gLimb * smoothstep(0.1, 0.32, dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - 0.8 * gEdge);',
       }));
       const eggGeo = k.keep(lathe(eggProfile(), 112));
       eggAttr = {};
