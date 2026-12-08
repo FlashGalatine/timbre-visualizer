@@ -254,7 +254,8 @@
   const WARM_BAND = lin(hex(0xffd9a0));
 
   // ── The field, made from a seed ─────────────────────────────────────────────
-  function createField(seed) {
+  // Laid out for the 1920 page, unless `unlaid` (the scene lays it out once, for the page it finds itself on).
+  function createField(seed, unlaid) {
     const f64 = (n) => new Float64Array(n);
     const fd = {
       seed, rand: 0, clock: 0, left: 0, n: 0, small: 0, laid: 0, aspect: ASPECTS[0],
@@ -289,7 +290,7 @@
       potGlow: 0, pool: 0, luck: -1, lucks: 0, luckK: 0, spilled: 0, spillWant: 0, coinsOut: 0, hopping: 0, footK: 0, draw: 1, full: 0,
       front: 99, back: -99, sunFront: 99, sunAhead: 1, sunBand: 0, squallK: 0, showerL: -9, showerR: 9, sinkSet: 0, restarts: 0, resumes: 0,
     };
-    lay(fd);
+    if (!unlaid) lay(fd);
     return fd;
   }
   // The field laid again whole, as it was made (for the page it was last laid out for).
@@ -480,7 +481,7 @@
       fd.edgeA[i] = alphaOf(u, v);
       fd.grow[i] = fd.density >= fd.thr[i] ? 1 : 0; fd.tx[i] = fd.tz[i] = fd.vx[i] = fd.vz[i] = 0; fd.fold[i] = DOZE[2]; fd.tw[i] = 0; fd.twAt[i] = 0;
     }
-    // the hidden four-leaf plants: one in each FOUR_LEAF of the carpet, taken in the order it grows in (so 2 at Shamrock density 50, 5 at 100)
+    // the hidden four-leaf plants: one in each FOUR_LEAF of the carpet, taken in the order it grows in (so 2 at Shamrock density 50, 4 at 100)
     const carpet = [];
     for (let i = 0; i < np; i++) if (fd.pkind[i] === 0 && fd.thr[i] >= 1 && fd.thr[i] < 88) carpet.push(i);
     carpet.sort((a, b) => fd.thr[a] - fd.thr[b]);
@@ -1482,7 +1483,9 @@
       p.x += p.y * uSlant;
       float col = floor(p.x), fx = fract(p.x);
       float r1 = hash12(vec2(col, 3.1)), r2 = hash12(vec2(col, 7.7));
-      float y = p.y / (5.0 + 4.0 * r1) + uPhase * (9.0 + 3.0 * r2) + r2 * 13.0;
+      // each column's speed held to a hundredth, so that in the 100 s the phase runs it moves a whole number of dashes: the wrap is unseen
+      float sp = floor((9.0 + 3.0 * r2) * 100.0 + 0.5) / 100.0;
+      float y = p.y / (5.0 + 4.0 * r1) + uPhase * sp + r2 * 13.0;
       float seg = fract(y);
       float on = smoothstep(0.0, 0.06, seg) * smoothstep(0.66, 0.52, seg);
       return on * (1.0 - smoothstep(0.16, 0.44, abs(fx - 0.5)));
@@ -1594,7 +1597,7 @@
       const v = typeof perViz !== 'undefined' && perViz[ID];
       return v && typeof v[name] === 'number' ? v[name] : otherwise;
     };
-    const day = createField(SEED);
+    const day = createField(SEED, true);   // laid out once, in build(), for the page it is on
     const sent = createSheet();
     const stubs = Array.from({ length: 4 }, () => ({ cx: 500, cy: 500 }));
     const bands = new Float64Array(VOICES);
@@ -1739,7 +1742,7 @@
         uRainC: { value: V3(RAIN_C) }, uBowStreakA: { value: LOOK.streakA }, uGlowK: { value: LOOK.glow }, uSatBoost: { value: 1 },
         uVeilA: { value: LOOK.veilA }, uVeilPow: { value: LOOK.veilPow }, uPhase: { value: 0 }, uHatchPx: { value: 3.5 }, uSlant: { value: Math.tan(SLANT) }, uShowerL: { value: -9 }, uShowerR: { value: 9 },
         uSun: { value: new THREE.Vector3(99, 1, 0) }, uWarm: { value: V3([1.55, 1.28, 0.85]) },
-        uWetC: { value: V3(lin(hex(0x3c3c3a))) }, uKeyDir: { value: new THREE.Vector3(...KEY_DIR).normalize() }, uKeyI: { value: 1 }, uTime: { value: 0 }, uSparkle: { value: 0 },
+        uWetC: { value: V3(lin(hex(0x3c3c3a))) }, uKeyDir: { value: new THREE.Vector3(...KEY_DIR).normalize() }, uKeyI: { value: 1 }, uSparkle: { value: 0 },
         uPool: { value: 0 }, uPotGlow: { value: 0 }, uLuckC: { value: V3(lin([255, 214, 120])) }, uDewBow: { value: new THREE.Vector4(0, 0, 0, 0) },
       };
       const shader = (vertexShader, fragmentShader, extra) => k.keep(new THREE.ShaderMaterial(Object.assign({ vertexShader, fragmentShader, uniforms: U }, extra)));
@@ -2059,7 +2062,7 @@
       for (let i = 0; i <= VOICES; i++) U.uStopE.value[i] = sent.stopE[i];
       U.uSatBoost.value = sent.satBoost;
       U.uShowerL.value = day.stage !== NONE ? day.showerL : -9; U.uShowerR.value = day.stage !== NONE ? day.showerR : 9;
-      U.uPhase.value = TimbreScene.phase(sent.phase, 100); U.uTime.value = TimbreScene.phase(sent.time, 1000); U.uSparkle.value = sent.sparkle;
+      U.uPhase.value = TimbreScene.phase(sent.phase, 100); U.uSparkle.value = sent.sparkle;
       U.uRainC.value.set(sent.rainC[0], sent.rainC[1], sent.rainC[2]);
       // the light
       key.color.setRGB(sent.keyC[0], sent.keyC[1], sent.keyC[2]); key.intensity = sent.keyI; U.uKeyI.value = sent.key;

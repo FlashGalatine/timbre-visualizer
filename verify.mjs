@@ -15939,7 +15939,7 @@ await import('./overlay/shamrocks.js');
       'the wall: ' + big.stones + ' hand-laid stones on the 1920 page (' + kb[S.COURSED] + ' in four courses and the squat stone at the right end, ' + kb[S.COPE] + ' cope stones on edge, the dark hearting behind), ' + small.stones + ' larger ones on the small page in three courses (' + ks[S.COPE] + ' cope stones); every one along the wall, 3.9 long and 0.5 high');
     const atD = (d, small2) => { const fd = mk(how({ density: d }), small2); let n = 0, four = 0, heads = 0; for (let i = 0; i < fd.plants; i++) if (fd.grow[i] > 0) { n++; if (fd.pkind[i] === 1) four++; } for (let j = 0; j < fd.heads; j++) if (fd.hdGrow[j] > 0) heads++; return [n, heads, four]; };
     const g = [0, 25, 50, 75, 100].map((d) => atD(d, false)), gs = [0, 50, 100].map((d) => atD(d, true));
-    ok(g[0][0] >= 18 && g[0][0] <= 30 && g[0][1] === 0 && g[2][0] >= 650 && g[2][0] <= 800 && g[2][1] === 40 + (g[2][1] - 40) && g[2][1] >= 38 && g[2][1] <= 42 && g[2][2] >= 2 && g[2][2] <= 3 && g[4][0] >= 1400 && g[4][0] <= 1600 && g[4][1] === 100 && g.every((x, i) => i === 0 || x[0] > g[i - 1][0])
+    ok(g[0][0] >= 18 && g[0][0] <= 30 && g[0][1] === 0 && g[2][0] >= 650 && g[2][0] <= 800 && g[2][1] >= 38 && g[2][1] <= 42 && g[2][2] >= 2 && g[2][2] <= 3 && g[4][0] >= 1400 && g[4][0] <= 1600 && g[4][1] === 100 && g.every((x, i) => i === 0 || x[0] > g[i - 1][0])
       && gs[0][0] >= 12 && gs[2][0] >= 0.25 * g[4][0] && gs[2][0] <= 0.36 * g[4][0] && gs[2][1] === 34 && pb.wall === 0 && pb.pot === 0 && pb.out === 0 && ps.wall === 0 && ps.pot === 0 && ps.out === 0,
       'Shamrock density is how much clover grows: ' + g.map((x) => x[0]).join(', ') + ' plants at 0, 25, 50, 75 and 100 (the fringe along the wall\'s foot and round the pot at 0, with no heads), ' + g.map((x) => x[1]).join(', ') + ' clover heads, ' + g.map((x) => x[2]).join(', ') + ' hidden four-leaf plants; a third as many on the small page (' + gs.map((x) => x[0]).join(', ') + ' at 0, 50, 100, 34 heads); none in the wall, the pot or off the strip');
     const luckOk = (fd) => Array.from(fd.luckC).every((i) => fd.pkind[i] === 2 && fd.thr[i] === 0 && fd.pz[i] > S.POT[1] && Math.hypot(fd.px[i] - S.POT[0], fd.pz[i] - S.POT[1]) < S.POT_R * fd.potK + 0.3);
@@ -16161,7 +16161,7 @@ await import('./overlay/shamrocks.js');
         const def = S.definition(), kit = { THREE: anything(), camera: anything(), scene: anything(), keep: (x) => x, addLight: (x) => x, orbit: 0 }, bins = new Uint8Array(32);
         globalThis.micActive = true; globalThis.cfgIdleAnim = true; globalThis.frequencies = bins; globalThis.micPeak = 0.05;
         def.build(kit);
-        let now = 100000; const log = {};
+        let now = 100000; const log = { laid: def.debug().day.laid };
         const frame = (f, peakAt = []) => {
           const sec = f / fps, syl = Math.floor(sec / 0.3), on = sec - 0.3 * syl < 0.2, beat = on && Math.floor((f - 1) / fps / 0.3) !== syl;
           for (let i = 0; i < 32; i++) bins[i] = on && i >= 2 && i <= 25 ? 100 + ((syl * 37 + i * 13) % 100) : 10;
@@ -16194,7 +16194,7 @@ await import('./overlay/shamrocks.js');
         for (; f < 45 * fps; f++) frame(f, peaks);
         const d8 = def.debug(); log.back = { time: d8.time - d7.time, resumes: d8.resumes, stage: d8.stage, place: d8.place.join() };
         const sn = d8.sent; log.finite = finite(sn);
-        cases.push({ fps, log, ok: log.talk.bow > 0.6 && log.talk.showers === 0 && log.talk.rain > 150 && log.after.showers === 1 && log.after.resumes === 1 && log.after.stage === 'none' && log.thin.shown === 26 && log.thin.looks === 0
+        cases.push({ fps, log, ok: log.laid === 1 && log.talk.bow > 0.6 && log.talk.showers === 0 && log.talk.rain > 150 && log.after.showers === 1 && log.after.resumes === 1 && log.after.stage === 'none' && log.thin.shown === 26 && log.thin.looks === 0
           && log.never.heard === 0 && log.never.showers === 1 && log.soft.showers === 2 && log.soft.stage !== 'none' && log.idle.time > 1.9 && log.idle.stage !== 'none'
           && log.stopped.time === 0 && log.stopped.steps === 0 && log.stopped.stage === log.idle.stage && log.stopped.orbit && log.back.time > 10.9 && log.back.resumes === 2 && log.back.stage === 'none' && log.back.place === '0.1,-0.2,0.8' && log.finite });
       } catch (e) { cases.push({ fps, ok: false, err: String((e && e.stack) || e).slice(0, 300) }); }
@@ -16203,7 +16203,7 @@ await import('./overlay/shamrocks.js');
     }
     const wrong = cases.filter((c) => !c.ok);
     ok(cases.length === 5 && wrong.length === 0 && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
-      'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 48, 60, 144 and 165 frames a second: a pop as the mic opens is not heard; talking raises the bow and the shower; a thump 6 s in brings the one sun-shower and it plays out; Shamrock density 0 leaves the fringe\'s 26 plants; Shower sensitivity 0 hears no thump, 100 a peak of 0.6; with the mic off and Idle animation on the field goes on, the set piece playing out; with Idle animation off too it stops as it is (the camera too), and on again it goes on; Scene placement reaches the bow'
+      'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 48, 60, 144 and 165 frames a second: the field is laid out once as the scene starts, for the page it is on; a pop as the mic opens is not heard; talking raises the bow and the shower; a thump 6 s in brings the one sun-shower and it plays out; Shamrock density 0 leaves the fringe\'s 26 plants; Shower sensitivity 0 hears no thump, 100 a peak of 0.6; with the mic off and Idle animation on the field goes on, the set piece playing out; with Idle animation off too it stops as it is (the camera too), and on again it goes on; Scene placement reaches the bow'
         + (wrong.length ? '; wrong at ' + wrong.map((c) => c.fps + ' fps' + (c.err ? ' (threw: ' + c.err + ')' : ' ' + JSON.stringify(c.log))).join('; ') : ''));
   }
 
@@ -16236,6 +16236,15 @@ await import('./overlay/shamrocks.js');
     const mine = readers.filter((r) => r.effects.includes('st-patricks-shamrocks'));
     ok(mine.length === 8 && mine.every((r) => r.group === 15 && r.limit === undefined) && !readers.some((r) => r.group === 5 && r.effects.includes('st-patricks-shamrocks')) && !/(?<![.\w])slices(\.length|\[)|bandAverage/.test(mod) && !/Math\.random|Date\.now|performance\.now/.test(mod.split('function definition()')[0]),
       'the old 2D effect is out of the slice readers: the scene hears the log bands, its eight stops a reader group of their own (15) with no limit, and its arithmetic reads no clock and no Math.random');
+    // time reaches the shaders only as the phase wrapped at 100 s, and only the veil's rain hatch reads it: each column of the hatch moves
+    // a whole number of its dashes in 100 s (its speed held to a hundredth), so the wrap cannot be seen
+    const veilSrc = (/const VEIL_FRAG = `([\s\S]*?)`;/.exec(mod) || [])[1] || '', glsl = [...mod.matchAll(/const \w+ = `([\s\S]*?)`;/g)].map((m) => m[1]).join('\n');
+    const spM = /float sp = floor\(\((\d+\.\d+) \+ (\d+\.\d+) \* r2\) \* (\d+\.\d+) \+ 0\.5\) \/ (\d+\.\d+);/.exec(veilSrc);
+    const phaseUses = (glsl.match(/uPhase(?! *[,;])[^\n;]*/g) || []).map((u) => u.trim());
+    let whole = !!spM;
+    for (let k = 0; spM && k <= 1000; k++) { const r2 = k / 1000, sp = Math.floor((+spM[1] + +spM[2] * r2) * +spM[3] + 0.5) / +spM[4]; if (Math.abs(100 * sp - Math.round(100 * sp)) > 1e-9) whole = false; }
+    ok(whole && phaseUses.length === 1 && /^uPhase \* sp \+ /.test(phaseUses[0]) && !/uTime/.test(glsl) && /U\.uPhase\.value = TimbreScene\.phase\(sent\.phase, 100\)/.test(mod) && /out\.phase = t % 100;/.test(mod),
+      'time reaches the shaders only as a phase wrapped at 100 s, read by the veil\'s rain hatch alone, each of whose columns moves a whole number of its dashes in 100 s (its speed held to a hundredth), so the wrap is never seen (' + (spM ? spM[0] : 'no such speed') + ')');
     const V0 = globalThis.TimbreShamrocks, had = 'window' in globalThis, w0 = globalThis.window, heard = [];
     globalThis.window = { addEventListener: (type, fn) => heard.push([type, fn]) };
     let SP = null;
