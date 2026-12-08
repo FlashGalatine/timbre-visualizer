@@ -106,8 +106,8 @@ reads it into a sheet. Every peak goes through the real `TimbreHelix.createShatt
   stay level (0.000 and 0.025).
 - On the small page the nest's front and the moss's grass reached the canvas's fade at the foot (52
   to 62 pixels lit in its outer 3 px every frame); the frame is now 2.85 high round y 0.83 on both
-  pages, the nest 0.13 further back and narrower at ten eggs, its twigs shorter and above the moss,
-  the hazel's tips lower.
+  pages, the nest 0.2 further back (at z 0.15, not 0.35) and narrower at ten eggs, its twigs shorter
+  and above the moss, the hazel's tips lower.
 - The wet dark egg's sheen and the finished egg's varnish lit their very edge, so over grey 217 the
   outline came to 8.2 and 6.3 (CIE76 dE, least of twenty rows); a dark egg's last rows are now drawn
   down and kept free of the lights' and the sky's highlights, and the wet reflection is held down a

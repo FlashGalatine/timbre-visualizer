@@ -3912,20 +3912,28 @@ Valentine's Day. It offers:
   texels, never the whole texture. The course a pitch asks for is round((pitch - 0.1) x 7.5) of
   seven, the same share of five (`courseOf`), held by the kit's rule (`heldPlace`, 0.4 past an
   edge); the collar glides there on a damped spring (3 Hz, damping ratio 0.6, `COLLAR`) and the pen
-  lifts while it travels. A voice is placed after 1 s of it (`PLACE_AFTER`) and writes a turn in its
-  home course, then the courses next to it in turn (`BELTS`). The motif (`scoreOf`): low runs lead a
+  lifts while it travels, writing nothing. A voice is placed after 1 s of it (`PLACE_AFTER`) and writes
+  a turn in its home course, then a turn in the course beside it on the side of it the pitch sits on,
+  and back (`beltCourse`), so the arm is never more than a course from where the pitch asks and a
+  higher voice's arm never under a lower one's, however long the talk. The motif (`scoreOf`): low runs lead a
   band of lozenges, mid runs wolf's teeth, high runs wheat ears; it lasts at least 0.5 s and changes
   only at a gap or after 1.5 s (`MOTIF`). The ornament is 0.35 of its course quiet and 0.92 loud
   (`HEIGHT`, `heightOf`). The belt's bend (`bendOf`) is the fine pitch's departure from the drone,
   in courses of seven, past 0.12 of a course and in full at 0.35, up to a quarter course either way
-  (`BEND`), the ornament's height giving way to it. Music (the kit's clearness under 0.25) writes one
-  level belt in the middle course, a beat 0.25 bolder (`BEAT_BOLD`). Every 16 s of writing the egg
+  (`BEND`), the ornament's height giving way to it. Music (a sound whose clearness, as followed, is
+  under about 0.43, where the kit's clearness counts it half a voice) writes one level belt in the
+  middle course, a beat 0.25 bolder (`BEAT_BOLD`). Every 16 s of writing the egg
   is dipped a stage (`DIP_EVERY`, `DIP`: a waterline climbing in 1.0 s, its film draining in 0.6 s),
-  ivory, yellow, orange, madder red, holding at red. A cell more than 180 s old wears away by 200 s
-  (`WEAR`). With the mic off and Idle animation on the pen writes an endless line half a turn in each
+  ivory, yellow, orange, madder red, holding at red; each cell keeps the stage it was written in. A
+  cell more than 180 s old wears away by 200 s (`WEAR`), by its egg's own clock: at a knock the wear
+  is held as it is, and the finished egg keeps it. With the mic off and Idle animation on the pen writes an endless line half a turn in each
   course in turn (`IDLE`). Measured under Node on made-up voices: 150 Hz writes all of its first
-  12 s in course 2 and 220 Hz in course 5, the arm 0.49 higher; a lively voice's belt bends 0.148 of
-  a course on the mean, a monotone's none, one jittering 0.04 from syllable to syllable 0.025.
+  12 s in course 2 and 220 Hz in course 5, the arm 0.49 higher, and in three minutes courses 2 and 3
+  against 4 and 5; a lively voice's belt bends 0.148 of a course on the mean, a monotone's none, one
+  jittering 0.04 from syllable to syllable 0.025. The bead (`BEAD`) is the level followed twice over,
+  up at 3 a second and down at 1.5, from 0.25 in silence to 1 loud (63% of the way in 0.72 s), so no
+  syllable, kick or beat pulses its light; the fresh trail cools over 0.8 s written quietly to 1.6 s
+  loud (`COOL`); the key light goes from 0.8 to 1.25 with the kit's slow level.
 - **The set piece.** `thump(st)` brings the reveal (`reveal`), or while it is on or in the 10 s after
   (`REST`) an accent (`accent`, at most one each 1.5 s and six to a set piece and its rest:
   `ACCENT`). From the knock (`T`): the lathe stops in 0.15 s; the last dip in the knock's ground
@@ -3936,17 +3944,24 @@ Valentine's Day. It offers:
   varnish's one gleam 5.8 to 6.4 s; the finished egg goes to the nest 7.0 to 8.2 s; a fresh egg is
   lowered into the ring 7.6 to 8.8 s from 0.45 above, fading in over its first 45% (`FRESH_FALL`); a
   new bead gathers 8.2 to 8.8 s; the voice is answered again at 9.1 s. At every height of the shell
-  the dip's darkening comes at least 1.32 s before the melt's brightening, and the glisten 1.71 s
-  before the gleam (measured under Node). `heedMachine` is Valentine's: no peak is heard in the first
+  the dip's darkening comes at least 1.32 s before the melt's brightening, and the glisten 1.72 s
+  before the gleam (read from the scene as it steps, under Node). An accent in the rest stamps a
+  rosette sized by the voice's low, mid and high shares, with one press of the bead; one the pen has
+  not written 2 s after (`STAMP_FOR`), or at a reveal, is let go. `heedMachine` is Valentine's: no peak is heard in the first
   0.4 s the mic is on (`MIC_REARM`).
 - **The nest, the hare, the catkins.** Each nest egg rocks on its own spring (1.6 Hz, damping ratio
   0.15, `ROCK`); a beat kicks them by the low rows times the level, each after its own delay; a
-  strong low syllable hops one 0.06 to 0.12, at most one each 0.5 s (`HOP`). The seats (`seatsFor`)
+  strong low syllable hops one 0.06 to 0.12, at most one each 0.5 s (`HOP`). Every seat is kept
+  filled: one left empty while Egg count's lowered eggs still sink is filled once a slot is free. The seats (`seatsFor`)
   are relaxed in three dimensions, the top layer of a nest of more than five 1.6 radii higher, so no
   two eggs come nearer than 0.91 of two radii at their ends. The hare (`hareStep`, `hareHears`):
   ears in its form, a hop (at most one each 6 s, each 3 s at Bunny chance 100: `HOP_GAP`), sitting
-  up 1.5 s at Bunny chance 100 only (at most once each 10 s: `SIT`), the bolt at the knock in three
-  bounds of 0.4 s from 0.3 s (`BOLT`), back in the tuft at 7.6 s. Its body is one mesh worked out
+  up 1.5 s at Bunny chance 100 only (at most once each 10 s: `SIT`), darkened to 0.45 and rim-lit, the
+  bolt at the knock in three bounds of 0.4 s from 0.3 s (`BOLT`), gathering from wherever it was (in
+  its form, part way through a hop, sitting up), back in the tuft at 7.6 s with its ears at rest. The
+  long grass runs from its tuft along the bolt's way (`BOLT_PATH`), and the hare is not drawn under
+  its tops (`BOLT_GRASS`, a cut in its shader), so on the bolt only its back, ears and scut rise over
+  them; at Bunny chance 100 the third bound clears the grass, the whole hare seen. Its body is one mesh worked out
   from its pose each frame (`hareMesh`): a tube of elliptic sections swept along an 11-point spine
   from the rump to the nose, long spoon-shaped ears, forelegs, hind legs and a scut, posed from four
   key spines (`HARE_POSES`: alert, sit, gather, stretch); 324 points, 588 triangles. The catkins are
@@ -3957,29 +3972,33 @@ Valentine's Day. It offers:
   gleam; clip, live, fade and warmth; the style it fades from and how far), the rig, the bead and
   its halos, the melt's ring, the hare's points and normals, the catkins' matrices. The matrices are
   three.js's own arithmetic (`compose`, `qEuler`, `qUnit`, `qSlerp`), so the scene is dressed under
-  Node too. The shell is one shader on one lathe mesh, instanced for every egg: the four hands as
+  Node too. The eggs' shadow is three's depth material with each egg's fade and clip put on it, so the
+  fresh egg's shadow fades in with it. The shell is one shader on one lathe mesh, instanced for every egg: the four hands as
   signed-distance shapes from the texture, anti-aliased and raised as wax relief, never a stroke
   under 1.5 px (2 px on the small page: `MIN_PX`); on the small page stripes are 4 rings, ears 3
   grains, teeth solid, the rosette a bold drop flower, no ruling rings. Pattern style moved fades
   from one hand to the other over 0.6 s (`STYLE_FADE`). A pale shell's lit limb and a dark egg's
   last rows are drawn down, and a dark egg's edge is kept free of highlights, so every egg keeps its
-  outline over a dark page and a light one: measured in the render suite (CIE76 dE of the outline,
-  the least of twenty rows), the fresh ivory 22.0 over grey 30 and 28.2 over 217, the madder red
-  17.1 and 25.3, the wet dark egg of the knock 15.9 over 30 (30.9 over 217), the finished egg 16.1
-  over 217 (21.6 over 30). The scene asks the kit for no afterglow (`LINGER`), so Trail veil does not
+  outline over a dark page and a light one (while the varnish's gloss is part way the edge is kept
+  off the sky further in, and revealed lines darken toward a dark egg's outline): measured in the
+  render suite (CIE76 dE of the outline, the least of twenty rows), the fresh ivory 22.0 over grey 30
+  and 28.2 over 217, the madder red 14.2 and 25.1, the wet dark egg of the knock 16.4 over 30 (30.9
+  over 217), mid-melt 13.6 over 217, through the varnish's gloss 15.2, the finished egg 21.0 over 217
+  (21.6 over 30), eggs written for 36 s and 84 s 21.3 and 20.4 over 217. The scene asks the kit for no afterglow (`LINGER`), so Trail veil does not
   change it, and the palette does not recolour it.
 - **What each setting does.** Egg count: how many finished eggs lie in the nest (above); at 0 there
   is no nest and each finished egg is laid in the moss at the stand's foot, the one before sinking
-  away; moved while running, eggs rise out of or sink into the lining at 4 a second (`NEST_RATE`).
+  away; moved while running, eggs rise out of or sink into the lining at 4 a second (`NEST_RATE`; the
+  set piece's oldest egg sinks over 1.2 s, `NEST_SINK`), every seat kept filled.
   Pattern style: the hand the whole of the hero's writing is drawn in (the cells keep the voice, not
   drawn wax); a finished egg keeps the hand it was finished in. Bunny chance: no hare at 0; above it
-  the ears, the hops and the bolt; at 100 only, sitting up and the bolt's third bound clearing the
-  grass. Reveal sensitivity and Camera drift: above. The dock's labels for the kept three are the
+  the ears, the hops and the bolt (its back, ears and scut over the long grass); at 100 only, sitting
+  up and the bolt's third bound clearing the grass. Reveal sensitivity and Camera drift: above. The dock's labels for the kept three are the
   old effect's, with their keys and any saved values.
 - **The cost.** Measured in the render suite, the better of two passes with every setting at its
   heaviest (ten nest eggs, Bunny chance 100): script and whole frame talking, then script mean,
-  99th percentile and whole frame through the set piece, in ms: 1.07/2.17, then 1.03/1.40/2.08.
-  Every program is made on the first frame (17) and none after it.
+  99th percentile and whole frame through the set piece, in ms: 0.94/2.19, then 0.93/1.60/2.16.
+  Every program is made on the first frame (18) and none after it.
 
 ## When Streamer.bot is away (the `offline` class)
 

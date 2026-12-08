@@ -39,7 +39,8 @@ refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
   showing, and hazel catkins tremble at your s-sounds; the backdrop is your stream's own. A thump of
   the mic is the reveal: the egg is dipped dark, a ring of warmth melts the wax off from the top
   down so every line you wrote comes out in the colour it was written over, the egg is varnished,
-  laid in the nest, and a fresh egg is lowered onto the stand; the hare bolts and comes back. A
+  laid in the nest, and a fresh egg is lowered onto the stand; the hare bolts through the long grass,
+  only its back and ears showing over it, and comes back. A
   peak during that, or in the 10 s after, nudges the nest or stamps a small flower into the band
   instead; a peak in the first 0.4 s the mic is on is not heard. Nothing reaches the edge of the
   source, every egg keeps its outline over a bright backdrop as well as a dark one, the light never
