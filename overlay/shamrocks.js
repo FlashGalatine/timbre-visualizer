@@ -214,6 +214,7 @@
   const DOZE = [6, 4, 0.7, 0.05, 0.2];
   const IDLE_DOZE = 1;                     // with the mic off and Idle animation on, the clover starts to fold this long behind each light shower (a 9 s cycle leaves under 5 s of quiet)
   const WAKE = 0.6;                         // and open again over this long
+  const FOLD_UP = 0.75;                     // a leaflet folds no faster than this a second (the doze's own wave is at most about 0.57), so nothing folds the clover at once
   const FOUR_LEAF = 1 / 300;                // the share of plants with four leaflets, hidden among the rest
   const LUCK = { big: 1.5, small: 2.2, rise: 0.12, riseSmall: 0.19 };   // the luck sprig: this much larger on each page, rising this far
   const GRID = { x0: -3.2, z0: -1.6, cell: 0.1, nx: 64, nz: 32 };
@@ -290,7 +291,7 @@
       pu: f64(MAXP), edgeA: f64(MAXP), grow: f64(MAXP), tx: f64(MAXP), tz: f64(MAXP), vx: f64(MAXP), vz: f64(MAXP), fold: f64(MAXP), tw: f64(MAXP), twAt: f64(MAXP),
       heads: 0, hdPlant: new Int32Array(MAXHEADS), hdThr: f64(MAXHEADS), hdDx: f64(MAXHEADS), hdDz: f64(MAXHEADS), hdGrow: f64(MAXHEADS), hdH: f64(MAXHEADS), hdR: f64(MAXHEADS),
       gStart: new Int32Array(GRID.nx * GRID.nz + 1), gList: new Int32Array(MAXP), luckC: new Int32Array(5),
-      shown: 0, doze: 0, quiet: 20, beadAt: 2,
+      shown: 0, doze: 0, quiet: 20, beadAt: 2, wasIdle: 0,
       // the shower
       R: f64(RF * RAIN_N.pool), rn: 0, spA: f64(4 * SPOOL), spT: f64(4 * SPOOL), spL: f64(3 * SPOOL), spN: 0,
       dropped: 0, patters: 0, splashes: 0,
@@ -318,7 +319,7 @@
     fd.runAt = -Infinity; fd.runs = 0; fd.runHop = 0; fd.hops = 0; fd.lastHop = -Infinity; fd.glintCoin = -1; fd.glintAt = -10; fd.turnAt = 3; fd.turnCoin = -1; fd.turnStart = -10; fd.idleHopAt = 0;
     fd.potGlow = 0; fd.pool = 0; fd.luck = -1; fd.lucks = 0; fd.luckK = 0; fd.spilled = 0; fd.spillWant = 0; fd.coinsOut = 0; fd.hopping = 0; fd.footK = 0; fd.draw = 1; fd.full = 0; fd.bowKnock = 0;
     fd.front = 99; fd.back = -99; fd.sunFront = 99; fd.sunAhead = 1; fd.sunBand = 0; fd.squallK = 0; fd.showerL = -9; fd.showerR = 9; fd.sinkSet = 0; fd.restarts = 0; fd.resumes = 0;
-    fd.quiet = 20; fd.beadAt = 2; fd.doze = DOZE[2];
+    fd.quiet = 20; fd.beadAt = 2; fd.doze = DOZE[2]; fd.wasIdle = 0;
     layOut(fd, fd.small);
   }
   // The field's own generator: 0 to 1, its state kept as a number in the field.
@@ -787,11 +788,13 @@
 
   // ── The clover ──────────────────────────────────────────────────────────────
   // One step: each plant grown in or out as Shamrock density says (the luck's sprig while it is the luck), knocked on its spring, waking
-  // while you talk and dozing after DOZE[0] s of quiet (a wave from the strip's ends), the luck's sprig awake; the treble twinkles the dew;
-  // in silence a bead drops now and then.
+  // while you talk and dozing after DOZE[0] s of quiet (a wave from the strip's ends; with the mic off and Idle animation on after
+  // IDLE_DOZE, the quiet already had carried across, so the switch folds nothing at once), the luck's sprig awake, no leaflet folding
+  // faster than FOLD_UP; the treble twinkles the dew; in silence a bead drops now and then.
   function cloverStep(fd, how) {
     const t = fd.clock, k = 1 - Math.exp(-GROW_RATE * STEP), w0 = KNOCK[0], zeta = KNOCK[1];
     const mic = how.mic, idle = !mic && how.idle;
+    if ((idle ? 1 : 0) !== fd.wasIdle) { fd.quiet += (idle ? -1 : 1) * (DOZE[0] - IDLE_DOZE); fd.wasIdle = idle ? 1 : 0; }
     const talking = mic ? how.slow > HUSH || fd.talk > 0.35 : idle ? fd.idleShower > 0.4 : false;
     if (talking) fd.quiet = 0; else fd.quiet += STEP;
     const shiver = fd.stage !== NONE ? fd.squallK * 0.9 : sstep(0.6, 1, fd.sea) * 0.5;
@@ -808,7 +811,7 @@
       const fw = DOZE[2] * sstep(0, DOZE[1] * 0.5, fd.quiet - (idle ? IDLE_DOZE : DOZE[0]) - delay);
       let ft = fw > 0 ? fw + DOZE[3] * sstep(0.5, 0.7, fw) * Math.sin(TAU * DOZE[4] * t + fd.pu[i] * 0.9) : 0;
       if (fd.pkind[i] === 2 && fd.luck === i) ft = 0;
-      fd.fold[i] = ft > fd.fold[i] ? ft : follow(fd.fold[i], ft, 3 / WAKE, 3 / WAKE);
+      fd.fold[i] = ft > fd.fold[i] ? Math.min(ft, fd.fold[i] + FOLD_UP * STEP) : follow(fd.fold[i], ft, 3 / WAKE, 3 / WAKE);
       foldSum += fd.fold[i];
       fd.tw[i] = settle(fd.tw[i] * Math.exp(-STEP / 0.12));
     }
@@ -2191,7 +2194,7 @@
     CLEAR_RATE, EVEN, PITCH_RATE, PITCH_ONSET, PITCH_REST, HEAR, HEAR_LEAST, BYTE_DB, FLOOR_HOLD, LEAD, CROWN, STOP, STOP_RATE,
     SC, SA, SN, SHALF, FEATHER, RISE, WA, WB, WLEN, WD, WN, WALL_H, WALL_T, COURSES, STONE_LEN, COPE_T, MAXSTONES, HEARTING, COPE, COURSED,
     POT, POT_R, POT_H, POT_MOUTH, POT_SMALL, POT_PROFILE, FOOT_L, FOOT_R, FOOT_SMALL, FOOT_DRIFT, SLANT, RAIN_V, RAIN_TOP, RAIN_IN, RAIN_N, STREAK, PATTER, SPLASH_POOL, STEAM_POOL, SPOOL, RF, RX, RY, RZ, RLAND, RSP, RLEN, RW, RAL, RKIND, RHIT, VOICE_RAIN, SQUALL, PATTERED,
-    MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, IDLE_DOZE, WAKE, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
+    MAXP, MAXHEADS, LEAF, SPACING, PLANTS, HEADS, KNOCK, DOZE, IDLE_DOZE, WAKE, FOLD_UP, FOUR_LEAF, LUCK, GRID, COIN_R, HEAP_N, HEAPMAX, LOOSE, HOP, SLIDE, ROLL, TOPPLE, LIE, SINK,
     BOW, LOOK, KEY, RUN, WET, POOL_K, NONE, SQUALLING, DOWNPOUR, SUNBREAK, SPRING, FOUND, CLEARING, STAGE_NAMES, T, REST, ACCENT, MIC_REARM, SPILL, HOP_GAP,
     STOP_HEX, STOPS, FOG, RAIN_C, RAIN_SILVER, WARM_BAND, HALOS, VEIL_SEG, LINGER, KEY_DIR,
     frameFor, project, unproject, orbitAt, densityOf, saturationOf, goldOf, showerOf, driftOf, runOf, loudness, settle, hash01, lin, follow,
