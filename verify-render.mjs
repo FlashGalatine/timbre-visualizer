@@ -8500,6 +8500,639 @@ async function main() {
       vnCost.thumps === 1 && vnCost.arrows === 1 && vnCost.loud[0] < 2 && vnCost.through[0] < 2 && vnCost.through[2] < 3 && vnCost.loud[1] < 7 && vnCost.through[1] < 7, JSON.stringify({ hearts: vnCost, lanterns: lnCostV }));
     }
 
+    // ── St Patrick's Day: a kit scene of a sun-shower over a dry-stone wall, a rainbow of the voice standing in the rain, the end of the rainbow found at a thump ──
+    {   // its own block: the names below are the field's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene, as Valentine's
+    // block does (a step: level, secs, bands (a number, 32 numbers, or voice: a pitch in Hz to make the bands of, or music), peak, idle,
+    // off, knobs, watchEdge, gap, ticks (recorded looks), frame (one frame this long); probe: every frame's light over a dark grey (30) in
+    // the box round the pot, the box round the bow, the whole canvas, the bow's right leg, and WCAG's red measure; snap: at the step's end,
+    // each stop's colour along its centre line over a dark grey and a light one (217), the heap's coins, the clover, the wall, the luck,
+    // the crown's height, and what is lit left of the turf's end; and, the frame drawn again in place with parts of it hidden (dt 0: no step
+    // is taken and only added light lingers, by a max with itself), what those parts add). Beside the scene the field is made again here from the arithmetic alone,
+    // frame for frame: model says how far the scene's own is from it, drawn how far what three.js is handed is from what the arithmetic
+    // dressed; finite, that every number sent was a number.
+    const SP_ID = 'st-patricks-shamrocks';
+    const spRun = (steps, { fps = 60, knobs = null, gain = null, size = null, place = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, gain, size, place }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        if (place) Object.assign(timbreConfig.placement, place);
+        TimbreScene.testLevel = 0; micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreShamrocks, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, burst: 0, beat: false, bands: new Float64Array(V), treble: 0, pitch: -1, told: false, clear: 0, aspect: K.ASPECTS[0], density: 50, sat: 0.6, gold: 50, drift: 1 };
+        const settings = () => { how.density = K.densityOf(knob('shamrockDensity', 50)); how.sat = K.saturationOf(knob('rainbowSaturation', 60)); how.gold = K.goldOf(knob('goldRate', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { fd: K.createField(K.SEED, true), sent: K.createSheet(), thumps: 0, jostles: 0 };   // made unlaid and laid once, as the scene makes its own
+        m.fd.small = built.day.small; K.lay(m.fd); K.snapLooks(m.fd, how); K.warmUp(m.fd); K.dress(m.sent, m.fd);
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const lab = (r, g, b) => { const R = LIN[Math.round(r)], G = LIN[Math.round(g)], B = LIN[Math.round(b)]; const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047, Y = 0.2126 * R + 0.7152 * G + 0.0722 * B, Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883; const ff = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * ff(Y) - 16, 500 * (ff(X) - ff(Y)), 200 * (ff(Y) - ff(Z))]; };
+        const bandHz = (k) => 60 * Math.pow(2, k * Math.log2(8000 / 60) / 31);
+        let now = 100000 + 1000 / 120, last = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let liveSecs = 0, stepsTaken = 0, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, coinsMost = 0, rainMost = 0;
+          const stages = [], probe = { all: [], pot: [], bow: [], leg: [], red: [], run: [], left: [], stage: [], since: [], heap: [], band: [], sec: [], gap: [], bandBare: [], secBare: [], gapBare: [] }, doze = [], bareMoved = [];
+          // the frame drawn again in place with these parts hidden: its pixels
+          const BARE = ['rainSolid', 'rainGlow', 'veilSolid', 'veilGlow', 'soft', 'halo', 'coins'];
+          // (no step is taken in it; the pitch reader's floors and their excess are put back as they were, as update() reads them again)
+          const redraw = (hide) => { const st0 = window.__timbre.scene.state, P = st0.parts, D = st0.day, keep = [D.floor.slice(), D.excess.slice(), D.loudest, D.floorFor]; hide.forEach((k) => { P[k].visible = false; }); try { currentViz.draw(now, 0); } finally { hide.forEach((k) => { P[k].visible = true; }); D.floor.set(keep[0]); D.excess.set(keep[1]); D.loudest = keep[2]; D.floorFor = keep[3]; } const b = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+          const movedPx = (a, b) => { let n = 0; for (let q = 0; q < a.length; q += 4) if (Math.abs(a[q] - b[q]) + Math.abs(a[q + 1] - b[q + 1]) + Math.abs(a[q + 2] - b[q + 2]) > 30) n++; return n; };
+          let bareWas = null;
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          let edgeAt = null;   // the first pixel lit at an edge in this step: where, its colour, the stage, the frame
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) { if (!edgeAt) edgeAt = [x + (q / 4) % sw, y + Math.floor(q / 4 / sw), b[q], b[q + 1], b[q + 2], b[q + 3], window.__timbre.scene.state.stage, frames]; return true; } return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            else if (st.voice) { for (let k = 0; k < 32; k++) { const hz = bandHz(k); let e = 0; for (let h = 1; h <= 30; h++) { const fh = st.voice * h; if (fh > 4500) break; e += Math.exp(-Math.pow(Math.log2(hz / fh) * 6, 2)) / Math.sqrt(h); } f[k] = Math.min(255, Math.round(70 + 150 * e * (0.8 + 0.4 * Math.sin(k + (st.seed || 0))))); } micBands = TimbreHelix.wide(f); }
+            else if (st.music) { for (let k = 0; k < 32; k++) f[k] = Math.max(0, Math.min(255, Math.round(220 - 5 * k + 20 * Math.sin(i * 0.3 + k)))); micBands = TimbreHelix.wide(f); TimbreScene.testLevel = 0.6 + (i % 30 < 3 ? 0.3 : 0); }
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt; if (micActive || cfgIdleAnim) liveSecs += dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) { if (strip(0, H0 - 3, W0, 3) || strip(0, 0, W0, 3) || strip(0, 0, 3, H0) || strip(W0 - 3, 0, 3, H0)) edgeFrames++; }
+            stepsTaken += live.steps; coinsMost = Math.max(coinsMost, day.coinsOut); rainMost = Math.max(rainMost, day.rn);
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.probe) {
+              const px = new Uint8Array(W0 * H0 * 4); gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              const Vw = live.view, Pj = live.proj, U = live.uniforms, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value;
+              const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W0, (cy / cw * 0.5 + 0.5) * H0]; };
+              const lumAt = (x, y) => { const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255); return 0.2126 * LIN[Math.min(255, Math.round(px[o] + leave))] + 0.7152 * LIN[Math.min(255, Math.round(px[o + 1] + leave))] + 0.0722 * LIN[Math.min(255, Math.round(px[o + 2] + leave))]; };
+              const boxLum = (x0, y0, x1, y1, every) => { let s = 0, k = 0, red = 0; x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W0, Math.ceil(x1)); y1 = Math.min(H0, Math.ceil(y1)); for (let y = y0; y < y1; y += every) for (let x = x0; x < x1; x += every) { s += lumAt(x, y); const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255), R = LIN[Math.min(255, Math.round(px[o] + leave))], G = LIN[Math.min(255, Math.round(px[o + 1] + leave))], B = LIN[Math.min(255, Math.round(px[o + 2] + leave))], T = R + G + B; if (T > 0 && R / T >= 0.8) red += Math.max(0, R - G - B) * 320; k++; } return [k ? s / k : 0, k ? red / k : 0]; };
+              const pp = day.potP, pk = day.potK, a = toPx(pp[0] - 0.45 * pk, pp[1] - 0.05, pp[2]), b = toPx(pp[0] + 0.45 * pk, pp[1] + 0.75 * pk, pp[2]);
+              const pot = boxLum(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 1);
+              const bx = (X) => (X / asp + 1) / 2 * W0, by = (Y) => (Y + 1) / 2 * H0, ro = C.z + 0.6 * C.w;
+              const bow = boxLum(bx(C.x - ro), by(Math.max(C.y, -1)), bx(C.x + ro), by(C.y + ro), 3);
+              const all = boxLum(0, 0, W0, H0, 4);
+              let leg = 0, nl = 0; const tTop = (A.y - Math.PI / 2) / (A.y - A.x);
+              for (let k = 0; k < 40; k++) { const t = tTop + (0.97 - tTop) * k / 39, phi = A.y - t * (A.y - A.x), X = C.x + C.z * Math.cos(phi), Y = C.y + C.z * Math.sin(phi), xx = Math.round(bx(X)), yy = Math.round(by(Y)); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { leg += lumAt(xx, yy); nl++; } }
+              // lit left of the turf's left end (the strip's outline there, on the canvas), above the turf's foot
+              let left = 0; const P2 = [0, 0]; let xl = W0, yFoot = 0;
+              for (let v = -1; v <= 1; v += 0.1) { K.fromUV(-K.SHALF[0] - 0.06, v * K.SHALF[1], P2); const q = toPx(P2[0], K.groundY(P2[0], P2[1]), P2[1]); xl = Math.min(xl, q[0]); }
+              for (let y = 0; y < H0; y += 2) for (let x = 0; x < Math.floor(xl) - 4; x += 2) { const o = 4 * (y * W0 + x); if (px[o + 3] >= 25 || px[o] + px[o + 1] + px[o + 2] >= 36) left++; }
+              // the heap's light: the mean luminance at its drawn coins' middles
+              let hl = 0, hn = 0; const cm = live.sent.coinM; for (let c = 0; c < day.heapN; c++) { const o = 16 * c; if (cm[o] === 0 && cm[o + 1] === 0) continue; const q = toPx(cm[o + 12], cm[o + 13], cm[o + 14]), xx = Math.round(q[0]), yy = Math.round(q[1]); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { hl += lumAt(xx, yy); hn++; } }
+              let ba = 0, bn = 0; for (let k = 0; k < 60; k++) { const t = 0.15 + 0.7 * k / 59, phi = A.y - t * (A.y - A.x); for (const bb of [0.25, 0.5, 0.75]) { const rr = C.z + 0.5 * C.w - bb * C.w, xx = Math.round(bx(C.x + rr * Math.cos(phi))), yy = Math.round(by(C.y + rr * Math.sin(phi))); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { ba += px[4 * (yy * W0 + xx) + 3]; bn++; } } }
+              probe.band.push(bn ? ba / bn / 255 : 0);
+              // how covered the canvas is along the secondary's band and along the band between the bows, below the cloud's base
+              const R2p = C.z * U.uBowG.value.x, W2p = C.w * K.BOW.W2, cyMax = U.uBowE.value.z - 0.2;
+              const ringA = (rr, buf = px) => { let s = 0, k = 0; for (let q = 0; q < 60; q++) { const t = 0.15 + 0.7 * q / 59, phi = A.y - t * (A.y - A.x), X = C.x + rr * Math.cos(phi), Y = C.y + rr * Math.sin(phi); if (Y > cyMax) continue; const xx = Math.round(bx(X)), yy = Math.round(by(Y)); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { s += buf[4 * (yy * W0 + xx) + 3]; k++; } } return k ? s / k / 255 : 0; };
+              probe.sec.push((ringA(R2p - 0.25 * W2p) + ringA(R2p) + ringA(R2p + 0.25 * W2p)) / 3); probe.gap.push(ringA(0.5 * (C.z + 0.5 * C.w + R2p - 0.5 * W2p)));
+              // (and, drawn again in place without the rain and splashes, the bow's band, the secondary's and the band between, as covered)
+              if (st.bareRings) { const nb = redraw(['rainSolid', 'rainGlow', 'soft']); probe.bandBare.push((ringA(C.z + 0.25 * C.w, nb) + ringA(C.z, nb) + ringA(C.z - 0.25 * C.w, nb)) / 3); probe.secBare.push((ringA(R2p - 0.25 * W2p, nb) + ringA(R2p, nb) + ringA(R2p + 0.25 * W2p, nb)) / 3); probe.gapBare.push(ringA(0.5 * (C.z + 0.5 * C.w + R2p - 0.5 * W2p), nb)); }
+              probe.all.push(all[0]); probe.pot.push(pot[0]); probe.bow.push(bow[0]); probe.red.push(Math.max(all[1], pot[1])); probe.leg.push(nl ? leg / nl : 0); probe.run.push(live.sent.bowD[2]); probe.left.push(left); probe.stage.push(live.stage); probe.since.push(live.since); probe.heap.push(hn ? hl / hn : 0);
+            }
+            if (st.dozes) doze.push([live.day.clock, live.doze, live.day.idleShower]);
+            if (st.bare) { const b = redraw(BARE); if (bareWas) bareMoved.push(movedPx(bareWas, b)); bareWas = b; }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by the
+            // module's own pitchAbove above the floor the field made again keeps), the settings, then each peak the machine heard (and a
+            // restart of it) as thump()'s and heedGap()'s, the steps, and the field dressed.
+            K.fit(m.fd, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b2 = 0; b2 < V; b2++) how.bands[b2] = micActive ? K.loudness(frequencies, b2, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; how.kick = live.kick; how.burst = live.burst; if (live.beat) how.beat = true;
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.fd, heardNow, gainNow, dt, live.clear) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.fd.restarts) K.heedGap(m.fd, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.fd); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.fd); }
+            if (micActive || cfgIdleAnim) K.advance(m.fd, dt, how);
+            K.dress(m.sent, m.fd);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: as many stones, coins, plants, stalks, heads, streaks and halos drawn as the sheet holds, from the
+            // sheet's own lists; the bow's uniforms as dressed (with Scene placement put on its circle).
+            const P = live.parts, U = live.uniforms, sn = live.sent, dr = live.drawn, pl = live.place;
+            let g = Math.abs(dr.stones - sn.stoneN) + Math.abs(dr.coins - sn.coinN) + Math.abs(dr.leaves - sn.leafN) + Math.abs(dr.stalks - sn.stalkN) + Math.abs(dr.heads - sn.headN) + Math.abs(dr.rain - Math.max(1, sn.rainN)) + Math.abs(dr.halos - K.HALOS)
+              + (P.wall.instanceMatrix.array === sn.stoneM ? 0 : 1) + (P.coins.instanceMatrix.array === sn.coinM ? 0 : 1) + (P.leaves.geometry.attributes.iState.array === sn.leafState ? 0 : 1) + (P.rainSolid.geometry.attributes.iA.array === sn.rainA ? 0 : 1) + (P.veilSolid.geometry.attributes.position.array === sn.veil ? 0 : 1) + (P.halo.geometry.attributes.iH.array === sn.halo ? 0 : 1);
+            const bc = U.uBowC.value, be = U.uBowE.value;
+            g = Math.max(g, Math.abs(bc.x - (pl[2] * sn.bowC[0] + pl[0] * sn.aspect)), Math.abs(bc.y - (pl[2] * sn.bowC[1] + pl[1])), Math.abs(bc.z - pl[2] * sn.bowC[2]), Math.abs(bc.w - pl[2] * sn.bowC[3]), Math.abs(be.z - (pl[2] * sn.bowE[2] + pl[1])));
+            for (let q = 0; q < 8; q++) g = Math.max(g, Math.abs(U.uStopS.value[q] - sn.stopS[q]), Math.abs(U.uStopT.value[q].x - sn.stopT[3 * q]));
+            g = Math.max(g, Math.abs(U.uBowG.value.x - sn.bowG[0]), Math.abs(U.uBowG.value.y - sn.bowG[1]));
+            g = Math.max(g, Math.abs(U.uPotGlow.value - sn.potGlow), Math.abs(U.uKeyI.value - sn.key), Math.abs(U.uSun.value.x - sn.sun[0]));
+            drawnGap = Math.max(drawnGap, g);
+            for (const key of ['stoneA', 'coinM', 'coinA', 'leafState', 'leafFx', 'rainA', 'rainB', 'softA', 'halo', 'haloC', 'veil', 'bowC', 'bowA', 'bowD', 'bowE', 'bowG', 'stopS', 'stopE', 'stopT']) { const a = sn[key]; for (let q = 0; q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } }
+          }
+          // the end of the step: the canvas over a dark grey and a light one
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day, U = state.uniforms;
+          let lit = 0, edge = 0, rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), sum = px[i] + px[i + 1] + px[i + 2];
+            if (sum >= 24 || px[i + 3] >= 25) lit++;
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (px[i + 3] >= 25 || sum >= 36)) edge++;
+            rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+          }
+          let snap = null;
+          if (st.snap) {
+            const Vw = state.view, Pj = state.proj, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value, E = U.uStopE.value;
+            const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [Math.round((cx / cw * 0.5 + 0.5) * w), Math.round((cy / cw * 0.5 + 0.5) * h), cw]; };
+            const over = (x, y, gr) => { const o = 4 * (y * w + x), lv = gr * (1 - px[o + 3] / 255); return [Math.min(255, px[o] + lv), Math.min(255, px[o + 1] + lv), Math.min(255, px[o + 2] + lv)]; };
+            const Y8 = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+            // each stop's mean colour along its centre line, t 0.12 to 0.88 of the way from the left foot, as CIE76 dE from each grey
+            const stops = [];
+            for (let i = 0; i < 8; i++) { const bb = 0.5 * (E[i] + E[i + 1]), r = C.z + 0.5 * C.w - bb * C.w, acc = { 30: [0, 0, 0], 217: [0, 0, 0] }; let k = 0;
+              for (let q = 0; q < 80; q++) { const t = 0.12 + 0.76 * q / 79, phi = A.y - t * (A.y - A.x), xx = Math.round(((C.x + r * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + r * Math.sin(phi)) + 1) / 2 * h); if (!inside(xx, yy)) continue; for (const gr of [30, 217]) { const c = over(xx, yy, gr); for (let ch = 0; ch < 3; ch++) acc[gr][ch] += c[ch]; } k++; }
+              const one = []; let chroma = 0; for (const gr of [30, 217]) { const mc = acc[gr].map((v) => v / Math.max(1, k)), L1 = lab(...mc), L0 = lab(gr, gr, gr); one.push(Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2]), L1[0] - L0[0]); if (gr === 30) chroma = Math.hypot(L1[1], L1[2]); } one.push(chroma); stops.push(one); }
+            // the coins drawn (the heap's, then the loose ones): each one's middle, its median colour over the dark grey (hue, saturation,
+            // lightness)
+            const coins = [];
+            let heapSeen = 0;
+            for (let i = 0; i < sent.coinN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); const cs = [[], [], []];
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(q[0] + dx, q[1] + dy)) { const c = over(q[0] + dx, q[1] + dy, 30); for (let ch = 0; ch < 3; ch++) cs[ch].push(c[ch]); }
+              if (!cs[0].length) continue; const md = cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); const r = md[0] / 255, gg = md[1] / 255, b = md[2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+              let hue = 0; if (d > 1e-6) { hue = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; hue *= 60; if (hue < 0) hue += 360; } coins.push([hue, d < 1e-6 ? 0 : d / (1 - Math.abs(2 * l - 1)), l]); if (i < day.heapN) heapSeen++; }
+            // the clover: the mean luminance over the dark grey at the top of each grown plant (up to 600 of them)
+            let clover = 0, nc = 0; for (let i = 0; i < day.plants && nc < 600; i += 2) { if (day.grow[i] < 0.9 || day.pkind[i] === 2) continue; const q = toPx(day.px[i], day.py[i] + day.ph[i], day.pz[i]); if (!inside(q[0], q[1])) continue; clover += Y8(over(q[0], q[1], 30)); nc++; }
+            // the wall: the mean luminance over the dark grey at the front face of each coursed stone
+            let wall = 0, nw = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2; const q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; wall += Y8(over(q[0], q[1], 30)); nw++; }
+            // the luck: how large it is on the canvas (its leaflet's length, in pixels) and how bright at its middle
+            let luck = null; if (day.luck >= 0) { const i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]); luck = { px: Math.abs(q2[0] - q[0]), lum: inside(q[0], q[1]) ? Y8(over(q[0], q[1], 30)) : 0 }; }
+            let headsSeen = 0; for (let j = 0; j < day.heads; j++) { const i = day.hdPlant[j], q = toPx(day.px[i] + day.hdDx[j], day.py[i] + day.hdH[j] + day.hdR[j] * 0.8, day.pz[i] + day.hdDz[j]); if (!inside(q[0], q[1])) continue; const c = over(q[0], q[1], 30); if (Math.min(c[0], c[1], c[2]) > 150) headsSeen++; }
+            const crownPx = (h - (C.y + C.z + 1) / 2 * h);
+            // along a circle of the bow (radius r, the picture's units), t0 to t1 of the way from its left foot, where the picture's y is under
+            // yMax: the mean colour over each grey as [L over the grey's, a, b, dE], and how covered the canvas is there
+            const ring = (buf, r, t0, t1, yMax = 9) => { const acc = { 30: [0, 0, 0], 217: [0, 0, 0] }; let k = 0, al = 0; for (let q = 0; q < 120; q++) { const t = t0 + (t1 - t0) * q / 119, phi = A.y - t * (A.y - A.x), X = C.x + r * Math.cos(phi), Y = C.y + r * Math.sin(phi); if (Y > yMax) continue; const xx = Math.round((X / asp + 1) / 2 * w), yy = Math.round((Y + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx); for (const gr of [30, 217]) { const lv = gr * (1 - buf[o + 3] / 255); acc[gr][0] += Math.min(255, buf[o] + lv); acc[gr][1] += Math.min(255, buf[o + 1] + lv); acc[gr][2] += Math.min(255, buf[o + 2] + lv); } al += buf[o + 3]; k++; }
+              const res = { n: k, alpha: k ? al / k / 255 : 0 }; for (const gr of [30, 217]) { const L1 = lab(...acc[gr].map((v) => v / Math.max(1, k))), L0 = lab(gr, gr, gr); res[gr] = [L1[0] - L0[0], L1[1], L1[2], Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2])]; } return res; };
+            const R1 = C.z, W1 = C.w, G = U.uBowG.value, cloudY = U.uBowE.value.z - 0.2;
+            const atB = (b) => R1 + 0.5 * W1 - b * W1;
+            // the double rainbow: the secondary's middle, its inner and outer parts, the band between, inside the first and outside the second
+            let double = null;
+            if (U.uBowA.value.w > 0.01) { const R2 = R1 * G.x, W2 = W1 * K.BOW.W2;
+              double = { sec: ring(px, R2, 0.12, 0.88, cloudY), secIn: ring(px, R2 - 0.35 * W2, 0.12, 0.88, cloudY), secOut: ring(px, R2 + 0.35 * W2, 0.12, 0.88, cloudY), gap: ring(px, 0.5 * (R1 + 0.5 * W1 + R2 - 0.5 * W2), 0.12, 0.88, cloudY), inside: ring(px, R1 - 0.85 * W1, 0.12, 0.88, cloudY), outside: ring(px, R2 + 0.5 * W2 + 0.35 * W1, 0.12, 0.88, cloudY) }; }
+            // the legs: the band's middle near each foot; the supernumeraries just inside the violet; the band's edges against its stops
+            const legs = { left: ring(px, R1, 0.15, 0.35), right: ring(px, R1, 0.8, 0.95) };
+            const sup = ring(px, atB(1.12), 0.2, 0.8);
+            const edges = { outer: ring(px, atB(0.02), 0.2, 0.8), red: ring(px, atB(0.09), 0.2, 0.8), violet: ring(px, atB(0.91), 0.2, 0.8), inner: ring(px, atB(0.98), 0.2, 0.8) };
+            // the turf's rim: its outline just inside it (how covered), and a little further in over the light grey (its luminance over the page's)
+            const rimAt = (d) => { let al = 0, k = 0, Lsum = 0; const P2 = [0, 0]; for (let u = -2.2; u <= 2.2; u += 0.05) { let lo = 0, hi = K.SHALF[1] + 0.3; for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (K.edgeOf(u, mid) > d) lo = mid; else hi = mid; } K.fromUV(u, lo, P2); const q = toPx(P2[0], K.groundUV(u, lo), P2[1]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]); al += px[o + 3]; Lsum += lab(...over(q[0], q[1], 217))[0]; k++; } return { alpha: k ? al / k / 255 : 0, L: k ? Lsum / k - lab(217, 217, 217)[0] : 0, n: k }; };
+            const rim = { edge: rimAt(0.03), near: rimAt(0.1), mid: rimAt(0.2) };
+            // the rain fades in out of nothing (between 2.5 and 3.0 up; the canvas's top is about where 3.05 up falls): what is drawn strongly
+            // (alpha 60 of 255 or more) above where 2.8 up falls on the canvas, over the strip
+            let topY = h; const P3 = [0, 0]; for (let u = -2.8; u <= 2.8; u += 0.2) for (let v = -0.95; v <= 0.95; v += 0.19) { K.fromUV(u, v, P3); const q = toPx(P3[0], K.RAIN_TOP - 0.2, P3[1]); topY = Math.min(topY, q[1]); }
+            let above = 0; for (let y = Math.max(0, topY + 2); y < h; y++) for (let x = 0; x < w; x++) if (px[4 * (y * w + x) + 3] >= 60) above++;
+            // the sun's sweep: the front faces of the stones behind its front and ahead of it
+            let sunL = 0, sunLn = 0, sunR = 0, sunRn = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2, q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; const L = Y8(over(q[0], q[1], 30)), u = day.stoneU[i]; if (u < day.sunFront - 0.4) { sunL += L; sunLn++; } else if (u > day.sunFront + 0.4) { sunR += L; sunRn++; } }
+            const sun = { front: day.sunFront, left: sunLn ? sunL / sunLn : 0, right: sunRn ? sunR / sunRn : 0, n: [sunLn, sunRn] };
+            // drawn again with the veil hidden: what the veil does to the heap's coins, and the streaks in the band alone
+            let veilOff = null;
+            if (st.veil) { const b = redraw(['veilSolid', 'veilGlow']);
+              let dc = 0, nc2 = 0; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; const k4 = 4 * (q[1] * w + q[0]); const c1 = over(q[0], q[1], 30), lv = 30 * (1 - b[k4 + 3] / 255), c0 = [Math.min(255, b[k4] + lv), Math.min(255, b[k4 + 1] + lv), Math.min(255, b[k4 + 2] + lv)]; const L1 = lab(...c1), L0 = lab(...c0); dc += Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2]); nc2++; }
+              const streakC = (r0, r1) => { let ch = 0, k = 0; for (let q = 0; q < 400; q++) { const t = 0.15 + 0.7 * q / 399, phi = A.y - t * (A.y - A.x); for (let rr = r0; rr <= r1; rr += (r1 - r0) / 6) { const xx = Math.round(((C.x + rr * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + rr * Math.sin(phi)) + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx); if (b[o + 3] < 40 || b[o + 3] > 250) continue; const L1 = lab(Math.min(255, b[o] + 30 * (1 - b[o + 3] / 255)), Math.min(255, b[o + 1] + 30 * (1 - b[o + 3] / 255)), Math.min(255, b[o + 2] + 30 * (1 - b[o + 3] / 255))); ch += Math.hypot(L1[1], L1[2]); k++; } } return { chroma: k ? ch / k : 0, n: k }; };
+              const fphi = A.x, fr = C.z, fx = Math.round(((C.x + fr * Math.cos(fphi)) / asp + 1) / 2 * w), fy = Math.round(((C.y + fr * Math.sin(fphi)) + 1) / 2 * h); let mouth = 0;
+              for (let y = fy - 10; y <= fy + 10; y++) for (let x = fx - 10; x <= fx + 10; x++) { if ((x - fx) ** 2 + (y - fy) ** 2 > 100 || !inside(x, y)) continue; const o = 4 * (y * w + x); if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 20) mouth++; }
+              veilOff = { mouth, heapDE: nc2 ? dc / nc2 : 0, heapN: nc2, inBand: streakC(atB(0.85), atB(0.15)), outBand: streakC(R1 + 0.5 * W1 + 0.6 * W1, R1 + 0.5 * W1 + 1.2 * W1) }; }
+            // drawn again with the coins and the pot hidden (spilled coins and the heap are gold too), and with the halos as well: the luck's warm
+            // halo, and its gold rim (bright yellow-gold pixels on the sprig, in a disc 1.2 times its leaflet's size) and how far across it is
+            let luckLook = null;
+            if (day.luck >= 0 && st.luckLook) { const bc = redraw(['coins', 'pot']), b = redraw(['halo', 'coins', 'pot']), i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]), rr = Math.max(4, Math.round(1.2 * Math.abs(q2[0] - q[0])));
+              let halo = 0, warm = 0, x0 = Infinity, x1 = -Infinity, k = 0; for (let y = q[1] - rr; y <= q[1] + rr; y++) for (let x = q[0] - rr; x <= q[0] + rr; x++) { if (!inside(x, y) || (x - q[0]) ** 2 + (y - q[1]) ** 2 > rr * rr) continue; const o = 4 * (y * w + x), lc = 30 * (1 - bc[o + 3] / 255), c1 = [Math.min(255, bc[o] + lc), Math.min(255, bc[o + 1] + lc), Math.min(255, bc[o + 2] + lc)], lv = 30 * (1 - b[o + 3] / 255), c0 = [Math.min(255, b[o] + lv), Math.min(255, b[o + 1] + lv), Math.min(255, b[o + 2] + lv)]; halo += Y8(c1) - Y8(c0); k++; if (c0[0] > 175 && c0[1] > 140 && c0[0] >= c0[1] && c0[1] > c0[2] + 25 && c0[0] - c0[2] > 50) { warm++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+              luckLook = { halo: k ? halo / k : 0, warm, across: warm ? x1 - x0 + 1 : 0, box: 2 * rr + 1 }; }
+            // drawn again with the clover heads hidden: the heads seen are those whose place changes
+            let headsDrawn = null;
+            if (st.heads) { const b = redraw(['heads']); headsDrawn = 0; for (let j = 0; j < day.heads; j++) { const i = day.hdPlant[j], q = toPx(day.px[i] + day.hdDx[j], day.py[i] + day.hdH[j] + day.hdR[j] * 0.8, day.pz[i] + day.hdDz[j]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]); if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 60) headsDrawn++; } }
+            // drawn again bare (no rain, veil, splashes, halos or coins): against the last such still, how many pixels moved
+            let bareDiff = null;
+            if (st.bareSnap) { const b = redraw(BARE); if (window.__spBare && window.__spBare.length === b.length) bareDiff = movedPx(window.__spBare, b); window.__spBare = b; }
+            const shares = Array.from({ length: 8 }, (_, i) => E[i + 1] - E[i]), strengths = Array.from(U.uStopS.value), edgesHanded = Array.from(E);
+            // just outside the band's red edge (a tenth of its width out) against further out (0.3), how covered the canvas is: nothing of the
+            // bow is drawn past its edge but the darker band toward the secondary
+            const pastRed = { near: ring(px, atB(-0.1), 0.12, 0.88, cloudY), far: ring(px, atB(-0.3), 0.12, 0.88, cloudY) };
+            // the part drawn again in place, the field changed for it and put back after (and the sheet dressed again, as it was)
+            const hidden = (hide, change, undo) => { let b; try { change(); b = redraw(hide); } finally { undo(); K.dress(sent, day); } return b; };
+            const NOBOW = ['rainSolid', 'rainGlow', 'soft'], avg = (a) => (a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0);
+            const lumIn = (buf, x, y, gr) => { const o = 4 * (y * w + x), lv = gr * (1 - buf[o + 3] / 255); return Y8([Math.min(255, buf[o] + lv), Math.min(255, buf[o + 1] + lv), Math.min(255, buf[o + 2] + lv)]); };
+            // the stops as drawn across the band: the band drawn again with only the veil's tint (no rain, splashes, halos or glow), with the
+            // stops' edges handed and with even ones; at 48 places across it, the mean colour over a dark grey along t 0.15 to 0.85 (below
+            // the cloud's base); each stop's colour is the even band's at its middle, and each place across the handed band is the stop whose
+            // colour it is nearest: the share of the band each stop is drawn over
+            let widths = null;
+            if (st.widths) {
+              const hideW = ['rainSolid', 'rainGlow', 'veilGlow', 'soft', 'halo'], keepE = day.stopE.slice();
+              const bA = redraw(hideW), bE = hidden(hideW, () => { for (let i = 0; i <= 8; i++) day.stopE[i] = i / 8; }, () => { day.stopE.set(keepE); });
+              const NB = 96, prof = (buf) => Array.from({ length: NB }, (_, j) => { const r = C.z + 0.5 * C.w - (j + 0.5) / NB * C.w, acc = [0, 0, 0]; let k = 0;
+                for (let q = 0; q < 80; q++) { const t = 0.15 + 0.7 * q / 79, phi = A.y - t * (A.y - A.x), X = C.x + r * Math.cos(phi), Y = C.y + r * Math.sin(phi); if (Y > cloudY) continue; const xx = Math.round((X / asp + 1) / 2 * w), yy = Math.round((Y + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx), lv = 30 * (1 - buf[o + 3] / 255); for (let ch = 0; ch < 3; ch++) acc[ch] += Math.min(255, buf[o + ch] + lv); k++; }
+                return lab(...acc.map((v) => v / Math.max(1, k))); });
+              const pA = prof(bA), pE = prof(bE), dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+              const at = (p, bb) => { const x = Math.max(0, Math.min(NB - 1, bb * NB - 0.5)), j = Math.min(NB - 2, Math.floor(x)), fr = x - j; return p[j].map((v, ch) => v + (p[j + 1][ch] - v) * fr); };
+              const ref = Array.from({ length: 8 }, (_, i) => at(pE, (i + 0.5) / 8)), mids = Array.from({ length: 8 }, (_, i) => 0.5 * (edgesHanded[i] + edgesHanded[i + 1]));
+              // each stop's own colour against what is drawn at its handed middle (drawn), and against the band with even edges there (even)
+              const atMid = avg(mids.map((m, i) => dist(at(pA, m), ref[i]))), evenAtMid = avg(mids.map((m, i) => dist(at(pE, m), ref[i])));
+              // where each stop's own colour is drawn across the band (its nearest place, about its even middle): the edges half way between, so
+              // the share each stop is drawn over, on the handed band and (the measure's own lean) on the even one
+              const placeOf = (p, i) => { let best = (i + 0.5) / 8, bd = Infinity; for (let bb = Math.max(0.005, (i - 0.6) / 8); bb <= Math.min(0.995, (i + 1.6) / 8); bb += 0.002) { const d = dist(at(p, bb), ref[i]); if (d < bd) { bd = d; best = bb; } } return best; };
+              const shareOf = (p) => { const d = Array.from({ length: 8 }, (_, i) => placeOf(p, i)), e = [0]; for (let i = 0; i < 7; i++) e.push(0.5 * (d[i] + d[i + 1])); e.push(1); return { at: d, share: d.map((v, i) => e[i + 1] - e[i]) }; };
+              const sA = shareOf(pA), sE = shareOf(pE);
+              let moved = 0; for (let j = 0; j < NB; j++) moved = Math.max(moved, dist(pA[j], pE[j]));
+              widths = { atMid, evenAtMid, drawn: sA.share, even: sE.share, placed: sA.at, mids, moved };
+            }
+            // the dewbow: the grown plants by the bow's right foot made to twinkle, drawn again with the dewbow and with it put out (its uniform
+            // held at no strength for the frame): the pixels that change
+            let dew = null;
+            if (st.dew) {
+              const keepTw = day.tw.slice(), keepV = U.uDewBow.value, near = [];
+              for (let i = 0; i < day.plants; i++) if (day.grow[i] > 0.9 && Math.hypot(day.px[i] - sent.dewBow[0], day.pz[i] - sent.dewBow[2]) < 0.45) near.push(i);
+              const twinkle = () => { for (const i of near) day.tw[i] = 1; }, still2 = () => { day.tw.set(keepTw); };
+              const b1 = hidden(NOBOW, twinkle, still2), b0 = hidden(NOBOW, () => { twinkle(); U.uDewBow.value = { x: keepV.x, y: keepV.y, z: keepV.z, w: 0, set() { return this; } }; }, () => { U.uDewBow.value = keepV; still2(); });
+              let changed = 0, chroma = 0; for (let q = 0; q < b1.length; q += 4) { const d = Math.abs(b1[q] - b0[q]) + Math.abs(b1[q + 1] - b0[q + 1]) + Math.abs(b1[q + 2] - b0[q + 2]); if (d > 24) { changed++; const g1 = 30 * (1 - b1[q + 3] / 255), g0 = 30 * (1 - b0[q + 3] / 255), L1 = lab(Math.min(255, b1[q] + g1), Math.min(255, b1[q + 1] + g1), Math.min(255, b1[q + 2] + g1)), L0 = lab(Math.min(255, b0[q] + g0), Math.min(255, b0[q + 1] + g0), Math.min(255, b0[q + 2] + g0)); chroma += Math.hypot(L1[1], L1[2]) - Math.hypot(L0[1], L0[2]); } }
+              dew = { near: near.length, changed, chroma: changed ? chroma / changed : 0, k: sent.dewBow[3] };
+            }
+            // the splash crowns and the steam: drawn again without them, the pixels that change just over the coping (a crown) and from 0.14 to
+            // 0.5 over it (the steam: a crown is under 0.12 tall)
+            let soft = null;
+            if (st.soft) {
+              const b = redraw(['soft']), P2 = [0, 0];
+              const band = (h0, h1) => { const seen = new Set(); let changed = 0; for (let s2 = 0.3; s2 <= K.WLEN; s2 += 0.01) { K.wallAt(s2, 0, P2); const top = K.groundY(P2[0], P2[1]) + K.WALL_H; for (let hh = h0; hh <= h1 + 1e-9; hh += 0.005) { const q = toPx(P2[0], top + hh, P2[1]); if (!inside(q[0], q[1])) continue; const key = q[1] * w + q[0]; if (seen.has(key)) continue; seen.add(key); const o = 4 * key; if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 15) changed++; } } return { changed, n: seen.size }; };
+              soft = { crowns: band(-0.02, 0.1), steam: band(0.14, 0.5), all: movedPx(px, b), splashes: day.spN };
+            }
+            // a heap coin's rim glint: the coin nearest the top of the heap made to glint (a run's glint at its height), drawn again glinting and
+            // not (no rain, veil or splashes): the pixels round it that change, and how much brighter it is
+            let glint = null;
+            if (st.glint) {
+              let c = -1, top = -Infinity; for (let i = 0; i < day.heapN; i++) { if (day.hidden[i]) continue; const o = 16 * i, q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (inside(q[0], q[1]) && q[1] > top) { top = q[1]; c = i; } }
+              const keepG = [day.glintCoin, day.glintAt, day.turnCoin], hideG = ['rainSolid', 'rainGlow', 'soft', 'veilSolid', 'veilGlow'], undo = () => { [day.glintCoin, day.glintAt, day.turnCoin] = keepG; };
+              const b1 = hidden(hideG, () => { day.glintCoin = c; day.glintAt = day.clock - 0.25; day.turnCoin = -1; }, undo), b0 = hidden(hideG, () => { day.glintCoin = -1; day.turnCoin = -1; }, undo);
+              const o = 16 * c, q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]), q2 = toPx(sent.coinM[o + 12] + K.COIN_R[day.small ? 'small' : 'big'], sent.coinM[o + 13], sent.coinM[o + 14]), rr = Math.max(3, Math.round(1.6 * Math.hypot(q2[0] - q[0], q2[1] - q[1])));
+              let changed = 0, l1 = 0, l0 = 0, k = 0; for (let y = q[1] - rr; y <= q[1] + rr; y++) for (let x = q[0] - rr; x <= q[0] + rr; x++) { if (!inside(x, y) || (x - q[0]) ** 2 + (y - q[1]) ** 2 > rr * rr) continue; const oo = 4 * (y * w + x); if (Math.abs(b1[oo] - b0[oo]) + Math.abs(b1[oo + 1] - b0[oo + 1]) + Math.abs(b1[oo + 2] - b0[oo + 2]) > 24) changed++; l1 += lumIn(b1, x, y, 30); l0 += lumIn(b0, x, y, 30); k++; }
+              glint = { coin: c, changed, lift: l0 > 0 ? l1 / l0 : 0, box: k };
+            }
+            // the veil's rain hatch: drawn again without the rain, how covered the canvas is along the band's middle a pixel at a time, t 0.3 to
+            // 0.7 (over the crown, clear of the wall and the clover): how much it moves from one pixel to the next past a smooth run of it
+            let hatch = null;
+            if (st.hatch) {
+              const b = redraw(NOBOW), arcPx = C.z * (A.y - A.x) * 0.4 * h / 2, n = Math.max(20, Math.round(arcPx)), al = [];
+              for (let q = 0; q < n; q++) { const t = 0.3 + 0.4 * q / (n - 1), phi = A.y - t * (A.y - A.x), xx = Math.round(((C.x + C.z * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + C.z * Math.sin(phi)) + 1) / 2 * h); if (inside(xx, yy)) al.push(b[4 * (yy * w + xx) + 3]); }
+              let rough = 0; for (let q = 1; q < al.length - 1; q++) rough += Math.abs(al[q] - (al[q - 1] + al[q + 1]) / 2);
+              hatch = { rough: al.length > 2 ? rough / (al.length - 2) : 0, n: al.length, mean: avg(al) };
+            }
+            // the bow's colours pooled on the coins: drawn again with the pool and without it, each heap coin's colour at its middle over a dark
+            // grey (the median of nine pixels): how far it moves in CIE76 dE, and the coins' hues
+            let pool = null;
+            if (st.pool) {
+              const keepP = day.pool, b1 = redraw([]), b0 = hidden([], () => { day.pool = 0; }, () => { day.pool = keepP; });
+              const hsl = (c) => { const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let hue = 0; if (d > 1e-6) { hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue *= 60; if (hue < 0) hue += 360; } return hue; };
+              const at = (buf, x, y) => { const cs = [[], [], []]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) { const o = 4 * ((y + dy) * w + x + dx), lv = 30 * (1 - buf[o + 3] / 255); for (let ch = 0; ch < 3; ch++) cs[ch].push(Math.min(255, buf[o + ch] + lv)); } return cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); };
+              const dEs2 = [], hue1 = [], hue0 = []; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; const c1 = at(b1, q[0], q[1]), c0 = at(b0, q[0], q[1]), L1 = lab(...c1), L0 = lab(...c0); dEs2.push(Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2])); hue1.push(hsl(c1)); hue0.push(hsl(c0)); }
+              const spread = (a) => { const m = avg(a); return Math.sqrt(avg(a.map((v) => (v - m) * (v - m)))); };
+              pool = { dE: avg(dEs2), n: dEs2.length, spread: [spread(hue1), spread(hue0)], k: keepP };
+            }
+            // the gold lit from within: drawn again with the pot's glow put out (its light too), the heap's coins' light at their middles
+            let glowOff = null;
+            if (st.glowOff) {
+              const keepG = day.potGlow, b1 = redraw([]), b0 = hidden([], () => { day.potGlow = 0; }, () => { day.potGlow = keepG; });
+              let l1 = 0, l0 = 0, k = 0; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; l1 += lumIn(b1, q[0], q[1], 30); l0 += lumIn(b0, q[0], q[1], 30); k++; }
+              glowOff = { lift: l0 > 0 ? l1 / l0 : 0, n: k, glow: keepG };
+            }
+            // the turf's rim, its own colour (the coverage taken out) against the turf's further in, drawn again with only the turf, the wall and
+            // the pot: lighter at the rim, its own light
+            let rimOwn = null;
+            if (st.rimOwn) {
+              const b = redraw(['rainSolid', 'rainGlow', 'soft', 'veilSolid', 'veilGlow', 'coins', 'halo', 'leaves', 'stalks', 'heads']), P2 = [0, 0];
+              const own = (d) => { let s = 0, k = 0, al = 0; for (let u = -2.2; u <= 2.2; u += 0.05) { let lo = 0, hi = K.SHALF[1] + 0.3; for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (K.edgeOf(u, mid) > d) lo = mid; else hi = mid; } K.fromUV(u, lo, P2); const q = toPx(P2[0], K.groundUV(u, lo), P2[1]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]), a = b[o + 3] / 255; if (a < 0.08) continue; s += Y8([Math.min(255, b[o] / a), Math.min(255, b[o + 1] / a), Math.min(255, b[o + 2] / a)]); al += a; k++; } return { lum: k ? s / k : 0, alpha: k ? al / k : 0, n: k }; };
+              rimOwn = { near: own(0.1), mid: own(0.2), inner: own(0.55) };
+            }
+            snap = { headsSeen, heapSeen, stops, coins, clover: nc ? clover / nc : 0, wall: nw ? wall / nw : 0, luck, crownPx, stopPx: C.w / 2 * h / 8, double, legs, sup, edges, rim, above, sun, veilOff, luckLook, headsDrawn, bareDiff, shares, strengths, since: state.since, pastRed, widths, dew, soft, glint, hatch, pool, glowOff, rimOwn };
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0 };
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapSent = Math.max(model.gapSent, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if (typeof a === 'number' && a !== b) model.gapSent = Math.max(model.gapSent, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          for (const key of Object.keys(m.fd)) { const a = m.fd[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          const plain = Object.assign({}, state); delete plain.view; delete plain.proj;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, lit, edge, edgeFrames, edgeAt, rgb, diff, frames, liveSecs, stepsTaken, stages: stages.join(), coinsMost, rainMost, probe: st.probe ? probe : null, snap, doze, bareMoved,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, memory: TimbreScene.debug().memory,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null; window.__spBare = null;
+      }
+    }, { id: SP_ID, steps, fps, knobs, gain, size, place });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0, bands: 8 }, extra || {});
+    // The limits of the measures the second review asked for, each about midway between what the build draws and what a break of it draws
+    // (the plan's "Breaking it on purpose, round 2"): the turf's rim's own colour against the turf's further in (0.98 at the least, 0.80 with
+    // no light of its own); the veil's hatch (6.9, 0.4 with none); the dewbow's pixels (15, 4 drawn on the highlights only, 0 with none); the
+    // pot's glow, light and all, drawn again without it (1.21; 1.00 with neither; 1.13 with only the light, which the glow over time
+    // catches); the pool, drawn again without it (11.5 in dE, 0 with none).
+    const RIM_OWN = 0.9, HATCH_ROUGH = 3, DEW_PX = 9, GLOW_LIFT = 1.1, POOL_DE = 5;
+    // talking: a voice at hz, a syllable each 0.3 s (0.2 s of it voiced)
+    const talkS = (secs, hz = 160, loud = 0.75, extra) => { const o = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) o.push(Object.assign({ level: loud, voice: hz, seed: n, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 15, secs: 0.1 }, extra || {})); return o; };
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN), median = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
+    const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    // Light pulses in a frame's light (60 a second): a pulse counted where it has risen at least h from the last trough and then falls at
+    // least h; the most in any one second.
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    const dEs = (r) => r.snap.stops.map((s) => s[0]), dEl = (r) => r.snap.stops.map((s) => s[2]), dLl = (r) => r.snap.stops.map((s) => s[3]);
+
+    await activate(SP_ID);
+    const spState = await sceneState();
+    const quietP = await spRun([hush(1), hush(0.5, { snap: true, watchEdge: true, probe: true, heads: true })], still), qp = quietP[1], qps = qp.state;
+    const camGapP = Math.abs(Math.hypot(qp.kitCam[0] - qp.center[0], qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) - qp.fit), camPitchP = Math.atan2(qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) * 180 / Math.PI;
+    check('St Patrick\'s Day is a kit scene: a strip of turf along a dry-stone wall of ' + qps.stones + ' stones, ' + qps.shown + ' clover plants (of ' + qps.plants + ') at Shamrock density 50, a pot of gold and a ghost of a rainbow in a drizzle, drawn across the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qp.pitch + ' degrees down; every part drawn from the first frame; the field made again from the arithmetic alone is the scene\'s to the last digit',
+      !!spState && spState.active === true && spState.targetSize[0] === 1728 && qp.cornerAlpha === 0 && qp.edge === 0 && qp.edgeFrames === 0 && qp.lit > 40000 && camGapP < 1e-3 && Math.abs(camPitchP - qp.pitch) < 1e-6
+      && quietP[0].programsAtStart < quietP[0].programs && qp.programsMost === quietP[0].programs && qps.stones >= 80 && qps.shown >= 650 && qps.small === 0 && qps.stage === 'none' && Math.abs(qps.bow - 0.1) < 1e-3 && qps.rain >= 35 && quietP.every(remade),
+      JSON.stringify({ size: spState && spState.targetSize, lit: qp.lit, corner: qp.cornerAlpha, edge: qp.edge, camGapP, camPitchP, programs: [quietP[0].programsAtStart, quietP[0].programs, qp.programsMost], counts: [qps.stones, qps.plants, qps.shown, qps.heads], bow: qps.bow, model: quietP.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking raises the sun, the bow and the shower and wakes the clover; a quarter of a minute of silence after it leaves the drizzle, the
+    // ghost bow, the clover dozing (and no darker than awake: its folded undersides are lit through) and the wall still wet.
+    const talkP = await spRun([hush(0.5), ...talkS(8), hush(0.1, { snap: true, veil: true, hatch: true, rimOwn: true, soft: true, dew: true, glint: true }), hush(16), hush(0.5, { snap: true })], still), tp = talkP[talkP.length - 3], sp0 = talkP[talkP.length - 1];
+    check('talking raises the sun (the key at ' + f2(tp.state.keyNow) + '), the bow (' + f2(tp.state.bow) + ') and the shower (' + tp.state.rain + ' streaks), wakes the clover and wets the wall (' + f2(tp.state.wetMean) + '); sixteen seconds of silence after it leave a drizzle (' + sp0.state.rain + '), a ghost of the bow (' + f2(sp0.state.bow) + '), the clover dozing (' + f2(sp0.state.doze) + ' folded, its luminance ' + (sp0.snap.clover / tp.snap.clover).toFixed(2) + ' of awake: no dark bow-ties) and the wall still damp (' + f2(sp0.state.wetMean) + ')',
+      tp.state.keyNow > 1.2 && tp.state.bow > 0.6 && tp.state.rain > 250 && tp.state.doze < 0.05 && tp.state.wetMean > 0.12 && sp0.state.rain < 60 && Math.abs(sp0.state.bow - 0.1) < 0.02 && sp0.state.doze > 0.6 && sp0.snap.clover >= 0.75 * tp.snap.clover && sp0.state.wetMean > 0.05 && sp0.state.wetMean < tp.state.wetMean && talkP.every(remade) && talkP.every((r) => r.edge === 0),
+      JSON.stringify({ talk: [tp.state.keyNow, tp.state.bow, tp.state.rain, tp.state.doze, tp.state.wetMean, tp.snap.clover], silence: [sp0.state.keyNow, sp0.state.bow, sp0.state.rain, sp0.state.doze, sp0.state.wetMean, sp0.snap.clover] }));
+    // The owner's ghost, as drawn (weak point 9): sixteen seconds into silence each stop's colour along its centre line is fainter from a dark
+    // grey and a light one than the spike's 0.15 ghost was (12.9 to 13.4 and 8.1 to 8.5, measured the same way), and still there.
+    const ghostP = { dark: mean(dEs(sp0)), light: mean(dEl(sp0)) };
+    check('the ghost of the bow in silence is fainter than the spike\'s 0.15 ghost the owner ruled too strong, and still there: each stop ' + f1(ghostP.dark) + ' on the mean in CIE76 dE from a dark grey and ' + f1(ghostP.light) + ' from a light one (the spike\'s 0.15 ghost 12.9 to 13.4 and 8.1 to 8.5; the build before this, a 0.1 ghost through a steeper veil, 12.5 and 8.9)',
+      ghostP.dark <= 10.5 && ghostP.dark >= 6 && ghostP.light <= 7 && ghostP.light >= 4, JSON.stringify({ dark: dEs(sp0).map(f1), light: dEl(sp0).map(f1), bow: sp0.state.bow }));
+    // The drawing's own rules, while talking: a streak in the band takes the band's colour there (the veil hidden, the streaks alone in the
+    // band carry colour, where outside it they are the rain's grey); the rain fades in out of nothing (nothing lit above where its top falls);
+    // the turf's outer rim feathers to nothing and has a little light of its own, so over a light page it fades out with no dark band (its
+    // own colour, the coverage taken out, no darker than the turf's further in, where it drapes away from the light); the veil's band has a
+    // darker edge than the stops just inside it, and carries a falling-rain hatch.
+    const vo = tp.snap.veilOff, rimP = tp.snap.rim, edP = tp.snap.edges, rimO = tp.snap.rimOwn, rimK = [rimO.near.lum / rimO.inner.lum, rimO.mid.lum / rimO.inner.lum], hatchP = tp.snap.hatch;
+    const edgeDark = Math.min(edP.red[217][0] - edP.outer[217][0], edP.violet[217][0] - edP.inner[217][0]);
+    check('the drawing\'s own rules while talking: the streaks in the band take its colours (their chroma ' + f1(vo.inBand.chroma) + ' with the veil hidden, ' + f1(vo.outBand.chroma) + ' outside it); the rain fades in out of nothing (' + tp.snap.above + ' pixels drawn strongly above where 2.8 up falls); the turf\'s rim feathers to nothing (the canvas ' + (100 * rimP.edge.alpha).toFixed(0) + '% covered just inside its outline) and lights itself, so no dark band shows over a light page (' + f1(rimP.near.L) + ' and ' + f1(rimP.mid.L) + ' in lightness from the page 0.1 and 0.2 in; its own colour there, the coverage taken out, ' + f2(rimK[0]) + ' and ' + f2(rimK[1]) + ' of the turf\'s 0.55 in, drawn with only the turf, the wall and the pot); the band\'s edges are darker than the stops inside them over a light grey (by ' + f1(edgeDark) + ' at the least); the veil carries a falling-rain hatch (drawn without the rain, how covered the canvas is along the band\'s middle moves ' + f1(hatchP.rough) + ' of 255 from one pixel to the next past a smooth run of it)',
+      vo.inBand.n > 60 && vo.inBand.chroma > vo.outBand.chroma + 8 && tp.snap.above <= 40 && rimP.edge.alpha < 0.35 && rimO.near.n > 60 && rimO.mid.n > 60 && Math.min(...rimK) >= RIM_OWN && edgeDark > 0.5 && hatchP.n > 200 && hatchP.rough > HATCH_ROUGH,
+      JSON.stringify({ streaks: vo, above: tp.snap.above, rim: rimP, rimOwn: rimO, edges: edP, hatch: hatchP }));
+    // Weak point 1 of the spike: the bow over a light backdrop. Each stop's colour along its centre line, as dE from the grey, while talking
+    // and 3.8 s after a thump, over a dark grey (30) and a light one (217): every stop reads over both, and over the light one every stop is
+    // darker than the page (a watercolour band, not a pastel arc of added light).
+    const thumpLook = await spRun([hush(0.5), ...talkS(3), thumpS, hush(3.75, { snap: true })], still), tl = thumpLook[thumpLook.length - 1];
+    const legible = (r) => ({ dark: Math.min(...dEs(r)), darkMean: mean(dEs(r)), light: Math.min(...dEl(r)), lightMean: mean(dEl(r)), darker: Math.max(...dLl(r)) });
+    const lgT = legible(tp), lgK = legible(tl);
+    check('the bow reads over a dark backdrop and a light one: while talking each stop is at least ' + f1(lgT.dark) + ' (mean ' + f1(lgT.darkMean) + ') in CIE76 dE from a dark grey and ' + f1(lgT.light) + ' (mean ' + f1(lgT.lightMean) + ') from a light one, 3.8 s after a thump ' + f1(lgK.dark) + ' (' + f1(lgK.darkMean) + ') and ' + f1(lgK.light) + ' (' + f1(lgK.lightMean) + ') (the spike: 28.5 and 15.6 talking, 44.6 and 15.6 at the thump); over the light grey every stop is darker than the page (its lightness at most ' + f1(Math.max(lgT.darker, lgK.darker)) + ' over it)',
+      lgT.dark >= 28 && lgT.light >= 20 && lgK.dark >= 35 && lgK.light >= 24 && lgT.lightMean >= 26 && lgK.lightMean >= 32 && lgT.darker < 0 && lgK.darker < 0 && thumpLook.every(remade),
+      JSON.stringify({ talking: dEs(tp).concat(dEl(tp)).map(f1), thump: dEs(tl).concat(dEl(tl)).map(f1), lighter: [dLl(tp), dLl(tl)] }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), two passes of each
+    // six-second recording: the 150 Hz voice holds a low bow led by orange and the 220 Hz voice a tall one led by green; music is a double
+    // rainbow, its crown at the middle, no stop leading.
+    let tracksP = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const pctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await pctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksP = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await pctx.close();
+      await wide.bringToFront();
+      const heardP = {};
+      for (const name of Object.keys(tracksP)) { const r = await spRun([hush(0.5), { ticks: tracksP[name] }, { ticks: tracksP[name].slice(0, Math.round(tracksP[name].length * 5 / 6)), snap: true, widths: name !== 'music' }], still); heardP[name] = r[r.length - 1]; heardP[name].ok = r.every(remade) && r.every((x) => x.edge === 0); }
+      const lo = heardP.speech, hi = heardP.speech220, mu = heardP.music;
+      check('a 150 Hz voice and a 220 Hz voice look different in one still, 11 s in: the lower voice holds a lower bow led by orange (its crown ' + f2(lo.state.crownH) + ' over the turf, ' + f1(lo.snap.crownPx) + ' px from the canvas\'s top, the lead stop ' + f2(lo.state.lead) + '), the higher a taller one led by green (' + f2(hi.state.crownH) + ', ' + f1(hi.snap.crownPx) + ' px, ' + f2(hi.state.lead) + '): ' + f1(lo.snap.crownPx - hi.snap.crownPx) + ' px apart',
+        lo.state.voiceK > 0.9 && hi.state.voiceK > 0.9 && Math.round(lo.state.lead) <= 2 && Math.round(hi.state.lead) >= 3 && hi.state.lead - lo.state.lead > 1.5 && lo.snap.crownPx - hi.snap.crownPx > 35 && lo.ok && hi.ok,
+        JSON.stringify({ low: [lo.state.crownH, lo.state.lead, lo.snap.crownPx, lo.state.pitchHeld], high: [hi.state.crownH, hi.state.lead, hi.snap.crownPx, hi.state.pitchHeld] }));
+      check('music is a double rainbow: through the recorded music the second bow stands outside the first at ' + f2(mu.state.sec) + ' (0.45 of it), the crown at the middle (' + f2(mu.state.crownH) + ') and no stop leading',
+        mu.state.voiceK < 0.1 && mu.state.sec > 0.3 && Math.abs(mu.state.crownH - 1.7) < 0.05 && mu.ok, JSON.stringify({ music: [mu.state.voiceK, mu.state.sec, mu.state.crownH, mu.state.music] }));
+      // The stops follow the voice on the canvas: each voice's lead stop is handed the widest share of the band and is the brightest of the
+      // stops round it, so the 150 Hz voice's orange and the 220 Hz voice's green each read stronger in their own voice than in the other.
+      const widestOf = (r) => { const sh = r.snap.shares; return sh.indexOf(Math.max(...sh)); }, dEat = (r, i) => r.snap.stops[i][0];
+      // (and the voice's shape reaches the shader beyond the lead: the strengths handed the stops two or more from it are not all one)
+      const awaySpread = (r) => { const a = r.snap.strengths.filter((v, i) => Math.abs(i - r.state.lead) >= 2); return Math.max(...a) - Math.min(...a); };
+      const stopsP = { lo: { lead: lo.state.lead, widest: widestOf(lo), shares: lo.snap.shares.map((v) => +v.toFixed(3)), strengths: lo.snap.strengths.map((v) => +v.toFixed(3)), dE: dEs(lo).map(f1) }, hi: { lead: hi.state.lead, widest: widestOf(hi), shares: hi.snap.shares.map((v) => +v.toFixed(3)), strengths: hi.snap.strengths.map((v) => +v.toFixed(3)), dE: dEs(hi).map(f1) } };
+      check('the stops follow the voice on the canvas: the 150 Hz voice\'s lead stop (' + f2(lo.state.lead) + ') has the widest share of the band (stop ' + widestOf(lo) + '), the 220 Hz voice\'s (' + f2(hi.state.lead) + ') too (stop ' + widestOf(hi) + '); orange reads ' + f1(dEat(lo, 1)) + ' in dE from a dark grey under the lower voice and ' + f1(dEat(hi, 1)) + ' under the higher, green ' + f1(dEat(hi, 4)) + ' and ' + f1(dEat(lo, 4)) + '; the voice\'s shape reaches the shader beyond the lead (the strengths of the stops two or more from it spread over ' + f2(awaySpread(lo)) + ' and ' + f2(awaySpread(hi)) + ')',
+        Math.abs(widestOf(lo) - lo.state.lead) <= 0.6 && Math.abs(widestOf(hi) - hi.state.lead) <= 0.6 && dEat(lo, 1) > dEat(hi, 1) + 2 && dEat(hi, 4) > dEat(lo, 4) + 2 && awaySpread(lo) > 0.05 && awaySpread(hi) > 0.05, JSON.stringify(stopsP));
+      // ... and as drawn: the band drawn again with only the veil's tint, with the stops' edges as handed and with even ones; each stop's own
+      // colour (the even band's at its middle) is drawn where its middle is handed, not where an even stop's would be, and each voice's lead
+      // stop is drawn over more than an even share of the band (among the two widest), and over more under its own voice than under the
+      // other's
+      const wOf = (r) => r.snap.widths, offBy = (r, mids) => mean(wOf(r).placed.map((p, i) => Math.abs(p - mids[i]))), evenMid = Array.from({ length: 8 }, (_, i) => (i + 0.5) / 8);
+      const drawnP = ['lo', 'hi'].map((k) => { const r = k === 'lo' ? lo : hi, L = Math.round(r.state.lead), d = wOf(r).drawn, other = (k === 'lo' ? hi : lo); return { lead: L, handedOff: offBy(r, wOf(r).mids), evenOff: offBy(r, evenMid), evenApart: mean(wOf(r).mids.map((m, i) => Math.abs(m - evenMid[i]))), share: d[L], rank: d.filter((v) => v > d[L]).length, otherShare: wOf(other).drawn[L] }; });
+      check('the stops as drawn follow the voice: drawn again with only the veil\'s tint, each stop\'s own colour lies where its middle is handed (' + drawnP.map((p) => f2(p.handedOff * 100)).join(' and ') + '% of the band away on the mean under the 150 Hz and the 220 Hz voice, against ' + drawnP.map((p) => f2(p.evenOff * 100)).join(' and ') + '% from where an even stop\'s middle would be, the handed ones ' + drawnP.map((p) => f2(p.evenApart * 100)).join(' and ') + '% from those); the lead stop (' + drawnP.map((p) => p.lead).join(' and ') + ') is drawn over ' + drawnP.map((p) => f1(p.share * 100)).join(' and ') + '% of the band (an even share 12.5%; ' + drawnP.map((p) => (p.rank ? 'the second widest' : 'the widest')).join(' and ') + '), against ' + drawnP.map((p) => f1(p.otherShare * 100)).join(' and ') + '% under the other voice',
+        drawnP.every((p) => p.evenApart > 0.02 && p.handedOff < 0.5 * p.evenOff && p.share > 0.135 && p.rank <= 1 && p.share > p.otherShare + 0.015), JSON.stringify({ lo: wOf(lo), hi: wOf(hi), drawnP }));
+      const dbl = (d) => d && { drawn: d.sec[30][3], redIn: d.secIn[30][1] - d.secOut[30][1], blueOut: d.secIn[30][2] - d.secOut[30][2], gapLight: Math.min(d.inside[217][0], d.outside[217][0]) - d.gap[217][0], gapDark: d.gap[30][0] - Math.min(d.inside[30][0], d.outside[30][0]), n: d.outside.n };
+      tracksP.dbl = dbl(mu.snap.double);
+    }
+
+    // The thump, from start to end: the squall darkens the wall and drains the bow, the sun breaks, the bow is redrawn into the pot, the gold
+    // glows and spills (gold, not copper or silver), the four-leaf unfolds, the shower passes, the clearing; the light pulses counted over the
+    // pot, the bow and the whole canvas from every rendered frame; nothing lit past the turf's left end.
+    // (snapped 0.8 s after the knock in the squall, 1.7 s as the sun breaks, 2.2 s as the bow springs, 2.55 s just before it lands, 2.65 s
+    // landed, 2.95 s with the gold alight, 3.8 s found, 6.8 s as the shower passes, 10.3 s answered again)
+    const celSnaps = [0.75, 0.9, 0.5, 0.35, 0.1, 0.3, 0.85, 3, 3.5];
+    const celP = await spRun([hush(0.6), ...talkS(1.2), Object.assign(watch(thumpS), { probe: true }), ...celSnaps.map((secs, k) => watch(hush(secs, { probe: true, snap: true, veil: k === 6, luckLook: k === 6, glowOff: k === 5, pool: k === 6, soft: k === 7 }))), ...talkS(3).map((s) => watch(Object.assign({ probe: true }, s)))], still);
+    const ti = 1 + talkS(1.2).length, [cSq, cSun, cSpr, cPre, cLand, cGlow, cFound, cPass, cClear] = celP.slice(ti + 1, ti + 10);
+    const preWall = qp.snap.wall, celStages = stagesOf(celP);
+    // a coin reads gold: its hue 30 to 58, saturated (0.35 at the least), neither dark (copper) nor washed out (silver); and the coins
+    // alike (the spread of their lightness)
+    const isGold = (c) => c[0] >= 30 && c[0] <= 58 && c[1] >= 0.35 && c[2] >= 0.3 && c[2] <= 0.92;
+    const goldCoins = (r, heap) => { const cs = heap ? r.snap.coins.slice(0, r.snap.heapSeen) : r.snap.coins; return cs.filter(isGold).length / Math.max(1, cs.length); };
+    const coinSpread = (r) => { const l = r.snap.coins.map((c) => c[2]), m = mean(l); return Math.sqrt(mean(l.map((v) => (v - m) * (v - m)))); };
+    const leftOf = (runs, which) => Math.max(0, ...[].concat(...runs.filter((r) => r.probe).map((r) => r.probe.left.filter((v, i) => which(r.probe.stage[i])))));
+    const leftLit = leftOf(celP, (s) => s === 'squall' || s === 'downpour'), leftQuiet = leftOf(quietP, () => true);
+    check('a thump brings the sun-shower: ' + celStages + '; the squall soaks the wall (its stones\' luminance ' + cSq.snap.wall.toFixed(4) + ' 0.75 s after the knock, ' + preWall.toFixed(4) + ' dry before the talk), the bow lands in the pot as the gold lights and spills (' + cPass.coinsMost + ' coins out by 6.8 s; 3.8 s after the knock ' + (100 * goldCoins(cFound, true)).toFixed(0) + '% of the heap\'s coins and ' + (100 * goldCoins(cFound)).toFixed(0) + '% of all ' + cFound.snap.coins.length + ' drawn, the spilled ones in the clover too, gold at their middles on the canvas (their lightness spread ' + coinSpread(cFound).toFixed(3) + '); ' + (100 * goldCoins(talkP[talkP.length - 3], true)).toFixed(0) + '% of the heap\'s while talking), the four-leaf unfolds; by 10 s the coins have sunk, the foot is off the pot and the voice is answered again; the squall\'s sheet stays over the turf (' + leftLit + ' pixels lit past its left end at the most, ' + leftQuiet + ' in the quiet drizzle) and nothing is drawn at the canvas\'s edges',
+      celStages.startsWith('none,squall,downpour,sunbreak,spring,found,clearing,none') && cSq.snap.wall < 0.85 * preWall && cPass.coinsMost === 40 && goldCoins(cFound, true) >= 0.9 && goldCoins(talkP[talkP.length - 3], true) >= 0.9 && goldCoins(cFound) >= 0.75
+      && cClear.state.coinsOut === 0 && cClear.state.footK === 0 && cClear.state.stage === 'none' && leftLit <= leftQuiet + 20 && celP.slice(2).every((r) => r.edge === 0 && r.edgeFrames === 0) && celP.every(remade) && celP.slice(1).every((r) => r.programsMost === celP[0].programs),
+      JSON.stringify({ stages: celStages, wall: [preWall, cSq.snap.wall, cSpr.snap.wall], coins: celP.map((r) => r.coinsMost), gold: [goldCoins(cFound), cFound.snap.coins.slice(0, 6)], luck: cFound.snap.luck, left: [leftLit, leftQuiet], programs: celP.map((r) => r.programsMost), clear: [cClear.state.coinsOut, cClear.state.footK, cClear.state.stage] }));
+    // The sun-shower as it is drawn: the bow drains away with no frame's step (how covered the canvas is along the
+    // band, frame by frame through the squall); the sun breaks behind its front (1.7 s after the knock the stones behind it are lit, those ahead still in the squall's light);
+    // the bow is redrawn from its left foot (2.2 s: its left leg drawn, its right not yet; 2.65 s: its right leg landed); the gold lights from
+    // within (the heap's coins brighter at 2.95 s than at 2.55 s, and than drawn again with the pot's glow put out); the bow's colours pool on
+    // the coins (3.8 s: drawn again without the pool, the heap's coins' colours move); the veil ends just over the pot's mouth (3.8 s: drawn again with the veil
+    // hidden, the heap's coins hardly change); the double rainbow (3.8 s); the four-leaf unfolds with its gold rim and warm halo.
+    const pr = [].concat(...celP.filter((r) => r.probe).map((r) => r.probe.since.map((t, i) => [t, r.probe.band[i], r.probe.heap[i]])));
+    const drainS = pr.filter(([t]) => t > 0.15 && t < 1.2);
+    let drainFall = 0; for (let i = 1; i < drainS.length; i++) drainFall = Math.max(drainFall, drainS[i - 1][1] - drainS[i][1]);
+    const drainBase = median(drainS.map((x) => x[1]));
+    const heapAt = (t) => { let best = null; for (const x of pr) if (!best || Math.abs(x[0] - t) < Math.abs(best[0] - t)) best = x; return best[2]; };
+    const sunRatio = cSun.snap.sun.left / Math.max(1e-6, cSun.snap.sun.right), legsP = { springLeft: cSpr.snap.legs.left[30][3], springRight: cSpr.snap.legs.right[30][3], landedRight: cLand.snap.legs.right[30][3] };
+    const glowRatio = heapAt(2.95) / Math.max(1e-6, heapAt(2.55)), lk = cFound.snap.luckLook, dbT = (() => { const d = cFound.snap.double; return d && { drawn: d.sec[30][3], redIn: d.secIn[30][1] - d.secOut[30][1], blueOut: d.secIn[30][2] - d.secOut[30][2], gapLight: Math.min(d.inside[217][0], d.outside[217][0]) - d.gap[217][0], gapDark: d.gap[30][0] - Math.min(d.inside[30][0], d.outside[30][0]) }; })(), dbM = tracksP.dbl;
+    check('the sun-shower as drawn: the bow drains away with no frame\'s step (how covered the canvas is along the band falls at most ' + f2(drainFall) + ' in a frame through the squall, from ' + f2(Math.max(...drainS.map((x) => x[1]))) + '); at 1.7 s the stones behind the sun\'s front are ' + f2(sunRatio) + ' times as bright as those ahead of it; at 2.2 s the bow\'s left leg is drawn (' + f1(legsP.springLeft) + ' in dE) and its right not yet (' + f1(legsP.springRight) + '), landed at 2.65 s (' + f1(legsP.landedRight) + '); the heap\'s coins ' + f2(glowRatio) + ' times as bright at 2.95 s as at 2.55 s, and ' + f2(cGlow.snap.glowOff.lift) + ' times as bright as drawn again with the pot\'s glow put out; 3.8 s after the knock the bow\'s colours pooled on them move their colours ' + f1(cFound.snap.pool.dE) + ' in dE on the mean (drawn again without the pool), and the veil ends over the pot\'s mouth (drawn again without it, ' + cFound.snap.veilOff.mouth + ' pixels change within 10 px of the mouth\'s middle; the heap\'s coins ' + f1(cFound.snap.veilOff.heapDE) + ' in dE)',
+      drainFall < 0.04 && sunRatio > 1.8 && legsP.springLeft > 12 && legsP.springRight < 8 && legsP.landedRight > 20 && glowRatio > 1.6 && cGlow.snap.glowOff.lift > GLOW_LIFT && cFound.snap.pool.n >= 40 && cFound.snap.pool.dE > POOL_DE && cFound.snap.veilOff.mouth <= 8 && cFound.snap.veilOff.heapDE < 4,
+      JSON.stringify({ drainFall, drainBase, sun: [cSun.snap.sun, cLand.snap.sun], since: [cSun.snap.since, cSpr.snap.since, cPre.snap.since, cLand.snap.since, cGlow.snap.since, cFound.snap.since], legs: legsP, heap: [heapAt(2.55), heapAt(2.95)], glowOff: cGlow.snap.glowOff, pool: cFound.snap.pool, veil: cFound.snap.veilOff }));
+    // A thump in music, with the double rainbow up: the secondary and the band between the bows drain away with the bow, no frame's step (drawn
+    // again without the rain and splashes, frame by frame, how covered the canvas is along each); only then is the foot moved onto the pot.
+    const musicThumpP = await spRun([hush(0.5), { music: true, level: 0.7, secs: 4 }, { music: true, level: 0.7, secs: 0.05, peak: 1 }, { music: true, level: 0.7, secs: 1.4, probe: true, bareRings: true }], still);
+    const mtS = [].concat(...musicThumpP.filter((r) => r.probe).map((r) => r.probe.since.map((t, i) => [t, r.probe.bandBare[i], r.probe.secBare[i], r.probe.gapBare[i]])));
+    const mtFall = [0, 0, 0]; for (let i = 1; i < mtS.length; i++) for (let k = 0; k < 3; k++) mtFall[k] = Math.max(mtFall[k], mtS[i - 1][k + 1] - mtS[i][k + 1]);
+    const mtAt = mtS[0], mtGone = mtS.find((x) => Math.max(x[1], x[2], x[3]) < 0.004);
+    check('a thump in music drains the double rainbow away with no frame\'s step: drawn again without the rain, how covered the canvas is along the bow, the secondary and the band between them (' + [1, 2, 3].map((k) => f2(mtAt[k])).join(', ') + ' just after the knock) falls at most ' + mtFall.map(f2).join(', ') + ' in a frame, all of it gone ' + (mtGone ? f2(mtGone[0]) : 'never') + ' s after the knock, before the foot is moved onto the pot at 0.6 s',
+      mtAt[2] > 0.08 && mtAt[3] > 0.05 && mtFall.every((v) => v < 0.05) && !!mtGone && mtGone[0] <= 0.6 && musicThumpP.every(remade) && musicThumpP[musicThumpP.length - 1].state.footK === 1, JSON.stringify({ fall: mtFall, rows: mtS.filter((x, i) => i % 6 === 0).map((x) => x.map((v) => +v.toFixed(3))) }));
+    check('the double rainbow on the canvas, in the recorded music and 3.8 s after a thump: the secondary is drawn (' + f1(dbM.drawn) + ' and ' + f1(dbT.drawn) + ' in dE from a dark grey), its colours reversed (red inside: ' + f1(dbM.redIn) + ' and ' + f1(dbT.redIn) + ' more red, ' + f1(dbM.blueOut) + ' and ' + f1(dbT.blueOut) + ' more blue outside), and the band between the bows darker than inside the first and outside the second over a light grey (by ' + f1(dbM.gapLight) + ' and ' + f1(dbT.gapLight) + ' in lightness) and no lighter over a dark one (' + f1(dbM.gapDark) + ' and ' + f1(dbT.gapDark) + ')',
+      !!dbM && !!dbT && dbM.drawn >= 15 && dbT.drawn >= 12 && dbM.redIn > 0 && dbT.redIn > 0 && dbM.blueOut > 20 && dbT.blueOut > 20 && dbM.gapLight >= 4 && dbT.gapLight >= 4 && dbM.gapDark <= 1.5 && dbT.gapDark <= 1.5, JSON.stringify({ music: dbM, thump: dbT }));
+    // The small details, each drawn again without it: while talking the splash crowns over the coping, a heap coin's rim glint (a run's at its
+    // height), the dewbow (the plants by the bow's right foot made to twinkle, the dewbow put out); as the shower passes 6.8 s after a thump
+    // the steam over the coping (where a crown does not reach).
+    const softT = tp.snap.soft, glT = tp.snap.glint, dewT = tp.snap.dew, steamP = cPass.snap.soft;
+    check('the small details as drawn: while talking the splash crowns over the coping (' + softT.crowns.changed + ' pixels there change drawn again without them, ' + softT.splashes + ' crowns), a heap coin\'s rim glinting (' + glT.changed + ' pixels round it change, ' + f2(glT.lift) + ' times as bright), the dewbow (' + dewT.changed + ' pixels change by the bow\'s right foot as its ' + dewT.near + ' plants twinkle with the dewbow put out); as the shower passes, steam rising off the coping (' + steamP.steam.changed + ' pixels from 0.14 to 0.5 over it change drawn again without the splashes and steam, ' + softT.steam.changed + ' while talking)',
+      softT.crowns.changed >= 40 && glT.changed >= 12 && glT.lift > 1.03 && dewT.near >= 20 && dewT.changed >= DEW_PX && steamP.steam.changed >= 200 && softT.steam.changed <= 20, JSON.stringify({ soft: softT, glint: glT, dew: dewT, steam: steamP }));
+    check('the four-leaf unfolds by the pot ' + (lk ? lk.across : 0) + ' px across its gold rim (drawn again with the halos, the coins and the pot hidden, ' + (lk ? lk.warm : 0) + ' bright gold pixels on the sprig), its warm halo adding ' + (lk ? f2(lk.halo) : 0) + ' to the light round it',
+      !!lk && lk.across >= 9 && lk.warm >= 20 && lk.halo > 3, JSON.stringify(lk));
+    // Weak point 10: the light pulses at most twice in any second, over the pot, the bow and the whole canvas, read from every rendered frame
+    // through the thump and the talk after it (and WCAG's general and red flashes: none); the run down the right leg is seen (the leg's
+    // light rises with the run).
+    const joined = (key) => [].concat(...celP.filter((r) => r.probe).map((r) => r.probe[key]));
+    const potS = joined('pot'), bowS = joined('bow'), allS = joined('all'), redS = joined('red'), legS = joined('leg'), runS = joined('run');
+    const pulseP = { pot: mostInASecond(pulsesOf(potS, 0.01)), bow: mostInASecond(pulsesOf(bowS, 0.01)), all: mostInASecond(pulsesOf(allS, 0.01)), wcag: Math.max(mostInASecond(pulsesOf(potS, 0.1)), mostInASecond(pulsesOf(allS, 0.1))), red: mostInASecond(pulsesOf(redS, 20)), potMargin: [0.007, 0.015].map((hh) => mostInASecond(pulsesOf(potS, hh))) };
+    const loudP = await spRun([hush(0.5), ...talkS(8, 180, 0.95).map((s) => Object.assign({ probe: true }, s))], still);
+    const lLeg = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.leg)), lRun = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.run)), lPot = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.pot)), lBow = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.bow));
+    const legRun = mean(lLeg.filter((v, i) => lRun[i] > 0.8)), legRest = median(lLeg.filter((v, i) => lRun[i] === 0)), runsP = loudP[loudP.length - 1].state.runs;
+    const pulseL = { pot: mostInASecond(pulsesOf(lPot, 0.01)), bow: mostInASecond(pulsesOf(lBow, 0.01)), leg: mostInASecond(pulsesOf(lLeg, 0.01)) };
+    // (why the pot can sit at two in a second: through loud talk its pulses are the runs, each 0.3 to 0.45 s after one starts, as its swell
+    // reaches the foot, and the runs are at least 0.55 s apart; through the thump two come as the gold spills, the larger of them 1.5 times
+    // the count's rise or under)
+    const runStartsL = []; for (let i = 1; i < lRun.length; i++) if (lRun[i] > 0 && lRun[i - 1] === 0) runStartsL.push(i);
+    const potLeads = pulsesOf(lPot, 0.01).map((p) => { let best = Infinity; for (const r of runStartsL) if (p >= r) best = Math.min(best, p - r); return best / 60; });
+    check('the light pulses at most twice in any second, read from every rendered frame over a dark grey: through the thump and the talk after it ' + pulseP.pot + ' over the pot (' + pulseP.potMargin.join(' and ') + ' counting rises of 0.007 and 0.015), ' + pulseP.bow + ' over the bow and ' + pulseP.all + ' over the whole canvas; through loud talk ' + pulseL.pot + ' and ' + pulseL.bow + ' (the pot\'s ' + potLeads.length + ' pulses the runs reaching the foot, each ' + f2(Math.min(...potLeads)) + ' to ' + f2(Math.max(...potLeads)) + ' s after one starts; ' + pulseL.leg + ' at single points along the right leg, where the streaks cross); WCAG\'s general flashes ' + pulseP.wcag + ', red ' + pulseP.red + '; and the runs are seen: ' + runsP + ' runs in eight seconds, the leg\'s light ' + (legRun / legRest).toFixed(2) + ' times its rest at a run\'s height',
+      pulseP.pot <= 2 && pulseP.potMargin[1] <= 1 && pulseP.bow <= 2 && pulseP.all <= 2 && pulseL.pot <= 2 && potLeads.length >= 6 && potLeads.every((v) => v >= 0.3 && v <= 0.45) && pulseL.bow <= 2 && pulseP.wcag <= 2 && pulseP.red <= 2 && runsP >= 6 && legRun > 1.3 * legRest && loudP.every(remade),
+      JSON.stringify({ thump: pulseP, loud: pulseL, potLeads, legRun, legRest, runs: runsP, frames: potS.length }));
+
+    // Every setting reaches the picture.
+    const settingP = async (knobs, seq) => { const r = await spRun(seq || [hush(0.5), ...talkS(5), hush(0.1, { snap: true, heads: true })], { knobs: Object.assign({ cameraDrift: 0 }, knobs), gain: 1 }); return r[r.length - 1]; };
+    const sd = [await settingP({ shamrockDensity: 0 }), await settingP({ shamrockDensity: 100 })];
+    check('Shamrock density is how much clover grows: ' + sd.map((r) => r.state.shown + ' plants (' + r.snap.headsDrawn + ' white clover heads seen on the canvas, by what they add to it)').join(' and ') + ' at 0 and 100 (' + qps.shown + ' at 50, ' + qp.snap.headsDrawn + ' heads)', sd[0].state.shown < 40 && sd[1].state.shown > 1400 && sd[0].snap.headsDrawn === 0 && sd[1].snap.headsDrawn >= 40 && sd[1].snap.headsDrawn > qp.snap.headsDrawn, JSON.stringify(sd.map((r) => [r.state.shown, r.snap.headsDrawn, r.snap.headsSeen, r.lit])));
+    const ss = [await settingP({ rainbowSaturation: 0 }), await settingP({ rainbowSaturation: 100 })];
+    const chromaOf = (r) => mean(r.snap.stops.map((s) => s[4]));
+    check('Rainbow saturation is how much colour the bow carries: at 0 a fogbow, its stops\' chroma over a dark grey ' + f1(chromaOf(ss[0])) + ' on the mean and its band wider (' + f1(ss[0].snap.stopPx) + ' px a stop), a little darker than a light page (each stop at most ' + f1(Math.max(...dLl(ss[0]))) + ' in lightness over it); at 60 ' + f1(chromaOf(tp)) + ' (' + f1(tp.snap.stopPx) + ' px); at 100 ' + f1(chromaOf(ss[1])) + ' (' + f1(ss[1].snap.stopPx) + ' px)',
+      chromaOf(ss[0]) < 0.5 * chromaOf(tp) && chromaOf(ss[1]) > chromaOf(tp) && ss[0].snap.stopPx > 1.25 * tp.snap.stopPx && ss[1].snap.stopPx > 1.1 * tp.snap.stopPx && Math.max(...dLl(ss[0])) < -3 && ss[0].state.looks[1] === 0 && ss[1].state.looks[1] === 1, JSON.stringify({ fog: [dEs(ss[0]), dLl(ss[0])], vivid: dEs(ss[1]) }));
+    const supC = (r) => Math.hypot(r.snap.sup[30][1], r.snap.sup[30][2]);
+    check('at Rainbow saturation 100 pale supernumerary fringes stand just inside the violet (their chroma over a dark grey ' + f1(supC(ss[1])) + ', ' + f1(supC(tp)) + ' there at 60)', supC(ss[1]) > supC(tp) + 4, JSON.stringify({ vivid: ss[1].snap.sup, at60: tp.snap.sup }));
+    const gs = [], spillSeq = [hush(0.5), thumpS, hush(5.3)];
+    for (const goldRate of [0, 100]) gs.push(await settingP({ goldRate }, spillSeq));
+    check('Gold rate is how lively the gold is: ' + gs[0].coinsMost + ' coins spill at 0 and ' + gs[1].coinsMost + ' at 100 (40 at 50)', gs[0].coinsMost === 0 && gs[1].coinsMost === 110, JSON.stringify(gs.map((r) => r.coinsMost)));
+    const [, neverP] = await spRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 0 }, gain: 1 });
+    const [, softP] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 100 }, gain: 1 });
+    const [, soft50P] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 50 }, gain: 1 });
+    check('Shower sensitivity 0 never brings the sun-shower, even at a full thump; at 100 a peak of 0.6 brings it, which at 50 is not heard', neverP.state.thumps === 0 && neverP.state.stage === 'none' && softP.state.thumps === 1 && softP.state.stage !== 'none' && soft50P.state.thumps === 0 && [neverP, softP, soft50P].every(remade), JSON.stringify([neverP.state.thumps, softP.state.thumps, soft50P.state.thumps]));
+    const driftP = []; for (const cameraDrift of [0, 50, 100]) driftP.push((await spRun([hush(2.5)], { knobs: { cameraDrift }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50', driftP[0].state.orbit === 0 && Math.abs(driftP[1].state.orbit) > 1e-3 && Math.abs(driftP[2].state.orbit - 2 * driftP[1].state.orbit) < 1e-9 && driftP.every(remade), JSON.stringify(driftP.map((r) => r.state.orbit)));
+    const [placedP] = await spRun([hush(1, { snap: true })], Object.assign({ place: { x: 30, y: -20, size: 100 } }, still));
+    const sizedP = (await spRun([hush(0.5), watch(hush(1))], Object.assign({ size: 40 }, still)))[1];
+    check('Scene placement moves the bow with everything else (its uniforms the arithmetic\'s circle moved by the camera\'s offset and zoom, frame for frame) and Scene Size shrinks it (' + sizedP.lit + ' pixels lit at a Scene Size of 40, ' + qp.lit + ' at 100), nothing cut by the canvas\'s edge',
+      remade(placedP) && placedP.state.place.join() === '0.3,-0.2,1' && sizedP.lit < 0.5 * qp.lit && sizedP.edge === 0 && remade(sizedP), JSON.stringify({ place: placedP.state.place, lit: [sizedP.lit, qp.lit] }));
+    const [, movedP] = await spRun([hush(1), Object.assign({ knobs: { rainbowSaturation: 100, cameraDrift: 100, shamrockDensity: 100, goldRate: 0 } }, hush(1 / 60))], still);
+    const [, grownP] = await spRun([hush(1), Object.assign({ knobs: { shamrockDensity: 100 } }, hush(0.5))], still);
+    const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    check('the settings moved in one go are followed: Shamrock density and Gold rate at once (the plants it adds grow in over a quarter of a second: ' + grownP.state.shown + ' grown half a second later), Rainbow saturation at 6 a second and Camera drift at 0.3 (so the camera never lurches)',
+      Math.abs(movedP.state.looks[0] - 100) < 1e-12 && Math.abs(movedP.state.looks[1] - (0.6 + 0.4 * k6)) < 1e-12 && movedP.state.looks[2] === 0 && Math.abs(movedP.state.looks[3] - 2 * kd) < 1e-12 && grownP.state.shown > 1400 && remade(movedP) && remade(grownP), JSON.stringify({ looks: movedP.state.looks, grown: grownP.state.shown }));
+
+    // Idle animation, the mic off, the mic off midway, the frame rate, the page stopping.
+    const idleP = await spRun([{ level: 0.3, idle: true, secs: 12, dozes: true }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    const idleDoze = idleP[0].doze, crestDoze = Math.min(...idleDoze.filter(([t]) => t > 3.9 && t < 5.1).map((x) => x[1])), behindDoze = Math.max(...idleDoze.filter(([t]) => t > 9.5).map((x) => x[1]));
+    check('with the mic off and Idle animation on a light shower comes and goes (' + Math.max(...idleP.map((r) => r.rainMost)) + ' streaks at the most), the clover wakes under it (' + f2(crestDoze) + ' folded under the crest) and dozes behind it (' + f2(behindDoze) + '), a coin hops (' + idleP[1].state.hops + ' in twelve seconds) and no peak brings the sun-shower',
+      Math.max(...idleP.map((r) => r.rainMost)) > 120 && crestDoze < 0.1 && behindDoze > 0.5 && idleP[1].state.hops >= 2 && idleP[1].state.showers === 0 && idleP[1].state.stage === 'none' && idleP.every(remade), JSON.stringify(idleP.map((r) => [r.rainMost, r.state.hops, r.state.showers])));
+    // The clover on the canvas: its leaflets fold as it dozes (drawn bare, no rain or veil, the clover dozing and then woken by a hum too
+    // quiet to move the light, against the same still 0.2 s later), and it sways as the rain knocks it in loud talk (bare, frame by frame).
+    const foldP = await spRun([hush(1, { snap: true, bareSnap: true }), { level: 0.08, bands: 8, secs: 4, snap: true, bareSnap: true }, { level: 0.08, bands: 8, secs: 0.2, snap: true, bareSnap: true }], still);
+    const swayP = await spRun([hush(0.5), ...talkS(1.5, 160, 0.95), ...talkS(1.2, 160, 0.95).map((st2) => Object.assign({ bare: true }, st2))], still);
+    const swayMoved = median([].concat(...swayP.map((r) => r.bareMoved)));
+    check('the clover on the canvas: dozing to awake, its leaflets fold open (' + foldP[1].snap.bareDiff + ' pixels change, drawn bare, against ' + foldP[2].snap.bareDiff + ' in the next 0.2 s awake; the key ' + f2(foldP[0].state.keyNow) + ' and ' + f2(foldP[1].state.keyNow) + '); in loud talk the rain knocks it and it sways (' + swayMoved + ' pixels moving from frame to frame on the median, drawn bare)',
+      foldP[0].state.doze > 0.6 && foldP[1].state.doze < 0.05 && foldP[1].snap.bareDiff > 5 * Math.max(50, foldP[2].snap.bareDiff) && swayMoved > 150 && foldP.every(remade) && swayP.every(remade),
+      JSON.stringify({ fold: foldP.map((r) => [r.state.doze, r.state.keyNow, r.snap.bareDiff]), sway: swayMoved, remade: [foldP.map(remade), swayP.map(remade)] }));
+    const offP = await spRun([...talkS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAt = (k) => offP[offP.length - 4 + k];
+    check('with the mic and Idle animation off nothing moves (not even the camera\'s drift; no pixel changes by more than 1 of 255 from one frame to the next, the kit\'s afterglow settling) and no peak is heard; it goes on when the mic is back',
+      offAt(1).stepsTaken === 0 && offAt(1).diff.max <= 1 && offAt(2).stepsTaken === 0 && offAt(2).state.thumps === 0 && offAt(3).stepsTaken > 50 && offP.every(remade), JSON.stringify(offP.slice(-4).map((r) => [r.stepsTaken, r.diff.n, r.diff.max, r.state.thumps])));
+    const midOnP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(9), hush(0.5)], still);
+    const offIdx = midOffP.length - 3;
+    check('the mic going off midway through the sun-shower: with Idle animation on it plays out (' + midOnP[midOnP.length - 3].stages + ' in the 3 s off); with Idle animation off it holds still where it was (' + midOffP[offIdx].stepsTaken + ' steps) and plays out from there when the mic is back; both end with the voice answered again',
+      midOnP[midOnP.length - 3].stepsTaken > 170 && midOffP[offIdx].stepsTaken === 0 && midOffP[offIdx].diff.max <= 1 && midOnP[midOnP.length - 1].state.stage === 'none' && midOffP[midOffP.length - 1].state.stage === 'none' && midOnP.every(remade) && midOffP.every(remade),
+      JSON.stringify({ on: midOnP.map((r) => r.stages), off: midOffP.map((r) => [r.stepsTaken, r.stages, r.diff.n, r.diff.max]), onSteps: midOnP.map((r) => r.stepsTaken) }));
+    const seqF = [hush(0.5), ...talkS(1.5), thumpS, hush(4)];
+    const fpsP = {}; for (const fps of [30, 48, 60, 165]) fpsP[fps] = await spRun(seqF, Object.assign({ fps }, still));
+    const endF = (fps) => fpsP[fps][fpsP[fps].length - 1];
+    const liveOf = (fps) => fpsP[fps].reduce((a, r) => a + r.liveSecs, 0);
+    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).state.n, want: Math.round(liveOf(fps) * 60), stage: endF(fps).state.stage, out: endF(fps).state.coinsOut, ok: fpsP[fps].every(remade) }));
+    check('at 30, 48 and 165 frames a second it is the field it is at 60: a step for each 1/60 s it ran (' + agreeF.map((a) => a.n + ' for ' + a.want).join(', ') + ', against ' + endF(60).state.n + ' at 60; the rounding of a step\'s frames at 48 runs a little longer), the same stage (' + endF(60).state.stage + ') and as many coins spilled (' + agreeF.map((a) => a.out).join(', ') + ' against ' + endF(60).state.coinsOut + ')',
+      agreeF.every((a) => Math.abs(a.n - a.want) <= 1 && Math.abs(a.n - endF(60).state.n) <= 4 && a.stage === endF(60).state.stage && Math.abs(a.out - endF(60).state.coinsOut) <= 3 && a.ok), JSON.stringify(agreeF));
+    const stallP = await spRun([hush(0.6), ...talkS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallEnd = stallP[stallP.length - 1];
+    check('the page stopping for thirty seconds mid sun-shower (a tab hidden): the machine starts again (counted), the set piece goes on to its end and the voice is answered again; the field made again still matches',
+      stallEnd.state.restarts >= 1 && stallEnd.state.stage === 'none' && stallEnd.state.resumes === 1 && stallP.every(remade), JSON.stringify({ restarts: stallEnd.state.restarts, stage: stallEnd.state.stage, resumes: stallEnd.state.resumes }));
+
+    // Every setting at its most, talking, music and thumps over and over: nothing at the edges, every number a number, nothing dropped; on
+    // the 4:3 page too; and the small page (300x220).
+    const mostP = { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 };
+    const busyP = [hush(0.5)]; for (let k = 0; k < 2; k++) busyP.push(...talkS(2).map(watch), watch({ music: true, level: 0.7, secs: 2 }), watch(thumpS), watch(hush(1)), watch(thumpS), watch(hush(9.5)), watch(hush(11)));
+    const busyMost = await spRun(busyP, { knobs: mostP, gain: 1 });
+    const busyOk = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.showers === 2;
+    check('talking, music and thumps over and over through two sun-showers, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the field made again matches (' + busyMost[busyMost.length - 1].state.dropped + ' streaks, splashes or coins not made for a full pool)',
+      busyOk(busyMost), JSON.stringify({ edge: busyMost.map((r) => r.edgeFrames), showers: busyMost[busyMost.length - 1].state.showers, dropped: busyMost[busyMost.length - 1].state.dropped }));
+    const sp43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await sp43.setViewportSize({ width: 1440, height: 1080 });
+      await sp43.goto(overlay43Url, { waitUntil: 'load' });
+      await sp43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await spRun(busyP, { knobs: mostP, gain: 1, on: sp43 });
+    } finally { await sp43.close(); }
+    check('on the 4:3 page (2:1 drawing area) too nothing is drawn at the edges through the same two sun-showers', !!busy43 && busy43[0].canvas[0] === 1248 && busyOk(busy43), JSON.stringify(busy43 && { canvas: busy43[0].canvas, edgeFrames: busy43.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    const smallP = await spRun([hush(0.5), ...talkS(6).map(watch), watch(hush(0.1, { snap: true })), watch(thumpS), watch(hush(3.75, { snap: true, luckLook: true })), watch(hush(6.5))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const sT = smallP[smallP.length - 4], sK = smallP[smallP.length - 2], lgS = legible(sT), lgSK = legible(sK);
+    // (with no secondary there, nothing is drawn just past the band's red edge: in music and 3.8 s after a thump, how covered the canvas is a
+    // tenth of the band's width past it, against 0.3 past it)
+    const smallMusicP = await spRun([hush(0.5), { music: true, level: 0.7, secs: 7 }, hush(0.05, { snap: true })], { knobs: { cameraDrift: 0 }, gain: 1, on: page });
+    const pastS = [smallMusicP[smallMusicP.length - 1].snap.pastRed, sK.snap.pastRed].map((p) => p.near.alpha - p.far.alpha);
+    check('on the small page, where there is no secondary bow, nothing is drawn just past the band\'s red edge: in music and 3.8 s after a thump the canvas a tenth of the band\'s width past it is ' + pastS.map((v) => (100 * v).toFixed(1)).join(' and ') + '% more covered than 0.3 past it (the dark band between the bows, drawn there alone, ended in a hard dark line)',
+      pastS.every((v) => v < 0.02) && smallMusicP[smallMusicP.length - 1].state.sec > 0.3 && sK.state.sec >= 0.29 && smallMusicP.every(remade), JSON.stringify({ music: smallMusicP[smallMusicP.length - 1].snap.pastRed, thump: sK.snap.pastRed }));
+    check('on the small page the field is laid out for it (' + sT.state.stones + ' larger stones, ' + sT.state.shown + ' larger plants, a larger pot) and drawn across its canvas (' + sT.canvas.join('x') + '), nothing at its edges through talking and a sun-shower; each stop ' + f1(sT.snap.stopPx) + ' px wide (the spike\'s 4.3), at least ' + f1(lgS.dark) + ' and ' + f1(lgS.light) + ' in dE from a dark and a light grey while talking and ' + f1(lgSK.dark) + ' and ' + f1(lgSK.light) + ' 3.8 s after the thump; the four-leaf ' + (sK.snap.luckLook ? sK.snap.luckLook.across : 0) + ' px across its gold rim (' + (sK.snap.luckLook ? sK.snap.luckLook.warm : 0) + ' bright gold pixels)',
+      sT.state.small === 1 && sT.state.stones < 50 && sT.state.shown < 300 && sT.snap.stopPx > 4.8 && lgS.dark >= 25 && lgS.light >= 18 && lgSK.dark >= 30 && lgSK.light >= 22 && lgS.darker < 0 && sK.snap.luckLook && sK.snap.luckLook.across >= 8 && sK.snap.luckLook.warm >= 8 && smallP.slice(1).every((r) => r.edge === 0 && r.edgeFrames === 0) && smallP.every(remade),
+      JSON.stringify({ edges: smallP.map((r) => r.edgeFrames + r.edge).join(), edgeAt: smallP.map((r) => r.edgeAt).filter((v) => v), darker: dLl(sT), canvas: sT.canvas, counts: [sT.state.stones, sT.state.shown], stopPx: sT.snap.stopPx, talking: [dEs(sT), dEl(sT)], thump: [dEs(sK), dEl(sK)], luck: sK.snap.luckLook }));
+
+    // No program is made at the knock: at Shamrock density 100 every program is made on the first frame and none after it; the cost, beside
+    // Valentine's in the same run (the better of two passes for each).
+    const firstP = await spRun([hush(1 / 60), hush(1), thumpS, hush(0.6), hush(5)], { knobs: { shamrockDensity: 100, goldRate: 100, cameraDrift: 0 }, gain: 1 });
+    const laterMsP = Math.max(...firstP.slice(1).map((r) => r.msMost));
+    check('at Shamrock density 100 every program is made on the first frame (' + (firstP[0].programs - firstP[0].programsAtStart) + ' made then, in a frame of ' + firstP[0].msMost.toFixed(1) + ' ms) and none after it, not at the knock nor as the bow springs and the gold spills: the longest frame of script after the first is ' + laterMsP.toFixed(1) + ' ms',
+      firstP[0].programs > firstP[0].programsAtStart && firstP.every((r) => r.programsMost === firstP[0].programs) && firstP[4].stages.includes('found') && laterMsP < 12 && firstP.every(remade),
+      JSON.stringify(firstP.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    const costOfP = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'st-patricks-shamrocks') Object.assign(perViz[id], { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 });
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = TimbreShamrocks.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterP = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps) });
+    const spCost = betterP(await costOfP(SP_ID), await costOfP(SP_ID)), vnCostP = betterP(await costOfP('valentines-hearts'), await costOfP('valentines-hearts'));
+    const msP = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the field: talking with every setting at its heaviest, and through a sun-shower (110 coins spilling, the squall\'s 1200 streaks), draw() averages under 2 ms of script time, its worst frames (the 99th percentile) under 4 ms, and a frame drawn and finished by the GPU under 8 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the set piece, in ms: shamrocks ' + msP(spCost) + '; hearts ' + msP(vnCostP) + ')',
+      spCost.thumps === 1 && spCost.loud[0] < 2 && spCost.through[0] < 2 && spCost.through[2] < 4 && spCost.loud[1] < 8 && spCost.through[1] < 8, JSON.stringify({ shamrocks: spCost, hearts: vnCostP }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -8530,7 +9163,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
@@ -10131,7 +10764,7 @@ async function main() {
     // fixed. Take a name out of KNOWN_SLOW when its effect is fixed or rebuilt. (Sprint 6 took out
     // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1.)
     const DRAW_BUDGET_MS = 8, SLOW_BUDGET_MS = 40, MIN_PIXELS = 100;
-    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */, 'st-patricks-shamrocks' /* a seasonal 2D effect, not yet rebuilt */];
+    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */];
     const smoke = await ctxt.newPage();
     const smokeErrors = [];
     smoke.on('pageerror', (e) => smokeErrors.push(String(e)));

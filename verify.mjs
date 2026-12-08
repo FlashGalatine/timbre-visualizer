@@ -246,7 +246,7 @@ console.log('\n[1] table consistency');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['thanksgiving-harvest']) === '{"candleGlow":50,"leafDensity":50,"cameraDrift":50}', 'thanksgiving knobs');
   ok(T.VIZ_SCENES.indexOf('winter-aurora') === 1 && T.VIZ_SCENES.indexOf('thanksgiving-harvest') === 0, 'winter-aurora is the second kit scene');
   const FLAG_IDS = ['pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes'];
-  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns', 'valentines-hearts']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
+  ok(JSON.stringify(T.VIZ_SCENES) === JSON.stringify(['thanksgiving-harvest', 'winter-aurora', ...FLAG_IDS, 'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink', 'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns', 'valentines-hearts', 'st-patricks-shamrocks']) && FLAG_IDS.every((n) => T.VIZ_USES_3D.includes(n)), 'the five flags are kit scenes, listed after winter-aurora');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['pride-ribbon']) === '{"wind":50,"heartRate":50,"stripeStyle":0,"cameraDrift":50}'
     && ['bi', 'ace', 'trans'].every((p) => JSON.stringify(T.DEFAULT_PER_VIZ[p + '-pride-ribbon']) === '{"wind":50,"heartRate":50,"cameraDrift":50}'), 'pride flag knobs');
   ok(JSON.stringify(T.DEFAULT_PER_VIZ['july-fourth-stripes']) === '{"wind":50,"starTwinkle":50,"burstChance":50,"cameraDrift":50}', 'fourth of july flag knobs');
@@ -15795,7 +15795,7 @@ await import('./overlay/valentine.js');
       'the effect is the scene kit\'s: its factory is the one line that hands the kit TimbreValentine.definition(), and each of the three pages loads valentine.js once, after lunar.js and before the factories');
     const old = T.sanitizeConfig({ activeViz: 'valentines-hearts', perViz: { 'valentines-hearts': { heartDensity: 80, pulseStrength: 30, cupidChance: 90 } } }), odd = T.sanitizeConfig({ perViz: { 'valentines-hearts': { heartDensity: 400, pulseStrength: -4, cupidChance: 'x', cameraDrift: 101, bogus: 1 } } });
     ok(JSON.stringify(T.DEFAULT_PER_VIZ['valentines-hearts']) === '{"heartDensity":50,"pulseStrength":50,"cupidChance":40,"cameraDrift":50}' && !T.PER_VIZ_MAX['valentines-hearts']
-      && T.VIZ_SCENES[T.VIZ_SCENES.length - 1] === 'valentines-hearts' && T.VIZ_USES_3D.includes('valentines-hearts') && T.ACTIVE_VIZ_NAMES.indexOf('valentines-hearts') === T.ACTIVE_VIZ_NAMES.indexOf('new-year-fireworks') + 1 && !T.VIZ_LABELS['valentines-hearts']
+      && T.VIZ_SCENES.indexOf('valentines-hearts') === T.VIZ_SCENES.indexOf('lunar-new-year-lanterns') + 1 && T.VIZ_USES_3D.includes('valentines-hearts') && T.ACTIVE_VIZ_NAMES.indexOf('valentines-hearts') === T.ACTIVE_VIZ_NAMES.indexOf('new-year-fireworks') + 1 && !T.VIZ_LABELS['valentines-hearts']
       && old.activeViz === 'valentines-hearts' && JSON.stringify(old.perViz['valentines-hearts']) === '{"heartDensity":80,"pulseStrength":30,"cupidChance":90,"cameraDrift":50}'
       && JSON.stringify(odd.perViz['valentines-hearts']) === '{"heartDensity":100,"pulseStrength":0,"cupidChance":40,"cameraDrift":100}',
       'Valentine\'s Day is a kit scene, the last listed, in its old place in the list of effects and under its old name; its settings are Heart density (50), Pulse strength (50) and Cupid chance (40), kept with any saved value, and the new Camera drift (50)');
@@ -15832,6 +15832,668 @@ await import('./overlay/valentine.js');
       + '"PAPER_L":{"key":[255,236,214],"keyI":2.2,"amb":[120,96,104],"ambI":1.43,"rim":[190,170,255],"rimI":0.9},"GOLD_C":[201,160,74],"RUBY_C":[106,6,18]}';
     ok(JSON.stringify(numbers) === pinned && near(V.W0, 2 * Math.PI * 0.6, 1e-15) && V.ZETA === 0.3 && near(V.SPIN_MAX, 2.5 * Math.PI, 1e-15) && near(V.K, 4 / V.HW, 1e-15) && JSON.stringify(V.CORE) === '[0,0.26]' && V.LINGER === 0.001,
       'the design\'s numbers, pinned: the camera (30 degrees, 3 down, drifting 0.085 and 0.035 radians at 0.11 and 0.27 a second), the ear (Summer\'s, the pitch\'s lead 0.35 at 0.41 and 1.2 a whole, the pitch read 6 dB over a floor that rises 16 a second but not under a voice (a band within 20 of the loudest keeps its floor) and is the band itself for the first half second of sound that is not one, weighed cubed, from looks within 40 of the loudest, a column tiring at 0.15 and resting at 0.06, weighed 0.6), the curtain (a window 0.385 of the heart, a ruby 1.02 of a heart unit, crimson, deep rose and garnet 72, 16 and 12 in a hundred), the hearts (0.6 Hz, damping 0.3, 1.25 turns a second at most), the beat (60 to 96, racing at 108, lubs 0.55 s apart at the least and the first after the strike 0.1 s more, the dub in the swell only), the rings (out from the window in 1 s, in from the rim in 0.6 s, each fading in over 0.08 s and out over 0.15 s), the set piece (strike 0.55 s, golden from 3.6 s, the voice answered again by 9.5 s, a rest of 10 s, six accents at most), the arrow (2.4 times as wide on the small page, lodged 0.2 in front of the ruby\'s middle there and 0.17 on the 1920 and 1440 pages, its jolt back 0.3 against 1.25), the paper\'s light, and the band at the foot of the picture where confetti and dust shrink away, from 12% of the way up to 5%');
+  }
+}
+
+console.log('\n[26i] st patrick\'s day');
+await import('./overlay/shamrocks.js');
+{
+  const S = globalThis.TimbreShamrocks, KIT = globalThis.TimbreScene, HXs = globalThis.TimbreHelix, VAL = globalThis.TimbreValentine;
+  const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const TAU = Math.PI * 2, RAD = Math.PI / 180, STEP = 1 / 60, WIDE = 1728 / 624;
+  const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN);
+  const lumOf = (c, o = 0) => 0.2126 * c[o] + 0.7152 * c[o + 1] + 0.0722 * c[o + 2];
+  // The camera as the kit places it, worked out here: as far from the frame's middle as the frame (7.6 wide and 3.8 high round
+  // (0, 1.15, 0), or 6.6 by 3.45 on the small page) asks on a canvas of this shape, looking 10 degrees down at it, swung `orbit` round the
+  // middle; where a place falls in its view, u across and v up.
+  const camOf = (orbit, aspect, small) => { const F = small ? { w: 6.6, h: 3.45 } : { w: 7.6, h: 3.8 }, c = [0, 1.15, 0], d = Math.max(F.h / 2, F.w / 2 / aspect) / Math.tan(15 * RAD), t = -10 * RAD;
+    const cam = [c[0] + d * Math.sin(orbit) * Math.cos(t), c[1] - d * Math.sin(t), c[2] + d * Math.cos(orbit) * Math.cos(t)], f = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]], fl = Math.hypot(...f), fw = f.map((v) => v / fl);
+    const rl = Math.hypot(fw[2], fw[0]), right = [-fw[2] / rl, 0, fw[0] / rl], up = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]];
+    return { cam, fw, right, up, d }; };
+  const viewAt = (p, orbit, aspect, small) => { const { cam, fw, right, up } = camOf(orbit, aspect, small), v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], depth = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
+    return [(v[0] * right[0] + v[1] * right[1] + v[2] * right[2]) / depth / (Math.tan(15 * RAD) * aspect), (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / depth / Math.tan(15 * RAD), depth]; };
+  const pr = new Float64Array(3), up3 = new Float64Array(3);
+  const silent8 = new Float64Array(8);
+  const how = (over = {}) => Object.assign({ mic: true, idle: false, level: 0, flame: 0, slow: 0, kick: 0, burst: 0, beat: false, bands: silent8, treble: 0, pitch: -1, told: false, clear: 0, aspect: WIDE, density: 50, sat: 0.6, gold: 50, drift: 1 }, over);
+  // A field as the scene makes one: laid (for the small page if asked), the looks put on the settings, the drizzle falling a while.
+  const mk = (h = how(), small = false, seed = S.SEED) => { const fd = S.createField(seed); if (small) S.layOut(fd, 1); S.snapLooks(fd, h); S.warmUp(fd); return fd; };
+  const steps = (fd, n, h, each) => { for (let i = 0; i < n; i++) { S.stepField(fd, typeof h === 'function' ? h(i, fd) : h); if (each) each(fd, i); } };
+  const snapshot = (fd) => Object.keys(fd).sort().map((k) => { const v = fd[k]; return k + ':' + (ArrayBuffer.isView(v) ? Array.from(v).join() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''); }).join('|');
+  const finite = (o) => Object.keys(o).every((k) => { const x = o[k]; return ArrayBuffer.isView(x) ? Array.from(x).every((y) => Number.isFinite(y) || Math.abs(y) === Infinity) : typeof x !== 'number' || Number.isFinite(x) || Math.abs(x) === Infinity; });
+  const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+  // The sounds, as the scene hears them through the kit (each frame's raw level through the kit's envelope, so the level, the syllables,
+  // the slow level, the kick and the burst are the kit's), each stop's run its mean and spread while it sounds: speech at 150 Hz (`low`)
+  // and 220 Hz (`high`), syllables of 0.2 s with 0.1 s between and a pause of 0.3 s more each seventh; music, every run busy, a beat each
+  // half second, no clear voice in it.
+  const SOUNDS = {
+    low: { m: [0.62, 0.82, 0.64, 0.67, 0.78, 0.72, 0.60, 0.54], sd: [0.16, 0.16, 0.16, 0.18, 0.16, 0.15, 0.16, 0.14], pitch: 0.41, clear: 1, treble: 0.3 },
+    high: { m: [0.26, 0.59, 0.62, 0.65, 0.76, 0.69, 0.58, 0.53], sd: [0.11, 0.16, 0.14, 0.16, 0.16, 0.16, 0.16, 0.14], pitch: 0.745, clear: 1, treble: 0.34 },
+    music: { m: [0.99, 0.985, 0.93, 0.845, 0.79, 0.71, 0.23, 0.09], sd: [0.02, 0.03, 0.04, 0.05, 0.05, 0.04, 0.17, 0.07], pitch: 0.106, clear: 0, treble: 0.23 },
+  };
+  const sound = (kind, n, over = {}, seed = 77) => {
+    const SD = SOUNDS[kind], r = lcg(seed), env = KIT.createEnvelope(), out = [];
+    let own = new Array(8).fill(0), loud = 0.8, wander = SD.m.slice();
+    for (let i = 0; i < n; i++) {
+      let lv, bands, pitch, treble;
+      if (kind === 'music') {
+        for (let b = 0; b < 8; b++) wander[b] = Math.max(0, Math.min(1, wander[b] + (r() - 0.5) * 0.3 * SD.sd[b] + (SD.m[b] - wander[b]) * 0.05));
+        lv = 0.66 + 0.06 * Math.sin(i * 0.21) + (i % 30 < 3 ? 0.18 : 0); bands = Float64Array.from(wander); pitch = SD.pitch + 0.03 * (r() - 0.5); treble = SD.treble + 0.08 * (r() - 0.5);
+      } else {
+        const syl = Math.floor(i / 18), k = i % 18, on = k < 12 && syl % 7 !== 6;
+        if (k === 0) { own = own.map(() => 2 * r() - 1); loud = (over.loud || 0.62) + 0.33 * r(); }
+        lv = on ? loud * (k < 2 ? 0.6 : 1) : 0.02;
+        bands = Float64Array.from(SD.m, (m, b) => (on ? Math.max(0, Math.min(1, m + SD.sd[b] * own[b])) : 0.03 * m));
+        pitch = on ? SD.pitch + 0.05 * (r() - 0.5) : -1; treble = on ? SD.treble + 0.1 * (r() - 0.5) : 0.02;
+      }
+      const a = env.step(Math.min(1, lv), 100000 + i * 1000 / 60, STEP, true);
+      out.push(how(Object.assign({ level: a.level, flame: a.flame, slow: a.slow, kick: a.kick, burst: a.burst, beat: a.beat, bands, treble, pitch: pitch >= 0 ? Math.min(1, pitch) : -1, told: pitch >= 0, clear: pitch >= 0 ? SD.clear : 0 }, over)));
+    }
+    return out;
+  };
+  const along = (v) => (i) => v[i % v.length];
+  const rises = (s, h = 1e-6) => { let n = 0, up = false; for (let i = 1; i < s.length; i++) { if (s[i] > s[i - 1] + h) { if (!up) n++; up = true; } else if (s[i] < s[i - 1] - h) up = false; } return n; };
+
+  // THE VIEW
+  {
+    let same = true, back = 0;
+    for (const small of [false, true]) for (const aspect of [WIDE, 2]) for (const orbit of [-0.24, 0, 0.24]) for (const p of [[0, 1.15, 0], [2, 2.4, 0.3], [-2.1, 0.1, -0.9], [1.95, 0.4, 0.25], [-3.5, 2.8, 0.2], [2.6, 0, 0.6]]) {
+      S.project(pr, p[0], p[1], p[2], orbit, aspect, small); const w = viewAt(p, orbit, aspect, small);
+      if (!(near(pr[0], w[0], 1e-9) && near(pr[1], w[1], 1e-9) && near(pr[2], w[2], 1e-9))) same = false;
+      S.unproject(up3, pr[0] * aspect, pr[1], pr[2], orbit, aspect, small); back = Math.max(back, Math.hypot(up3[0] - p[0], up3[1] - p[1], up3[2] - p[2])); }
+    ok(S.FOV === 30 && S.PITCH === 10 && JSON.stringify(S.FRAME) === '{"width":7.6,"height":3.8,"center":[0,1.15,0]}' && JSON.stringify(S.FRAME_SMALL) === '{"width":6.6,"height":3.45}' && near(KIT.fitDistance(7.6, 3.8, 30, WIDE), camOf(0, WIDE).d, 1e-9) && same && back < 1e-9,
+      'the camera looks 10 degrees down at the middle of a frame 7.6 wide and 3.8 high round (0, 1.15, 0) (6.6 by 3.45 on the small page), from as far as the kit fits it; project() is where a place falls in its view, swung by the drift, on either page shape, and unproject() takes it back (within ' + back.toExponential(1) + ')');
+    let most = 0;
+    for (let t = 0; t < 900; t += 0.05) most = Math.max(most, Math.abs(S.orbitAt(t, 2)));
+    ok(S.orbitAt(37, 0) === 0 && near(S.orbitAt(37, 2), 2 * S.orbitAt(37, 1), 1e-15) && most <= S.ORBIT_MOST + 1e-12 && most > 0.95 * S.ORBIT_MOST && near(S.ORBIT_MOST, 2 * (S.SWAY[0] + S.SWAY[2]), 1e-12),
+      'the camera drifts round the frame\'s middle on Valentine\'s two slow waves: not at all at Camera drift 0, twice as far at 100, never further than 0.24 radians (' + most.toFixed(4) + ' in fifteen minutes at 100)');
+  }
+
+  // THE SETTINGS AND THE SOUND
+  {
+    const set = [S.densityOf(undefined), S.densityOf(140), S.densityOf(-3), S.densityOf('x'), S.saturationOf(undefined), S.saturationOf(100), S.saturationOf(NaN), S.goldOf(undefined), S.goldOf(0), S.showerOf(undefined), S.showerOf(100), S.driftOf(undefined), S.driftOf(100), S.driftOf('x')];
+    ok(JSON.stringify(set) === '[50,100,0,50,0.6,1,0.6,50,0,50,100,1,2,1]',
+      'the settings: Shamrock density 0 to 100 (50 if missing), Rainbow saturation as a share (0.6 by default), Gold rate (50), Shower sensitivity (50), Camera drift as a share of the usual drift (1 at 50, 2 at 100); anything not a number is the default (' + set.join(' ') + ')');
+    const bins = Uint8Array.from({ length: 32 }, (_, i) => (i * 37 + 11) % 256);
+    const runs = Array.from({ length: 8 }, (_, b) => S.runOf(b)), want = runs.map(([a]) => Math.min(1, (bins[a] + bins[a + 1] + bins[a + 2]) / 765 * 0.8));
+    ok(JSON.stringify(runs) === JSON.stringify(Array.from({ length: 8 }, (_, b) => [2 + 3 * b, 5 + 3 * b])) && S.runOf(8) === null && S.runOf(1.5) === null && want.every((w, b) => near(S.loudness(bins, b, 0.8), w, 1e-12)) && S.loudness(null, 0, 1) === 0 && S.loudness(new Uint8Array(10), 3, 1) === 0,
+      'the eight stops hear runs of three log bands each, from band 2 (84 Hz) for the red outer edge to band 25 (4.4 kHz) for the violet inner one; a run\'s loudness is the mean of its bands over 255 times the gain handed it, at most 1');
+    const fd = mk(how());
+    S.stepField(fd, how({ sat: 1, drift: 2, density: 100, gold: 100 }));
+    const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60), kg = 1 - Math.exp(-4 / 60);
+    const growing = []; for (let i = 0; i < fd.plants; i++) if (fd.thr[i] > 50) growing.push(fd.grow[i]);
+    let t0 = 0; const f2 = mk(how()); steps(f2, 600, how({ sat: 1, drift: 2 }), (q, i) => { if (!t0 && q.sat === 1) t0 = i + 1; });
+    ok(near(fd.sat, 0.6 + 0.4 * k6, 1e-12) && near(fd.drift, 1 + kd, 1e-12) && fd.density === 100 && fd.gold === 100 && growing.length > 500 && growing.every((g) => near(g, kg, 1e-12)) && t0 > 60 && t0 < 120 && f2.drift > 1.8 && f2.drift < 2,
+      'Rainbow saturation is followed at 6 a second (put on once within a ten-thousandth: after ' + t0 + ' steps), Camera drift at 0.3 (so the camera never lurches), Shamrock density and Gold rate at once, the plants growing in at 4 a second (' + growing.length + ' plants a step of ' + kg.toFixed(4) + ' in)');
+  }
+
+  // THE FIELD'S MAKING
+  {
+    const big = mk(how()), small = mk(how(), true);
+    const inWall = (fd, i, pad) => { const x = fd.px[i], z = fd.pz[i], sx = (x - S.WA[0]) * S.WD[0] + (z - S.WA[1]) * S.WD[1], d = (x - S.WA[0]) * S.WN[0] + (z - S.WA[1]) * S.WN[1]; return sx > 0 && sx < S.WLEN && Math.abs(d) < S.thickAt(0) / 2 - pad; };
+    const placed = (fd) => { let wall = 0, pot = 0, out = 0; for (let i = 0; i < fd.plants; i++) { if (inWall(fd, i, 0.03)) wall++; if (Math.hypot(fd.px[i] - S.POT[0], fd.pz[i] - S.POT[1]) < S.POT_R * fd.potK) pot++; if (S.edgeOf(S.toU(fd.px[i], fd.pz[i]), S.toV(fd.px[i], fd.pz[i])) < 0) out++; } return { wall, pot, out }; };
+    const kinds = (fd) => { const k = [0, 0, 0, 0]; for (let i = 0; i < fd.stones; i++) k[fd.stoneKind[i]]++; return k; };
+    let stonesIn = true;
+    for (const fd of [big, small]) for (let i = 0; i < fd.stones; i++) { const sx = (fd.stoneP[3 * i] - S.WA[0]) * S.WD[0] + (fd.stoneP[3 * i + 2] - S.WA[1]) * S.WD[1], d = (fd.stoneP[3 * i] - S.WA[0]) * S.WN[0] + (fd.stoneP[3 * i + 2] - S.WA[1]) * S.WN[1]; if (sx < 0 || sx > S.WLEN || Math.abs(d) > 0.05 || fd.stoneP[3 * i + 1] - S.groundY(fd.stoneP[3 * i], fd.stoneP[3 * i + 2]) > S.WALL_H) stonesIn = false; }
+    const kb = kinds(big), ks = kinds(small), pb = placed(big), ps = placed(small);
+    ok(big.stones >= 80 && big.stones <= 95 && small.stones >= 38 && small.stones <= 48 && kb[S.HEARTING] === 1 && kb[S.COPE] > 20 && ks[S.COPE] > 8 && stonesIn,
+      'the wall: ' + big.stones + ' hand-laid stones on the 1920 page (' + kb[S.COURSED] + ' in four courses and the squat stone at the right end, ' + kb[S.COPE] + ' cope stones on edge, the dark hearting behind), ' + small.stones + ' larger ones on the small page in three courses (' + ks[S.COPE] + ' cope stones); every one along the wall, 3.9 long and 0.5 high');
+    const atD = (d, small2) => { const fd = mk(how({ density: d }), small2); let n = 0, four = 0, heads = 0; for (let i = 0; i < fd.plants; i++) if (fd.grow[i] > 0) { n++; if (fd.pkind[i] === 1) four++; } for (let j = 0; j < fd.heads; j++) if (fd.hdGrow[j] > 0) heads++; return [n, heads, four]; };
+    const g = [0, 25, 50, 75, 100].map((d) => atD(d, false)), gs = [0, 50, 100].map((d) => atD(d, true));
+    ok(g[0][0] >= 18 && g[0][0] <= 30 && g[0][1] === 0 && g[2][0] >= 650 && g[2][0] <= 800 && g[2][1] >= 38 && g[2][1] <= 42 && g[2][2] >= 2 && g[2][2] <= 3 && g[4][0] >= 1400 && g[4][0] <= 1600 && g[4][1] === 100 && g.every((x, i) => i === 0 || x[0] > g[i - 1][0])
+      && gs[0][0] >= 12 && gs[2][0] >= 0.25 * g[4][0] && gs[2][0] <= 0.36 * g[4][0] && gs[2][1] === 34 && pb.wall === 0 && pb.pot === 0 && pb.out === 0 && ps.wall === 0 && ps.pot === 0 && ps.out === 0,
+      'Shamrock density is how much clover grows: ' + g.map((x) => x[0]).join(', ') + ' plants at 0, 25, 50, 75 and 100 (the fringe along the wall\'s foot and round the pot at 0, with no heads), ' + g.map((x) => x[1]).join(', ') + ' clover heads, ' + g.map((x) => x[2]).join(', ') + ' hidden four-leaf plants; a third as many on the small page (' + gs.map((x) => x[0]).join(', ') + ' at 0, 50, 100, 34 heads); none in the wall, the pot or off the strip');
+    const luckOk = (fd) => Array.from(fd.luckC).every((i) => fd.pkind[i] === 2 && fd.thr[i] === 0 && fd.pz[i] > S.POT[1] && Math.hypot(fd.px[i] - S.POT[0], fd.pz[i] - S.POT[1]) < S.POT_R * fd.potK + 0.3);
+    let heapIn = true; for (const fd of [big, small]) for (let i = 0; i < fd.heapN; i++) if (Math.hypot(fd.heapP[3 * i], fd.heapP[3 * i + 2]) > S.POT_MOUTH || fd.heapP[3 * i + 1] < S.POT_H - 0.02) heapIn = false;
+    const leafK = mean(Array.from(small.psize.subarray(0, small.plants)).filter((v, i) => small.pkind[i] !== 2)) / mean(Array.from(big.psize.subarray(0, big.plants)).filter((v, i) => big.pkind[i] !== 2));
+    ok(luckOk(big) && luckOk(small) && heapIn && big.heapN === 48 && small.heapN === 22 && big.potK === 1 && small.potK === 1.5 && near(S.COIN_R.small / S.COIN_R.big, 1.5, 1e-12) && near(S.LUCK.small / S.LUCK.big, 2.2 / 1.5, 1e-12) && leafK > 1.7 && leafK < 1.9
+      && near(big.potP[0], 1.95, 1e-12) && near(big.potP[2], 0.25, 1e-12),
+      'the pot sits in front of the wall\'s right end (1.95, 0.25), heaped just over its rim with ' + big.heapN + ' coins (' + small.heapN + ' on the small page, where the pot and its coins are 1.5 times as large and the clover ' + leafK.toFixed(2) + ' times); the five sprigs the luck is chosen from stand just in front of the pot at every Shamrock density');
+  }
+
+  // THE BOW
+  {
+    const fd = mk(how()), B = S.createBow();
+    const pt = (x, y) => [x, y];
+    const onCircle = (B2, p) => Math.abs(Math.hypot(p[0] - B2.C[0], p[1] - B2.C[1]) - B2.R);
+    S.bowOf(fd, 0.05, WIDE, B);
+    const offC = Math.max(onCircle(B, pt(B.feet[0], B.feet[1])), onCircle(B, pt(B.feet[2], B.feet[3])), onCircle(B, pt(B.crown[0], B.crown[1])));
+    // the pot's mouth on the picture
+    S.project(pr, fd.potP[0], fd.potP[1] + S.POT_H + 0.03, fd.potP[2], 0.05, WIDE, 0); const mouth = [pr[0] * WIDE, pr[1]];
+    // in ordinary talk the right foot's middle is just off the pot: right of the pot's drawn outline (its lathe, every way round) where it
+    // crosses the foot's height on the picture, in canvas pixels, on both pages (the 1440 page's picture is the 1920 page's in its units),
+    // as the camera drifts at Camera drift 50 (0.12 radians either way), and at every Camera drift up to 100 at its furthest swing (0.24 at
+    // 100), the foot standing further right as the drift grows past 50
+    const clearOf = (small, orbit, share = 1) => { const f = S.createField(S.SEED); if (small) S.layOut(f, 1); f.drift = share; const asp = small ? 2 : WIDE, per = small ? 65 : 312, Bf = S.bowOf(f, orbit, asp, S.createBow()), P = f.potP, pk = f.potK, prof = S.POT_PROFILE;
+      let edge = -Infinity; for (let k = 1; k < prof.length; k++) for (let s2 = 0; s2 <= 20; s2++) { const r = (prof[k - 1][0] + (prof[k][0] - prof[k - 1][0]) * s2 / 20) * pk, y = (prof[k - 1][1] + (prof[k][1] - prof[k - 1][1]) * s2 / 20) * pk;
+        for (let a = 0; a < 720; a++) { const t = a * Math.PI / 360; S.project(pr, P[0] + r * Math.cos(t), P[1] + y, P[2] + r * Math.sin(t), orbit, asp, small); if (Math.abs(pr[1] - Bf.feet[3]) < 0.6 / per) edge = Math.max(edge, pr[0] * asp); } }
+      return (Bf.feet[2] - edge) * per; };
+    const clear50 = [false, true].map((small) => Math.min(...[-0.12, -0.06, 0, 0.06, 0.12].map((o) => clearOf(small, o)))), clearRest = [false, true].map((small) => clearOf(small, 0));
+    const clearDrift = [false, true].map((small) => Math.min(...[1.25, 1.5, 1.75, 2].map((share) => clearOf(small, -S.ORBIT_MOST * share / 2, share)))), clear100 = [false, true].map((small) => clearOf(small, -S.ORBIT_MOST, 2)), rest100 = clearOf(false, 0, 2);
+    const offWidth = B.feet[2] - mouth[0];
+    fd.footK = 1; const B1 = S.bowOf(fd, 0.05, WIDE, S.createBow());
+    const inMouth = Math.hypot(B1.feet[2] - mouth[0], B1.feet[3] - mouth[1]);
+    // the left foot: behind the wall (its depth beyond the wall's at that place on the picture)
+    ok(offC < 1e-9 && B.phiL > B.phiR && B.phiL - B.phiR < 1.15 * Math.PI && clear50.every((c) => c >= 1) && clearDrift.every((c) => c >= 1) && inMouth < 1e-9 && B.zL > B.zR,
+      'the bow is a fixed circle on the picture through its left foot (in the field beyond the wall, further from the camera than its right), its crown and its right foot (each on it within ' + offC.toExponential(1) + '), over the top from left to right; in ordinary talk its right foot\'s middle stands just off the pot, right of its drawn outline by ' + clearRest.map((c) => c.toFixed(1)).join(' and ') + ' px on the 1920 and the small page with the camera at rest, at least ' + clear50.map((c) => c.toFixed(1)).join(' and ') + ' px as it drifts at Camera drift 50, and at least ' + clearDrift.map((c) => c.toFixed(1)).join(' and ') + ' px at the furthest swing of every Camera drift up to 100 (' + clear100.map((c) => c.toFixed(1)).join(' and ') + ' px at 100\'s, where it stands further right, ' + rest100.toFixed(1) + ' px off the pot at rest on the 1920 page; the band\'s inner half passes behind the pot) and ' + offWidth.toFixed(3) + ' of the picture\'s half-height right of its mouth; moved by the thump it is in the pot\'s mouth');
+    const c150 = S.crownOf(0.41), c220 = S.crownOf(0.745);
+    fd.footK = 0; fd.crownH = c150; const lowB = S.bowOf(fd, 0, WIDE, S.createBow()); fd.crownH = c220; const highB = S.bowOf(fd, 0, WIDE, S.createBow());
+    ok(near(c150, 1.37, 1e-9) && near(c220, 2.04, 1e-9) && S.crownOf(0) === 1.2 && S.crownOf(1) === 2.3 && near(S.crownOf(0.575), 1.7, 1e-12) && Math.round(S.leadOf(0.41)) === 1 && Math.round(S.leadOf(0.745)) === 4 && S.leadOf(0) === 0 && near(S.leadOf(1), 6.05, 1e-12)
+      && highB.crown[1] - lowB.crown[1] > 0.3,
+      'the pitch sets how high the bow stands and which stop leads: a 150 Hz voice (pitch 0.41) holds a crown ' + c150.toFixed(2) + ' over the turf led by orange (stop ' + S.leadOf(0.41).toFixed(2) + '), a 220 Hz voice (0.745) one of ' + c220.toFixed(2) + ' led by green (' + S.leadOf(0.745).toFixed(2) + '), the crowns ' + (highB.crown[1] - lowB.crown[1]).toFixed(3) + ' of the picture\'s half-height apart (the spike\'s rule, 1.3 to 2.1, put them 1.63 and 1.90); held to 1.2 to 2.3; music\'s the middle, 1.7');
+    // the spectrum: the stops blend into one; no stop stands flat as a flag's stripe. The share of the band where the colour barely moves
+    // (under a quarter of its mean change), even stops, at saturation 0.6 and 1, against the spike's blend (0.85)
+    const edges = Array.from({ length: 9 }, (_, i) => i / 8), stren = new Array(8).fill(1), cols = new Float64Array(24), o4 = new Float64Array(4), o5 = new Float64Array(4);
+    // (the share of the band's change of colour that happens in its steepest fifth: a fifth for an even blend, all of it for stripes)
+    const flat = (sat, blend) => { S.stopColours(sat, cols); const d = []; for (let b = 0.05; b < 0.95; b += 0.005) { S.spectrumAt(b, cols, stren, edges, blend, o4); S.spectrumAt(b + 0.005, cols, stren, edges, blend, o5); d.push(Math.hypot(o5[0] - o4[0], o5[1] - o4[1], o5[2] - o4[2])); } const tot = sum(d); d.sort((x, y) => y - x); return sum(d.slice(0, Math.round(d.length / 5))) / tot; };
+    const f60 = flat(0.6, S.blendOf(0.6)), f100 = flat(1, S.blendOf(1)), spike100 = flat(1, 0.85), stripes = flat(1, 4);
+    ok(S.blendOf(0.5) === S.LOOK.blend && S.blendOf(1) === S.LOOK.blendVivid && f100 < spike100 - 0.03 && f60 < spike100 - 0.03 && f100 < 0.4 && stripes > 0.75,
+      'the eight stops are one continuous spectrum, never a flag\'s stripes: the steepest fifth of the band carries ' + (100 * f60).toFixed(1) + '% of its change of colour at Rainbow saturation 60 and ' + (100 * f100).toFixed(1) + '% at 100 (' + (100 * spike100).toFixed(1) + '% with the spike\'s blend, ' + (100 * stripes).toFixed(1) + '% for stripes)');
+    const T0 = S.stopTints(0, new Float64Array(24)), T5 = S.stopTints(0.5, new Float64Array(24)), T1 = S.stopTints(1, new Float64Array(24)), C1 = S.stopColours(0.6, new Float64Array(24));
+    let tintOk = true;
+    for (let i = 0; i < 8; i++) { const own = lumOf(S.STOPS[i]); if (lumOf(T5, 3 * i) > Math.min(own, 0.22) + 1e-9 || lumOf(T0, 3 * i) > 0.1 + 1e-9 || Math.max(T0[3 * i], T0[3 * i + 1], T0[3 * i + 2]) - Math.min(T0[3 * i], T0[3 * i + 1], T0[3 * i + 2]) > 1e-9) tintOk = false;
+      const v = S.STOPS[i], t = T1.subarray(3 * i, 3 * i + 3), dom = v.indexOf(Math.max(...v)); if (t.indexOf(Math.max(...t)) !== dom) tintOk = false; }
+    const paleBlue = lumOf(C1, 18), blueTint = lumOf(S.stopTints(0.6, new Float64Array(24)), 18);
+    ok(tintOk && blueTint < 0.6 * paleBlue,
+      'the veil\'s tint for each stop is the stop\'s own hue at no more than its own luminance and never over 0.22 (a grey of at most 0.1 at Rainbow saturation 0, the fogbow\'s rain): so a pastel stop is not a pale one over a light page (blue\'s tint ' + blueTint.toFixed(3) + ' in luminance where its light is ' + paleBlue.toFixed(3) + ' at saturation 60)');
+    // the double rainbow: the secondary stands at 1.27 times the radius, or further out where the band is wide, so that a darker band at
+    // least 0.35 of the first's width always lies between them (what the shader is handed: the secondary's radius as a share of the first's)
+    const doubles = [];
+    for (const sat of [0, 0.6, 1]) for (const when of ['music', 'thump']) {
+      const f = mk(how({ sat, drift: 0 }));
+      if (when === 'music') steps(f, 600, along(sound('music', 600, { sat, drift: 0 })));
+      else { steps(f, 180, along(sound('low', 180, { sat, drift: 0 }))); S.thump(f); steps(f, 3.8 * 60, how({ sat, drift: 0 })); }
+      const sh = S.dress(S.createSheet(), f), R = sh.bowC[2], W = sh.bowC[3], k2 = sh.bowG ? sh.bowG[0] : S.BOW.R2;
+      doubles.push({ sat, when, k2, gap: (k2 * R - 0.5 * W * (S.BOW.W2 || 1.1) - (R + 0.5 * W)) / W, sec: sh.bowA[3], dark: sh.bowE[0] });
+    }
+    ok(doubles.every((d) => d.k2 >= 1.27 - 1e-12 && d.gap >= 0.35 - 1e-9 && d.sec > 0.2 && d.dark > 0.85) && doubles.some((d) => d.k2 < 1.35),
+      'the double rainbow: the secondary stands outside the first at ' + doubles.map((d) => d.k2.toFixed(2)).join(', ') + ' times its radius (music and 3.8 s after a thump, at Rainbow saturation 0, 60 and 100), so the darker band between them is ' + doubles.map((d) => d.gap.toFixed(2)).join(', ') + ' of the first\'s width');
+  }
+
+  // THE EAR
+  {
+    // pitchAbove is Valentine's: fed the same looks, the two give the same reading and keep the same floors
+    const fd = S.createField(S.SEED), hr = VAL.createHeart(VAL.SEED), r = lcg(5);
+    let same = true, read = 0;
+    const b = new Uint8Array(32);
+    for (let i = 0; i < 2400; i++) {
+      const voiced = (i % 40) < 26, hum = 40 + (i > 1200 ? 30 : 0);
+      for (let k = 0; k < 32; k++) b[k] = Math.min(255, Math.round(hum + (voiced ? 150 * Math.exp(-Math.pow((k - 5 - 2 * Math.sin(i / 300)) / 2, 2)) : 0) + 10 * r()));
+      const clear = voiced ? 0.8 : 0.1, gain = i > 1800 ? 1.5 : 1;
+      const p1 = S.pitchAbove(fd, b, gain, STEP, clear), p2 = VAL.pitchAbove(hr, b, gain, STEP, clear);
+      if (p1 !== p2 || fd.loudest !== hr.loudest || Array.from(fd.floor).join() !== Array.from(hr.floor).join()) same = false;
+      if (p1 >= 0) read++;
+    }
+    ok(same && read > 600, 'the pitch is Valentine\'s reading (pitchAbove, the 12 lowest log bands above a floor each learns): over forty seconds of voiced looks, pauses, a hum that rises and Gain moved, the same readings (' + read + ' of them) and the same floors as valentine.js\'s');
+    // the ear is Summer's (as Valentine's): the same rows from the same sound
+    const f2 = mk(how()), h2 = VAL.createHeart(VAL.SEED), snd = sound('low', 900);
+    let rowsSame = true;
+    for (let i = 0; i < snd.length; i++) { const h = snd[i]; f2.voiceK = h2.voiceK = 1; S.hear(f2, h); VAL.hear(h2, h); if (Array.from(f2.rows).some((v, k) => v !== h2.rows[k])) rowsSame = false; }
+    ok(rowsSame, 'the stops hear the voice through Summer\'s ear, as Valentine\'s columns do: fed fifteen seconds of a made-up voice, each stop\'s row is Valentine\'s to the last digit');
+    // the pitch followed at 0.8 a second (its first 0.1 s weighed together), held through pauses, eased to the middle after 3 s without one
+    const f3 = mk(how());
+    steps(f3, 6, how({ pitch: 0.8, told: true, clear: 1 }));
+    const first = f3.pitch;
+    steps(f3, 60, how({ pitch: 0.8, told: true, clear: 1 }));
+    const oneSec = f3.pitch;
+    steps(f3, 170, how());
+    const held = f3.pitch;
+    steps(f3, 600, how());
+    ok(near(first, 0.8, 1e-9) && oneSec === 0.8 && near(held, 0.8, 1e-12) && Math.abs(f3.pitch - S.CROWN.at) < 0.01 && near(S.PITCH_RATE, 0.8, 0),
+      'the pitch is weighed together over its first 0.1 s and then followed at 0.8 a second, held through a pause (' + held.toFixed(3) + ' after 2.8 s of silence), and eased to the middle (the pitch of the middle crown, ' + S.CROWN.at + ') after 3 s without a voice (' + f3.pitch.toFixed(3) + ' ten seconds later)');
+    // a long silence with the mic on eases the bow back to the middle height, whichever voice it last heard (as music and Idle animation do)
+    const rested = ['low', 'high'].map((kind) => { const f = mk(how()); steps(f, 600, along(sound(kind, 600))); steps(f, 1200, how()); return f.crownH; });
+    ok(rested.every((c) => Math.abs(c - S.CROWN.mid) < 0.01),
+      'after a 150 Hz voice and after a 220 Hz voice, twenty seconds of silence with the mic on leave the crown at the middle height (' + rested.map((c) => c.toFixed(3)).join(' and ') + ', the middle ' + S.CROWN.mid + ')');
+    const f4 = mk(how()), f5 = mk(how());
+    steps(f4, 900, along(sound('high', 900)));
+    steps(f5, 900, along(sound('music', 900)));
+    ok(f4.voiceK > 0.99 && f4.crownWant > 1.95 && Math.round(f4.lead) === 4 && f5.voiceK < 0.01 && near(f5.crownWant, 1.7, 1e-9) && near(f5.secMusic, 0.45 * f5.music, 1e-12) && f5.secMusic > 0.4 && f5.music > 0.9,
+      'a voice is told from music by the kit\'s clearness: the made-up 220 Hz voice holds a tall bow (' + f4.crownWant.toFixed(2) + ') led by green; music has no pitch, the crown at the middle (1.7) and no stop leading, and the secondary bow stands at ' + f5.secMusic.toFixed(2) + ' (0.45 of the primary)');
+  }
+
+  // THE STOPS ARE THE VOICE'S SHAPE: each row sets its stop's strength (0.25 to 1) and its share of the band (0.7 to 1.4 of an even
+  // share), the lead stop 1.4 times as wide and bright (its strength at most 1.25), followed up at 4 a second and down at 1.2
+  {
+    const f = mk(how({ drift: 0 })), rows = [1, -1, 0, 0.5, -0.5, 0, 0, 0], h = how({ drift: 0 });
+    const put = (leadK, pitch) => { for (let b = 0; b < 8; b++) f.rows[b] = rows[b]; f.voiceK = 1; f.leadK = leadK; f.pitch = pitch; };
+    const st0 = Array.from(f.stopS), wantS = rows.map((r) => Math.min(1, Math.max(0.25, 0.62 + 0.45 * r))), wantW = rows.map((r) => Math.min(1.4, Math.max(0.7, 1 + 0.45 * r)));
+    put(0, 0.5); S.lookStep(f, h);
+    const one = st0.every((s, i) => near(f.stopS[i], s + (wantS[i] - s) * (1 - Math.exp(-(wantS[i] > s ? 4 : 1.2) / 60)), 1e-12));
+    for (let i = 0; i < 900; i++) { put(0, 0.5); S.lookStep(f, h); }
+    const wsum = wantW.reduce((a, v) => a + v, 0), shares = Array.from({ length: 8 }, (_, i) => f.stopE[i + 1] - f.stopE[i]);
+    const settled = wantS.every((v, i) => near(f.stopS[i], v, 1e-6)) && wantW.every((v, i) => near(shares[i], v / wsum, 1e-6));
+    // the lead: a pitch whose lead is stop 3 (row 0.5), then stop 0 (row 1, its strength held to 1.25)
+    for (let i = 0; i < 900; i++) { put(1, (3 + S.LEAD[1]) / S.LEAD[0]); S.lookStep(f, h); }
+    const lead3 = f.stopS[3], share3 = f.stopE[4] - f.stopE[3], widest3 = shares.every((v, i) => i === 3 || f.stopE[i + 1] - f.stopE[i] < share3);
+    for (let i = 0; i < 900; i++) { put(1, S.LEAD[1] / S.LEAD[0]); S.lookStep(f, h); }
+    const lead0 = f.stopS[0];
+    ok(one && settled && near(lead3, 0.845 * 1.4, 1e-4) && widest3 && near(lead0, 1.25, 1e-4),
+      'the bow\'s stops are the voice\'s shape: a row of +1 gives its stop strength 1 and 1.4 of an even share, -1 gives 0.25 and 0.7 (the stops always fill the band), followed up at 4 a second and down at 1.2 (one step to the last digit); the lead stop is 1.4 times as bright (' + lead3.toFixed(3) + ' for a row of 0.5) and the widest, its strength held to 1.25');
+  }
+
+  // THE LEVEL, THE SHOWER, THE CLOVER AND THE WALL
+  {
+    const quiet = mk(how()), loud = mk(how()), still = mk(how());
+    steps(quiet, 600, how({ level: 0.32, flame: 0.32, slow: 0.32, burst: 0.34 }));
+    steps(loud, 600, how({ level: 0.95, flame: 0.95, slow: 0.9, burst: 1 }));
+    steps(still, 600, how());
+    ok(near(still.key, 0.55, 1e-3) && near(still.bow, 0.1, 1e-6) && still.rn === 40 && quiet.bow > 0.4 && quiet.bow < 0.5 && quiet.rainWant > 130 && quiet.rainWant < 175 && near(loud.key, 1.6, 1e-3) && near(loud.bow, 1, 1e-3) && near(loud.bowW, 1.15, 1e-3) && near(loud.rainWant, 500, 1e-9) && loud.warm > 0.95,
+      'the level is the sun and the syllables the shower: in silence a drizzle of ' + still.rn + ' streaks, the key at 0.55 and the bow a ghost at ' + still.bow.toFixed(2) + ' (the owner\'s 0.1); quiet talk with few beats (the kit\'s burst at 0.34; with a beat on most syllables it stays near 1, and the shower is about 450) ' + Math.round(quiet.rainWant) + ' streaks and the bow at ' + quiet.bow.toFixed(2) + '; a loud phrase ' + Math.round(loud.rainWant) + ', the key at 1.6 and warm, the bow full and 1.15 times as wide');
+    // whatever the scene reads as silence holds the ghost: a mic's steady noise floor (no gate on the kit's level) through the kit's
+    // envelope, half a minute of it, leaves the bow at 0.1 wherever the clover still sleeps
+    const floorAt = (raw) => { const f = mk(how()), env = KIT.createEnvelope(); for (let i = 0; i < 1800; i++) { const a = env.step(raw, 100000 + i * 1000 / 60, STEP, true); S.stepField(f, how({ level: a.level, flame: a.flame, slow: a.slow, kick: a.kick, burst: a.burst, beat: a.beat })); } return f; };
+    const floors = [0, 0.02, 0.04, 0.06].map((raw) => { const f = floorAt(raw); return { raw, bow: f.bow, doze: f.doze, key: f.key }; });
+    ok(floors.every((x) => Math.abs(x.bow - 0.1) < 1e-3 && x.doze > 0.6 && x.key < 0.551) && floorAt(0.07).doze < 0.05,
+      'a mic\'s noise floor is silence to the bow as to the clover: at a steady level of ' + floors.map((x) => x.raw).join(', ') + ' (the kit\'s level has no gate) the bow stays a ghost (' + floors.map((x) => x.bow.toFixed(3)).join(', ') + ') while the clover dozes; at 0.07 the clover wakes');
+    // a third of the streaks on the small page
+    const sm = mk(how(), true); steps(sm, 600, how({ level: 0.95, flame: 0.95, slow: 0.9, burst: 1 }));
+    let voiceN = 0, voiceB = 0; for (let i = 0; i < sm.rn; i++) if (sm.R[i * S.RF + S.RKIND] === S.VOICE_RAIN) voiceN++; for (let i = 0; i < loud.rn; i++) if (loud.R[i * S.RF + S.RKIND] === S.VOICE_RAIN) voiceB++;
+    ok(Math.abs(voiceN - Math.round(500 / 3)) <= 2 && Math.abs(voiceB - 500) <= 2, 'on the small page a third as many streaks fall (' + voiceN + ' in a loud phrase against ' + voiceB + ')');
+    // the clover dozes after 6 s of quiet, over 4 s in a wave from the strip's ends, to 0.7 folded and breathing; it wakes as you talk
+    const c = mk(how()); steps(c, 120, how({ level: 0.5, slow: 0.4 }));
+    const awake = c.doze;
+    let endAt = -1, midAt = -1, endI = -1, midI = -1;
+    for (let i = 0; i < c.plants; i++) { if (c.grow[i] < 1) continue; if (endI < 0 || Math.abs(c.pu[i]) > Math.abs(c.pu[endI])) endI = i; if (midI < 0 || Math.abs(c.pu[i]) < Math.abs(c.pu[midI])) midI = i; }
+    const folds = [];
+    steps(c, 900, how(), (q, i) => { if (endAt < 0 && q.fold[endI] > 0.35) endAt = (i + 1) / 60; if (midAt < 0 && q.fold[midI] > 0.35) midAt = (i + 1) / 60; if (i >= 720) folds.push(q.fold[midI]); });
+    const breathe = Math.max(...folds) - Math.min(...folds);
+    steps(c, 36, how({ level: 0.5, slow: 0.4 }));
+    ok(awake < 1e-3 && endAt > 6 && endAt < midAt && midAt < 6 + 5 && breathe > 0.08 && breathe < 0.11 && Math.max(...folds) <= 0.7 + 0.05 + 1e-9 && c.doze < 0.05,
+      'the clover sleeps as white clover does: after 6 s of quiet it folds in a wave from the strip\'s ends (a plant at the end half folded ' + endAt.toFixed(2) + ' s into the quiet, one in the middle ' + midAt.toFixed(2) + ' s), to 0.7 folded, breathing (' + breathe.toFixed(3) + ' between its deepest and shallowest); talking, it opens again within 0.6 s');
+    // a streak that lands on a plant knocks it, and it swings back on its damped spring (4 Hz, damping ratio 0.25); the squall shivers the
+    // clover even where no streak lands
+    {
+      const f = mk(how()); f.beadAt = 1e9;
+      let p = -1; for (let i = 0; i < f.plants; i++) if (f.grow[i] === 1 && f.pkind[i] === 0) { p = i; break; }
+      for (let i = 0; i < f.plants; i++) f.tx[i] = f.tz[i] = f.vx[i] = f.vz[i] = 0;
+      f.R.fill(0, 0, S.RF); f.R[S.RX] = f.px[p]; f.R[S.RZ] = f.pz[p]; f.R[S.RLAND] = f.py[p]; f.R[S.RKIND] = S.VOICE_RAIN;
+      S.land(f, 0);
+      const knocked = Math.hypot(f.vx[p], f.vz[p]);
+      for (let i = 0; i < f.plants; i++) f.tx[i] = f.tz[i] = f.vx[i] = f.vz[i] = 0;
+      f.vx[p] = 1;
+      const swing = []; for (let i = 0; i < 90; i++) { S.cloverStep(f, how()); swing.push(f.tx[p]); }
+      const peaks = []; for (let i = 1; i < swing.length - 1; i++) if (swing[i] > swing[i - 1] && swing[i] >= swing[i + 1] && swing[i] > 0) peaks.push([i, swing[i]]);
+      const ratio = peaks.length > 1 ? peaks[1][1] / peaks[0][1] : 1, period = peaks.length > 1 ? (peaks[1][0] - peaks[0][0]) / 60 : 0, want = Math.exp(-2 * Math.PI * 0.25 / Math.sqrt(1 - 0.0625));
+      const sq = mk(how()); sq.beadAt = 1e9; sq.stage = S.SQUALLING; sq.squallK = 1; sq.rn = 0;
+      for (let i = 0; i < sq.plants; i++) sq.tx[i] = sq.tz[i] = sq.vx[i] = sq.vz[i] = 0;
+      for (let i = 0; i < 15; i++) S.cloverStep(sq, how());
+      let shown = 0, moving = 0; for (let i = 0; i < sq.plants; i++) if (sq.grow[i] > 0) { shown++; if (Math.hypot(sq.vx[i], sq.vz[i]) > 1e-3) moving++; }
+      ok(knocked > 0.5 && Math.abs(period - 0.25) < 0.02 && Math.abs(ratio - want) < 0.06 && moving > 0.5 * shown,
+        'a streak landing on a plant knocks it (' + knocked.toFixed(2) + ' a second), and it swings back on its spring every ' + period.toFixed(3) + ' s, each swing ' + ratio.toFixed(3) + ' of the one before (a damping ratio of 0.25: ' + want.toFixed(3) + '); the squall shivers ' + moving + ' of the ' + shown + ' plants in a quarter of a second with no streak landing');
+    }
+    // the wall remembers: wet at 0.035 a second under the loud shower's rain, dry at 0.01
+    const w = mk(how()); w.rainNow = 500; S.wallStep(w); const wet1 = w.wet[5];
+    w.rainNow = 0; for (let i = 0; i < 300; i++) S.wallStep(w);
+    const w2 = mk(how()); steps(w2, 3600, along(sound('low', 900, { loud: 0.8 })));
+    const wetMean = (fd) => { let s = 0, n = 0; for (let i = 0; i < fd.stones; i++) if (fd.stoneKind[i] !== S.HEARTING) { s += fd.wet[i]; n++; } return s / n; };
+    const w3 = mk(how()); steps(w3, 600, along(sound('low', 600, { loud: 0.8 })));
+    ok(near(wet1, (0.035 - 0.01) / 60, 1e-12) && w.wet[5] === 0 && wetMean(w2) > 0.9 && wetMean(w3) < 0.35,
+      'the wall remembers: a stone wets at 0.035 a second under the loud shower\'s rain and dries at 0.01 (slower than the brief\'s 0.15 and 0.03, which soak it in ten seconds of talk), so a minute of talk leaves it soaked (' + wetMean(w2).toFixed(2) + ' wet on the mean) where ten seconds left it damp (' + wetMean(w3).toFixed(2) + ')');
+    // runs: a loud syllable sends one down the right leg, at most one each 0.55 s; at the foot coins hop as Gold rate allows
+    const runsAt = [], hopsBy = {};
+    for (const gold of [0, 50, 100]) {
+      const f = mk(how({ gold })); let lastRun = -1, gapMin = Infinity, hopAt = [], hopsWas = 0, glints = 0, glintWas = f.glintAt;
+      steps(f, 3600, (i) => { const on = i % 12 < 8; return how({ gold, level: on ? 0.95 : 0.3, flame: on ? 0.95 : 0.3, slow: 0.8, burst: 0.8, beat: i % 12 === 0, bands: silent8 }); }, (q, i) => {
+        if (q.runAt === q.clock) { if (lastRun >= 0) gapMin = Math.min(gapMin, q.clock - lastRun); lastRun = q.clock; }
+        if (q.hops > hopsWas) { hopAt.push(q.clock); hopsWas = q.hops; } if (q.glintAt !== glintWas) { glints++; glintWas = q.glintAt; } });
+      let hopGap = Infinity; for (let i = 1; i < hopAt.length; i++) hopGap = Math.min(hopGap, hopAt[i] - hopAt[i - 1]);
+      hopsBy[gold] = { runs: f.runs, hops: f.hops, gapMin, hopGap, glints };
+      runsAt.push(gapMin);
+    }
+    ok(runsAt.every((g) => g >= 0.55 - 1e-9) && hopsBy[0].hops === 0 && hopsBy[0].glints > 30 && hopsBy[50].hops > 15 && hopsBy[50].hops < hopsBy[50].runs * 1.2 && hopsBy[50].hopGap >= 0.7 - 1e-9 && hopsBy[100].hops > 2 * hopsBy[100].runs * 0.9 && hopsBy[100].hopGap >= 1 / 3 - 1e-9 && hopsBy[0].glints >= hopsBy[0].runs - 1,
+      'loud syllables send runs of colour down the bow\'s right leg, never two within 0.55 s (' + hopsBy[50].runs + ' in a minute of loud talk); at the foot the gold stirs: at Gold rate 0 a coin only glints (' + hopsBy[0].glints + ' glints, no hop), at 50 ' + hopsBy[50].hops + ' hops, at most one each 0.7 s, at 100 ' + hopsBy[100].hops + ', two or three a run');
+    // the treble glints the heap's coins' rims: each glint eases in and out, and a coin glints at most once each 0.6 s (the dew's rule), with
+    // the sparkle held at its most for two minutes, so a coin is lit about a tenth of the time; at Gold rate 0 each run's glint eases in and
+    // out too (two minutes of loud talk, its runs, on both pages)
+    {
+      const f = mk(how()), sh = S.createSheet(), was = new Float64Array(S.HEAPMAX), onAt = Array.from({ length: S.HEAPMAX }, () => []);
+      let jump = 0, glints = 0, gapLeast = Infinity, lit = 0;
+      for (let i = 0; i < 7200; i++) { f.clock += STEP; f.sparkle = 1; f.turnCoin = -1; S.dress(sh, f);
+        for (let c = 0; c < f.heapN; c++) { const g = sh.coinA[4 * c]; jump = Math.max(jump, Math.abs(g - was[c])); if (g > 0.05 && was[c] <= 0.05) { glints++; const l = onAt[c]; if (l.length) gapLeast = Math.min(gapLeast, f.clock - l[l.length - 1]); l.push(f.clock); } if (g > 0.05) lit++; was[c] = g; } }
+      const litShare = lit / (7200 * f.heapN);
+      const runGlints = [false, true].map((small) => { const asp = small ? 2 : WIDE, g = mk(how({ gold: 0, aspect: asp }), small), sh2 = S.createSheet(), was2 = new Float64Array(S.HEAPMAX); let most = 0, seen = 0;
+        steps(g, 7200, (i) => { const on = i % 12 < 8; return how({ gold: 0, aspect: asp, level: on ? 0.95 : 0.3, flame: on ? 0.95 : 0.3, slow: 0.8, burst: 0.8, beat: i % 12 === 0 }); }, (q) => {
+          S.dress(sh2, q); for (let c = 0; c < q.heapN; c++) { const v = sh2.coinA[4 * c]; most = Math.max(most, Math.abs(v - was2[c])); if (v > 0.5 && was2[c] <= 0.5) seen++; was2[c] = v; } });
+        return { most, seen, runs: g.runs }; });
+      ok(glints > 300 && jump < 0.3 && gapLeast >= 0.6 - 1e-9 && litShare > 0.04 && litShare < 0.12 && runGlints.every((r) => r.most < 0.3 && r.seen >= 0.9 * r.runs && r.runs > 150),
+        'the treble glints the heap\'s coins: in two minutes of the most sparkle ' + glints + ' glints, each easing in and out (the most a coin\'s glint moves in a step ' + jump.toFixed(2) + '), a coin\'s glints at least ' + gapLeast.toFixed(2) + ' s apart (the dew\'s 0.6 s), a coin lit ' + (100 * litShare).toFixed(1) + '% of the time; at Gold rate 0 each run\'s glint eases in and out too (' + runGlints.map((r) => r.seen + ' glints for ' + r.runs + ' runs, moving at most ' + r.most.toFixed(2) + ' a step').join(' on the 1920 page, ') + ' on the small one)');
+    }
+    // silence is alive: a bead drops every 2 s or so (a grown plant's bead glints and the leaf nods), a coin turns to the light every 3 to
+    // 5 s (as drawn: its face turned at the middle of its turn); counted by what they do, not by their timers
+    const al = mk(how()), shA = S.createSheet(), twWas = new Float64Array(al.plants), vxWas = new Float64Array(al.plants);
+    let beads = 0, turns = 0, turned = 0, turnMid = -1;
+    steps(al, 3600, how(), (q) => {
+      for (let i = 0; i < q.plants; i++) { if (q.grow[i] > 0.5 && q.tw[i] > twWas[i] + 0.3 && q.vx[i] > vxWas[i] + 0.5) beads++; twWas[i] = q.tw[i]; vxWas[i] = q.vx[i]; }
+      if (q.turnCoin >= 0 && turnMid !== q.turnStart && q.clock - q.turnStart >= 0.7 - 1e-9) { turnMid = q.turnStart; turns++; S.dress(shA, q); const c = q.turnCoin, o = 16 * c, sc = Math.hypot(shA.coinM[o + 4], shA.coinM[o + 5], shA.coinM[o + 6]);
+        if (sc > 0 && (shA.coinM[o + 4] * q.heapR[9 * c + 1] + shA.coinM[o + 5] * q.heapR[9 * c + 4] + shA.coinM[o + 6] * q.heapR[9 * c + 7]) / sc < Math.cos(0.5)) turned++; } });
+    ok(beads >= 24 && beads <= 38 && turns >= 12 && turns <= 20 && turned === turns, 'silence is never blank: in a minute a bead drops off a grown leaf ' + beads + ' times (its bead glints and the leaf nods) and a coin turns slowly to catch the light ' + turned + ' times (its face turned ' + (turned === turns ? 'each time' : 'only ' + turned + ' of ' + turns + ' times') + ')');
+  }
+
+  // THE THUMP
+  {
+    const run = (gold = 50, density = 50, secs = 12, more) => {
+      const fd = mk(how({ gold, density })); steps(fd, 180, along(sound('low', 180, { gold, density })));
+      S.thump(fd);
+      const log = [];
+      steps(fd, secs * 60, how({ gold, density }), (q) => log.push({ t: q.clock - q.thumpAt, stage: S.STAGE_NAMES[q.stage], key: q.key, bow: q.bow, draw: q.draw, foot: q.footK, glow: q.potGlow, out: q.coinsOut, spilled: q.spilled, sec: q.sec, luck: q.luckK, luckI: q.luck, sun: q.sunFront, ahead: q.sunAhead, band: q.sunBand, hop: q.hopping, squall: q.squallK, wet: q.wet[20], answer: q.answer, rn: q.rn }));
+      return { fd, log };
+    };
+    const { fd, log } = run();
+    const at = (t) => log.find((x) => x.t >= t - 1e-9);
+    const stagesSeen = log.map((x) => x.stage).filter((v, i, a) => v !== a[i - 1]).join();
+    const glowRises = rises(log.map((x) => x.glow)), luckRises = rises(log.map((x) => x.luck)), sunMono = log.filter((x) => x.sun < 90).every((x, i, a) => i === 0 || x.sun >= a[i - 1].sun);
+    ok(stagesSeen === 'squall,downpour,sunbreak,spring,found,clearing,none' && at(0.5).rn > 1100 && at(1.3).key < 0.42 && at(0.5).foot === 0 && at(0.65).foot === 1 && at(0.6).bow === 0 && at(1.5).key === 2 && at(1.79).draw === 0 && at(2.2).draw > 0.3 && at(2.2).draw < 0.7 && at(2.65).draw === 1
+      && at(2.55).glow === 0 && at(2.95).glow > 0.999 && at(3.65).sec > 0.29 && at(3.39).luck === 0 && at(4.05).luck === 1 && at(5.1).out === 40 && at(9.1).out === 0 && at(9.1).foot === 0 && at(9.6).stage === 'none' && at(9.6).answer === 1 && glowRises === 1 && luckRises === 1 && sunMono,
+      'a thump brings the sun-shower: the squall\'s front crosses in 0.6 s (' + at(0.5).rn + ' streaks), the light dims to 0.4 and the bow drains while its foot is moved onto the pot; the sun breaks from the left at 1.4 s (its front only ever moving on), the bow is drawn from its left foot 1.8 to 2.6 s, the gold lights at 2.6 s (rising once), ' + fd.spilled + ' coins spill from 2.7 s and lie in the clover, the secondary bow comes in, the luck unfolds 3.4 to 4.0 s (once), and over the clearing the coins sink and the foot steps back off the pot; the voice is answered again at 9.5 s (' + stagesSeen + ')');
+    const g0 = run(0).fd.spilled, g100 = run(100).fd.spilled;
+    ok(g0 === 0 && fd.spilled === 40 && g100 === 110, 'the knock spills ' + g0 + ', ' + fd.spilled + ' and ' + g100 + ' coins at Gold rate 0, 50 and 100 (none, about 40, about 110)');
+    // the sun-shower's own motion: the coins jolt at the knock; the sun breaks behind a front sweeping from the left (ahead of it the light
+    // stays the squall's, a warm band at it, gone by 2.3 s); over the clearing the spilled coins sink one by one, each over 1.2 s
+    const outs = log.filter((x) => x.t >= 6.9 && x.t <= 9.3).map((x) => x.out), sinks = []; for (let i = 1; i < outs.length; i++) if (outs[i] < outs[i - 1]) sinks.push(outs[i - 1] - outs[i]);
+    ok(at(0.1).hop >= 4 && near(at(1.7).ahead, S.KEY.squall / S.KEY.sun, 1e-12) && at(1.7).band === 1 && at(1.7).sun > -1 && at(1.7).sun < 1 && at(2.15).band > 0 && at(2.4).band === 0 && at(2.4).ahead === 1 && sinks.length >= 30 && Math.max(...sinks) <= 2,
+      'through the sun-shower: the heap\'s coins jolt at the knock (' + at(0.1).hop + ' in the air); at 1.7 s the sun has broken over the left half of the strip (its front at ' + at(1.7).sun.toFixed(2) + ' along it), ahead of it the light still the squall\'s (' + at(1.7).ahead.toFixed(2) + ' of the sun\'s), a warm band at the front, gone by 2.3 s; over the clearing the spilled coins sink one by one (' + sinks.length + ' steps of it, at most ' + Math.max(...sinks) + ' at once)');
+    // a spilled coin rolls a little on edge before it topples, and lies with its face leaned toward the camera
+    {
+      const f = mk(how({ gold: 100, drift: 0 })); S.thump(f); steps(f, 6.9 * 60, how({ gold: 100, drift: 0 }));
+      const cam = camOf(0, WIDE).cam, P3 = new Float64Array(3), R9 = new Float64Array(9);
+      let lying = 0, rolled = 0, sideways = 0, leaned = 0;
+      for (let j = 0; j < S.LOOSE; j++) { if (f.lcSt[j] !== S.LIE) continue; lying++;
+        if (Math.hypot(f.lcRoll[j]) > 0.03) rolled++;
+        S.coinPose(f, j, P3, R9); const to = [cam[0] - P3[0], cam[1] - P3[1], cam[2] - P3[2]], tl = Math.hypot(...to);
+        if (Math.abs(f.lcDir[2 * j]) > 0.5) { sideways++; if ((R9[1] * to[0] + R9[4] * to[1] + R9[7] * to[2]) / tl > to[1] / tl + 0.05) leaned++; } }
+      ok(lying === 110 && rolled > 0.75 * lying && sideways > 20 && leaned === sideways,
+        'a spilled coin rolls a little on edge before it topples (' + rolled + ' of the ' + lying + ' lying coins rolled at least 0.03), and lies with its face leaned toward the camera (every one of the ' + sideways + ' spilled to the sides)');
+    }
+    // every spilled coin comes to rest on the solid turf (where it is at least 0.8 of itself, not on its feathered rim or the bare page), on
+    // both pages at Gold rate 100, the place it rolls to included
+    const restOn = (small) => { const al = []; const P3 = new Float64Array(3), R9 = new Float64Array(9);
+      for (let k = 0; k < 4; k++) { const f = S.createField(S.SEED + k); if (small) S.layOut(f, 1); S.snapLooks(f, how({ gold: 100, drift: 0 })); S.warmUp(f); steps(f, 60, how({ gold: 100, drift: 0 })); S.thump(f); steps(f, 6.5 * 60, how({ gold: 100, drift: 0 }));
+        for (let j = 0; j < S.LOOSE; j++) if (f.lcSt[j] === S.LIE) { S.coinPose(f, j, P3, R9); al.push(S.alphaOf(S.toU(P3[0], P3[2]), S.toV(P3[0], P3[2]))); } }
+      return { n: al.length, low: Math.min(...al), under: al.filter((v) => v < 0.8).length }; };
+    const restBig = restOn(false), restSmall = restOn(true);
+    ok(restBig.n > 400 && restSmall.n > 400 && restBig.low >= 0.8 - 1e-9 && restSmall.low >= 0.8 - 1e-9,
+      'the spilled coins come to rest on the solid turf, never on its feathered rim or the bare page: at Gold rate 100, four sun-showers on each page, the turf under the ' + restBig.n + ' and ' + restSmall.n + ' lying coins is at least ' + restBig.low.toFixed(2) + ' and ' + restSmall.low.toFixed(2) + ' of itself (' + restBig.under + ' and ' + restSmall.under + ' under 0.8)');
+    // the bow drains away under the squall, and only once nothing of it is drawn is its right foot moved onto the pot's mouth: what the
+    // shader is handed (the strengths drawn of the bow, the secondary and the dark band between them, the right foot on the picture) never
+    // jumps, after quiet talk or loud, and in music with the double rainbow up (the music going on through the squall; on the small page
+    // too, where there is no secondary), the camera held still
+    const drains = [['low', 0.5, false], ['low', 0.95, false], ['music', 0, false], ['music', 0, true]].map(([kind, loud, small]) => {
+      const asp = small ? 2 : WIDE, f = mk(how({ drift: 0, aspect: asp }), small), sh = S.createSheet(), snd = sound(kind, 240 + 2.4 * 60, { loud, drift: 0, aspect: asp });
+      steps(f, 240, along(snd));
+      S.thump(f);
+      const fall = [0, 0, 0], had = [0, 0, 0];
+      let movedDrawn = 0, moved = 0, gone = -1, prev = null;
+      for (let i = 0; i < 2.4 * 60; i++) {
+        S.stepField(f, kind === 'music' ? snd[240 + i] : how({ drift: 0, aspect: asp })); S.dress(sh, f);
+        const drawn = [sh.bowA[2], sh.bowA[3], sh.bowE[0]].map((v) => v * sh.bowD[0]), foot = [sh.bowC[0] + sh.bowC[2] * Math.cos(sh.bowA[0]), sh.bowC[1] + sh.bowC[2] * Math.sin(sh.bowA[0])];
+        if (i === 0) for (let k = 0; k < 3; k++) had[k] = drawn[k];
+        if (prev) { for (let k = 0; k < 3; k++) fall[k] = Math.max(fall[k], prev.drawn[k] - drawn[k]); if (Math.hypot(foot[0] - prev.foot[0], foot[1] - prev.foot[1]) > 1e-9) { moved++; if (Math.max(...drawn, ...prev.drawn) > 1e-6) movedDrawn++; } }
+        if (gone < 0 && Math.max(...drawn) < 1e-6) gone = f.clock - f.thumpAt;
+        prev = { drawn, foot };
+      }
+      return { kind, small, fall, had, moved, movedDrawn, gone };
+    });
+    const dm = drains[2];
+    ok(drains.every((d) => d.fall[0] < 0.06 && d.fall[1] < 0.06 && d.fall[2] < 0.065 && d.moved > 0 && d.movedDrawn === 0 && d.gone > 0.3 && d.gone <= S.T.FRONT) && dm.had[1] > 0.25 && dm.had[2] > 0.85,
+      'under the squall the bow drains away (the strength drawn falls at most ' + Math.max(...drains.map((d) => d.fall[0])).toFixed(3) + ' a step), and in music so do the secondary and the dark band between them (handed ' + dm.had[1].toFixed(2) + ' and ' + dm.had[2].toFixed(2) + ' at the knock, falling at most ' + Math.max(...drains.map((d) => d.fall[1])).toFixed(3) + ' and ' + Math.max(...drains.map((d) => d.fall[2])).toFixed(3) + ' a step); all of it is gone ' + drains.map((d) => d.gone.toFixed(2)).join(', ') + ' s after the knock (after quiet talk and loud, in music, in music on the small page); only then, with nothing of it drawn, is its right foot moved onto the pot\'s mouth (' + drains.map((d) => d.movedDrawn).join(', ') + ' steps of it moving while any of it was drawn)');
+    // the squall soaks each stone as its front passes; the shower passes off to the right and steam rises behind it
+    let steamSeen = 0; const sf = mk(how()); S.thump(sf); steps(sf, 7 * 60, how(), (q) => { let n = 0; for (let j = S.SPLASH_POOL; j < S.SPOOL; j++) if (q.spA[4 * j + 3] > 0) n++; steamSeen = Math.max(steamSeen, n); });
+    const soaked = (() => { const f = mk(how()); S.thump(f); steps(f, 45, how()); let n = 0, all = 0; for (let i = 0; i < f.stones; i++) if (f.stoneKind[i] !== S.HEARTING) { all++; if (f.wet[i] >= 0.9) n++; } return n / all; })();
+    ok(soaked > 0.95 && steamSeen > 3, 'the squall soaks the wall as its front passes (' + (100 * soaked).toFixed(0) + '% of the stones wet through 0.75 s after the knock) and steam rises off the sunlit coping behind the passing shower (' + steamSeen + ' wisps at once at the most)');
+    // the luck: a different sprig each time, the four-leaf folded away at the end
+    const lf = mk(how()), chosen = [];
+    for (let k = 0; k < 5; k++) { S.thump(lf); chosen.push(lf.luck); steps(lf, 60 * 20, how()); }
+    let folded = true; for (let i = 0; i < lf.plants; i++) if (lf.pkind[i] === 2) { const sheet = S.dress(S.createSheet(), lf); if (sheet.leafState[4 * i + 3] !== 0) folded = false; }
+    ok(new Set(chosen).size === 5 && chosen.every((i) => lf.pkind[i] === 2) && folded && lf.luck === -1, 'the luck is a different sprig by the pot each time (' + chosen.join(', ') + ' in five sun-showers), and after each its fourth leaflet is folded away');
+    // accents: a peak while the set piece is on or in its rest is an accent, at most one each 1.5 s and six in all; the first after the rest
+    // brings the next sun-shower
+    const ac = mk(how()); S.thump(ac);
+    const accentAt = [];
+    let accWas = 0, nextShower = -1;
+    let accRuns = 0, accSpat = 0;
+    const potU = S.toU(S.POT[0], S.POT[1]), nearPot = () => { let n = 0; for (let i = 0; i < ac.rn; i++) { const o = i * S.RF; if (ac.R[o + S.RKIND] === S.PATTERED && Math.abs(S.toU(ac.R[o + S.RX], ac.R[o + S.RZ]) - potU) < 1.2) n++; } return n; };
+    for (let i = 0; i < 60 * 25; i++) { const runsWas = ac.runs, spatWas = nearPot(); if (i % 30 === 0) S.thump(ac); if (ac.accents > accWas && nextShower < 0) { if (ac.runs > runsWas) accRuns++; if (nearPot() >= spatWas + 10) accSpat++; } S.stepField(ac, how()); if (ac.showers === 2 && nextShower < 0) nextShower = ac.clock; if (ac.accents > accWas) { if (nextShower < 0) accentAt.push(ac.clock); accWas = ac.accents; } }
+    let gap = Infinity; for (let i = 1; i < accentAt.length; i++) gap = Math.min(gap, accentAt[i] - accentAt[i - 1]);
+    ok(ac.showers === 2 && accentAt.length === 6 && gap >= 1.5 - 1e-9 && nextShower > 19.5 && nextShower < 20.2 && ac.accentsHeld > 20 && accRuns === 6 && accSpat === 6,
+      'peaks each half second through a set piece and its rest are accents, ' + accentAt.length + ' of them at most one each 1.5 s (' + ac.accentsHeld + ' held back), each a run down the right leg and a spatter by the pot (' + accRuns + ' and ' + accSpat + '); the first after the rest brings the next sun-shower (' + nextShower.toFixed(2) + ' s in)');
+    // the machine: a peak in the first 0.4 s the mic is on is not heard, nor one under 0.6 s after a heard one (DNA's rule)
+    const hm = mk(how()), mach = HXs.createShatter({ random: HXs.rng(17) }), ask = { now: 0, dt: STEP, live: true, peak: 0, threshold: 0.9, reconnectS: Infinity, W: 1000, H: 1000, scale: 1, cut: () => [{ cx: 500, cy: 500 }, { cx: 500, cy: 500 }] };
+    const heardAt = [];
+    for (let i = 0; i < 240; i++) { ask.now += 1000 / 60; ask.peak = [5, 30, 60, 95].includes(i) ? 1 : 0; const was = hm.thumps; S.heedMachine(hm, mach, ask); if (hm.thumps > was) heardAt.push(i); S.stepField(hm, how()); }
+    ok(JSON.stringify(heardAt) === '[30,95]' && hm.showers === 1, 'the shatter machine hears the peaks by DNA\'s rule: a peak in the first 0.4 s the mic is on is not heard, nor one 0.5 s after a heard one; heard at frames ' + heardAt.join(' and ') + ', the first bringing the sun-shower');
+    // with Shower sensitivity 0 no peak is heard
+    ok(HXs.threshold(0) === Infinity && near(HXs.threshold(50), 0.9, 1e-12) && near(HXs.threshold(100), 0.5, 1e-12), 'Shower sensitivity is the machine\'s threshold by DNA\'s rule: never at 0, a peak of 0.9 at 50, 0.5 at 100');
+  }
+
+  // THE SMALL LIVING DETAILS, each by what it does
+  {
+    const kindN = (f, kind) => { let n = 0; for (let i = 0; i < f.rn; i++) if (f.R[i * S.RF + S.RKIND] === kind) n++; return n; };
+    // the treble: the dew twinkles, the clover heads tremble; while the bow is up the beads by its right foot glint in its colours (a dewbow)
+    {
+      const f = mk(how()), sh = S.createSheet(), twWas = new Float64Array(f.plants);
+      let twinkles = 0, tremble = 0;
+      steps(f, 240, (i) => how({ level: 0.6, flame: 0.6, slow: 0.5, burst: 0.5, treble: i % 60 < 30 ? 0.55 : 0.1 }), (q) => {
+        for (let i = 0; i < q.plants; i++) { if (q.tw[i] > 0.95 && twWas[i] <= 0.95) twinkles++; twWas[i] = q.tw[i]; }
+        if (q.sparkle > 0.3) { S.dress(sh, q); for (let j = 0; j < q.heads; j++) tremble = Math.max(tremble, Math.abs(sh.headState[4 * j + 1] - 0.7 * q.tx[q.hdPlant[j]])); } });
+      const talkDew = S.dress(S.createSheet(), f).dewBow[3], still = mk(how()); steps(still, 60, how());
+      const quietDew = S.dress(S.createSheet(), still).dewBow[3], fogF = mk(how({ sat: 0 })); steps(fogF, 240, how({ level: 0.6, flame: 0.6, slow: 0.5, sat: 0 }));
+      const fogDew = S.dress(S.createSheet(), fogF).dewBow[3];
+      ok(twinkles > 20 && tremble > 0.01 && talkDew > 0.9 && quietDew === 0 && fogDew === 0,
+        'the treble twinkles the dew (' + twinkles + ' beads in four seconds of sibilants) and trembles the clover heads (by up to ' + tremble.toFixed(3) + '); while the bow stands the beads by its right foot glint in its colours (the dewbow at ' + talkDew.toFixed(2) + ', none for the ghost nor the fogbow)');
+      // the dewbow gathers round the ground under the bow's right foot wherever it stands: on both pages (further right on the small one),
+      // at Camera drift 50 and 100 (further right again), and on its way into the pot at the knock
+      let offFoot = 0, far = 0;
+      for (const small of [false, true]) for (const share of [1, 2]) for (const footK of [0, 0.5, 1]) {
+        const asp = small ? 2 : WIDE, g = mk(how({ aspect: asp }), small); g.drift = share; g.footK = footK; g.aspect = asp;
+        const sh = S.dress(S.createSheet(), g), Bf = S.bowOf(g, sh.orbit, asp, S.createBow()), w = S.unproject(new Float64Array(3), Bf.feet[2], Bf.feet[3], Bf.zR, sh.orbit, asp, small);
+        offFoot = Math.max(offFoot, Math.hypot(sh.dewBow[0] - w[0], sh.dewBow[2] - w[2]));
+        if (footK === 0) far = Math.max(far, Math.hypot(sh.dewBow[0] - S.FOOT_R[0], sh.dewBow[2] - S.FOOT_R[1]));
+      }
+      ok(offFoot < 1e-9 && far > 0.2, 'the dewbow\'s beads gather round the ground under the bow\'s right foot wherever it stands, on both pages, at Camera drift 50 and 100 and on its way into the pot (within ' + offFoot.toExponential(1) + '; the foot itself as much as ' + far.toFixed(2) + ' right of where it stands on the 1920 page at Camera drift 50)');
+    }
+    // the rain: crowns splash off the coping; each beat a patter of 30 to 80 heavier, wider drops by its loudness; the squall falls 1.4 times
+    // as fast; at Shamrock density 0 the patter shows as small splashes on the bare turf
+    {
+      const f = mk(how()); steps(f, 600, how({ level: 0.95, flame: 0.95, slow: 0.9, burst: 1 }));
+      let coping = 0; for (let i = 0; i < f.spN; i++) { const x = f.spA[4 * i], y = f.spA[4 * i + 1], z = f.spA[4 * i + 2]; if (y - S.groundY(x, z) > 0.4) coping++; }
+      const patterOf = (level) => { const g = mk(how()); steps(g, 30, how()); const before = kindN(g, S.PATTERED); S.stepField(g, how({ level, flame: level, slow: level, beat: true })); return kindN(g, S.PATTERED) - before; };
+      const loudP = patterOf(0.9), quietP = patterOf(0.3);
+      let wPat = 0, wVoice = 0; for (let i = 0; i < f.rn; i++) { const o = i * S.RF; if (f.R[o + S.RKIND] === S.PATTERED) wPat = f.R[o + S.RW]; else if (f.R[o + S.RKIND] === S.VOICE_RAIN) wVoice = f.R[o + S.RW]; }
+      if (!wPat) { const g = mk(how()); S.stepField(g, how({ level: 0.9, beat: true })); for (let i = 0; i < g.rn; i++) if (g.R[i * S.RF + S.RKIND] === S.PATTERED) wPat = g.R[i * S.RF + S.RW]; }
+      const sq = mk(how()); S.thump(sq); steps(sq, 20, how()); let spS = 0, nS = 0, spV = 0, nV = 0; for (let i = 0; i < sq.rn; i++) { const o = i * S.RF; if (sq.R[o + S.RKIND] === S.SQUALL) { spS += sq.R[o + S.RSP]; nS++; } else if (sq.R[o + S.RKIND] === S.VOICE_RAIN) { spV += sq.R[o + S.RSP]; nV++; } }
+      const splashRate = (density) => { const g = mk(how({ density })); const s0 = g.splashes; steps(g, 600, how({ density, level: 0.95, flame: 0.95, slow: 0.9, burst: 1 })); return (g.splashes - s0) / 10; };
+      const bare = splashRate(0), lush = splashRate(50);
+      ok(coping > 5 && loudP >= 75 && quietP <= 45 && quietP >= 30 && near(wPat, 1.7 * wVoice, 1e-12) && Math.abs(spS / nS / (spV / nV) - 1.4) < 0.06 && bare > 2.5 * lush,
+        'the rain: crowns splash off the coping (' + coping + ' at once in a loud phrase); a beat\'s patter is ' + loudP + ' heavier drops when loud and ' + quietP + ' when quiet, each 1.7 times as wide; the squall falls ' + (spS / nS / (spV / nV)).toFixed(2) + ' times as fast as the voice\'s rain; at Shamrock density 0 the drops splash on the bare turf (' + bare.toFixed(0) + ' splashes a second in a loud phrase, ' + lush.toFixed(0) + ' at 50, where they knock the clover)');
+    }
+    // the found: the bow's colours pool on the coins, a light in the pot; the leaflets 10% smaller at Shamrock density 100
+    {
+      const f = mk(how()); steps(f, 120, along(sound('low', 120))); S.thump(f); steps(f, 3.5 * 60, how());
+      const sh = S.dress(S.createSheet(), f);
+      const d50 = mk(how()), d100 = mk(how({ density: 100 })), s50 = S.dress(S.createSheet(), d50), s100 = S.dress(S.createSheet(), d100);
+      let i0 = -1; for (let i = 0; i < d50.plants; i++) if (d50.grow[i] === 1 && d100.grow[i] === 1 && d50.pkind[i] === 0) { i0 = i; break; }
+      const rainAt = (sat) => Array.from(S.dress(S.createSheet(), mk(how({ sat }))).rainC);
+      const silver = rainAt(0), plain = rainAt(0.6);
+      ok(sh.pool > 0.05 && sh.potLight > 0.1 && near(s100.leafFx[4 * i0] / s50.leafFx[4 * i0], 0.9, 1e-6) && silver.every((v, c) => near(v, S.RAIN_SILVER[c], 1e-12)) && plain.every((v, c) => near(v, S.RAIN_C[c], 1e-12)),
+        'when the bow lands in the pot its colours pool on the coins (' + sh.pool.toFixed(3) + ') and a light comes on in the pot (' + sh.potLight.toFixed(2) + '); at Shamrock density 100 the leaflets are 10% smaller; at Rainbow saturation 0 the rain is silvery');
+    }
+  }
+
+  // IDLE, THE MIC OFF, THE SMALL PAGE
+  {
+    const id = mk(how()); const showerS = [], wave = [];
+    let hopsAt = [], hopsWas = 0;
+    steps(id, 60 * 36, how({ mic: false, idle: true }), (q, i) => { showerS.push(q.idleShower); wave.push(q.stopS[0]); if (q.hops > hopsWas) { hopsAt.push(q.clock); hopsWas = q.hops; } });
+    const crests = []; for (let i = 1; i < showerS.length - 1; i++) if (showerS[i] > showerS[i - 1] && showerS[i] >= showerS[i + 1] && showerS[i] > 0.9) crests.push(i / 60);
+    let hopGap = Infinity; for (let i = 1; i < hopsAt.length; i++) hopGap = Math.min(hopGap, hopsAt[i] - hopsAt[i - 1]);
+    // the clover wakes under each idle shower and dozes behind it (over 45 s, after the first shower has woken it)
+    const idz = mk(how()), dozeAt = [];
+    steps(idz, 60 * 45, how({ mic: false, idle: true }), (q) => dozeAt.push([q.clock, q.doze, q.idleShower]));
+    const cyc = [1, 2, 3, 4].map((c) => { const inC = dozeAt.filter(([t]) => t >= 9 * c && t < 9 * (c + 1)); return { deep: Math.max(...inC.filter(([t]) => (t % 9) < 2.5 || (t % 9) > 7).map((x) => x[1])), crest: Math.min(...inC.filter(([t]) => Math.abs((t % 9) - 4.5) < 0.6).map((x) => x[1])) }; });
+    ok(cyc.every((c) => c.deep > 0.5 && c.crest < 0.05),
+      'with the mic off and Idle animation on the clover wakes under each light shower and dozes behind it: folded ' + cyc.map((c) => c.deep.toFixed(2)).join(', ') + ' at the most between the showers of four 9 s cycles, ' + cyc.map((c) => c.crest.toFixed(2)).join(', ') + ' under their crests');
+    // the mic going off after a pause (Idle animation on) does not fold the clover at once, wherever the idle shower is in its cycle: the
+    // quiet it has had is carried across to idle's shorter wait, so no leaflet folds faster than in the ordinary doze; the mic coming back
+    // in silence does not wake a dozing clover; and no leaflet ever folds faster than FOLD_UP a second (the luck's sprig, let go at the
+    // end of a sun-shower in silence, folds as the rest are folded, not at once)
+    {
+      const foldRise = (f, n, h) => { const was = Float64Array.from(f.fold); let most = 0; steps(f, n, h, (g) => { for (let i = 0; i < g.plants; i++) { if (g.grow[i] <= 0) continue; most = Math.max(most, g.fold[i] - was[i]); was[i] = g.fold[i]; } }); return most; };
+      let switchMost = 0;
+      for (const q of [3, 4, 5, 6, 7, 8]) for (const ph of [0, 2, 4, 6]) { const f = mk(how()); steps(f, 60 * ph, how()); steps(f, 180, along(sound('low', 180))); steps(f, Math.round(q * 60), how()); switchMost = Math.max(switchMost, foldRise(f, 300, how({ mic: false, idle: true }))); }
+      const ord = mk(how()); steps(ord, 180, along(sound('low', 180))); const ordMost = foldRise(ord, 900, how());
+      const back = mk(how()); steps(back, Math.round(60 * 11.2), how({ mic: false, idle: true })); const dozeOff = back.doze; let backLeast = 1; steps(back, 120, how(), (g) => { backLeast = Math.min(backLeast, g.doze); });
+      const lk = mk(how()); steps(lk, 600, how()); S.thump(lk); const li = lk.luck; let luckMost = 0, lw = lk.fold[li], luckEnd = 0; steps(lk, 12 * 60, how(), (g) => { luckMost = Math.max(luckMost, g.fold[li] - lw); lw = g.fold[li]; }); luckEnd = lk.fold[li];
+      ok(switchMost <= ordMost + 1e-3 && ordMost < 0.011 && dozeOff > 0.5 && backLeast > dozeOff - 0.06 && luckMost <= S.FOLD_UP / 60 + 1e-9 && luckEnd > 0.6,
+        'the mic going off after 3 to 8 s of silence, Idle animation on, at four places in the idle shower\'s cycle, folds no leaflet faster than the ordinary doze does (' + switchMost.toFixed(4) + ' a step at the most, the ordinary doze ' + ordMost.toFixed(4) + '); the mic coming back in silence leaves a dozing clover dozing (' + dozeOff.toFixed(2) + ' folded, ' + backLeast.toFixed(2) + ' at the least in the next 2 s); the luck\'s sprig, let go after a sun-shower in silence, folds to ' + luckEnd.toFixed(2) + ' at no more than ' + (S.FOLD_UP / 60).toFixed(4) + ' a step (' + luckMost.toFixed(4) + ')');
+    }
+    const id0 = mk(how({ gold: 0 })); steps(id0, 60 * 20, how({ mic: false, idle: true, gold: 0 }));
+    ok(crests.length === 4 && crests.every((c, i) => i === 0 || near(c - crests[i - 1], 9, 0.05)) && rises(wave, 1e-4) >= 5 && hopsAt.length >= 5 && hopGap >= 5 - 1e-9 && id0.hops === 0 && id.showers === 0,
+      'with the mic off and Idle animation on a light shower comes and goes every 9 s (crests ' + crests.map((c) => c.toFixed(2)).join(', ') + ' s), a wave of strength runs through the stops every 6 s, a coin hops every 5 s or so (' + hopsAt.length + ' in 36 s, none at Gold rate 0), and no sun-shower comes');
+    const sm = mk(how(), true), B = S.bowOf(sm, 0, 2, S.createBow()), bb = mk(how()), BB = S.bowOf(bb, 0, 2, S.createBow());
+    const sheet = S.dress(S.createSheet(), sm);
+    // the secondary, in music on both pages: on the small page there is no room for it outside a band 2.1 times as wide, below the rain's top
+    // (and with it the dark band between the bows, in music and 3.8 s after a thump, where the secondary is held up: drawn alone it is a
+    // dark line ending hard just outside the red edge)
+    const musicOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 600, along(sound('music', 600, { aspect: small ? 2 : WIDE }))); const sh2 = S.dress(S.createSheet(), f); return { sec: f.sec, sent: sh2.bowA[3], dark: sh2.bowE[0] }; };
+    const thumpOn = (small) => { const f = mk(how({ aspect: small ? 2 : WIDE }), small); steps(f, 180, along(sound('low', 180, { aspect: small ? 2 : WIDE }))); S.thump(f); steps(f, 3.8 * 60, how({ aspect: small ? 2 : WIDE })); const sh2 = S.dress(S.createSheet(), f); return { sec: f.sec, sent: sh2.bowA[3], dark: sh2.bowE[0] }; };
+    const muBig = musicOn(false), muSmall = musicOn(true), thBig = thumpOn(false), thSmall = thumpOn(true);
+    ok(sm.small === 1 && S.frameFor(1) === S.FRAME_SMALL && near(B.W / B.scale, BB.W / BB.scale * 2.1, 1e-9) && sheet.bowD[3] === 0 && muSmall.sec > 0.4 && muSmall.sent === 0 && near(muBig.sent, 0.7 * muBig.sec, 1e-12) && muBig.sent > 0.28
+      && muBig.dark > 0.85 && thBig.dark > 0.85 && thSmall.sec >= 0.3 && muSmall.dark === 0 && thSmall.dark === 0 && thSmall.sent === 0,
+      'on the small page (a canvas under 520 high) the frame comes in to 6.6 by 3.45, the bow\'s band is 2.1 times as wide, and the supernumeraries, the secondary bow and the dark band between the bows are left out (in music the secondary is handed the shader at ' + muBig.sent.toFixed(2) + ' on the 1920 page and ' + muSmall.sent + ' on the small one, the dark band ' + muBig.dark.toFixed(2) + ' and ' + muSmall.dark + '; 3.8 s after a thump the dark band ' + thBig.dark.toFixed(2) + ' and ' + thSmall.dark + ')');
+    // the field as made is the field laid again; the same seed makes the same field
+    const a1 = mk(how()), a2 = mk(how());
+    steps(a1, 400, along(sound('low', 400))); steps(a2, 400, along(sound('low', 400)));
+    const same = snapshot(a1) === snapshot(a2);
+    S.thump(a1); steps(a1, 200, how()); S.lay(a1); S.snapLooks(a1, how()); S.warmUp(a1);
+    const fresh = mk(how());
+    const unlaid = (fd) => snapshot(fd).replace(/(^|\|)laid:\d+/, '');
+    if (!(same && unlaid(a1) === unlaid(fresh) && finite(a1))) console.log('      (determinism: ' + JSON.stringify({ same, laid: unlaid(a1) === unlaid(fresh), finite: finite(a1) }) + ')');
+    ok(same && unlaid(a1) === unlaid(fresh) && finite(a1), 'the field is its seed\'s: two made alike and heard alike are alike to the last digit, and laid again in the middle of a sun-shower it is as it was made');
+  }
+
+  // THE FIELD THROUGH THE SCENE'S OWN build() AND update()
+  {
+    const anything = () => { const store = {}; return new Proxy(function () {}, {
+      get: (t, k) => { if (k === Symbol.toPrimitive) return () => 0; if (k === Symbol.iterator) return function* () {}; if (k === 'then') return undefined;
+        if (k in t && k !== 'length' && k !== 'name' && k !== 'prototype') return t[k]; if (!(k in store)) store[k] = anything(); return store[k]; },
+      set: (t, k, x) => { store[k] = x; return true; }, apply: () => anything(), construct: () => anything() }); };
+    const names = ['micActive', 'cfgIdleAnim', 'frequencies', 'micPeak', 'waveform', 'perViz', 'document', 'micBands', 'slices', 'timbreConfig'], kept = names.map((n) => Object.getOwnPropertyDescriptor(globalThis, n));
+    const cases = [];
+    try {
+      globalThis.document = anything(); globalThis.waveform = null; globalThis.micBands = { treble: 0.2 }; globalThis.slices = null; globalThis.timbreConfig = { placement: { x: 10, y: -20, size: 80 } };
+      for (const fps of [30, 48, 60, 144, 165]) try {
+        globalThis.perViz = { 'st-patricks-shamrocks': { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50, showerSensitivity: 50, cameraDrift: 50 } };
+        const def = S.definition(), kit = { THREE: anything(), camera: anything(), scene: anything(), keep: (x) => x, addLight: (x) => x, orbit: 0 }, bins = new Uint8Array(32);
+        globalThis.micActive = true; globalThis.cfgIdleAnim = true; globalThis.frequencies = bins; globalThis.micPeak = 0.05;
+        def.build(kit);
+        let now = 100000; const log = { laid: def.debug().day.laid };
+        const frame = (f, peakAt = []) => {
+          const sec = f / fps, syl = Math.floor(sec / 0.3), on = sec - 0.3 * syl < 0.2, beat = on && Math.floor((f - 1) / fps / 0.3) !== syl;
+          for (let i = 0; i < 32; i++) bins[i] = on && i >= 2 && i <= 25 ? 100 + ((syl * 37 + i * 13) % 100) : 10;
+          const p = peakAt.find((q) => f === Math.round(q[0] * fps));
+          globalThis.micPeak = f === 0 || f === Math.round(0.2 * fps) ? 1 : p ? p[1] : 0.05;
+          now += 1000 / fps; def.update(kit, { level: on ? 0.8 : 0.05, flame: on ? 0.7 : 0.1, slow: 0.5, kick: beat ? 1 : 0, burst: 0.5, beat }, now, 1 / fps);
+        };
+        const peaks = [[6, 1], [27, 1], [30, 0.6]];
+        let f = 0;
+        for (; f < 6 * fps; f++) frame(f, peaks);
+        const d1 = def.debug(); log.talk = { bow: +d1.bow.toFixed(2), showers: d1.showers, rain: d1.rain };
+        for (; f < 18 * fps; f++) frame(f, peaks);
+        const d2 = def.debug(); log.after = { showers: d2.showers, resumes: d2.resumes, stage: d2.stage };
+        globalThis.perViz['st-patricks-shamrocks'].shamrockDensity = 0;
+        for (; f < 22 * fps; f++) frame(f, peaks);
+        const d3 = def.debug(); log.thin = { shown: d3.shown, looks: d3.looks[0] };
+        globalThis.perViz['st-patricks-shamrocks'].shamrockDensity = 50; globalThis.perViz['st-patricks-shamrocks'].showerSensitivity = 0;
+        for (; f < 28 * fps; f++) frame(f, peaks);
+        const d4 = def.debug(); log.never = { heard: d4.thumpsHeard - d2.thumpsHeard, showers: d4.showers };
+        globalThis.perViz['st-patricks-shamrocks'].showerSensitivity = 100;
+        for (; f < 31 * fps; f++) frame(f, peaks);
+        const d5 = def.debug(); log.soft = { showers: d5.showers, stage: d5.stage };
+        globalThis.micActive = false;
+        for (; f < 33 * fps; f++) frame(f, peaks);
+        const d6 = def.debug(); log.idle = { time: d6.time - d5.time, stage: d6.stage };
+        globalThis.cfgIdleAnim = false;
+        for (; f < 34 * fps; f++) frame(f, peaks);
+        const d7 = def.debug(); log.stopped = { time: d7.time - d6.time, steps: d7.stepped - d6.stepped, stage: d7.stage, orbit: d7.orbit === d6.orbit };
+        globalThis.micActive = true; globalThis.cfgIdleAnim = true;
+        for (; f < 45 * fps; f++) frame(f, peaks);
+        const d8 = def.debug(); log.back = { time: d8.time - d7.time, resumes: d8.resumes, stage: d8.stage, place: d8.place.join() };
+        const sn = d8.sent; log.finite = finite(sn);
+        cases.push({ fps, log, ok: log.laid === 1 && log.talk.bow > 0.6 && log.talk.showers === 0 && log.talk.rain > 150 && log.after.showers === 1 && log.after.resumes === 1 && log.after.stage === 'none' && log.thin.shown === 26 && log.thin.looks === 0
+          && log.never.heard === 0 && log.never.showers === 1 && log.soft.showers === 2 && log.soft.stage !== 'none' && log.idle.time > 1.9 && log.idle.stage !== 'none'
+          && log.stopped.time === 0 && log.stopped.steps === 0 && log.stopped.stage === log.idle.stage && log.stopped.orbit && log.back.time > 10.9 && log.back.resumes === 2 && log.back.stage === 'none' && log.back.place === '0.1,-0.2,0.8' && log.finite });
+      } catch (e) { cases.push({ fps, ok: false, err: String((e && e.stack) || e).slice(0, 300) }); }
+    } finally {
+      names.forEach((n, i) => { if (kept[i]) Object.defineProperty(globalThis, n, kept[i]); else delete globalThis[n]; });
+    }
+    const wrong = cases.filter((c) => !c.ok);
+    ok(cases.length === 5 && wrong.length === 0 && names.every((n, i) => (kept[i] ? globalThis[n] === kept[i].value : !(n in globalThis))),
+      'through the scene\'s own build() and update() (three.js, the canvas and the page stood in for) at 30, 48, 60, 144 and 165 frames a second: the field is laid out once as the scene starts, for the page it is on; a pop as the mic opens is not heard; talking raises the bow and the shower; a thump 6 s in brings the one sun-shower and it plays out; Shamrock density 0 leaves the fringe\'s 26 plants; Shower sensitivity 0 hears no thump, 100 a peak of 0.6; with the mic off and Idle animation on the field goes on, the set piece playing out; with Idle animation off too it stops as it is (the camera too), and on again it goes on; Scene placement reaches the bow'
+        + (wrong.length ? '; wrong at ' + wrong.map((c) => c.fps + ' fps' + (c.err ? ' (threw: ' + c.err + ')' : ' ' + JSON.stringify(c.log))).join('; ') : ''));
+  }
+
+  // THE COST, AND WHAT IS MADE IN A STEP
+  {
+    const fd = mk(how({ density: 100, gold: 100 })), sheet = S.createSheet(), snd = sound('low', 600, { density: 100, gold: 100, loud: 0.85 });
+    steps(fd, 300, along(snd));
+    const t0 = performance.now(); S.thump(fd);
+    let most = 0, n = 0;
+    for (let i = 0; i < 660; i++) { const t = performance.now(); S.stepField(fd, snd[i % snd.length]); S.dress(sheet, fd); const d = performance.now() - t; most = Math.max(most, d); n++; }
+    const per = (performance.now() - t0) / n;
+    ok(per < 2 && fd.spilled === 110 && fd.dropped === 0 && finite(sheet), 'at Shamrock density 100 and Gold rate 100, through talking and a sun-shower, a step and the dressing take ' + per.toFixed(2) + ' ms on the mean (the worst ' + most.toFixed(2) + ' ms) under Node, every streak, coin and splash in its fixed pool (none dropped)');
+  }
+
+  // THE HOUSEKEEPING
+  {
+    const fs = await import('node:fs');
+    const text = (rel) => fs.readFileSync(resolve(__dirname, rel), 'utf8');
+    const factory = text('overlay/factories/st-patricks-shamrocks.js'), code = factory.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('/*') && !l.trim().startsWith('*') && !l.includes('*/'));
+    const pages = ['overlay/mic-visualizers-1920x1080.html', 'overlay/mic-visualizers-1440x1080.html', 'overlay/mic-visualizers-300x220.html'].map(text);
+    const loads = pages.every((h) => h.split('<script src="shamrocks.js"></script>').length === 2 && h.indexOf('<script src="valentine.js"></script>') < h.indexOf('<script src="shamrocks.js"></script>') && h.indexOf('<script src="shamrocks.js"></script>') < h.indexOf('factories/st-patricks-shamrocks.js'));
+    ok(code.length === 1 && code[0] === "VIZ_FACTORIES['st-patricks-shamrocks'] = TimbreScene.factory(() => TimbreShamrocks.definition());" && loads,
+      'the effect is the scene kit\'s: its factory is the one line that hands the kit TimbreShamrocks.definition(), and each of the three pages loads shamrocks.js once, after valentine.js and before the factories');
+    const old = T.sanitizeConfig({ activeViz: 'st-patricks-shamrocks', perViz: { 'st-patricks-shamrocks': { shamrockDensity: 80, rainbowSaturation: 30, goldRate: 90 } } }), odd = T.sanitizeConfig({ perViz: { 'st-patricks-shamrocks': { shamrockDensity: 400, rainbowSaturation: -4, goldRate: 'x', showerSensitivity: 101, cameraDrift: -1, bogus: 1 } } });
+    ok(T.VIZ_SCENES.includes('st-patricks-shamrocks') && T.VIZ_USES_3D.includes('st-patricks-shamrocks') && JSON.stringify(T.DEFAULT_PER_VIZ['st-patricks-shamrocks']) === '{"shamrockDensity":50,"rainbowSaturation":60,"goldRate":50,"showerSensitivity":50,"cameraDrift":50}'
+      && old.activeViz === 'st-patricks-shamrocks' && JSON.stringify(old.perViz['st-patricks-shamrocks']) === '{"shamrockDensity":80,"rainbowSaturation":30,"goldRate":90,"showerSensitivity":50,"cameraDrift":50}'
+      && JSON.stringify(odd.perViz['st-patricks-shamrocks']) === '{"shamrockDensity":100,"rainbowSaturation":0,"goldRate":50,"showerSensitivity":100,"cameraDrift":0}' && !T.VIZ_LABELS['st-patricks-shamrocks'],
+      'St Patrick\'s Day is a kit scene under its old name; its settings are Shamrock density (50), Rainbow saturation (60) and Gold rate (50), kept with any saved value, and the new Shower sensitivity (50) and Camera drift (50)');
+    const readers = (await import('./tools/input-readers.mjs')).readers, mod = text('overlay/shamrocks.js');
+    const mine = readers.filter((r) => r.effects.includes('st-patricks-shamrocks'));
+    ok(mine.length === 8 && mine.every((r) => r.group === 15 && r.limit === undefined) && readers.filter((r) => r.group === 15).every((r) => r.effects.includes('st-patricks-shamrocks')) && !readers.some((r) => r.group === 5 && r.effects.includes('st-patricks-shamrocks')) && !/(?<![.\w])slices(\.length|\[)|bandAverage/.test(mod) && !/Math\.random|Date\.now|performance\.now/.test(mod.split('function definition()')[0]),
+      'the old 2D effect is out of the slice readers: the scene hears the log bands, its eight stops a reader group of their own (15, shared with no other effect) with no limit, and its arithmetic reads no clock and no Math.random');
+    // time reaches the shaders only as the phase wrapped at 100 s, and only the veil's rain hatch reads it: each column of the hatch moves
+    // a whole number of its dashes in 100 s (its speed held to a hundredth), so the wrap cannot be seen
+    const veilSrc = (/const VEIL_FRAG = `([\s\S]*?)`;/.exec(mod) || [])[1] || '', glsl = [...mod.matchAll(/const \w+ = `([\s\S]*?)`;/g)].map((m) => m[1]).join('\n');
+    const spM = /float sp = floor\(\((\d+\.\d+) \+ (\d+\.\d+) \* r2\) \* (\d+\.\d+) \+ 0\.5\) \/ (\d+\.\d+);/.exec(veilSrc);
+    const phaseUses = (glsl.match(/uPhase(?! *[,;])[^\n;]*/g) || []).map((u) => u.trim());
+    let whole = !!spM;
+    for (let k = 0; spM && k <= 1000; k++) { const r2 = k / 1000, sp = Math.floor((+spM[1] + +spM[2] * r2) * +spM[3] + 0.5) / +spM[4]; if (Math.abs(100 * sp - Math.round(100 * sp)) > 1e-9) whole = false; }
+    ok(whole && phaseUses.length === 1 && /^uPhase \* sp \+ /.test(phaseUses[0]) && !/uTime/.test(glsl) && /U\.uPhase\.value = TimbreScene\.phase\(sent\.phase, 100\)/.test(mod) && /out\.phase = t % 100;/.test(mod),
+      'time reaches the shaders only as a phase wrapped at 100 s, read by the veil\'s rain hatch alone, each of whose columns moves a whole number of its dashes in 100 s (its speed held to a hundredth), so the wrap is never seen (' + (spM ? spM[0] : 'no such speed') + ')');
+    const V0 = globalThis.TimbreShamrocks, had = 'window' in globalThis, w0 = globalThis.window, heard = [];
+    globalThis.window = { addEventListener: (type, fn) => heard.push([type, fn]) };
+    let SP = null;
+    try { await import('./overlay/shamrocks.js?page'); SP = globalThis.TimbreShamrocks; }
+    finally { globalThis.TimbreShamrocks = V0; if (had) globalThis.window = w0; else delete globalThis.window; }
+    const listen = heard.filter(([type]) => type === 'timbre:mic').map(([, fn]) => fn), mach = { step: (a) => (a.peak > 0.5 ? 'shatter' : null) };
+    const shownAfter = (event) => { const fd = SP.createField(SP.SEED), ask = { live: true, dt: STEP, peak: 0 }; for (let i = 0; i < 40; i++) SP.heedMachine(fd, mach, ask); try { listen[0](event); } catch { return 'threw'; } ask.peak = 1; return SP.heedMachine(fd, mach, ask) === 'shatter'; };
+    const words = [{ detail: { state: 'acquiring' } }, { detail: { state: 'live' } }, {}, null].map((e) => shownAfter(e));
+    ok(SP && SP !== V0 && listen.length === 1 && JSON.stringify(words) === '[false,true,true,true]', 'on the page the module listens for the capture\'s word that it is opening the mic: a peak just after \'acquiring\' is not shown, after any other word it is');
+  }
+
+  // THE DESIGN'S NUMBERS
+  {
+    const numbers = { FOV: S.FOV, PITCH: S.PITCH, SEED: S.SEED, SHALF: S.SHALF, FEATHER: S.FEATHER, RISE: S.RISE, WA: S.WA, WB: S.WB, WALL_H: S.WALL_H, WALL_T: S.WALL_T, POT: S.POT, POT_R: S.POT_R, POT_H: S.POT_H, FOOT_L: S.FOOT_L, FOOT_R: S.FOOT_R, FOOT_SMALL: S.FOOT_SMALL, FOOT_DRIFT: S.FOOT_DRIFT,
+      RAIN_V: S.RAIN_V, RAIN_TOP: S.RAIN_TOP, RAIN_IN: S.RAIN_IN, RAIN_N: S.RAIN_N, PATTER: S.PATTER, KNOCK_HZ: S.KNOCK[0] / TAU, ZETA: S.KNOCK[1], DOZE: S.DOZE, IDLE_DOZE: S.IDLE_DOZE, WAKE: S.WAKE, FOLD_UP: S.FOLD_UP, HUSH: S.HUSH, LUCK: S.LUCK, COIN_R: S.COIN_R,
+      BOW: S.BOW, LOOK: S.LOOK, CROWN: S.CROWN, LEAD: S.LEAD, KEY: S.KEY, RUN: S.RUN, T: S.T, REST: S.REST, ACCENT: S.ACCENT, MIC_REARM: S.MIC_REARM, SPILL: S.SPILL, STOP_RATE: S.STOP_RATE, PITCH_RATE: S.PITCH_RATE, PITCH_REST: S.PITCH_REST,
+      STOP_HEX: S.STOP_HEX.map((h) => '#' + h.toString(16).padStart(6, '0')), SLANT: +(S.SLANT / RAD).toFixed(9) };
+    const pinned = '{"FOV":30,"PITCH":10,"SEED":20260317,"SHALF":[2.8,0.95],"FEATHER":0.4,"RISE":0.3,"WA":[-2.5,-0.7],"WB":[1.3,-0.1],"WALL_H":0.5,"WALL_T":[0.45,0.3],"POT":[1.95,0.25],"POT_R":0.275,"POT_H":0.42,"FOOT_L":[-2.2,-1.05],"FOOT_R":[2.3,0.12],"FOOT_SMALL":0.2,"FOOT_DRIFT":0.04,'
+      + '"RAIN_V":5.5,"RAIN_TOP":3,"RAIN_IN":2.5,"RAIN_N":{"silence":40,"quiet":150,"loud":500,"squall":1200,"pool":1600},"PATTER":[30,80],"KNOCK_HZ":4,"ZETA":0.25,"DOZE":[6,4,0.7,0.05,0.2],"IDLE_DOZE":1,"WAKE":0.6,"FOLD_UP":0.75,"HUSH":0.06,"LUCK":{"big":1.5,"small":2.2,"rise":0.12,"riseSmall":0.19},"COIN_R":{"big":0.044,"small":0.066},'
+      + '"BOW":{"ghost":0.1,"quiet":0.45,"full":1,"width":0.5,"loudW":1.15,"smallW":2.1,"fogW":1.4,"vividW":1.2,"R2":1.27,"W2":0.85,"gap":0.35,"sec":0.45},"LOOK":{"veilA":0.55,"veilPow":0.5,"streakA":0.8,"tintMax":[0.1,0.22],"tintChroma":[0.55,0.15],"edge":0.55,"blend":0.5,"blendVivid":0.36,"glow":0.08,"boost":1.4,"ghostVeil":0.6},"CROWN":{"low":1.2,"high":2.3,"mid":1.7,"slope":2,"at":0.575,"rate":2},"LEAD":[8,1.95,0.62,0.4],'
+      + '"KEY":{"silence":0.55,"loud":1.6,"squall":0.4,"sun":2,"up":2,"down":0.6},"RUN":[0.45,0.55,0.07,2],"T":{"FRONT":0.6,"DRAIN":0.55,"BREAK0":1.4,"BREAK1":2,"SPRING0":1.8,"SPRING1":2.6,"GLOW":2.6,"GLOW_IN":0.3,"SPILL0":2.7,"SPILL1":5,"SEC0":2.9,"SEC1":3.6,"LUCK0":3.4,"LUCK1":4,"PASS0":3,"PASS1":7,"CLEAR0":7,"CLEAR1":9,"ANSWER":9.5},'
+      + '"REST":10,"ACCENT":[1.5,6],"MIC_REARM":0.4,"SPILL":[0.8,40,1.4],"STOP_RATE":[4,1.2],"PITCH_RATE":0.8,"PITCH_REST":[3,0.5],"STOP_HEX":["#e8402a","#f08a2a","#f5c23a","#b9d84a","#4cbf5a","#2fb0b8","#3a6fe0","#7a4cc8"],"SLANT":8}';
+    ok(JSON.stringify(numbers) === pinned, 'the design\'s numbers, pinned: the camera, the strip, the wall, the pot and the bow\'s feet; the shower; the clover\'s spring and sleep; the luck and the coins; the bow (its ghost of 0.1, its crown, its lead stop, the run); the light; the thump\'s timings, the rest and the accents; the eight stops\' colours'
+      + (JSON.stringify(numbers) === pinned ? '' : ': ' + JSON.stringify(numbers)));
   }
 }
 
@@ -17148,8 +17810,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
     const byPosition = files.filter((f) => !['overlay/audio-capture.js', 'overlay/core.js', 'overlay/scene-kit.js'].includes(f) && /frequencies\s*\[/.test(text(f)));
     ok(files.length > 70 && byPosition.length === 0, `no effect file and no scene module reads \`frequencies\` by position (frequencies[...]): the log bands are read through TimbreHelix.spread, bandMean and levels, or summed up as micBands ${byPosition.join(' ')}`);
     const sliceReaders = files.filter((f) => /loudness\(slices,|(?<![.\w])slices(\.length|\[)|\? slices :/.test(text(f)) && !['overlay/audio-capture.js', 'overlay/core.js'].includes(f)).map((f) => f.replace(/^overlay\/(factories\/)?|\.js$/g, '')).sort();
-    ok(sliceReaders.join() === ['blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'metaball', 'mountains', 'rose', 'school-of-fish', 'shards', 'st-patricks-shamrocks', 'sunburst'].join(),
-      `the slices are read by 11 scene modules, the three seasonal 2D effects and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring, Summer, Autumn, the New Year fireworks, the Lunar New Year and Valentine's Day hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
+    ok(sliceReaders.join() === ['blob', 'boids', 'christmas-tree', 'dia-de-muertos-calavera', 'easter-eggs', 'glass-prism', 'ink', 'jelly', 'metaball', 'mountains', 'rose', 'school-of-fish', 'shards', 'sunburst'].join(),
+      `the slices are read by 11 scene modules, the two seasonal 2D effects left and the blob's outline, and by nothing else (the chladni plate, the phosphor, Spring, Summer, Autumn, the New Year fireworks, the Lunar New Year, Valentine's Day and St Patrick's Day hear the log bands, Halloween micBands): ${sliceReaders.join(' ')}`);
     const { mirrored, readers, barEffects } = await import('./tools/input-readers.mjs');
     const { GUARD, SIGNALS, TIMES } = await import('./tools/input-replay.mjs');
     const gone = mirrored.filter(([file, line]) => !text(file).replace(/\r\n/g, '\n').includes(line));   // (line ends set aside: a pin may hold two lines together)
