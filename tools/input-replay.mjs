@@ -22,14 +22,15 @@ export const TIMES = { speech: [1.5, 3.0, 4.5], speech220: [1.5, 3.0, 4.5], kick
 // What verify-render.mjs guards: a frame of each of these effects, drawn under the recorded
 // speech, against the numbers stored in tools/input-expectations.json (written by
 // `node tools/compare-input.mjs --steps record,render,expect`). At least two effects of each
-// of groups 1 to 6 of readers (see tools/input-readers.mjs). Groups 7 and up read differently
+// of groups 1 to 4 and 6 of readers (see tools/input-readers.mjs; group 5, the seasonal 2D effects'
+// bandAverage of the slices, went when St Patrick's Day, the Easter eggs and the Día de Muertos skull,
+// the last of them, were rebuilt on the log bands). Groups 7 and up read differently
 // on purpose, with no limit to hold them to, and none of their effects is guarded here.
 export const GUARD = { signal: 'speech', time: 3.0, cols: 8, rows: 4,
   effects: ['dna', 'blob', 'orbit',                                   // group 1: levels() in helix.js
     'galaxy-ripple', 'matrix', 'winter-aurora', 'pride-ribbon',       // group 2: bass and high from micBands
     'glass-prism', 'jelly', 'sunburst-3d',                            // group 3: scene modules on the slices
     'visualizer', 'spectrogram', 'tunnel', 'mountains-2d',            // group 4: bars on the log bands
-    'st-patricks-shamrocks', 'dia-de-muertos-calavera',               // group 5: seasonal effects on the slices
     'thanksgiving-harvest', 'christmas-tree'] };                      // group 6: the scene kit's level and beat
 // What the sampler published over a whole recording, as a few means (for the stored expectations).
 export function soundSummary(ticks) {

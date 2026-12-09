@@ -156,9 +156,23 @@
 //           setting at its most through two arrows on all three pages and at Scene Size 40; the small
 //           page; Scene placement; every program made on the first frame; and the cost of a frame
 //           beside the lanterns' •
-//           three fixes of the 10 November audit: the Easter eggs' Pattern knob reaches every kind;
-//           Ring Bars' bottom spoke follows the last bin; Matrix repaints a cell with the glyph that
-//           was there •
+//           Easter Eggs: a kit scene of a goose egg turning on a lathe stand while the voice writes its
+//           wax-resist pattern; in silence blank, nothing at the edges, every program made on the first
+//           frame; a 150 Hz and a 220 Hz voice write low and high, music one belt in the middle; Gain
+//           does not change the pattern; a thump is the last dip and the reveal (the dip, the melt, the
+//           varnish, the egg to the nest, a fresh egg lowered whole, its shadow coming with it, evenly);
+//           every egg's outline over a dark page and a light one, through the melt and every frame of
+//           the varnish on the 1920 and small pages; the shell's dyes, the near-black wax and each line
+//           revealed in its stage's colour on the knock's ground; the finished egg's wear held in the
+//           nest; the light pulsing at most twice a second, read from the frames (the bead drawn alone);
+//           each setting does what it says; the hare only its ears at rest, sitting dark, its back over
+//           the grass on the bolt, never popping into view, its lower edge on the grass on both pages;
+//           the key light in the scene; the mic and Idle animation off, and off mid-set-piece; every
+//           setting at its most on all three pages; the small page's forms each alone and its thinnest
+//           stroke measured; the writing sent a course at a time; 30, 60 and 165 fps; the GL resources;
+//           and the cost of a frame •
+//           two fixes of the 10 November audit: Ring Bars' bottom spoke follows the last bin; Matrix
+//           repaints a cell with the glyph that was there •
 //           beside today's Timbre Push the dock says in its own words why a config was refused and
 //           that a saved one is damaged, and then does not retry until a setting is changed; an
 //           error with no code and an exception are still retried; a partial config an older
@@ -8500,6 +8514,1688 @@ async function main() {
       vnCost.thumps === 1 && vnCost.arrows === 1 && vnCost.loud[0] < 2 && vnCost.through[0] < 2 && vnCost.through[2] < 3 && vnCost.loud[1] < 7 && vnCost.through[1] < 7, JSON.stringify({ hearts: vnCost, lanterns: lnCostV }));
     }
 
+    // ── St Patrick's Day: a kit scene of a sun-shower over a dry-stone wall, a rainbow of the voice standing in the rain, the end of the rainbow found at a thump ──
+    {   // its own block: the names below are the field's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene, as Valentine's
+    // block does (a step: level, secs, bands (a number, 32 numbers, or voice: a pitch in Hz to make the bands of, or music), peak, idle,
+    // off, knobs, watchEdge, gap, ticks (recorded looks), frame (one frame this long); probe: every frame's light over a dark grey (30) in
+    // the box round the pot, the box round the bow, the whole canvas, the bow's right leg, and WCAG's red measure; snap: at the step's end,
+    // each stop's colour along its centre line over a dark grey and a light one (217), the heap's coins, the clover, the wall, the luck,
+    // the crown's height, and what is lit left of the turf's end; and, the frame drawn again in place with parts of it hidden (dt 0: no step
+    // is taken and only added light lingers, by a max with itself), what those parts add). Beside the scene the field is made again here from the arithmetic alone,
+    // frame for frame: model says how far the scene's own is from it, drawn how far what three.js is handed is from what the arithmetic
+    // dressed; finite, that every number sent was a number.
+    const SP_ID = 'st-patricks-shamrocks';
+    const spRun = (steps, { fps = 60, knobs = null, gain = null, size = null, place = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, gain, size, place }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        if (place) Object.assign(timbreConfig.placement, place);
+        TimbreScene.testLevel = 0; micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreShamrocks, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, burst: 0, beat: false, bands: new Float64Array(V), treble: 0, pitch: -1, told: false, clear: 0, aspect: K.ASPECTS[0], density: 50, sat: 0.6, gold: 50, drift: 1 };
+        const settings = () => { how.density = K.densityOf(knob('shamrockDensity', 50)); how.sat = K.saturationOf(knob('rainbowSaturation', 60)); how.gold = K.goldOf(knob('goldRate', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { fd: K.createField(K.SEED, true), sent: K.createSheet(), thumps: 0, jostles: 0 };   // made unlaid and laid once, as the scene makes its own
+        m.fd.small = built.day.small; K.lay(m.fd); K.snapLooks(m.fd, how); K.warmUp(m.fd); K.dress(m.sent, m.fd);
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const lab = (r, g, b) => { const R = LIN[Math.round(r)], G = LIN[Math.round(g)], B = LIN[Math.round(b)]; const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047, Y = 0.2126 * R + 0.7152 * G + 0.0722 * B, Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883; const ff = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * ff(Y) - 16, 500 * (ff(X) - ff(Y)), 200 * (ff(Y) - ff(Z))]; };
+        const bandHz = (k) => 60 * Math.pow(2, k * Math.log2(8000 / 60) / 31);
+        let now = 100000 + 1000 / 120, last = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let liveSecs = 0, stepsTaken = 0, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, coinsMost = 0, rainMost = 0;
+          const stages = [], probe = { all: [], pot: [], bow: [], leg: [], red: [], run: [], left: [], stage: [], since: [], heap: [], band: [], sec: [], gap: [], bandBare: [], secBare: [], gapBare: [] }, doze = [], bareMoved = [];
+          // the frame drawn again in place with these parts hidden: its pixels
+          const BARE = ['rainSolid', 'rainGlow', 'veilSolid', 'veilGlow', 'soft', 'halo', 'coins'];
+          // (no step is taken in it; the pitch reader's floors and their excess are put back as they were, as update() reads them again)
+          const redraw = (hide) => { const st0 = window.__timbre.scene.state, P = st0.parts, D = st0.day, keep = [D.floor.slice(), D.excess.slice(), D.loudest, D.floorFor]; hide.forEach((k) => { P[k].visible = false; }); try { currentViz.draw(now, 0); } finally { hide.forEach((k) => { P[k].visible = true; }); D.floor.set(keep[0]); D.excess.set(keep[1]); D.loudest = keep[2]; D.floorFor = keep[3]; } const b = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+          const movedPx = (a, b) => { let n = 0; for (let q = 0; q < a.length; q += 4) if (Math.abs(a[q] - b[q]) + Math.abs(a[q + 1] - b[q + 1]) + Math.abs(a[q + 2] - b[q + 2]) > 30) n++; return n; };
+          let bareWas = null;
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          let edgeAt = null;   // the first pixel lit at an edge in this step: where, its colour, the stage, the frame
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) { if (!edgeAt) edgeAt = [x + (q / 4) % sw, y + Math.floor(q / 4 / sw), b[q], b[q + 1], b[q + 2], b[q + 3], window.__timbre.scene.state.stage, frames]; return true; } return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            else if (st.voice) { for (let k = 0; k < 32; k++) { const hz = bandHz(k); let e = 0; for (let h = 1; h <= 30; h++) { const fh = st.voice * h; if (fh > 4500) break; e += Math.exp(-Math.pow(Math.log2(hz / fh) * 6, 2)) / Math.sqrt(h); } f[k] = Math.min(255, Math.round(70 + 150 * e * (0.8 + 0.4 * Math.sin(k + (st.seed || 0))))); } micBands = TimbreHelix.wide(f); }
+            else if (st.music) { for (let k = 0; k < 32; k++) f[k] = Math.max(0, Math.min(255, Math.round(220 - 5 * k + 20 * Math.sin(i * 0.3 + k)))); micBands = TimbreHelix.wide(f); TimbreScene.testLevel = 0.6 + (i % 30 < 3 ? 0.3 : 0); }
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt; if (micActive || cfgIdleAnim) liveSecs += dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) { if (strip(0, H0 - 3, W0, 3) || strip(0, 0, W0, 3) || strip(0, 0, 3, H0) || strip(W0 - 3, 0, 3, H0)) edgeFrames++; }
+            stepsTaken += live.steps; coinsMost = Math.max(coinsMost, day.coinsOut); rainMost = Math.max(rainMost, day.rn);
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.probe) {
+              const px = new Uint8Array(W0 * H0 * 4); gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              const Vw = live.view, Pj = live.proj, U = live.uniforms, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value;
+              const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W0, (cy / cw * 0.5 + 0.5) * H0]; };
+              const lumAt = (x, y) => { const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255); return 0.2126 * LIN[Math.min(255, Math.round(px[o] + leave))] + 0.7152 * LIN[Math.min(255, Math.round(px[o + 1] + leave))] + 0.0722 * LIN[Math.min(255, Math.round(px[o + 2] + leave))]; };
+              const boxLum = (x0, y0, x1, y1, every) => { let s = 0, k = 0, red = 0; x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W0, Math.ceil(x1)); y1 = Math.min(H0, Math.ceil(y1)); for (let y = y0; y < y1; y += every) for (let x = x0; x < x1; x += every) { s += lumAt(x, y); const o = 4 * (y * W0 + x), leave = 30 * (1 - px[o + 3] / 255), R = LIN[Math.min(255, Math.round(px[o] + leave))], G = LIN[Math.min(255, Math.round(px[o + 1] + leave))], B = LIN[Math.min(255, Math.round(px[o + 2] + leave))], T = R + G + B; if (T > 0 && R / T >= 0.8) red += Math.max(0, R - G - B) * 320; k++; } return [k ? s / k : 0, k ? red / k : 0]; };
+              const pp = day.potP, pk = day.potK, a = toPx(pp[0] - 0.45 * pk, pp[1] - 0.05, pp[2]), b = toPx(pp[0] + 0.45 * pk, pp[1] + 0.75 * pk, pp[2]);
+              const pot = boxLum(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 1);
+              const bx = (X) => (X / asp + 1) / 2 * W0, by = (Y) => (Y + 1) / 2 * H0, ro = C.z + 0.6 * C.w;
+              const bow = boxLum(bx(C.x - ro), by(Math.max(C.y, -1)), bx(C.x + ro), by(C.y + ro), 3);
+              const all = boxLum(0, 0, W0, H0, 4);
+              let leg = 0, nl = 0; const tTop = (A.y - Math.PI / 2) / (A.y - A.x);
+              for (let k = 0; k < 40; k++) { const t = tTop + (0.97 - tTop) * k / 39, phi = A.y - t * (A.y - A.x), X = C.x + C.z * Math.cos(phi), Y = C.y + C.z * Math.sin(phi), xx = Math.round(bx(X)), yy = Math.round(by(Y)); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { leg += lumAt(xx, yy); nl++; } }
+              // lit left of the turf's left end (the strip's outline there, on the canvas), above the turf's foot
+              let left = 0; const P2 = [0, 0]; let xl = W0, yFoot = 0;
+              for (let v = -1; v <= 1; v += 0.1) { K.fromUV(-K.SHALF[0] - 0.06, v * K.SHALF[1], P2); const q = toPx(P2[0], K.groundY(P2[0], P2[1]), P2[1]); xl = Math.min(xl, q[0]); }
+              for (let y = 0; y < H0; y += 2) for (let x = 0; x < Math.floor(xl) - 4; x += 2) { const o = 4 * (y * W0 + x); if (px[o + 3] >= 25 || px[o] + px[o + 1] + px[o + 2] >= 36) left++; }
+              // the heap's light: the mean luminance at its drawn coins' middles
+              let hl = 0, hn = 0; const cm = live.sent.coinM; for (let c = 0; c < day.heapN; c++) { const o = 16 * c; if (cm[o] === 0 && cm[o + 1] === 0) continue; const q = toPx(cm[o + 12], cm[o + 13], cm[o + 14]), xx = Math.round(q[0]), yy = Math.round(q[1]); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { hl += lumAt(xx, yy); hn++; } }
+              let ba = 0, bn = 0; for (let k = 0; k < 60; k++) { const t = 0.15 + 0.7 * k / 59, phi = A.y - t * (A.y - A.x); for (const bb of [0.25, 0.5, 0.75]) { const rr = C.z + 0.5 * C.w - bb * C.w, xx = Math.round(bx(C.x + rr * Math.cos(phi))), yy = Math.round(by(C.y + rr * Math.sin(phi))); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { ba += px[4 * (yy * W0 + xx) + 3]; bn++; } } }
+              probe.band.push(bn ? ba / bn / 255 : 0);
+              // how covered the canvas is along the secondary's band and along the band between the bows, below the cloud's base
+              const R2p = C.z * U.uBowG.value.x, W2p = C.w * K.BOW.W2, cyMax = U.uBowE.value.z - 0.2;
+              const ringA = (rr, buf = px) => { let s = 0, k = 0; for (let q = 0; q < 60; q++) { const t = 0.15 + 0.7 * q / 59, phi = A.y - t * (A.y - A.x), X = C.x + rr * Math.cos(phi), Y = C.y + rr * Math.sin(phi); if (Y > cyMax) continue; const xx = Math.round(bx(X)), yy = Math.round(by(Y)); if (xx >= 0 && yy >= 0 && xx < W0 && yy < H0) { s += buf[4 * (yy * W0 + xx) + 3]; k++; } } return k ? s / k / 255 : 0; };
+              probe.sec.push((ringA(R2p - 0.25 * W2p) + ringA(R2p) + ringA(R2p + 0.25 * W2p)) / 3); probe.gap.push(ringA(0.5 * (C.z + 0.5 * C.w + R2p - 0.5 * W2p)));
+              // (and, drawn again in place without the rain and splashes, the bow's band, the secondary's and the band between, as covered)
+              if (st.bareRings) { const nb = redraw(['rainSolid', 'rainGlow', 'soft']); probe.bandBare.push((ringA(C.z + 0.25 * C.w, nb) + ringA(C.z, nb) + ringA(C.z - 0.25 * C.w, nb)) / 3); probe.secBare.push((ringA(R2p - 0.25 * W2p, nb) + ringA(R2p, nb) + ringA(R2p + 0.25 * W2p, nb)) / 3); probe.gapBare.push(ringA(0.5 * (C.z + 0.5 * C.w + R2p - 0.5 * W2p), nb)); }
+              probe.all.push(all[0]); probe.pot.push(pot[0]); probe.bow.push(bow[0]); probe.red.push(Math.max(all[1], pot[1])); probe.leg.push(nl ? leg / nl : 0); probe.run.push(live.sent.bowD[2]); probe.left.push(left); probe.stage.push(live.stage); probe.since.push(live.since); probe.heap.push(hn ? hl / hn : 0);
+            }
+            if (st.dozes) doze.push([live.day.clock, live.doze, live.day.idleShower]);
+            if (st.bare) { const b = redraw(BARE); if (bareWas) bareMoved.push(movedPx(bareWas, b)); bareWas = b; }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by the
+            // module's own pitchAbove above the floor the field made again keeps), the settings, then each peak the machine heard (and a
+            // restart of it) as thump()'s and heedGap()'s, the steps, and the field dressed.
+            K.fit(m.fd, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b2 = 0; b2 < V; b2++) how.bands[b2] = micActive ? K.loudness(frequencies, b2, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; how.kick = live.kick; how.burst = live.burst; if (live.beat) how.beat = true;
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.fd, heardNow, gainNow, dt, live.clear) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.fd.restarts) K.heedGap(m.fd, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.fd); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.fd); }
+            if (micActive || cfgIdleAnim) K.advance(m.fd, dt, how);
+            K.dress(m.sent, m.fd);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: as many stones, coins, plants, stalks, heads, streaks and halos drawn as the sheet holds, from the
+            // sheet's own lists; the bow's uniforms as dressed (with Scene placement put on its circle).
+            const P = live.parts, U = live.uniforms, sn = live.sent, dr = live.drawn, pl = live.place;
+            let g = Math.abs(dr.stones - sn.stoneN) + Math.abs(dr.coins - sn.coinN) + Math.abs(dr.leaves - sn.leafN) + Math.abs(dr.stalks - sn.stalkN) + Math.abs(dr.heads - sn.headN) + Math.abs(dr.rain - Math.max(1, sn.rainN)) + Math.abs(dr.halos - K.HALOS)
+              + (P.wall.instanceMatrix.array === sn.stoneM ? 0 : 1) + (P.coins.instanceMatrix.array === sn.coinM ? 0 : 1) + (P.leaves.geometry.attributes.iState.array === sn.leafState ? 0 : 1) + (P.rainSolid.geometry.attributes.iA.array === sn.rainA ? 0 : 1) + (P.veilSolid.geometry.attributes.position.array === sn.veil ? 0 : 1) + (P.halo.geometry.attributes.iH.array === sn.halo ? 0 : 1);
+            const bc = U.uBowC.value, be = U.uBowE.value;
+            g = Math.max(g, Math.abs(bc.x - (pl[2] * sn.bowC[0] + pl[0] * sn.aspect)), Math.abs(bc.y - (pl[2] * sn.bowC[1] + pl[1])), Math.abs(bc.z - pl[2] * sn.bowC[2]), Math.abs(bc.w - pl[2] * sn.bowC[3]), Math.abs(be.z - (pl[2] * sn.bowE[2] + pl[1])));
+            for (let q = 0; q < 8; q++) g = Math.max(g, Math.abs(U.uStopS.value[q] - sn.stopS[q]), Math.abs(U.uStopT.value[q].x - sn.stopT[3 * q]));
+            g = Math.max(g, Math.abs(U.uBowG.value.x - sn.bowG[0]), Math.abs(U.uBowG.value.y - sn.bowG[1]));
+            g = Math.max(g, Math.abs(U.uPotGlow.value - sn.potGlow), Math.abs(U.uKeyI.value - sn.key), Math.abs(U.uSun.value.x - sn.sun[0]));
+            drawnGap = Math.max(drawnGap, g);
+            for (const key of ['stoneA', 'coinM', 'coinA', 'leafState', 'leafFx', 'rainA', 'rainB', 'softA', 'halo', 'haloC', 'veil', 'bowC', 'bowA', 'bowD', 'bowE', 'bowG', 'stopS', 'stopE', 'stopT']) { const a = sn[key]; for (let q = 0; q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } }
+          }
+          // the end of the step: the canvas over a dark grey and a light one
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day, U = state.uniforms;
+          let lit = 0, edge = 0, rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), sum = px[i] + px[i + 1] + px[i + 2];
+            if (sum >= 24 || px[i + 3] >= 25) lit++;
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (px[i + 3] >= 25 || sum >= 36)) edge++;
+            rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+          }
+          let snap = null;
+          if (st.snap) {
+            const Vw = state.view, Pj = state.proj, asp = U.uAspect.value, C = U.uBowC.value, A = U.uBowA.value, E = U.uStopE.value;
+            const toPx = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [Math.round((cx / cw * 0.5 + 0.5) * w), Math.round((cy / cw * 0.5 + 0.5) * h), cw]; };
+            const over = (x, y, gr) => { const o = 4 * (y * w + x), lv = gr * (1 - px[o + 3] / 255); return [Math.min(255, px[o] + lv), Math.min(255, px[o + 1] + lv), Math.min(255, px[o + 2] + lv)]; };
+            const Y8 = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+            // each stop's mean colour along its centre line, t 0.12 to 0.88 of the way from the left foot, as CIE76 dE from each grey
+            const stops = [];
+            for (let i = 0; i < 8; i++) { const bb = 0.5 * (E[i] + E[i + 1]), r = C.z + 0.5 * C.w - bb * C.w, acc = { 30: [0, 0, 0], 217: [0, 0, 0] }; let k = 0;
+              for (let q = 0; q < 80; q++) { const t = 0.12 + 0.76 * q / 79, phi = A.y - t * (A.y - A.x), xx = Math.round(((C.x + r * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + r * Math.sin(phi)) + 1) / 2 * h); if (!inside(xx, yy)) continue; for (const gr of [30, 217]) { const c = over(xx, yy, gr); for (let ch = 0; ch < 3; ch++) acc[gr][ch] += c[ch]; } k++; }
+              const one = []; let chroma = 0; for (const gr of [30, 217]) { const mc = acc[gr].map((v) => v / Math.max(1, k)), L1 = lab(...mc), L0 = lab(gr, gr, gr); one.push(Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2]), L1[0] - L0[0]); if (gr === 30) chroma = Math.hypot(L1[1], L1[2]); } one.push(chroma); stops.push(one); }
+            // the coins drawn (the heap's, then the loose ones): each one's middle, its median colour over the dark grey (hue, saturation,
+            // lightness)
+            const coins = [];
+            let heapSeen = 0;
+            for (let i = 0; i < sent.coinN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); const cs = [[], [], []];
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(q[0] + dx, q[1] + dy)) { const c = over(q[0] + dx, q[1] + dy, 30); for (let ch = 0; ch < 3; ch++) cs[ch].push(c[ch]); }
+              if (!cs[0].length) continue; const md = cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); const r = md[0] / 255, gg = md[1] / 255, b = md[2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+              let hue = 0; if (d > 1e-6) { hue = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; hue *= 60; if (hue < 0) hue += 360; } coins.push([hue, d < 1e-6 ? 0 : d / (1 - Math.abs(2 * l - 1)), l]); if (i < day.heapN) heapSeen++; }
+            // the clover: the mean luminance over the dark grey at the top of each grown plant (up to 600 of them)
+            let clover = 0, nc = 0; for (let i = 0; i < day.plants && nc < 600; i += 2) { if (day.grow[i] < 0.9 || day.pkind[i] === 2) continue; const q = toPx(day.px[i], day.py[i] + day.ph[i], day.pz[i]); if (!inside(q[0], q[1])) continue; clover += Y8(over(q[0], q[1], 30)); nc++; }
+            // the wall: the mean luminance over the dark grey at the front face of each coursed stone
+            let wall = 0, nw = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2; const q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; wall += Y8(over(q[0], q[1], 30)); nw++; }
+            // the luck: how large it is on the canvas (its leaflet's length, in pixels) and how bright at its middle
+            let luck = null; if (day.luck >= 0) { const i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]); luck = { px: Math.abs(q2[0] - q[0]), lum: inside(q[0], q[1]) ? Y8(over(q[0], q[1], 30)) : 0 }; }
+            let headsSeen = 0; for (let j = 0; j < day.heads; j++) { const i = day.hdPlant[j], q = toPx(day.px[i] + day.hdDx[j], day.py[i] + day.hdH[j] + day.hdR[j] * 0.8, day.pz[i] + day.hdDz[j]); if (!inside(q[0], q[1])) continue; const c = over(q[0], q[1], 30); if (Math.min(c[0], c[1], c[2]) > 150) headsSeen++; }
+            const crownPx = (h - (C.y + C.z + 1) / 2 * h);
+            // along a circle of the bow (radius r, the picture's units), t0 to t1 of the way from its left foot, where the picture's y is under
+            // yMax: the mean colour over each grey as [L over the grey's, a, b, dE], and how covered the canvas is there
+            const ring = (buf, r, t0, t1, yMax = 9) => { const acc = { 30: [0, 0, 0], 217: [0, 0, 0] }; let k = 0, al = 0; for (let q = 0; q < 120; q++) { const t = t0 + (t1 - t0) * q / 119, phi = A.y - t * (A.y - A.x), X = C.x + r * Math.cos(phi), Y = C.y + r * Math.sin(phi); if (Y > yMax) continue; const xx = Math.round((X / asp + 1) / 2 * w), yy = Math.round((Y + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx); for (const gr of [30, 217]) { const lv = gr * (1 - buf[o + 3] / 255); acc[gr][0] += Math.min(255, buf[o] + lv); acc[gr][1] += Math.min(255, buf[o + 1] + lv); acc[gr][2] += Math.min(255, buf[o + 2] + lv); } al += buf[o + 3]; k++; }
+              const res = { n: k, alpha: k ? al / k / 255 : 0 }; for (const gr of [30, 217]) { const L1 = lab(...acc[gr].map((v) => v / Math.max(1, k))), L0 = lab(gr, gr, gr); res[gr] = [L1[0] - L0[0], L1[1], L1[2], Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2])]; } return res; };
+            const R1 = C.z, W1 = C.w, G = U.uBowG.value, cloudY = U.uBowE.value.z - 0.2;
+            const atB = (b) => R1 + 0.5 * W1 - b * W1;
+            // the double rainbow: the secondary's middle, its inner and outer parts, the band between, inside the first and outside the second
+            let double = null;
+            if (U.uBowA.value.w > 0.01) { const R2 = R1 * G.x, W2 = W1 * K.BOW.W2;
+              double = { sec: ring(px, R2, 0.12, 0.88, cloudY), secIn: ring(px, R2 - 0.35 * W2, 0.12, 0.88, cloudY), secOut: ring(px, R2 + 0.35 * W2, 0.12, 0.88, cloudY), gap: ring(px, 0.5 * (R1 + 0.5 * W1 + R2 - 0.5 * W2), 0.12, 0.88, cloudY), inside: ring(px, R1 - 0.85 * W1, 0.12, 0.88, cloudY), outside: ring(px, R2 + 0.5 * W2 + 0.35 * W1, 0.12, 0.88, cloudY) }; }
+            // the legs: the band's middle near each foot; the supernumeraries just inside the violet; the band's edges against its stops
+            const legs = { left: ring(px, R1, 0.15, 0.35), right: ring(px, R1, 0.8, 0.95) };
+            const sup = ring(px, atB(1.12), 0.2, 0.8);
+            const edges = { outer: ring(px, atB(0.02), 0.2, 0.8), red: ring(px, atB(0.09), 0.2, 0.8), violet: ring(px, atB(0.91), 0.2, 0.8), inner: ring(px, atB(0.98), 0.2, 0.8) };
+            // the turf's rim: its outline just inside it (how covered), and a little further in over the light grey (its luminance over the page's)
+            const rimAt = (d) => { let al = 0, k = 0, Lsum = 0; const P2 = [0, 0]; for (let u = -2.2; u <= 2.2; u += 0.05) { let lo = 0, hi = K.SHALF[1] + 0.3; for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (K.edgeOf(u, mid) > d) lo = mid; else hi = mid; } K.fromUV(u, lo, P2); const q = toPx(P2[0], K.groundUV(u, lo), P2[1]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]); al += px[o + 3]; Lsum += lab(...over(q[0], q[1], 217))[0]; k++; } return { alpha: k ? al / k / 255 : 0, L: k ? Lsum / k - lab(217, 217, 217)[0] : 0, n: k }; };
+            const rim = { edge: rimAt(0.03), near: rimAt(0.1), mid: rimAt(0.2) };
+            // the rain fades in out of nothing (between 2.5 and 3.0 up; the canvas's top is about where 3.05 up falls): what is drawn strongly
+            // (alpha 60 of 255 or more) above where 2.8 up falls on the canvas, over the strip
+            let topY = h; const P3 = [0, 0]; for (let u = -2.8; u <= 2.8; u += 0.2) for (let v = -0.95; v <= 0.95; v += 0.19) { K.fromUV(u, v, P3); const q = toPx(P3[0], K.RAIN_TOP - 0.2, P3[1]); topY = Math.min(topY, q[1]); }
+            let above = 0; for (let y = Math.max(0, topY + 2); y < h; y++) for (let x = 0; x < w; x++) if (px[4 * (y * w + x) + 3] >= 60) above++;
+            // the sun's sweep: the front faces of the stones behind its front and ahead of it
+            let sunL = 0, sunLn = 0, sunR = 0, sunRn = 0; for (let i = 0; i < day.stones; i++) { if (day.stoneKind[i] !== 0) continue; const dep = day.stoneDim[3 * i + 2] / 2, q = toPx(day.stoneP[3 * i] + K.WN[0] * dep, day.stoneP[3 * i + 1], day.stoneP[3 * i + 2] + K.WN[1] * dep); if (!inside(q[0], q[1])) continue; const L = Y8(over(q[0], q[1], 30)), u = day.stoneU[i]; if (u < day.sunFront - 0.4) { sunL += L; sunLn++; } else if (u > day.sunFront + 0.4) { sunR += L; sunRn++; } }
+            const sun = { front: day.sunFront, left: sunLn ? sunL / sunLn : 0, right: sunRn ? sunR / sunRn : 0, n: [sunLn, sunRn] };
+            // drawn again with the veil hidden: what the veil does to the heap's coins, and the streaks in the band alone
+            let veilOff = null;
+            if (st.veil) { const b = redraw(['veilSolid', 'veilGlow']);
+              let dc = 0, nc2 = 0; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; const k4 = 4 * (q[1] * w + q[0]); const c1 = over(q[0], q[1], 30), lv = 30 * (1 - b[k4 + 3] / 255), c0 = [Math.min(255, b[k4] + lv), Math.min(255, b[k4 + 1] + lv), Math.min(255, b[k4 + 2] + lv)]; const L1 = lab(...c1), L0 = lab(...c0); dc += Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2]); nc2++; }
+              const streakC = (r0, r1) => { let ch = 0, k = 0; for (let q = 0; q < 400; q++) { const t = 0.15 + 0.7 * q / 399, phi = A.y - t * (A.y - A.x); for (let rr = r0; rr <= r1; rr += (r1 - r0) / 6) { const xx = Math.round(((C.x + rr * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + rr * Math.sin(phi)) + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx); if (b[o + 3] < 40 || b[o + 3] > 250) continue; const L1 = lab(Math.min(255, b[o] + 30 * (1 - b[o + 3] / 255)), Math.min(255, b[o + 1] + 30 * (1 - b[o + 3] / 255)), Math.min(255, b[o + 2] + 30 * (1 - b[o + 3] / 255))); ch += Math.hypot(L1[1], L1[2]); k++; } } return { chroma: k ? ch / k : 0, n: k }; };
+              const fphi = A.x, fr = C.z, fx = Math.round(((C.x + fr * Math.cos(fphi)) / asp + 1) / 2 * w), fy = Math.round(((C.y + fr * Math.sin(fphi)) + 1) / 2 * h); let mouth = 0;
+              for (let y = fy - 10; y <= fy + 10; y++) for (let x = fx - 10; x <= fx + 10; x++) { if ((x - fx) ** 2 + (y - fy) ** 2 > 100 || !inside(x, y)) continue; const o = 4 * (y * w + x); if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 20) mouth++; }
+              veilOff = { mouth, heapDE: nc2 ? dc / nc2 : 0, heapN: nc2, inBand: streakC(atB(0.85), atB(0.15)), outBand: streakC(R1 + 0.5 * W1 + 0.6 * W1, R1 + 0.5 * W1 + 1.2 * W1) }; }
+            // drawn again with the coins and the pot hidden (spilled coins and the heap are gold too), and with the halos as well: the luck's warm
+            // halo, and its gold rim (bright yellow-gold pixels on the sprig, in a disc 1.2 times its leaflet's size) and how far across it is
+            let luckLook = null;
+            if (day.luck >= 0 && st.luckLook) { const bc = redraw(['coins', 'pot']), b = redraw(['halo', 'coins', 'pot']), i = day.luck, top = day.py[i] + day.ph[i] + (day.small ? K.LUCK.riseSmall : K.LUCK.rise) * day.luckK, q = toPx(day.px[i], top, day.pz[i]), q2 = toPx(day.px[i] + day.psize[i], top, day.pz[i]), rr = Math.max(4, Math.round(1.2 * Math.abs(q2[0] - q[0])));
+              let halo = 0, warm = 0, x0 = Infinity, x1 = -Infinity, k = 0; for (let y = q[1] - rr; y <= q[1] + rr; y++) for (let x = q[0] - rr; x <= q[0] + rr; x++) { if (!inside(x, y) || (x - q[0]) ** 2 + (y - q[1]) ** 2 > rr * rr) continue; const o = 4 * (y * w + x), lc = 30 * (1 - bc[o + 3] / 255), c1 = [Math.min(255, bc[o] + lc), Math.min(255, bc[o + 1] + lc), Math.min(255, bc[o + 2] + lc)], lv = 30 * (1 - b[o + 3] / 255), c0 = [Math.min(255, b[o] + lv), Math.min(255, b[o + 1] + lv), Math.min(255, b[o + 2] + lv)]; halo += Y8(c1) - Y8(c0); k++; if (c0[0] > 175 && c0[1] > 140 && c0[0] >= c0[1] && c0[1] > c0[2] + 25 && c0[0] - c0[2] > 50) { warm++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+              luckLook = { halo: k ? halo / k : 0, warm, across: warm ? x1 - x0 + 1 : 0, box: 2 * rr + 1 }; }
+            // drawn again with the clover heads hidden: the heads seen are those whose place changes
+            let headsDrawn = null;
+            if (st.heads) { const b = redraw(['heads']); headsDrawn = 0; for (let j = 0; j < day.heads; j++) { const i = day.hdPlant[j], q = toPx(day.px[i] + day.hdDx[j], day.py[i] + day.hdH[j] + day.hdR[j] * 0.8, day.pz[i] + day.hdDz[j]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]); if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 60) headsDrawn++; } }
+            // drawn again bare (no rain, veil, splashes, halos or coins): against the last such still, how many pixels moved
+            let bareDiff = null;
+            if (st.bareSnap) { const b = redraw(BARE); if (window.__spBare && window.__spBare.length === b.length) bareDiff = movedPx(window.__spBare, b); window.__spBare = b; }
+            const shares = Array.from({ length: 8 }, (_, i) => E[i + 1] - E[i]), strengths = Array.from(U.uStopS.value), edgesHanded = Array.from(E);
+            // just outside the band's red edge (a tenth of its width out) against further out (0.3), how covered the canvas is: nothing of the
+            // bow is drawn past its edge but the darker band toward the secondary
+            const pastRed = { near: ring(px, atB(-0.1), 0.12, 0.88, cloudY), far: ring(px, atB(-0.3), 0.12, 0.88, cloudY) };
+            // the part drawn again in place, the field changed for it and put back after (and the sheet dressed again, as it was)
+            const hidden = (hide, change, undo) => { let b; try { change(); b = redraw(hide); } finally { undo(); K.dress(sent, day); } return b; };
+            const NOBOW = ['rainSolid', 'rainGlow', 'soft'], avg = (a) => (a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0);
+            const lumIn = (buf, x, y, gr) => { const o = 4 * (y * w + x), lv = gr * (1 - buf[o + 3] / 255); return Y8([Math.min(255, buf[o] + lv), Math.min(255, buf[o + 1] + lv), Math.min(255, buf[o + 2] + lv)]); };
+            // the stops as drawn across the band: the band drawn again with only the veil's tint (no rain, splashes, halos or glow), with the
+            // stops' edges handed and with even ones; at 48 places across it, the mean colour over a dark grey along t 0.15 to 0.85 (below
+            // the cloud's base); each stop's colour is the even band's at its middle, and each place across the handed band is the stop whose
+            // colour it is nearest: the share of the band each stop is drawn over
+            let widths = null;
+            if (st.widths) {
+              const hideW = ['rainSolid', 'rainGlow', 'veilGlow', 'soft', 'halo'], keepE = day.stopE.slice();
+              const bA = redraw(hideW), bE = hidden(hideW, () => { for (let i = 0; i <= 8; i++) day.stopE[i] = i / 8; }, () => { day.stopE.set(keepE); });
+              const NB = 96, prof = (buf) => Array.from({ length: NB }, (_, j) => { const r = C.z + 0.5 * C.w - (j + 0.5) / NB * C.w, acc = [0, 0, 0]; let k = 0;
+                for (let q = 0; q < 80; q++) { const t = 0.15 + 0.7 * q / 79, phi = A.y - t * (A.y - A.x), X = C.x + r * Math.cos(phi), Y = C.y + r * Math.sin(phi); if (Y > cloudY) continue; const xx = Math.round((X / asp + 1) / 2 * w), yy = Math.round((Y + 1) / 2 * h); if (!inside(xx, yy)) continue; const o = 4 * (yy * w + xx), lv = 30 * (1 - buf[o + 3] / 255); for (let ch = 0; ch < 3; ch++) acc[ch] += Math.min(255, buf[o + ch] + lv); k++; }
+                return lab(...acc.map((v) => v / Math.max(1, k))); });
+              const pA = prof(bA), pE = prof(bE), dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+              const at = (p, bb) => { const x = Math.max(0, Math.min(NB - 1, bb * NB - 0.5)), j = Math.min(NB - 2, Math.floor(x)), fr = x - j; return p[j].map((v, ch) => v + (p[j + 1][ch] - v) * fr); };
+              const ref = Array.from({ length: 8 }, (_, i) => at(pE, (i + 0.5) / 8)), mids = Array.from({ length: 8 }, (_, i) => 0.5 * (edgesHanded[i] + edgesHanded[i + 1]));
+              // each stop's own colour against what is drawn at its handed middle (drawn), and against the band with even edges there (even)
+              const atMid = avg(mids.map((m, i) => dist(at(pA, m), ref[i]))), evenAtMid = avg(mids.map((m, i) => dist(at(pE, m), ref[i])));
+              // where each stop's own colour is drawn across the band (its nearest place, about its even middle): the edges half way between, so
+              // the share each stop is drawn over, on the handed band and (the measure's own lean) on the even one
+              const placeOf = (p, i) => { let best = (i + 0.5) / 8, bd = Infinity; for (let bb = Math.max(0.005, (i - 0.6) / 8); bb <= Math.min(0.995, (i + 1.6) / 8); bb += 0.002) { const d = dist(at(p, bb), ref[i]); if (d < bd) { bd = d; best = bb; } } return best; };
+              const shareOf = (p) => { const d = Array.from({ length: 8 }, (_, i) => placeOf(p, i)), e = [0]; for (let i = 0; i < 7; i++) e.push(0.5 * (d[i] + d[i + 1])); e.push(1); return { at: d, share: d.map((v, i) => e[i + 1] - e[i]) }; };
+              const sA = shareOf(pA), sE = shareOf(pE);
+              let moved = 0; for (let j = 0; j < NB; j++) moved = Math.max(moved, dist(pA[j], pE[j]));
+              widths = { atMid, evenAtMid, drawn: sA.share, even: sE.share, placed: sA.at, mids, moved };
+            }
+            // the dewbow: the grown plants by the bow's right foot made to twinkle, drawn again with the dewbow and with it put out (its uniform
+            // held at no strength for the frame): the pixels that change
+            let dew = null;
+            if (st.dew) {
+              const keepTw = day.tw.slice(), keepV = U.uDewBow.value, near = [];
+              for (let i = 0; i < day.plants; i++) if (day.grow[i] > 0.9 && Math.hypot(day.px[i] - sent.dewBow[0], day.pz[i] - sent.dewBow[2]) < 0.45) near.push(i);
+              const twinkle = () => { for (const i of near) day.tw[i] = 1; }, still2 = () => { day.tw.set(keepTw); };
+              const b1 = hidden(NOBOW, twinkle, still2), b0 = hidden(NOBOW, () => { twinkle(); U.uDewBow.value = { x: keepV.x, y: keepV.y, z: keepV.z, w: 0, set() { return this; } }; }, () => { U.uDewBow.value = keepV; still2(); });
+              let changed = 0, chroma = 0; for (let q = 0; q < b1.length; q += 4) { const d = Math.abs(b1[q] - b0[q]) + Math.abs(b1[q + 1] - b0[q + 1]) + Math.abs(b1[q + 2] - b0[q + 2]); if (d > 24) { changed++; const g1 = 30 * (1 - b1[q + 3] / 255), g0 = 30 * (1 - b0[q + 3] / 255), L1 = lab(Math.min(255, b1[q] + g1), Math.min(255, b1[q + 1] + g1), Math.min(255, b1[q + 2] + g1)), L0 = lab(Math.min(255, b0[q] + g0), Math.min(255, b0[q + 1] + g0), Math.min(255, b0[q + 2] + g0)); chroma += Math.hypot(L1[1], L1[2]) - Math.hypot(L0[1], L0[2]); } }
+              dew = { near: near.length, changed, chroma: changed ? chroma / changed : 0, k: sent.dewBow[3] };
+            }
+            // the splash crowns and the steam: drawn again without them, the pixels that change just over the coping (a crown) and from 0.14 to
+            // 0.5 over it (the steam: a crown is under 0.12 tall)
+            let soft = null;
+            if (st.soft) {
+              const b = redraw(['soft']), P2 = [0, 0];
+              const band = (h0, h1) => { const seen = new Set(); let changed = 0; for (let s2 = 0.3; s2 <= K.WLEN; s2 += 0.01) { K.wallAt(s2, 0, P2); const top = K.groundY(P2[0], P2[1]) + K.WALL_H; for (let hh = h0; hh <= h1 + 1e-9; hh += 0.005) { const q = toPx(P2[0], top + hh, P2[1]); if (!inside(q[0], q[1])) continue; const key = q[1] * w + q[0]; if (seen.has(key)) continue; seen.add(key); const o = 4 * key; if (Math.abs(px[o] - b[o]) + Math.abs(px[o + 1] - b[o + 1]) + Math.abs(px[o + 2] - b[o + 2]) > 15) changed++; } } return { changed, n: seen.size }; };
+              soft = { crowns: band(-0.02, 0.1), steam: band(0.14, 0.5), all: movedPx(px, b), splashes: day.spN };
+            }
+            // a heap coin's rim glint: the coin nearest the top of the heap made to glint (a run's glint at its height), drawn again glinting and
+            // not (no rain, veil or splashes): the pixels round it that change, and how much brighter it is
+            let glint = null;
+            if (st.glint) {
+              let c = -1, top = -Infinity; for (let i = 0; i < day.heapN; i++) { if (day.hidden[i]) continue; const o = 16 * i, q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (inside(q[0], q[1]) && q[1] > top) { top = q[1]; c = i; } }
+              const keepG = [day.glintCoin, day.glintAt, day.turnCoin], hideG = ['rainSolid', 'rainGlow', 'soft', 'veilSolid', 'veilGlow'], undo = () => { [day.glintCoin, day.glintAt, day.turnCoin] = keepG; };
+              const b1 = hidden(hideG, () => { day.glintCoin = c; day.glintAt = day.clock - 0.25; day.turnCoin = -1; }, undo), b0 = hidden(hideG, () => { day.glintCoin = -1; day.turnCoin = -1; }, undo);
+              const o = 16 * c, q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]), q2 = toPx(sent.coinM[o + 12] + K.COIN_R[day.small ? 'small' : 'big'], sent.coinM[o + 13], sent.coinM[o + 14]), rr = Math.max(3, Math.round(1.6 * Math.hypot(q2[0] - q[0], q2[1] - q[1])));
+              let changed = 0, l1 = 0, l0 = 0, k = 0; for (let y = q[1] - rr; y <= q[1] + rr; y++) for (let x = q[0] - rr; x <= q[0] + rr; x++) { if (!inside(x, y) || (x - q[0]) ** 2 + (y - q[1]) ** 2 > rr * rr) continue; const oo = 4 * (y * w + x); if (Math.abs(b1[oo] - b0[oo]) + Math.abs(b1[oo + 1] - b0[oo + 1]) + Math.abs(b1[oo + 2] - b0[oo + 2]) > 24) changed++; l1 += lumIn(b1, x, y, 30); l0 += lumIn(b0, x, y, 30); k++; }
+              glint = { coin: c, changed, lift: l0 > 0 ? l1 / l0 : 0, box: k };
+            }
+            // the veil's rain hatch: drawn again without the rain, how covered the canvas is along the band's middle a pixel at a time, t 0.3 to
+            // 0.7 (over the crown, clear of the wall and the clover): how much it moves from one pixel to the next past a smooth run of it
+            let hatch = null;
+            if (st.hatch) {
+              const b = redraw(NOBOW), arcPx = C.z * (A.y - A.x) * 0.4 * h / 2, n = Math.max(20, Math.round(arcPx)), al = [];
+              for (let q = 0; q < n; q++) { const t = 0.3 + 0.4 * q / (n - 1), phi = A.y - t * (A.y - A.x), xx = Math.round(((C.x + C.z * Math.cos(phi)) / asp + 1) / 2 * w), yy = Math.round(((C.y + C.z * Math.sin(phi)) + 1) / 2 * h); if (inside(xx, yy)) al.push(b[4 * (yy * w + xx) + 3]); }
+              let rough = 0; for (let q = 1; q < al.length - 1; q++) rough += Math.abs(al[q] - (al[q - 1] + al[q + 1]) / 2);
+              hatch = { rough: al.length > 2 ? rough / (al.length - 2) : 0, n: al.length, mean: avg(al) };
+            }
+            // the bow's colours pooled on the coins: drawn again with the pool and without it, each heap coin's colour at its middle over a dark
+            // grey (the median of nine pixels): how far it moves in CIE76 dE, and the coins' hues
+            let pool = null;
+            if (st.pool) {
+              const keepP = day.pool, b1 = redraw([]), b0 = hidden([], () => { day.pool = 0; }, () => { day.pool = keepP; });
+              const hsl = (c) => { const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let hue = 0; if (d > 1e-6) { hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue *= 60; if (hue < 0) hue += 360; } return hue; };
+              const at = (buf, x, y) => { const cs = [[], [], []]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) { const o = 4 * ((y + dy) * w + x + dx), lv = 30 * (1 - buf[o + 3] / 255); for (let ch = 0; ch < 3; ch++) cs[ch].push(Math.min(255, buf[o + ch] + lv)); } return cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); };
+              const dEs2 = [], hue1 = [], hue0 = []; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; const c1 = at(b1, q[0], q[1]), c0 = at(b0, q[0], q[1]), L1 = lab(...c1), L0 = lab(...c0); dEs2.push(Math.hypot(L1[0] - L0[0], L1[1] - L0[1], L1[2] - L0[2])); hue1.push(hsl(c1)); hue0.push(hsl(c0)); }
+              const spread = (a) => { const m = avg(a); return Math.sqrt(avg(a.map((v) => (v - m) * (v - m)))); };
+              pool = { dE: avg(dEs2), n: dEs2.length, spread: [spread(hue1), spread(hue0)], k: keepP };
+            }
+            // the gold lit from within: drawn again with the pot's glow put out (its light too), the heap's coins' light at their middles
+            let glowOff = null;
+            if (st.glowOff) {
+              const keepG = day.potGlow, b1 = redraw([]), b0 = hidden([], () => { day.potGlow = 0; }, () => { day.potGlow = keepG; });
+              let l1 = 0, l0 = 0, k = 0; for (let i = 0; i < day.heapN; i++) { const o = 16 * i; if (sent.coinM[o] === 0 && sent.coinM[o + 1] === 0) continue; const q = toPx(sent.coinM[o + 12], sent.coinM[o + 13], sent.coinM[o + 14]); if (!inside(q[0], q[1])) continue; l1 += lumIn(b1, q[0], q[1], 30); l0 += lumIn(b0, q[0], q[1], 30); k++; }
+              glowOff = { lift: l0 > 0 ? l1 / l0 : 0, n: k, glow: keepG };
+            }
+            // the turf's rim, its own colour (the coverage taken out) against the turf's further in, drawn again with only the turf, the wall and
+            // the pot: lighter at the rim, its own light
+            let rimOwn = null;
+            if (st.rimOwn) {
+              const b = redraw(['rainSolid', 'rainGlow', 'soft', 'veilSolid', 'veilGlow', 'coins', 'halo', 'leaves', 'stalks', 'heads']), P2 = [0, 0];
+              const own = (d) => { let s = 0, k = 0, al = 0; for (let u = -2.2; u <= 2.2; u += 0.05) { let lo = 0, hi = K.SHALF[1] + 0.3; for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (K.edgeOf(u, mid) > d) lo = mid; else hi = mid; } K.fromUV(u, lo, P2); const q = toPx(P2[0], K.groundUV(u, lo), P2[1]); if (!inside(q[0], q[1])) continue; const o = 4 * (q[1] * w + q[0]), a = b[o + 3] / 255; if (a < 0.08) continue; s += Y8([Math.min(255, b[o] / a), Math.min(255, b[o + 1] / a), Math.min(255, b[o + 2] / a)]); al += a; k++; } return { lum: k ? s / k : 0, alpha: k ? al / k : 0, n: k }; };
+              rimOwn = { near: own(0.1), mid: own(0.2), inner: own(0.55) };
+            }
+            snap = { headsSeen, heapSeen, stops, coins, clover: nc ? clover / nc : 0, wall: nw ? wall / nw : 0, luck, crownPx, stopPx: C.w / 2 * h / 8, double, legs, sup, edges, rim, above, sun, veilOff, luckLook, headsDrawn, bareDiff, shares, strengths, since: state.since, pastRed, widths, dew, soft, glint, hatch, pool, glowOff, rimOwn };
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0 };
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapSent = Math.max(model.gapSent, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if (typeof a === 'number' && a !== b) model.gapSent = Math.max(model.gapSent, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          for (const key of Object.keys(m.fd)) { const a = m.fd[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) model.gapState = Math.max(model.gapState, Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1); } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) model.gapState = Math.max(model.gapState, Number.isFinite(a - b) ? Math.abs(a - b) : 1); }
+          const plain = Object.assign({}, state); delete plain.view; delete plain.proj;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, lit, edge, edgeFrames, edgeAt, rgb, diff, frames, liveSecs, stepsTaken, stages: stages.join(), coinsMost, rainMost, probe: st.probe ? probe : null, snap, doze, bareMoved,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs, memory: TimbreScene.debug().memory,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null; window.__spBare = null;
+      }
+    }, { id: SP_ID, steps, fps, knobs, gain, size, place });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0, bands: 8 }, extra || {});
+    // The limits of the measures the second review asked for, each about midway between what the build draws and what a break of it draws
+    // (the plan's "Breaking it on purpose, round 2"): the turf's rim's own colour against the turf's further in (0.98 at the least, 0.80 with
+    // no light of its own); the veil's hatch (6.9, 0.4 with none); the dewbow's pixels (15, 4 drawn on the highlights only, 0 with none); the
+    // pot's glow, light and all, drawn again without it (1.21; 1.00 with neither; 1.13 with only the light, which the glow over time
+    // catches); the pool, drawn again without it (11.5 in dE, 0 with none).
+    const RIM_OWN = 0.9, HATCH_ROUGH = 3, DEW_PX = 9, GLOW_LIFT = 1.1, POOL_DE = 5;
+    // talking: a voice at hz, a syllable each 0.3 s (0.2 s of it voiced)
+    const talkS = (secs, hz = 160, loud = 0.75, extra) => { const o = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) o.push(Object.assign({ level: loud, voice: hz, seed: n, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 15, secs: 0.1 }, extra || {})); return o; };
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN), median = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
+    const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    // Light pulses in a frame's light (60 a second): a pulse counted where it has risen at least h from the last trough and then falls at
+    // least h; the most in any one second.
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    const dEs = (r) => r.snap.stops.map((s) => s[0]), dEl = (r) => r.snap.stops.map((s) => s[2]), dLl = (r) => r.snap.stops.map((s) => s[3]);
+
+    await activate(SP_ID);
+    const spState = await sceneState();
+    const quietP = await spRun([hush(1), hush(0.5, { snap: true, watchEdge: true, probe: true, heads: true })], still), qp = quietP[1], qps = qp.state;
+    const camGapP = Math.abs(Math.hypot(qp.kitCam[0] - qp.center[0], qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) - qp.fit), camPitchP = Math.atan2(qp.kitCam[1] - qp.center[1], qp.kitCam[2] - qp.center[2]) * 180 / Math.PI;
+    check('St Patrick\'s Day is a kit scene: a strip of turf along a dry-stone wall of ' + qps.stones + ' stones, ' + qps.shown + ' clover plants (of ' + qps.plants + ') at Shamrock density 50, a pot of gold and a ghost of a rainbow in a drizzle, drawn across the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qp.pitch + ' degrees down; every part drawn from the first frame; the field made again from the arithmetic alone is the scene\'s to the last digit',
+      !!spState && spState.active === true && spState.targetSize[0] === 1728 && qp.cornerAlpha === 0 && qp.edge === 0 && qp.edgeFrames === 0 && qp.lit > 40000 && camGapP < 1e-3 && Math.abs(camPitchP - qp.pitch) < 1e-6
+      && quietP[0].programsAtStart < quietP[0].programs && qp.programsMost === quietP[0].programs && qps.stones >= 80 && qps.shown >= 650 && qps.small === 0 && qps.stage === 'none' && Math.abs(qps.bow - 0.1) < 1e-3 && qps.rain >= 35 && quietP.every(remade),
+      JSON.stringify({ size: spState && spState.targetSize, lit: qp.lit, corner: qp.cornerAlpha, edge: qp.edge, camGapP, camPitchP, programs: [quietP[0].programsAtStart, quietP[0].programs, qp.programsMost], counts: [qps.stones, qps.plants, qps.shown, qps.heads], bow: qps.bow, model: quietP.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking raises the sun, the bow and the shower and wakes the clover; a quarter of a minute of silence after it leaves the drizzle, the
+    // ghost bow, the clover dozing (and no darker than awake: its folded undersides are lit through) and the wall still wet.
+    const talkP = await spRun([hush(0.5), ...talkS(8), hush(0.1, { snap: true, veil: true, hatch: true, rimOwn: true, soft: true, dew: true, glint: true }), hush(16), hush(0.5, { snap: true })], still), tp = talkP[talkP.length - 3], sp0 = talkP[talkP.length - 1];
+    check('talking raises the sun (the key at ' + f2(tp.state.keyNow) + '), the bow (' + f2(tp.state.bow) + ') and the shower (' + tp.state.rain + ' streaks), wakes the clover and wets the wall (' + f2(tp.state.wetMean) + '); sixteen seconds of silence after it leave a drizzle (' + sp0.state.rain + '), a ghost of the bow (' + f2(sp0.state.bow) + '), the clover dozing (' + f2(sp0.state.doze) + ' folded, its luminance ' + (sp0.snap.clover / tp.snap.clover).toFixed(2) + ' of awake: no dark bow-ties) and the wall still damp (' + f2(sp0.state.wetMean) + ')',
+      tp.state.keyNow > 1.2 && tp.state.bow > 0.6 && tp.state.rain > 250 && tp.state.doze < 0.05 && tp.state.wetMean > 0.12 && sp0.state.rain < 60 && Math.abs(sp0.state.bow - 0.1) < 0.02 && sp0.state.doze > 0.6 && sp0.snap.clover >= 0.75 * tp.snap.clover && sp0.state.wetMean > 0.05 && sp0.state.wetMean < tp.state.wetMean && talkP.every(remade) && talkP.every((r) => r.edge === 0),
+      JSON.stringify({ talk: [tp.state.keyNow, tp.state.bow, tp.state.rain, tp.state.doze, tp.state.wetMean, tp.snap.clover], silence: [sp0.state.keyNow, sp0.state.bow, sp0.state.rain, sp0.state.doze, sp0.state.wetMean, sp0.snap.clover] }));
+    // The owner's ghost, as drawn (weak point 9): sixteen seconds into silence each stop's colour along its centre line is fainter from a dark
+    // grey and a light one than the spike's 0.15 ghost was (12.9 to 13.4 and 8.1 to 8.5, measured the same way), and still there.
+    const ghostP = { dark: mean(dEs(sp0)), light: mean(dEl(sp0)) };
+    check('the ghost of the bow in silence is fainter than the spike\'s 0.15 ghost the owner ruled too strong, and still there: each stop ' + f1(ghostP.dark) + ' on the mean in CIE76 dE from a dark grey and ' + f1(ghostP.light) + ' from a light one (the spike\'s 0.15 ghost 12.9 to 13.4 and 8.1 to 8.5; the build before this, a 0.1 ghost through a steeper veil, 12.5 and 8.9)',
+      ghostP.dark <= 10.5 && ghostP.dark >= 6 && ghostP.light <= 7 && ghostP.light >= 4, JSON.stringify({ dark: dEs(sp0).map(f1), light: dEl(sp0).map(f1), bow: sp0.state.bow }));
+    // The drawing's own rules, while talking: a streak in the band takes the band's colour there (the veil hidden, the streaks alone in the
+    // band carry colour, where outside it they are the rain's grey); the rain fades in out of nothing (nothing lit above where its top falls);
+    // the turf's outer rim feathers to nothing and has a little light of its own, so over a light page it fades out with no dark band (its
+    // own colour, the coverage taken out, no darker than the turf's further in, where it drapes away from the light); the veil's band has a
+    // darker edge than the stops just inside it, and carries a falling-rain hatch.
+    const vo = tp.snap.veilOff, rimP = tp.snap.rim, edP = tp.snap.edges, rimO = tp.snap.rimOwn, rimK = [rimO.near.lum / rimO.inner.lum, rimO.mid.lum / rimO.inner.lum], hatchP = tp.snap.hatch;
+    const edgeDark = Math.min(edP.red[217][0] - edP.outer[217][0], edP.violet[217][0] - edP.inner[217][0]);
+    check('the drawing\'s own rules while talking: the streaks in the band take its colours (their chroma ' + f1(vo.inBand.chroma) + ' with the veil hidden, ' + f1(vo.outBand.chroma) + ' outside it); the rain fades in out of nothing (' + tp.snap.above + ' pixels drawn strongly above where 2.8 up falls); the turf\'s rim feathers to nothing (the canvas ' + (100 * rimP.edge.alpha).toFixed(0) + '% covered just inside its outline) and lights itself, so no dark band shows over a light page (' + f1(rimP.near.L) + ' and ' + f1(rimP.mid.L) + ' in lightness from the page 0.1 and 0.2 in; its own colour there, the coverage taken out, ' + f2(rimK[0]) + ' and ' + f2(rimK[1]) + ' of the turf\'s 0.55 in, drawn with only the turf, the wall and the pot); the band\'s edges are darker than the stops inside them over a light grey (by ' + f1(edgeDark) + ' at the least); the veil carries a falling-rain hatch (drawn without the rain, how covered the canvas is along the band\'s middle moves ' + f1(hatchP.rough) + ' of 255 from one pixel to the next past a smooth run of it)',
+      vo.inBand.n > 60 && vo.inBand.chroma > vo.outBand.chroma + 8 && tp.snap.above <= 40 && rimP.edge.alpha < 0.35 && rimO.near.n > 60 && rimO.mid.n > 60 && Math.min(...rimK) >= RIM_OWN && edgeDark > 0.5 && hatchP.n > 200 && hatchP.rough > HATCH_ROUGH,
+      JSON.stringify({ streaks: vo, above: tp.snap.above, rim: rimP, rimOwn: rimO, edges: edP, hatch: hatchP }));
+    // Weak point 1 of the spike: the bow over a light backdrop. Each stop's colour along its centre line, as dE from the grey, while talking
+    // and 3.8 s after a thump, over a dark grey (30) and a light one (217): every stop reads over both, and over the light one every stop is
+    // darker than the page (a watercolour band, not a pastel arc of added light).
+    const thumpLook = await spRun([hush(0.5), ...talkS(3), thumpS, hush(3.75, { snap: true })], still), tl = thumpLook[thumpLook.length - 1];
+    const legible = (r) => ({ dark: Math.min(...dEs(r)), darkMean: mean(dEs(r)), light: Math.min(...dEl(r)), lightMean: mean(dEl(r)), darker: Math.max(...dLl(r)) });
+    const lgT = legible(tp), lgK = legible(tl);
+    check('the bow reads over a dark backdrop and a light one: while talking each stop is at least ' + f1(lgT.dark) + ' (mean ' + f1(lgT.darkMean) + ') in CIE76 dE from a dark grey and ' + f1(lgT.light) + ' (mean ' + f1(lgT.lightMean) + ') from a light one, 3.8 s after a thump ' + f1(lgK.dark) + ' (' + f1(lgK.darkMean) + ') and ' + f1(lgK.light) + ' (' + f1(lgK.lightMean) + ') (the spike: 28.5 and 15.6 talking, 44.6 and 15.6 at the thump); over the light grey every stop is darker than the page (its lightness at most ' + f1(Math.max(lgT.darker, lgK.darker)) + ' over it)',
+      lgT.dark >= 28 && lgT.light >= 20 && lgK.dark >= 35 && lgK.light >= 24 && lgT.lightMean >= 26 && lgK.lightMean >= 32 && lgT.darker < 0 && lgK.darker < 0 && thumpLook.every(remade),
+      JSON.stringify({ talking: dEs(tp).concat(dEl(tp)).map(f1), thump: dEs(tl).concat(dEl(tl)).map(f1), lighter: [dLl(tp), dLl(tl)] }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), two passes of each
+    // six-second recording: the 150 Hz voice holds a low bow led by orange and the 220 Hz voice a tall one led by green; music is a double
+    // rainbow, its crown at the middle, no stop leading.
+    let tracksP = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const pctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await pctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksP = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await pctx.close();
+      await wide.bringToFront();
+      const heardP = {};
+      for (const name of Object.keys(tracksP)) { const r = await spRun([hush(0.5), { ticks: tracksP[name] }, { ticks: tracksP[name].slice(0, Math.round(tracksP[name].length * 5 / 6)), snap: true, widths: name !== 'music' }], still); heardP[name] = r[r.length - 1]; heardP[name].ok = r.every(remade) && r.every((x) => x.edge === 0); }
+      const lo = heardP.speech, hi = heardP.speech220, mu = heardP.music;
+      check('a 150 Hz voice and a 220 Hz voice look different in one still, 11 s in: the lower voice holds a lower bow led by orange (its crown ' + f2(lo.state.crownH) + ' over the turf, ' + f1(lo.snap.crownPx) + ' px from the canvas\'s top, the lead stop ' + f2(lo.state.lead) + '), the higher a taller one led by green (' + f2(hi.state.crownH) + ', ' + f1(hi.snap.crownPx) + ' px, ' + f2(hi.state.lead) + '): ' + f1(lo.snap.crownPx - hi.snap.crownPx) + ' px apart',
+        lo.state.voiceK > 0.9 && hi.state.voiceK > 0.9 && Math.round(lo.state.lead) <= 2 && Math.round(hi.state.lead) >= 3 && hi.state.lead - lo.state.lead > 1.5 && lo.snap.crownPx - hi.snap.crownPx > 35 && lo.ok && hi.ok,
+        JSON.stringify({ low: [lo.state.crownH, lo.state.lead, lo.snap.crownPx, lo.state.pitchHeld], high: [hi.state.crownH, hi.state.lead, hi.snap.crownPx, hi.state.pitchHeld] }));
+      check('music is a double rainbow: through the recorded music the second bow stands outside the first at ' + f2(mu.state.sec) + ' (0.45 of it), the crown at the middle (' + f2(mu.state.crownH) + ') and no stop leading',
+        mu.state.voiceK < 0.1 && mu.state.sec > 0.3 && Math.abs(mu.state.crownH - 1.7) < 0.05 && mu.ok, JSON.stringify({ music: [mu.state.voiceK, mu.state.sec, mu.state.crownH, mu.state.music] }));
+      // The stops follow the voice on the canvas: each voice's lead stop is handed the widest share of the band and is the brightest of the
+      // stops round it, so the 150 Hz voice's orange and the 220 Hz voice's green each read stronger in their own voice than in the other.
+      const widestOf = (r) => { const sh = r.snap.shares; return sh.indexOf(Math.max(...sh)); }, dEat = (r, i) => r.snap.stops[i][0];
+      // (and the voice's shape reaches the shader beyond the lead: the strengths handed the stops two or more from it are not all one)
+      const awaySpread = (r) => { const a = r.snap.strengths.filter((v, i) => Math.abs(i - r.state.lead) >= 2); return Math.max(...a) - Math.min(...a); };
+      const stopsP = { lo: { lead: lo.state.lead, widest: widestOf(lo), shares: lo.snap.shares.map((v) => +v.toFixed(3)), strengths: lo.snap.strengths.map((v) => +v.toFixed(3)), dE: dEs(lo).map(f1) }, hi: { lead: hi.state.lead, widest: widestOf(hi), shares: hi.snap.shares.map((v) => +v.toFixed(3)), strengths: hi.snap.strengths.map((v) => +v.toFixed(3)), dE: dEs(hi).map(f1) } };
+      check('the stops follow the voice on the canvas: the 150 Hz voice\'s lead stop (' + f2(lo.state.lead) + ') has the widest share of the band (stop ' + widestOf(lo) + '), the 220 Hz voice\'s (' + f2(hi.state.lead) + ') too (stop ' + widestOf(hi) + '); orange reads ' + f1(dEat(lo, 1)) + ' in dE from a dark grey under the lower voice and ' + f1(dEat(hi, 1)) + ' under the higher, green ' + f1(dEat(hi, 4)) + ' and ' + f1(dEat(lo, 4)) + '; the voice\'s shape reaches the shader beyond the lead (the strengths of the stops two or more from it spread over ' + f2(awaySpread(lo)) + ' and ' + f2(awaySpread(hi)) + ')',
+        Math.abs(widestOf(lo) - lo.state.lead) <= 0.6 && Math.abs(widestOf(hi) - hi.state.lead) <= 0.6 && dEat(lo, 1) > dEat(hi, 1) + 2 && dEat(hi, 4) > dEat(lo, 4) + 2 && awaySpread(lo) > 0.05 && awaySpread(hi) > 0.05, JSON.stringify(stopsP));
+      // ... and as drawn: the band drawn again with only the veil's tint, with the stops' edges as handed and with even ones; each stop's own
+      // colour (the even band's at its middle) is drawn where its middle is handed, not where an even stop's would be, and each voice's lead
+      // stop is drawn over more than an even share of the band (among the two widest), and over more under its own voice than under the
+      // other's
+      const wOf = (r) => r.snap.widths, offBy = (r, mids) => mean(wOf(r).placed.map((p, i) => Math.abs(p - mids[i]))), evenMid = Array.from({ length: 8 }, (_, i) => (i + 0.5) / 8);
+      const drawnP = ['lo', 'hi'].map((k) => { const r = k === 'lo' ? lo : hi, L = Math.round(r.state.lead), d = wOf(r).drawn, other = (k === 'lo' ? hi : lo); return { lead: L, handedOff: offBy(r, wOf(r).mids), evenOff: offBy(r, evenMid), evenApart: mean(wOf(r).mids.map((m, i) => Math.abs(m - evenMid[i]))), share: d[L], rank: d.filter((v) => v > d[L]).length, otherShare: wOf(other).drawn[L] }; });
+      check('the stops as drawn follow the voice: drawn again with only the veil\'s tint, each stop\'s own colour lies where its middle is handed (' + drawnP.map((p) => f2(p.handedOff * 100)).join(' and ') + '% of the band away on the mean under the 150 Hz and the 220 Hz voice, against ' + drawnP.map((p) => f2(p.evenOff * 100)).join(' and ') + '% from where an even stop\'s middle would be, the handed ones ' + drawnP.map((p) => f2(p.evenApart * 100)).join(' and ') + '% from those); the lead stop (' + drawnP.map((p) => p.lead).join(' and ') + ') is drawn over ' + drawnP.map((p) => f1(p.share * 100)).join(' and ') + '% of the band (an even share 12.5%; ' + drawnP.map((p) => (p.rank ? 'the second widest' : 'the widest')).join(' and ') + '), against ' + drawnP.map((p) => f1(p.otherShare * 100)).join(' and ') + '% under the other voice',
+        drawnP.every((p) => p.evenApart > 0.02 && p.handedOff < 0.5 * p.evenOff && p.share > 0.135 && p.rank <= 1 && p.share > p.otherShare + 0.015), JSON.stringify({ lo: wOf(lo), hi: wOf(hi), drawnP }));
+      const dbl = (d) => d && { drawn: d.sec[30][3], redIn: d.secIn[30][1] - d.secOut[30][1], blueOut: d.secIn[30][2] - d.secOut[30][2], gapLight: Math.min(d.inside[217][0], d.outside[217][0]) - d.gap[217][0], gapDark: d.gap[30][0] - Math.min(d.inside[30][0], d.outside[30][0]), n: d.outside.n };
+      tracksP.dbl = dbl(mu.snap.double);
+    }
+
+    // The thump, from start to end: the squall darkens the wall and drains the bow, the sun breaks, the bow is redrawn into the pot, the gold
+    // glows and spills (gold, not copper or silver), the four-leaf unfolds, the shower passes, the clearing; the light pulses counted over the
+    // pot, the bow and the whole canvas from every rendered frame; nothing lit past the turf's left end.
+    // (snapped 0.8 s after the knock in the squall, 1.7 s as the sun breaks, 2.2 s as the bow springs, 2.55 s just before it lands, 2.65 s
+    // landed, 2.95 s with the gold alight, 3.8 s found, 6.8 s as the shower passes, 10.3 s answered again)
+    const celSnaps = [0.75, 0.9, 0.5, 0.35, 0.1, 0.3, 0.85, 3, 3.5];
+    const celP = await spRun([hush(0.6), ...talkS(1.2), Object.assign(watch(thumpS), { probe: true }), ...celSnaps.map((secs, k) => watch(hush(secs, { probe: true, snap: true, veil: k === 6, luckLook: k === 6, glowOff: k === 5, pool: k === 6, soft: k === 7 }))), ...talkS(3).map((s) => watch(Object.assign({ probe: true }, s)))], still);
+    const ti = 1 + talkS(1.2).length, [cSq, cSun, cSpr, cPre, cLand, cGlow, cFound, cPass, cClear] = celP.slice(ti + 1, ti + 10);
+    const preWall = qp.snap.wall, celStages = stagesOf(celP);
+    // a coin reads gold: its hue 30 to 58, saturated (0.35 at the least), neither dark (copper) nor washed out (silver); and the coins
+    // alike (the spread of their lightness)
+    const isGold = (c) => c[0] >= 30 && c[0] <= 58 && c[1] >= 0.35 && c[2] >= 0.3 && c[2] <= 0.92;
+    const goldCoins = (r, heap) => { const cs = heap ? r.snap.coins.slice(0, r.snap.heapSeen) : r.snap.coins; return cs.filter(isGold).length / Math.max(1, cs.length); };
+    const coinSpread = (r) => { const l = r.snap.coins.map((c) => c[2]), m = mean(l); return Math.sqrt(mean(l.map((v) => (v - m) * (v - m)))); };
+    const leftOf = (runs, which) => Math.max(0, ...[].concat(...runs.filter((r) => r.probe).map((r) => r.probe.left.filter((v, i) => which(r.probe.stage[i])))));
+    const leftLit = leftOf(celP, (s) => s === 'squall' || s === 'downpour'), leftQuiet = leftOf(quietP, () => true);
+    check('a thump brings the sun-shower: ' + celStages + '; the squall soaks the wall (its stones\' luminance ' + cSq.snap.wall.toFixed(4) + ' 0.75 s after the knock, ' + preWall.toFixed(4) + ' dry before the talk), the bow lands in the pot as the gold lights and spills (' + cPass.coinsMost + ' coins out by 6.8 s; 3.8 s after the knock ' + (100 * goldCoins(cFound, true)).toFixed(0) + '% of the heap\'s coins and ' + (100 * goldCoins(cFound)).toFixed(0) + '% of all ' + cFound.snap.coins.length + ' drawn, the spilled ones in the clover too, gold at their middles on the canvas (their lightness spread ' + coinSpread(cFound).toFixed(3) + '); ' + (100 * goldCoins(talkP[talkP.length - 3], true)).toFixed(0) + '% of the heap\'s while talking), the four-leaf unfolds; by 10 s the coins have sunk, the foot is off the pot and the voice is answered again; the squall\'s sheet stays over the turf (' + leftLit + ' pixels lit past its left end at the most, ' + leftQuiet + ' in the quiet drizzle) and nothing is drawn at the canvas\'s edges',
+      celStages.startsWith('none,squall,downpour,sunbreak,spring,found,clearing,none') && cSq.snap.wall < 0.85 * preWall && cPass.coinsMost === 40 && goldCoins(cFound, true) >= 0.9 && goldCoins(talkP[talkP.length - 3], true) >= 0.9 && goldCoins(cFound) >= 0.75
+      && cClear.state.coinsOut === 0 && cClear.state.footK === 0 && cClear.state.stage === 'none' && leftLit <= leftQuiet + 20 && celP.slice(2).every((r) => r.edge === 0 && r.edgeFrames === 0) && celP.every(remade) && celP.slice(1).every((r) => r.programsMost === celP[0].programs),
+      JSON.stringify({ stages: celStages, wall: [preWall, cSq.snap.wall, cSpr.snap.wall], coins: celP.map((r) => r.coinsMost), gold: [goldCoins(cFound), cFound.snap.coins.slice(0, 6)], luck: cFound.snap.luck, left: [leftLit, leftQuiet], programs: celP.map((r) => r.programsMost), clear: [cClear.state.coinsOut, cClear.state.footK, cClear.state.stage] }));
+    // The sun-shower as it is drawn: the bow drains away with no frame's step (how covered the canvas is along the
+    // band, frame by frame through the squall); the sun breaks behind its front (1.7 s after the knock the stones behind it are lit, those ahead still in the squall's light);
+    // the bow is redrawn from its left foot (2.2 s: its left leg drawn, its right not yet; 2.65 s: its right leg landed); the gold lights from
+    // within (the heap's coins brighter at 2.95 s than at 2.55 s, and than drawn again with the pot's glow put out); the bow's colours pool on
+    // the coins (3.8 s: drawn again without the pool, the heap's coins' colours move); the veil ends just over the pot's mouth (3.8 s: drawn again with the veil
+    // hidden, the heap's coins hardly change); the double rainbow (3.8 s); the four-leaf unfolds with its gold rim and warm halo.
+    const pr = [].concat(...celP.filter((r) => r.probe).map((r) => r.probe.since.map((t, i) => [t, r.probe.band[i], r.probe.heap[i]])));
+    const drainS = pr.filter(([t]) => t > 0.15 && t < 1.2);
+    let drainFall = 0; for (let i = 1; i < drainS.length; i++) drainFall = Math.max(drainFall, drainS[i - 1][1] - drainS[i][1]);
+    const drainBase = median(drainS.map((x) => x[1]));
+    const heapAt = (t) => { let best = null; for (const x of pr) if (!best || Math.abs(x[0] - t) < Math.abs(best[0] - t)) best = x; return best[2]; };
+    const sunRatio = cSun.snap.sun.left / Math.max(1e-6, cSun.snap.sun.right), legsP = { springLeft: cSpr.snap.legs.left[30][3], springRight: cSpr.snap.legs.right[30][3], landedRight: cLand.snap.legs.right[30][3] };
+    const glowRatio = heapAt(2.95) / Math.max(1e-6, heapAt(2.55)), lk = cFound.snap.luckLook, dbT = (() => { const d = cFound.snap.double; return d && { drawn: d.sec[30][3], redIn: d.secIn[30][1] - d.secOut[30][1], blueOut: d.secIn[30][2] - d.secOut[30][2], gapLight: Math.min(d.inside[217][0], d.outside[217][0]) - d.gap[217][0], gapDark: d.gap[30][0] - Math.min(d.inside[30][0], d.outside[30][0]) }; })(), dbM = tracksP.dbl;
+    check('the sun-shower as drawn: the bow drains away with no frame\'s step (how covered the canvas is along the band falls at most ' + f2(drainFall) + ' in a frame through the squall, from ' + f2(Math.max(...drainS.map((x) => x[1]))) + '); at 1.7 s the stones behind the sun\'s front are ' + f2(sunRatio) + ' times as bright as those ahead of it; at 2.2 s the bow\'s left leg is drawn (' + f1(legsP.springLeft) + ' in dE) and its right not yet (' + f1(legsP.springRight) + '), landed at 2.65 s (' + f1(legsP.landedRight) + '); the heap\'s coins ' + f2(glowRatio) + ' times as bright at 2.95 s as at 2.55 s, and ' + f2(cGlow.snap.glowOff.lift) + ' times as bright as drawn again with the pot\'s glow put out; 3.8 s after the knock the bow\'s colours pooled on them move their colours ' + f1(cFound.snap.pool.dE) + ' in dE on the mean (drawn again without the pool), and the veil ends over the pot\'s mouth (drawn again without it, ' + cFound.snap.veilOff.mouth + ' pixels change within 10 px of the mouth\'s middle; the heap\'s coins ' + f1(cFound.snap.veilOff.heapDE) + ' in dE)',
+      drainFall < 0.04 && sunRatio > 1.8 && legsP.springLeft > 12 && legsP.springRight < 8 && legsP.landedRight > 20 && glowRatio > 1.6 && cGlow.snap.glowOff.lift > GLOW_LIFT && cFound.snap.pool.n >= 40 && cFound.snap.pool.dE > POOL_DE && cFound.snap.veilOff.mouth <= 8 && cFound.snap.veilOff.heapDE < 4,
+      JSON.stringify({ drainFall, drainBase, sun: [cSun.snap.sun, cLand.snap.sun], since: [cSun.snap.since, cSpr.snap.since, cPre.snap.since, cLand.snap.since, cGlow.snap.since, cFound.snap.since], legs: legsP, heap: [heapAt(2.55), heapAt(2.95)], glowOff: cGlow.snap.glowOff, pool: cFound.snap.pool, veil: cFound.snap.veilOff }));
+    // A thump in music, with the double rainbow up: the secondary and the band between the bows drain away with the bow, no frame's step (drawn
+    // again without the rain and splashes, frame by frame, how covered the canvas is along each); only then is the foot moved onto the pot.
+    const musicThumpP = await spRun([hush(0.5), { music: true, level: 0.7, secs: 4 }, { music: true, level: 0.7, secs: 0.05, peak: 1 }, { music: true, level: 0.7, secs: 1.4, probe: true, bareRings: true }], still);
+    const mtS = [].concat(...musicThumpP.filter((r) => r.probe).map((r) => r.probe.since.map((t, i) => [t, r.probe.bandBare[i], r.probe.secBare[i], r.probe.gapBare[i]])));
+    const mtFall = [0, 0, 0]; for (let i = 1; i < mtS.length; i++) for (let k = 0; k < 3; k++) mtFall[k] = Math.max(mtFall[k], mtS[i - 1][k + 1] - mtS[i][k + 1]);
+    const mtAt = mtS[0], mtGone = mtS.find((x) => Math.max(x[1], x[2], x[3]) < 0.004);
+    check('a thump in music drains the double rainbow away with no frame\'s step: drawn again without the rain, how covered the canvas is along the bow, the secondary and the band between them (' + [1, 2, 3].map((k) => f2(mtAt[k])).join(', ') + ' just after the knock) falls at most ' + mtFall.map(f2).join(', ') + ' in a frame, all of it gone ' + (mtGone ? f2(mtGone[0]) : 'never') + ' s after the knock, before the foot is moved onto the pot at 0.6 s',
+      mtAt[2] > 0.08 && mtAt[3] > 0.05 && mtFall.every((v) => v < 0.05) && !!mtGone && mtGone[0] <= 0.6 && musicThumpP.every(remade) && musicThumpP[musicThumpP.length - 1].state.footK === 1, JSON.stringify({ fall: mtFall, rows: mtS.filter((x, i) => i % 6 === 0).map((x) => x.map((v) => +v.toFixed(3))) }));
+    check('the double rainbow on the canvas, in the recorded music and 3.8 s after a thump: the secondary is drawn (' + f1(dbM.drawn) + ' and ' + f1(dbT.drawn) + ' in dE from a dark grey), its colours reversed (red inside: ' + f1(dbM.redIn) + ' and ' + f1(dbT.redIn) + ' more red, ' + f1(dbM.blueOut) + ' and ' + f1(dbT.blueOut) + ' more blue outside), and the band between the bows darker than inside the first and outside the second over a light grey (by ' + f1(dbM.gapLight) + ' and ' + f1(dbT.gapLight) + ' in lightness) and no lighter over a dark one (' + f1(dbM.gapDark) + ' and ' + f1(dbT.gapDark) + ')',
+      !!dbM && !!dbT && dbM.drawn >= 15 && dbT.drawn >= 12 && dbM.redIn > 0 && dbT.redIn > 0 && dbM.blueOut > 20 && dbT.blueOut > 20 && dbM.gapLight >= 4 && dbT.gapLight >= 4 && dbM.gapDark <= 1.5 && dbT.gapDark <= 1.5, JSON.stringify({ music: dbM, thump: dbT }));
+    // The small details, each drawn again without it: while talking the splash crowns over the coping, a heap coin's rim glint (a run's at its
+    // height), the dewbow (the plants by the bow's right foot made to twinkle, the dewbow put out); as the shower passes 6.8 s after a thump
+    // the steam over the coping (where a crown does not reach).
+    const softT = tp.snap.soft, glT = tp.snap.glint, dewT = tp.snap.dew, steamP = cPass.snap.soft;
+    check('the small details as drawn: while talking the splash crowns over the coping (' + softT.crowns.changed + ' pixels there change drawn again without them, ' + softT.splashes + ' crowns), a heap coin\'s rim glinting (' + glT.changed + ' pixels round it change, ' + f2(glT.lift) + ' times as bright), the dewbow (' + dewT.changed + ' pixels change by the bow\'s right foot as its ' + dewT.near + ' plants twinkle with the dewbow put out); as the shower passes, steam rising off the coping (' + steamP.steam.changed + ' pixels from 0.14 to 0.5 over it change drawn again without the splashes and steam, ' + softT.steam.changed + ' while talking)',
+      softT.crowns.changed >= 40 && glT.changed >= 12 && glT.lift > 1.03 && dewT.near >= 20 && dewT.changed >= DEW_PX && steamP.steam.changed >= 200 && softT.steam.changed <= 20, JSON.stringify({ soft: softT, glint: glT, dew: dewT, steam: steamP }));
+    check('the four-leaf unfolds by the pot ' + (lk ? lk.across : 0) + ' px across its gold rim (drawn again with the halos, the coins and the pot hidden, ' + (lk ? lk.warm : 0) + ' bright gold pixels on the sprig), its warm halo adding ' + (lk ? f2(lk.halo) : 0) + ' to the light round it',
+      !!lk && lk.across >= 9 && lk.warm >= 20 && lk.halo > 3, JSON.stringify(lk));
+    // Weak point 10: the light pulses at most twice in any second, over the pot, the bow and the whole canvas, read from every rendered frame
+    // through the thump and the talk after it (and WCAG's general and red flashes: none); the run down the right leg is seen (the leg's
+    // light rises with the run).
+    const joined = (key) => [].concat(...celP.filter((r) => r.probe).map((r) => r.probe[key]));
+    const potS = joined('pot'), bowS = joined('bow'), allS = joined('all'), redS = joined('red'), legS = joined('leg'), runS = joined('run');
+    const pulseP = { pot: mostInASecond(pulsesOf(potS, 0.01)), bow: mostInASecond(pulsesOf(bowS, 0.01)), all: mostInASecond(pulsesOf(allS, 0.01)), wcag: Math.max(mostInASecond(pulsesOf(potS, 0.1)), mostInASecond(pulsesOf(allS, 0.1))), red: mostInASecond(pulsesOf(redS, 20)), potMargin: [0.007, 0.015].map((hh) => mostInASecond(pulsesOf(potS, hh))) };
+    const loudP = await spRun([hush(0.5), ...talkS(8, 180, 0.95).map((s) => Object.assign({ probe: true }, s))], still);
+    const lLeg = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.leg)), lRun = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.run)), lPot = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.pot)), lBow = [].concat(...loudP.filter((r) => r.probe).map((r) => r.probe.bow));
+    const legRun = mean(lLeg.filter((v, i) => lRun[i] > 0.8)), legRest = median(lLeg.filter((v, i) => lRun[i] === 0)), runsP = loudP[loudP.length - 1].state.runs;
+    const pulseL = { pot: mostInASecond(pulsesOf(lPot, 0.01)), bow: mostInASecond(pulsesOf(lBow, 0.01)), leg: mostInASecond(pulsesOf(lLeg, 0.01)) };
+    // (why the pot can sit at two in a second: through loud talk its pulses are the runs, each 0.3 to 0.45 s after one starts, as its swell
+    // reaches the foot, and the runs are at least 0.55 s apart; through the thump two come as the gold spills, the larger of them 1.5 times
+    // the count's rise or under)
+    const runStartsL = []; for (let i = 1; i < lRun.length; i++) if (lRun[i] > 0 && lRun[i - 1] === 0) runStartsL.push(i);
+    const potLeads = pulsesOf(lPot, 0.01).map((p) => { let best = Infinity; for (const r of runStartsL) if (p >= r) best = Math.min(best, p - r); return best / 60; });
+    check('the light pulses at most twice in any second, read from every rendered frame over a dark grey: through the thump and the talk after it ' + pulseP.pot + ' over the pot (' + pulseP.potMargin.join(' and ') + ' counting rises of 0.007 and 0.015), ' + pulseP.bow + ' over the bow and ' + pulseP.all + ' over the whole canvas; through loud talk ' + pulseL.pot + ' and ' + pulseL.bow + ' (the pot\'s ' + potLeads.length + ' pulses the runs reaching the foot, each ' + f2(Math.min(...potLeads)) + ' to ' + f2(Math.max(...potLeads)) + ' s after one starts; ' + pulseL.leg + ' at single points along the right leg, where the streaks cross); WCAG\'s general flashes ' + pulseP.wcag + ', red ' + pulseP.red + '; and the runs are seen: ' + runsP + ' runs in eight seconds, the leg\'s light ' + (legRun / legRest).toFixed(2) + ' times its rest at a run\'s height',
+      pulseP.pot <= 2 && pulseP.potMargin[1] <= 1 && pulseP.bow <= 2 && pulseP.all <= 2 && pulseL.pot <= 2 && potLeads.length >= 6 && potLeads.every((v) => v >= 0.3 && v <= 0.45) && pulseL.bow <= 2 && pulseP.wcag <= 2 && pulseP.red <= 2 && runsP >= 6 && legRun > 1.3 * legRest && loudP.every(remade),
+      JSON.stringify({ thump: pulseP, loud: pulseL, potLeads, legRun, legRest, runs: runsP, frames: potS.length }));
+
+    // Every setting reaches the picture.
+    const settingP = async (knobs, seq) => { const r = await spRun(seq || [hush(0.5), ...talkS(5), hush(0.1, { snap: true, heads: true })], { knobs: Object.assign({ cameraDrift: 0 }, knobs), gain: 1 }); return r[r.length - 1]; };
+    const sd = [await settingP({ shamrockDensity: 0 }), await settingP({ shamrockDensity: 100 })];
+    check('Shamrock density is how much clover grows: ' + sd.map((r) => r.state.shown + ' plants (' + r.snap.headsDrawn + ' white clover heads seen on the canvas, by what they add to it)').join(' and ') + ' at 0 and 100 (' + qps.shown + ' at 50, ' + qp.snap.headsDrawn + ' heads)', sd[0].state.shown < 40 && sd[1].state.shown > 1400 && sd[0].snap.headsDrawn === 0 && sd[1].snap.headsDrawn >= 40 && sd[1].snap.headsDrawn > qp.snap.headsDrawn, JSON.stringify(sd.map((r) => [r.state.shown, r.snap.headsDrawn, r.snap.headsSeen, r.lit])));
+    const ss = [await settingP({ rainbowSaturation: 0 }), await settingP({ rainbowSaturation: 100 })];
+    const chromaOf = (r) => mean(r.snap.stops.map((s) => s[4]));
+    check('Rainbow saturation is how much colour the bow carries: at 0 a fogbow, its stops\' chroma over a dark grey ' + f1(chromaOf(ss[0])) + ' on the mean and its band wider (' + f1(ss[0].snap.stopPx) + ' px a stop), a little darker than a light page (each stop at most ' + f1(Math.max(...dLl(ss[0]))) + ' in lightness over it); at 60 ' + f1(chromaOf(tp)) + ' (' + f1(tp.snap.stopPx) + ' px); at 100 ' + f1(chromaOf(ss[1])) + ' (' + f1(ss[1].snap.stopPx) + ' px)',
+      chromaOf(ss[0]) < 0.5 * chromaOf(tp) && chromaOf(ss[1]) > chromaOf(tp) && ss[0].snap.stopPx > 1.25 * tp.snap.stopPx && ss[1].snap.stopPx > 1.1 * tp.snap.stopPx && Math.max(...dLl(ss[0])) < -3 && ss[0].state.looks[1] === 0 && ss[1].state.looks[1] === 1, JSON.stringify({ fog: [dEs(ss[0]), dLl(ss[0])], vivid: dEs(ss[1]) }));
+    const supC = (r) => Math.hypot(r.snap.sup[30][1], r.snap.sup[30][2]);
+    check('at Rainbow saturation 100 pale supernumerary fringes stand just inside the violet (their chroma over a dark grey ' + f1(supC(ss[1])) + ', ' + f1(supC(tp)) + ' there at 60)', supC(ss[1]) > supC(tp) + 4, JSON.stringify({ vivid: ss[1].snap.sup, at60: tp.snap.sup }));
+    const gs = [], spillSeq = [hush(0.5), thumpS, hush(5.3)];
+    for (const goldRate of [0, 100]) gs.push(await settingP({ goldRate }, spillSeq));
+    check('Gold rate is how lively the gold is: ' + gs[0].coinsMost + ' coins spill at 0 and ' + gs[1].coinsMost + ' at 100 (40 at 50)', gs[0].coinsMost === 0 && gs[1].coinsMost === 110, JSON.stringify(gs.map((r) => r.coinsMost)));
+    const [, neverP] = await spRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 0 }, gain: 1 });
+    const [, softP] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 100 }, gain: 1 });
+    const [, soft50P] = await spRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, showerSensitivity: 50 }, gain: 1 });
+    check('Shower sensitivity 0 never brings the sun-shower, even at a full thump; at 100 a peak of 0.6 brings it, which at 50 is not heard', neverP.state.thumps === 0 && neverP.state.stage === 'none' && softP.state.thumps === 1 && softP.state.stage !== 'none' && soft50P.state.thumps === 0 && [neverP, softP, soft50P].every(remade), JSON.stringify([neverP.state.thumps, softP.state.thumps, soft50P.state.thumps]));
+    const driftP = []; for (const cameraDrift of [0, 50, 100]) driftP.push((await spRun([hush(2.5)], { knobs: { cameraDrift }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50', driftP[0].state.orbit === 0 && Math.abs(driftP[1].state.orbit) > 1e-3 && Math.abs(driftP[2].state.orbit - 2 * driftP[1].state.orbit) < 1e-9 && driftP.every(remade), JSON.stringify(driftP.map((r) => r.state.orbit)));
+    const [placedP] = await spRun([hush(1, { snap: true })], Object.assign({ place: { x: 30, y: -20, size: 100 } }, still));
+    const sizedP = (await spRun([hush(0.5), watch(hush(1))], Object.assign({ size: 40 }, still)))[1];
+    check('Scene placement moves the bow with everything else (its uniforms the arithmetic\'s circle moved by the camera\'s offset and zoom, frame for frame) and Scene Size shrinks it (' + sizedP.lit + ' pixels lit at a Scene Size of 40, ' + qp.lit + ' at 100), nothing cut by the canvas\'s edge',
+      remade(placedP) && placedP.state.place.join() === '0.3,-0.2,1' && sizedP.lit < 0.5 * qp.lit && sizedP.edge === 0 && remade(sizedP), JSON.stringify({ place: placedP.state.place, lit: [sizedP.lit, qp.lit] }));
+    const [, movedP] = await spRun([hush(1), Object.assign({ knobs: { rainbowSaturation: 100, cameraDrift: 100, shamrockDensity: 100, goldRate: 0 } }, hush(1 / 60))], still);
+    const [, grownP] = await spRun([hush(1), Object.assign({ knobs: { shamrockDensity: 100 } }, hush(0.5))], still);
+    const k6 = 1 - Math.exp(-6 / 60), kd = 1 - Math.exp(-0.3 / 60);
+    check('the settings moved in one go are followed: Shamrock density and Gold rate at once (the plants it adds grow in over a quarter of a second: ' + grownP.state.shown + ' grown half a second later), Rainbow saturation at 6 a second and Camera drift at 0.3 (so the camera never lurches)',
+      Math.abs(movedP.state.looks[0] - 100) < 1e-12 && Math.abs(movedP.state.looks[1] - (0.6 + 0.4 * k6)) < 1e-12 && movedP.state.looks[2] === 0 && Math.abs(movedP.state.looks[3] - 2 * kd) < 1e-12 && grownP.state.shown > 1400 && remade(movedP) && remade(grownP), JSON.stringify({ looks: movedP.state.looks, grown: grownP.state.shown }));
+
+    // Idle animation, the mic off, the mic off midway, the frame rate, the page stopping.
+    const idleP = await spRun([{ level: 0.3, idle: true, secs: 12, dozes: true }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    const idleDoze = idleP[0].doze, crestDoze = Math.min(...idleDoze.filter(([t]) => t > 3.9 && t < 5.1).map((x) => x[1])), behindDoze = Math.max(...idleDoze.filter(([t]) => t > 9.5).map((x) => x[1]));
+    check('with the mic off and Idle animation on a light shower comes and goes (' + Math.max(...idleP.map((r) => r.rainMost)) + ' streaks at the most), the clover wakes under it (' + f2(crestDoze) + ' folded under the crest) and dozes behind it (' + f2(behindDoze) + '), a coin hops (' + idleP[1].state.hops + ' in twelve seconds) and no peak brings the sun-shower',
+      Math.max(...idleP.map((r) => r.rainMost)) > 120 && crestDoze < 0.1 && behindDoze > 0.5 && idleP[1].state.hops >= 2 && idleP[1].state.showers === 0 && idleP[1].state.stage === 'none' && idleP.every(remade), JSON.stringify(idleP.map((r) => [r.rainMost, r.state.hops, r.state.showers])));
+    // The clover on the canvas: its leaflets fold as it dozes (drawn bare, no rain or veil, the clover dozing and then woken by a hum too
+    // quiet to move the light, against the same still 0.2 s later), and it sways as the rain knocks it in loud talk (bare, frame by frame).
+    const foldP = await spRun([hush(1, { snap: true, bareSnap: true }), { level: 0.08, bands: 8, secs: 4, snap: true, bareSnap: true }, { level: 0.08, bands: 8, secs: 0.2, snap: true, bareSnap: true }], still);
+    const swayP = await spRun([hush(0.5), ...talkS(1.5, 160, 0.95), ...talkS(1.2, 160, 0.95).map((st2) => Object.assign({ bare: true }, st2))], still);
+    const swayMoved = median([].concat(...swayP.map((r) => r.bareMoved)));
+    check('the clover on the canvas: dozing to awake, its leaflets fold open (' + foldP[1].snap.bareDiff + ' pixels change, drawn bare, against ' + foldP[2].snap.bareDiff + ' in the next 0.2 s awake; the key ' + f2(foldP[0].state.keyNow) + ' and ' + f2(foldP[1].state.keyNow) + '); in loud talk the rain knocks it and it sways (' + swayMoved + ' pixels moving from frame to frame on the median, drawn bare)',
+      foldP[0].state.doze > 0.6 && foldP[1].state.doze < 0.05 && foldP[1].snap.bareDiff > 5 * Math.max(50, foldP[2].snap.bareDiff) && swayMoved > 150 && foldP.every(remade) && swayP.every(remade),
+      JSON.stringify({ fold: foldP.map((r) => [r.state.doze, r.state.keyNow, r.snap.bareDiff]), sway: swayMoved, remade: [foldP.map(remade), swayP.map(remade)] }));
+    const offP = await spRun([...talkS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAt = (k) => offP[offP.length - 4 + k];
+    check('with the mic and Idle animation off nothing moves (not even the camera\'s drift; no pixel changes by more than 1 of 255 from one frame to the next, the kit\'s afterglow settling) and no peak is heard; it goes on when the mic is back',
+      offAt(1).stepsTaken === 0 && offAt(1).diff.max <= 1 && offAt(2).stepsTaken === 0 && offAt(2).state.thumps === 0 && offAt(3).stepsTaken > 50 && offP.every(remade), JSON.stringify(offP.slice(-4).map((r) => [r.stepsTaken, r.diff.n, r.diff.max, r.state.thumps])));
+    const midOnP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffP = await spRun([hush(0.6), ...talkS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(9), hush(0.5)], still);
+    const offIdx = midOffP.length - 3;
+    check('the mic going off midway through the sun-shower: with Idle animation on it plays out (' + midOnP[midOnP.length - 3].stages + ' in the 3 s off); with Idle animation off it holds still where it was (' + midOffP[offIdx].stepsTaken + ' steps) and plays out from there when the mic is back; both end with the voice answered again',
+      midOnP[midOnP.length - 3].stepsTaken > 170 && midOffP[offIdx].stepsTaken === 0 && midOffP[offIdx].diff.max <= 1 && midOnP[midOnP.length - 1].state.stage === 'none' && midOffP[midOffP.length - 1].state.stage === 'none' && midOnP.every(remade) && midOffP.every(remade),
+      JSON.stringify({ on: midOnP.map((r) => r.stages), off: midOffP.map((r) => [r.stepsTaken, r.stages, r.diff.n, r.diff.max]), onSteps: midOnP.map((r) => r.stepsTaken) }));
+    const seqF = [hush(0.5), ...talkS(1.5), thumpS, hush(4)];
+    const fpsP = {}; for (const fps of [30, 48, 60, 165]) fpsP[fps] = await spRun(seqF, Object.assign({ fps }, still));
+    const endF = (fps) => fpsP[fps][fpsP[fps].length - 1];
+    const liveOf = (fps) => fpsP[fps].reduce((a, r) => a + r.liveSecs, 0);
+    const agreeF = [30, 48, 165].map((fps) => ({ fps, n: endF(fps).state.n, want: Math.round(liveOf(fps) * 60), stage: endF(fps).state.stage, out: endF(fps).state.coinsOut, ok: fpsP[fps].every(remade) }));
+    check('at 30, 48 and 165 frames a second it is the field it is at 60: a step for each 1/60 s it ran (' + agreeF.map((a) => a.n + ' for ' + a.want).join(', ') + ', against ' + endF(60).state.n + ' at 60; the rounding of a step\'s frames at 48 runs a little longer), the same stage (' + endF(60).state.stage + ') and as many coins spilled (' + agreeF.map((a) => a.out).join(', ') + ' against ' + endF(60).state.coinsOut + ')',
+      agreeF.every((a) => Math.abs(a.n - a.want) <= 1 && Math.abs(a.n - endF(60).state.n) <= 4 && a.stage === endF(60).state.stage && Math.abs(a.out - endF(60).state.coinsOut) <= 3 && a.ok), JSON.stringify(agreeF));
+    const stallP = await spRun([hush(0.6), ...talkS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallEnd = stallP[stallP.length - 1];
+    check('the page stopping for thirty seconds mid sun-shower (a tab hidden): the machine starts again (counted), the set piece goes on to its end and the voice is answered again; the field made again still matches',
+      stallEnd.state.restarts >= 1 && stallEnd.state.stage === 'none' && stallEnd.state.resumes === 1 && stallP.every(remade), JSON.stringify({ restarts: stallEnd.state.restarts, stage: stallEnd.state.stage, resumes: stallEnd.state.resumes }));
+
+    // Every setting at its most, talking, music and thumps over and over: nothing at the edges, every number a number, nothing dropped; on
+    // the 4:3 page too; and the small page (300x220).
+    const mostP = { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 };
+    const busyP = [hush(0.5)]; for (let k = 0; k < 2; k++) busyP.push(...talkS(2).map(watch), watch({ music: true, level: 0.7, secs: 2 }), watch(thumpS), watch(hush(1)), watch(thumpS), watch(hush(9.5)), watch(hush(11)));
+    const busyMost = await spRun(busyP, { knobs: mostP, gain: 1 });
+    const busyOk = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.showers === 2;
+    check('talking, music and thumps over and over through two sun-showers, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the field made again matches (' + busyMost[busyMost.length - 1].state.dropped + ' streaks, splashes or coins not made for a full pool)',
+      busyOk(busyMost), JSON.stringify({ edge: busyMost.map((r) => r.edgeFrames), showers: busyMost[busyMost.length - 1].state.showers, dropped: busyMost[busyMost.length - 1].state.dropped }));
+    const sp43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await sp43.setViewportSize({ width: 1440, height: 1080 });
+      await sp43.goto(overlay43Url, { waitUntil: 'load' });
+      await sp43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await spRun(busyP, { knobs: mostP, gain: 1, on: sp43 });
+    } finally { await sp43.close(); }
+    check('on the 4:3 page (2:1 drawing area) too nothing is drawn at the edges through the same two sun-showers', !!busy43 && busy43[0].canvas[0] === 1248 && busyOk(busy43), JSON.stringify(busy43 && { canvas: busy43[0].canvas, edgeFrames: busy43.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    const smallP = await spRun([hush(0.5), ...talkS(6).map(watch), watch(hush(0.1, { snap: true })), watch(thumpS), watch(hush(3.75, { snap: true, luckLook: true })), watch(hush(6.5))], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const sT = smallP[smallP.length - 4], sK = smallP[smallP.length - 2], lgS = legible(sT), lgSK = legible(sK);
+    // (with no secondary there, nothing is drawn just past the band's red edge: in music and 3.8 s after a thump, how covered the canvas is a
+    // tenth of the band's width past it, against 0.3 past it)
+    const smallMusicP = await spRun([hush(0.5), { music: true, level: 0.7, secs: 7 }, hush(0.05, { snap: true })], { knobs: { cameraDrift: 0 }, gain: 1, on: page });
+    const pastS = [smallMusicP[smallMusicP.length - 1].snap.pastRed, sK.snap.pastRed].map((p) => p.near.alpha - p.far.alpha);
+    check('on the small page, where there is no secondary bow, nothing is drawn just past the band\'s red edge: in music and 3.8 s after a thump the canvas a tenth of the band\'s width past it is ' + pastS.map((v) => (100 * v).toFixed(1)).join(' and ') + '% more covered than 0.3 past it (the dark band between the bows, drawn there alone, ended in a hard dark line)',
+      pastS.every((v) => v < 0.02) && smallMusicP[smallMusicP.length - 1].state.sec > 0.3 && sK.state.sec >= 0.29 && smallMusicP.every(remade), JSON.stringify({ music: smallMusicP[smallMusicP.length - 1].snap.pastRed, thump: sK.snap.pastRed }));
+    check('on the small page the field is laid out for it (' + sT.state.stones + ' larger stones, ' + sT.state.shown + ' larger plants, a larger pot) and drawn across its canvas (' + sT.canvas.join('x') + '), nothing at its edges through talking and a sun-shower; each stop ' + f1(sT.snap.stopPx) + ' px wide (the spike\'s 4.3), at least ' + f1(lgS.dark) + ' and ' + f1(lgS.light) + ' in dE from a dark and a light grey while talking and ' + f1(lgSK.dark) + ' and ' + f1(lgSK.light) + ' 3.8 s after the thump; the four-leaf ' + (sK.snap.luckLook ? sK.snap.luckLook.across : 0) + ' px across its gold rim (' + (sK.snap.luckLook ? sK.snap.luckLook.warm : 0) + ' bright gold pixels)',
+      sT.state.small === 1 && sT.state.stones < 50 && sT.state.shown < 300 && sT.snap.stopPx > 4.8 && lgS.dark >= 25 && lgS.light >= 18 && lgSK.dark >= 30 && lgSK.light >= 22 && lgS.darker < 0 && sK.snap.luckLook && sK.snap.luckLook.across >= 8 && sK.snap.luckLook.warm >= 8 && smallP.slice(1).every((r) => r.edge === 0 && r.edgeFrames === 0) && smallP.every(remade),
+      JSON.stringify({ edges: smallP.map((r) => r.edgeFrames + r.edge).join(), edgeAt: smallP.map((r) => r.edgeAt).filter((v) => v), darker: dLl(sT), canvas: sT.canvas, counts: [sT.state.stones, sT.state.shown], stopPx: sT.snap.stopPx, talking: [dEs(sT), dEl(sT)], thump: [dEs(sK), dEl(sK)], luck: sK.snap.luckLook }));
+
+    // No program is made at the knock: at Shamrock density 100 every program is made on the first frame and none after it; the cost, beside
+    // Valentine's in the same run (the better of two passes for each).
+    const firstP = await spRun([hush(1 / 60), hush(1), thumpS, hush(0.6), hush(5)], { knobs: { shamrockDensity: 100, goldRate: 100, cameraDrift: 0 }, gain: 1 });
+    const laterMsP = Math.max(...firstP.slice(1).map((r) => r.msMost));
+    check('at Shamrock density 100 every program is made on the first frame (' + (firstP[0].programs - firstP[0].programsAtStart) + ' made then, in a frame of ' + firstP[0].msMost.toFixed(1) + ' ms) and none after it, not at the knock nor as the bow springs and the gold spills: the longest frame of script after the first is ' + laterMsP.toFixed(1) + ' ms',
+      firstP[0].programs > firstP[0].programsAtStart && firstP.every((r) => r.programsMost === firstP[0].programs) && firstP[4].stages.includes('found') && laterMsP < 12 && firstP.every(remade),
+      JSON.stringify(firstP.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    const costOfP = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'st-patricks-shamrocks') Object.assign(perViz[id], { shamrockDensity: 100, rainbowSaturation: 100, goldRate: 100, showerSensitivity: 100, cameraDrift: 100 });
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = TimbreShamrocks.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterP = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps) });
+    const spCost = betterP(await costOfP(SP_ID), await costOfP(SP_ID)), vnCostP = betterP(await costOfP('valentines-hearts'), await costOfP('valentines-hearts'));
+    const msP = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the field: talking with every setting at its heaviest, and through a sun-shower (110 coins spilling, the squall\'s 1200 streaks), draw() averages under 2 ms of script time, its worst frames (the 99th percentile) under 4 ms, and a frame drawn and finished by the GPU under 8 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the set piece, in ms: shamrocks ' + msP(spCost) + '; hearts ' + msP(vnCostP) + ')',
+      spCost.thumps === 1 && spCost.loud[0] < 2 && spCost.through[0] < 2 && spCost.through[2] < 4 && spCost.loud[1] < 8 && spCost.through[1] < 8, JSON.stringify({ shamrocks: spCost, hearts: vnCostP }));
+    }
+
+    // ── Easter Eggs: Written in wax (overlay/easter.js) ─────────────────────
+    // The scene driven by hand in one evaluate a run (eeRun), its sound scripted or a recording's looks, as the hearts' block does. A step:
+    // level, secs, bands, peak (the first frames of the step), idle, off, knobs, track (a recording, the step as long as it is), poke (a
+    // line run on the scene's state first, to put it somewhere), and what to read: boxes (every frame, the mean relative luminance over a
+    // grey of 30 of the egg's box, the bead's box and the whole canvas, and WCAG's red measure of the egg's box), watchEdge (every frame,
+    // whether anything is lit in the outer 3 px of the canvas), limb (at the step's end, a frame with only the eggs drawn: the outline of the
+    // hero over a grey of 30 and of 217, CIE76 dE of the outline and the two pixels inside it, on rows from a fifth to four fifths of its
+    // height, both sides), shot (at the step's end, the egg's box of the frame as numbers, to tell two frames apart), fresh (every frame of
+    // the fresh egg coming down, with only the eggs drawn: the widths of its rows). And, the second review's: limbEach (every frame, drawn
+    // with only the eggs: the limb), bolt (every frame, drawn with only the hare: its alpha summed, and what lies under its lower edge),
+    // formsRows, stroke, nestSig and shadowShare (at the step's end, the same moment drawn again with no time passing: see each below).
+    {
+    const EE_ID = 'easter-eggs';
+    const eeRun = (steps, { fps = 60, knobs = null, gain = null, size = null, x = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, gain, size, x }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        Object.assign(perViz[id], { eggCount: 50, patternStyle: 75, bunnyChance: 50, revealSensitivity: 50, cameraDrift: 0 }, knobs || {});
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        if (x !== null) timbreConfig.placement.x = x;
+        TimbreScene.testLevel = 0; micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const E = TimbreEaster, gl = document.getElementById('vizCanvas3D').getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const programsAtStart = TimbreScene.debug().programs;
+        let now = 100000 + 1000 / 120, tpos = 0;
+        // where a world place falls on the canvas, through the camera as it drew the frame (x across, y up, in drawing-buffer pixels)
+        const toPx = (live, x, y, z) => { const Vw = live.view, Pj = live.proj, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14];
+          const cx = Pj[0] * vx + Pj[4] * vy + Pj[8] * vz + Pj[12], cy = Pj[1] * vx + Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+        const boxAt = (live, x0, y0, x1, y1, z) => { const a = toPx(live, x0, y0, z), b = toPx(live, x1, y1, z), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          const X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1]))); return [X0, Y0, X1, Y1]; };
+        let px = null;
+        const grab = () => { const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; if (!px || px.length !== W * H * 4) px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        // a box's mean relative luminance over a grey (the colours premultiplied: each plus the grey times what it leaves of it), and its mean red measure
+        const lumOf = (b, g, step) => { const W = gl.drawingBufferWidth; let sum = 0, red = 0, n = 0; for (let y = b[1]; y < b[3]; y += step) for (let x = b[0]; x < b[2]; x += step) { const i = 4 * (y * W + x), lv = g * (1 - px[i + 3] / 255);
+          const R = LIN[Math.min(255, Math.round(px[i] + lv))], G = LIN[Math.min(255, Math.round(px[i + 1] + lv))], B = LIN[Math.min(255, Math.round(px[i + 2] + lv))]; sum += 0.2126 * R + 0.7152 * G + 0.0722 * B; const t = R + G + B; if (t > 0 && R / t >= 0.8) red += Math.max(0, R - G - B) * 320; n++; }
+          return [sum / Math.max(1, n), red / Math.max(1, n)]; };
+        // CIE76 dE of an sRGB colour against a grey
+        const lab = (r, g, b) => { const l = [LIN[r], LIN[g], LIN[b]], X = (0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.95047, Y = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2], Z = (0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.08883, fn = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+          return [116 * fn(Y) - 16, 500 * (fn(X) - fn(Y)), 200 * (fn(Y) - fn(Z))]; };
+        const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const onGrey = (i, g) => { const lv = g * (1 - px[i + 3] / 255); return [Math.min(255, Math.round(px[i] + lv)), Math.min(255, Math.round(px[i + 1] + lv)), Math.min(255, Math.round(px[i + 2] + lv))]; };
+        // (the nest's group is shown or hidden by the scene each frame, so its twigs and lining are hidden one by one)
+        const hideBut = (names) => { const parts = window.__timbre.scene.state.parts, was = {}, kids = parts.nest.children.map((c) => c.visible); for (const k of Object.keys(parts)) { was[k] = parts[k].visible; parts[k].visible = names.includes(k); }
+          parts.nest.children.forEach((c) => { c.visible = names.includes('nest'); });
+          return () => { for (const k of Object.keys(parts)) parts[k].visible = was[k]; parts.nest.children.forEach((c, j) => { c.visible = kids[j]; }); }; };
+        const only = (names, fn) => { const back = hideBut(names); try { now += 1000 / fps; currentViz.draw(now, 1 / fps); return fn(window.__timbre.scene.state); } finally { back(); } };
+        // (the same moment drawn again, with no time passing: the scene takes no step, so two such frames differ only by what is changed between)
+        const still = (names, fn) => { const back = hideBut(names); try { currentViz.draw(now, 0); return fn(window.__timbre.scene.state); } finally { back(); } };
+        // the mean CIE Lab of the pixels of a box (eggs only drawn, over a grey) that pass a test of their Lab; how many passed
+        const labOf = (b, g, keep) => { const W = gl.drawingBufferWidth; const s = [0, 0, 0]; let n = 0; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); if (px[i + 3] < 250) continue; const c = lab(...onGrey(i, g)); if (keep && !keep(c)) continue; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; n++; } return n ? [s[0] / n, s[1] / n, s[2] / n, n] : [NaN, NaN, NaN, 0]; };
+        const limbOf = (live) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, res = {};
+          const top = toPx(live, E.EGG.X, E.EGG.Y + E.EGG.H / 2, 0)[1], foot = toPx(live, E.EGG.X, E.EGG.Y - E.EGG.H / 2, 0)[1], mid = toPx(live, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(live, E.EGG.X + 0.8, E.EGG.Y, 0)[0] - mid);
+          for (const g of [30, 217]) { const grey = lab(g, g, g), rows = [];
+            for (let k = 0; k < 10; k++) { const y = Math.round(foot + (top - foot) * (0.2 + 0.6 * k / 9));
+              for (const side of [-1, 1]) { let found = null; for (let s = Math.round(half); s > 0; s--) { const x = Math.round(mid + side * s); if (x < 0 || x >= W) continue; const i = 4 * (y * W + x); if (dE(lab(...onGrey(i, g)), grey) >= 4) { found = x; break; } }
+                if (found === null) { rows.push(0); continue; }
+                const c = [0, 0, 0]; for (let q = 0; q < 3; q++) { const i = 4 * (y * W + found - side * q), v = onGrey(i, g); c[0] += v[0] / 3; c[1] += v[1] / 3; c[2] += v[2] / 3; }
+                rows.push(dE(lab(Math.round(c[0]), Math.round(c[1]), Math.round(c[2])), grey)); } }
+            rows.sort((a, b) => a - b); res[g] = [rows[0], rows[Math.floor(rows.length / 2)]]; }
+          return res; };
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : true;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (st.poke) new Function('wax', st.poke)(window.__timbre.scene.state.wax);
+          const n = st.track ? 2 * st.track.length : Math.round(st.secs * fps);
+          const rec = { limbs: [], bolt: [], boxes: st.boxes ? { egg: [], bead: [], all: [], red: [] } : null, beadOnly: st.beadBox ? [] : null, edge: 0, edgeFrames: 0, ms: [], programsMost: 0, programsFirst: -1, stepsTaken: 0, stages: [], fresh: [], rowsMost: 0, fullSent: 0 };
+          let boxes = null, rowsWas = window.__timbre.scene.state.rowsSent, fullWas = window.__timbre.scene.state.fullSent;
+          for (let i = 0; i < n; i++) {
+            if (st.track) { const tk = st.track[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); frequencies = slices = f; micBands = tk.b; TimbreScene.testLevel = null; }
+            else { f.fill(st.bands || 0); frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = st.beat ? (i % st.beat[0] < st.beat[1] ? st.level : st.beat[2]) : st.level || 0; }
+            micPeak = st.peak && i < 3 ? st.peak : 0;
+            const dt = 1 / fps; now += 1000 * dt;
+            let back = st.drawOnly ? hideBut(st.drawOnly) : null;
+            const t0 = performance.now(); currentViz.draw(now, dt); rec.ms.push(performance.now() - t0);
+            const live = window.__timbre.scene.state;
+            rec.stepsTaken += live.steps;
+            if (i === 0) rec.programsFirst = TimbreScene.debug().programs;
+            rec.programsMost = Math.max(rec.programsMost, TimbreScene.debug().programs);
+            // (the bead's box alone, read from a frame with only the bead and its halo drawn: its mean relative luminance over a grey of 30)
+            if (st.beadBox) { const bp = live.sent.bead, bb = boxAt(live, bp[0] - 0.12, bp[1] - 0.12, bp[0] + 0.12, bp[1] + 0.12, bp[2]), W = gl.drawingBufferWidth, bw = bb[2] - bb[0], bh = bb[3] - bb[1], buf = new Uint8Array(Math.max(1, bw * bh * 4)); gl.readPixels(bb[0], bb[1], bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+              let sum = 0; for (let q = 0; q < buf.length; q += 4) { const lv = 30 * (1 - buf[q + 3] / 255); sum += 0.2126 * LIN[Math.min(255, Math.round(buf[q] + lv))] + 0.7152 * LIN[Math.min(255, Math.round(buf[q + 1] + lv))] + 0.0722 * LIN[Math.min(255, Math.round(buf[q + 2] + lv))]; } rec.beadOnly.push(sum / Math.max(1, bw * bh)); void W; }
+            // (limbEach, with drawOnly ['eggs']: the hero's outline in this frame)
+            if (st.limbEach) rec.limbs.push(Object.assign({ since: live.since }, limbOf(live)));
+            // (bolt, with drawOnly ['hare']: the hare's alpha summed over the canvas, and each column's lowest pixel of it; then the same moment
+            // drawn with everything but the hare, and whether the scene is drawn one or two pixels under that lowest pixel)
+            if (st.bolt) { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, low = new Int32Array(W).fill(-1); let sum = 0;
+              for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const al = px[4 * (y * W + x) + 3]; sum += al / 255; if (al > 100) low[x] = y; }
+              if (back) back(); back = hideBut(Object.keys(live.parts).filter((k) => k !== 'hare')); currentViz.draw(now, 0); grab();
+              let cols = 0, held = 0; for (let x = 0; x < W; x++) { const y0 = low[x]; if (y0 < 0) continue; cols++; if ((y0 > 0 && px[4 * ((y0 - 1) * W + x) + 3] > 100) || (y0 > 1 && px[4 * ((y0 - 2) * W + x) + 3] > 100)) held++; }
+              rec.bolt.push({ mode: live.hareMode, e: live.wax.clock - live.wax.hareAt, a: live.sent.hareA, sum, cols, held }); }
+            if (back) back();
+            if (rec.stages[rec.stages.length - 1] !== live.piece) rec.stages.push(live.piece);
+            rec.rowsMost = Math.max(rec.rowsMost, live.rowsSent - rowsWas); rowsWas = live.rowsSent;
+            rec.fullSent += live.fullSent - fullWas; fullWas = live.fullSent;
+            if (st.boxes || st.watchEdge) {
+              grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+              if (st.watchEdge) { let e = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x >= 3 && x < W - 3 && y >= 3 && y < H - 3) { x = W - 4; continue; } const i = 4 * (y * W + x); if (px[i + 3] >= 25 || px[i] + px[i + 1] + px[i + 2] >= 36) e++; } rec.edge += e; if (e) rec.edgeFrames++; }
+              if (st.boxes) {
+                if (!boxes) boxes = { egg: boxAt(live, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), all: [0, 0, W, H] };
+                const bp = live.sent.bead, bb = boxAt(live, bp[0] - 0.12, bp[1] - 0.12, bp[0] + 0.12, bp[1] + 0.12, bp[2]);
+                const eg = lumOf(boxes.egg, 30, 2); rec.boxes.egg.push(eg[0]); rec.boxes.red.push(eg[1]); rec.boxes.bead.push(lumOf(bb, 30, 1)[0]); rec.boxes.all.push(lumOf(boxes.all, 30, 3)[0]);
+              }
+            }
+            if (st.fresh && live.fresh >= 0 && live.flying < 0) rec.fresh.push(only(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, cx = Math.round(toPx(l2, E.EGG.X, E.EGG.Y, 0)[0]), half = Math.round(Math.abs(toPx(l2, E.EGG.X + 0.75, E.EGG.Y, 0)[0] - cx)), rows = [];
+              for (let y = 0; y < H; y++) { let w = 0; for (let x = Math.max(0, cx - half); x < Math.min(W, cx + half); x++) if (px[4 * (y * W + x) + 3] > 128) w++; rows.push(w); } return { since: l2.since, rows, a: l2.sent.freshAt[3] }; }));
+          }
+          const live = window.__timbre.scene.state;
+          rec.state = { piece: live.piece, since: live.since, course: live.course, home: live.home, stage: live.stage, written: live.written, byCourse: live.byCourse, motifs: live.motifs, tipY: live.tipY, bead: live.bead, nestN: live.nestN, hareMode: live.hareMode, reveals: live.reveals, accents: live.accents, resumes: live.resumes,
+            phase: live.phase, fresh: live.fresh, flying: live.flying, nc: live.nc, ncell: live.ncell, small: live.small, style: live.style, styleMix: live.styleMix, hops: live.hops, sits: live.sits, bolts: live.bolts, orbit: live.orbit, phi: live.phi, drawn: live.drawn, slots: live.slots, screen: live.screen, rowsSent: live.rowsSent, fullSent: live.fullSent,
+            beadAt: Array.from(live.sent.bead), beadPx: toPx(live, live.sent.bead[0], live.sent.bead[1], live.sent.bead[2]), nestPx: toPx(live, E.NEST[0], 0.3, E.NEST[1]), hareA: live.sent.hareA, hareCount: live.sent.hareCount, freshA: live.sent.freshAt[3],
+            hareDark: live.sent.hareDark, hareRim: live.sent.hareRim, hareCut: live.sent.hareCut, uSmall: live.uniforms.uSmall.value, uMinPx: live.uniforms.uMinPx.value, clock: live.clock, live: live.live,
+            key: live.lights.key.intensity, hareEars: E.hareTopology().earIndex };
+          rec.programs = TimbreScene.debug().programs; rec.programsAtStart = programsAtStart;
+          rec.canvas = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+          if (st.limb) rec.limb = only(['eggs'], limbOf);
+          // (swatch: a frame with only the eggs drawn, over a grey of 30; for each course of the hero, on the middle of its rows and on the egg's
+          // face right of its middle (clear of the key light's highlight at its upper left; its rows where the course lies on the shell's front), the mean CIE Lab of the darkest and the brightest
+          // sixth of its pixels and the median of those 25 lighter than the darkest sixth (its lines, on a dark ground); and of the crown above the ruled band)
+          if (st.swatch) rec.swatch = only(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, cx = toPx(l2, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(l2, E.EGG.X + E.R0 * 0.9, E.EGG.Y, 0)[0] - cx), out2 = { courses: [] };
+            const front = (y) => 0.94 * E.eggR((y - (E.EGG.Y - E.EGG.H / 2)) / E.EGG.H), band = (y0, y1) => { const a = toPx(l2, E.EGG.X, y0, front(y0))[1], b = toPx(l2, E.EGG.X, y1, front(y1))[1], all = []; for (let y = Math.round(Math.min(a, b)); y <= Math.round(Math.max(a, b)); y++) for (let x = Math.round(cx + 0.12 * half); x <= Math.round(cx + 0.55 * half); x++) { const i = 4 * (y * W + x); if (px[i + 3] < 250) continue; all.push(lab(...onGrey(i, 30))); }
+              all.sort((p, q) => p[0] - q[0]); const n6 = Math.max(1, Math.floor(all.length / 6)), mean = (list) => [0, 1, 2].map((k) => list.reduce((s, c) => s + c[k], 0) / Math.max(1, list.length)); const dk = mean(all.slice(0, n6)), lit = all.filter((c) => c[0] > dk[0] + 25); return { dark: dk, bright: mean(all.slice(-n6)), mid: all.length ? all[all.length >> 1] : [NaN, NaN, NaN], lines: lit.length ? lit[lit.length >> 1] : [NaN, NaN, NaN], n: all.length, nLines: lit.length }; };
+            const ch = E.EGG.H / l2.nc * (E.V1 - E.V0);
+            for (let c = 0; c < l2.nc; c++) { const yc = E.courseY(c, l2.nc); out2.courses.push(band(yc - 0.3 * ch, yc + 0.3 * ch)); }
+            out2.crown = band(E.EGG.Y - E.EGG.H / 2 + 0.9 * E.EGG.H, E.EGG.Y - E.EGG.H / 2 + 0.95 * E.EGG.H);
+            return out2; });
+          // (hare: a frame with only the hare drawn: its pixels, their mean relative luminance over a grey of 217; and of the points of its lower
+          // legs that lie under the long grass's tops (its cut), how many fall on a pixel of it)
+          if (st.hare) rec.hare = only(['hare'], (l2) => { grab(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, P = l2.sent.harePos, n = l2.sent.hareCount; let mx = 0, mz = 0; for (let p = 0; p < P.length / 3; p++) { mx += P[3 * p]; mz += P[3 * p + 2]; } mx /= P.length / 3; mz /= P.length / 3;
+            let k = 0, sum = 0, legs = 0, legsLit = 0; void mx; void mz;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (px[i + 3] <= 100) continue; k++; const g = onGrey(i, 217); sum += 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; }
+            if (l2.sent.hareCut > -1) { const topo = E.hareTopology(); for (let p = 0; p < topo.count; p++) { if (topo.part[p] !== 3 || topo.along[p] <= 0.3 || P[3 * p + 1] >= l2.sent.hareCut - 0.03) continue; const q = toPx(l2, P[3 * p], P[3 * p + 1], P[3 * p + 2]), x = Math.round(q[0]), y = Math.round(q[1]); if (x < 0 || y < 0 || x >= W || y >= H) continue; legs++; if (px[4 * (y * W + x) + 3] > 100) legsLit++; } }
+            return { pixels: k, lum: k ? sum / k : 0, legs, legsLit, cut: l2.sent.hareCut, count: n, dark: l2.sent.hareDark, mode: l2.hareMode }; });
+          // (formsFlip: the egg's box drawn three times with only the eggs, the second with the small page's forms turned the other way: how many
+          // pixels the forms change against how many a frame's own turn does)
+          if (st.formsFlip) { const sigOf = (l2) => { grab(); const b = boxAt(l2, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } return sig; };
+            const U = window.__timbre.scene.state.uniforms, was = U.uSmall.value, a = only(['eggs'], sigOf); U.uSmall.value = 1 - was; const b = only(['eggs'], sigOf); U.uSmall.value = was; const c = only(['eggs'], sigOf);
+            const d = (p, q) => { let k = 0; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 30) k++; return k; };
+            rec.forms = { flipped: d(a, b), turned: d(a, c), uSmall: was }; }
+          // (formsRows: the eggs alone drawn twice at this moment, the second with the shell told the other page's forms: per row of the canvas,
+          // how many pixels differ)
+          if (st.formsRows) { const rowsOf = () => { grab(); return px.slice(); }; const U = window.__timbre.scene.state.uniforms, was = U.uSmall.value, a = still(['eggs'], rowsOf); U.uSmall.value = 1 - was; const b = still(['eggs'], rowsOf); U.uSmall.value = was;
+            const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, n = new Array(H).fill(0); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n[y]++; } rec.formsRows = { flipped: n, uSmall: was }; }
+          // (stroke [line, bare, solid]: the eggs alone drawn over grey 217; for each column across the hero's face, the width in page pixels of the
+          // stroke written round course `line`, as the sum over that course's rows of how dark each pixel is between the bare shell (the median
+          // of course `bare`) and the wax (the darkest third of course `solid`, written solid); its 10th percentile and median)
+          if (st.stroke) rec.stroke = still(['eggs'], (l2) => { grab(); const W = gl.drawingBufferWidth, nc = l2.nc, ch = (E.V1 - E.V0) * E.EGG.H / nc, front = (y) => 0.97 * E.eggR((y - (E.EGG.Y - E.EGG.H / 2)) / E.EGG.H);
+            const lumAt = (x, y) => { const g = onGrey(4 * (y * W + x), 217); return 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; };
+            const band = (c) => { const y0 = E.courseY(c, nc) - 0.5 * ch, y1 = E.courseY(c, nc) + 0.5 * ch, a = toPx(l2, E.EGG.X, y0, front(y0))[1], b = toPx(l2, E.EGG.X, y1, front(y1))[1]; return [Math.ceil(Math.min(a, b)), Math.floor(Math.max(a, b))]; };
+            const cx = toPx(l2, E.EGG.X, E.EGG.Y, 0)[0], half = Math.abs(toPx(l2, E.EGG.X + E.eggR(0.5), E.EGG.Y, 0)[0] - cx), xs = []; for (let x = Math.round(cx - 0.45 * half); x <= Math.round(cx + 0.45 * half); x++) xs.push(x);
+            const [l0, l1] = band(st.stroke[0]), [b0, b1] = band(st.stroke[1]), [t0, t1] = band(st.stroke[2]), sorted = (list) => list.sort((p, q) => p - q);
+            const bare = []; for (const x of xs) for (let y = b0; y <= b1; y++) bare.push(lumAt(x, y)); const Ls = sorted(bare)[bare.length >> 1];
+            const solid = []; for (const x of xs) for (let y = t0; y <= t1; y++) solid.push(lumAt(x, y)); sorted(solid); const n3 = Math.max(1, Math.floor(solid.length / 3)), Lw = solid.slice(0, n3).reduce((p, v) => p + v / n3, 0);
+            const widths = sorted(xs.map((x) => { let w = 0; for (let y = l0; y <= l1; y++) w += Math.max(0, Math.min(1, (Ls - lumAt(x, y)) / (Ls - Lw))); return w; }));
+            return { p10: widths[Math.floor(0.1 * widths.length)], p50: widths[widths.length >> 1], cols: xs.length, shell: Ls, wax: Lw }; });
+          // (nestSig: the eggs alone drawn at this moment, the nest's box as numbers)
+          if (st.nestSig) rec.nestSig = still(['eggs'], (l2) => { grab(); const b = boxAt(l2, E.NEST[0] - 0.8, -0.05, E.NEST[0] + 0.8, 0.8, E.NEST[1]), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } return sig; });
+          // (shadowShare: this moment drawn three times, as it is, with the fresh egg's fade put at 1, and without the fresh egg; where the full
+          // shadow darkens what it falls on by more than 30% (the eggs' own pixels left out), the part shadow's darkening over the full one's:
+          // the share of the shadow cast there, its mean and its spread)
+          if (st.shadowShare) rec.shadow = (() => { const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, lum = () => { grab(); const L = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const g = onGrey(4 * i, 30); L[i] = 0.2126 * LIN[g[0]] + 0.7152 * LIN[g[1]] + 0.0722 * LIN[g[2]]; } return L; };
+            const wax2 = window.__timbre.scene.state.wax, keep = E.FRESH_FALL[1], fade = window.__timbre.scene.state.sent.freshAt[3];
+            const A = still(Object.keys(live.parts), lum); E.FRESH_FALL[1] = 1e-9; const F = still(Object.keys(live.parts), lum); const eggs = still(['eggs'], () => { grab(); return px.slice(); }); E.FRESH_FALL[1] = keep;
+            const fresh = wax2.fresh; wax2.fresh = -1; const N = still(Object.keys(live.parts), lum); wax2.fresh = fresh;
+            const egg = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (eggs[4 * (y * W + x) + 3] > 0) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W) egg[yy * W + xx] = 1; }
+            const sh = []; for (let i = 0; i < W * H; i++) { if (egg[i]) continue; const full = (N[i] - F[i]) / Math.max(1e-4, N[i]); if (full >= 0.3) sh.push((N[i] - A[i]) / Math.max(1e-4, N[i]) / full); }
+            const m = sh.reduce((p, v) => p + v, 0) / Math.max(1, sh.length); return { fade, pixels: sh.length, share: m, spread: Math.sqrt(sh.reduce((p, v) => p + (v - m) * (v - m), 0) / Math.max(1, sh.length)) }; })();
+          if (st.shot) { grab(); const b = boxAt(live, E.EGG.X - 0.62, E.EGG.Y - 0.85, E.EGG.X + 0.62, E.EGG.Y + 0.85, 0), W = gl.drawingBufferWidth, sig = []; for (let y = b[1]; y < b[3]; y += 2) for (let x = b[0]; x < b[2]; x += 2) { const i = 4 * (y * W + x); sig.push(px[i], px[i + 1], px[i + 2]); } rec.shot = sig; rec.lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 25) rec.lit++;
+            let sx = 0, sn = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 200) { sx += (i / 4) % W; sn++; } rec.centroidX = sn ? sx / sn : 0;
+            const solid = () => { grab(); let k = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 100) k++; return k; };
+            rec.hareBox = only(['hare'], solid); rec.nestBox = only(['nest'], solid); }
+          out.push(rec);
+        }
+        return out;
+      } finally { TimbreScene.testLevel = null; frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgGain = saved.cfgGain; Object.assign(timbreConfig.placement, saved.placement); if (saved.micPeak !== undefined) micPeak = saved.micPeak; Object.assign(perViz[id], knobs0); }
+    }, { id: EE_ID, steps, fps, knobs, gain, size, x });
+    const eeHush = (secs, extra) => Object.assign({ secs, level: 0 }, extra || {}), eeThump = { secs: 0.05, level: 0, peak: 1 };
+    const E_T = { VARN0: 5.8, VARN1: 6.4 };   // the varnish's gleam, after the knock (TimbreEaster.T)
+    const eeEdge = (st) => Object.assign({ watchEdge: true }, st);
+    // (the hearts' recordings when they are still there, else its own; and the kick, which the hearts' block does not record)
+    const recordE = async (names) => { const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs'); const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); }); const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } }); const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); }; const t = {}; for (const name of names) t[name] = await record(name); await vctx.close(); await wide.bringToFront(); return t; };
+    const tracksE = Object.assign({}, (typeof tracksV !== 'undefined' && tracksV) || await recordE(['speech', 'speech220', 'music']));
+    if (!tracksE.kick) Object.assign(tracksE, await recordE(['kick']));
+    const twice = (k) => [{ track: tracksE[k] }, { track: tracksE[k] }];
+    await activate(EE_ID);
+
+    // The scene on the 1920 page, in silence: drawn whole on its canvas, nothing at the edges, every program made on its first frame.
+    const quietE = await eeRun([eeEdge(eeHush(1.5, { shot: true }))]);
+    check('Easter Eggs: in silence the egg turns blank on its stand with the nest of ' + quietE[0].state.nestN + ' and the hare\'s ears in the tuft (' + quietE[0].lit + ' pixels lit on a ' + quietE[0].canvas.join('x') + ' canvas), the bead breathing (' + quietE[0].state.bead.toFixed(3) + '); nothing at the canvas\'s edges; every program made on the first frame (' + (quietE[0].programsFirst - quietE[0].programsAtStart) + ' then, ' + (quietE[0].programs - quietE[0].programsFirst) + ' after)',
+      quietE[0].canvas.join() === '1728,624' && quietE[0].state.small === 0 && quietE[0].state.nc === 7 && quietE[0].state.nestN === 5 && quietE[0].state.drawn.eggs === 6 && quietE[0].state.written === 0 && quietE[0].lit > 0.12 * 1728 * 624 && quietE[0].edge === 0 && quietE[0].programsFirst > quietE[0].programsAtStart && quietE[0].programs === quietE[0].programsFirst && quietE[0].state.hareMode === 'ears',
+      JSON.stringify(Object.assign({}, quietE[0], { shot: undefined, ms: undefined })));
+
+    // The recorded voices at 150 Hz and 220 Hz (tools/input-replay.mjs), each played twice through: the lower writes low on the belly, the
+    // higher near the point, three courses apart, the arm and its bead seen higher on the canvas for the higher voice.
+    const lowE = await eeRun([eeHush(1), ...twice('speech'), { secs: 0.02, level: 0, shot: true }]), highE = await eeRun([eeHush(1), ...twice('speech220'), { secs: 0.02, level: 0, shot: true }]);
+    const lE = lowE[lowE.length - 1].state, hE = highE[highE.length - 1].state, beadRise = hE.beadPx[1] - lE.beadPx[1];
+    check('Easter Eggs: the recorded 150 Hz voice writes in course ' + lE.home + ' (cells by course ' + lE.byCourse.join(' ') + ') and the 220 Hz voice in course ' + hE.home + ' (' + hE.byCourse.join(' ') + '); the arm\'s bead is ' + beadRise.toFixed(0) + ' px higher on the canvas for the higher voice',
+      lE.home === 2 && hE.home === 5 && lE.byCourse[2] > 8 && hE.byCourse[5] > 8 && lE.byCourse.reduce((a, v) => a + v, 0) === lE.byCourse[2] && hE.byCourse.reduce((a, v) => a + v, 0) === hE.byCourse[5] && beadRise > 90,
+      JSON.stringify({ low: lE, high: hE }));
+    const musicE = await eeRun([eeHush(1), ...twice('music'), ...twice('music'), { secs: 0.02, level: 0 }]), mE = musicE[musicE.length - 1].state;
+    check('Easter Eggs: the recorded music writes one unbroken belt in the middle course (' + mE.byCourse.join(' ') + ' cells by course), its motifs changing with it (' + mE.motifs.slice(0, 3).join(' ') + ' bands, teeth and ears)',
+      mE.byCourse[3] >= 0.8 * mE.ncell && mE.byCourse.reduce((a, v) => a + v, 0) === mE.byCourse[3] && mE.motifs.slice(0, 3).filter((v) => v > 0).length >= 2, JSON.stringify(mE));
+
+    // The thump from start to end: the last dip, the melt, the varnish, the egg to the nest, a fresh egg lowered into the ring; nothing at the
+    // edges and no program made; the fresh egg whole (not cut flat at the ring, so never a mushroom cap); the voice answered again.
+    const setE = await eeRun([eeHush(0.5), ...twice('speech'), eeEdge(eeThump), eeEdge(eeHush(1.2, { limb: true })), eeEdge(eeHush(1.75 - 1 / 60, { limb: true })), eeEdge(eeHush(3.15 - 1 / 60, { limb: true })), eeEdge(eeHush(0.1 - 1 / 60, { limb: true })), eeEdge(eeHush(0.35 - 1 / 60, { limb: true, shot: true })), eeEdge(eeHush(3.3, { fresh: true })), eeEdge({ track: tracksE.speech })]);
+    const setStages = setE.map((r) => r.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join(), endE = setE[setE.length - 1].state;
+    const fr = setE[9].fresh.filter((q) => q.a > 0.5), shapes = fr.map((q) => { const lit = q.rows.map((w, y) => [y, w]).filter(([, w]) => w > 0); const widest = Math.max(...lit.map(([, w]) => w)), low = lit.slice(0, Math.max(1, Math.round(lit.length * 0.08))); return Math.max(...low.map(([, w]) => w)) / widest; });
+    check('Easter Eggs: a thump is the last dip and the reveal, start to end (' + setStages + '), the finished egg laid in the nest and a fresh blank egg in the ring, the voice answered again (' + endE.written + ' cells written after); nothing at the edges, no program made at the knock; the fresh egg comes down whole, its foot ' + (Math.max(...shapes) * 100).toFixed(0) + '% of its widest at the most in ' + fr.length + ' frames (a cap cut flat at the ring would be 100%)',
+      setStages === 'none,stop,dip,melt,varnish,hold,nest,fresh,none' && endE.reveals === 1 && endE.resumes === 1 && endE.nestN === 5 && endE.written > 0 && setE.every((r) => r.edge === 0 && r.edgeFrames === 0) && setE.every((r) => r.programsMost === setE[0].programsAtStart || r.programsMost === setE[0].programs)
+      && setE.slice(1).every((r) => r.programsMost === setE[0].programs) && fr.length >= 10 && Math.max(...shapes) < 0.75 && setE[5].state.piece === 'melt' && setE[6].state.piece === 'varnish' && setE[7].state.piece === 'varnish' && setE[8].state.piece === 'hold',
+      JSON.stringify({ stages: setStages, edge: setE.map((r) => r.edge), programs: setE.map((r) => r.programsMost), shapes: shapes.map((v) => +v.toFixed(2)) }));
+    // Weak points 2 and 3, and the fresh ivory: the hero's outline against a dark grey (30) and a light one (217), the least of ten rows each
+    // side and their median. The wet dark egg of the knock over the dark grey, and the finished egg (varnished, its highlight kept off the
+    // outline) over the light one.
+    const limbE = { ivory: (await eeRun([eeHush(1, { limb: true })]))[0].limb, wet: setE[4].limb, melt: setE[5].limb, finished: setE[8].limb };
+    // (the varnish, 5.8 to 6.4 s, every frame, on the 1920 page and the small one: its gleam's passing over the limb and the gloss part way)
+    const varnRun = async (on) => (await eeRun([eeHush(0.5), ...twice('speech'), eeThump, eeHush(5.75 - 1 / 60), { secs: 0.65, level: 0, drawOnly: ['eggs'], limbEach: true }], { on })).pop().limbs.filter((q) => q.since >= E_T.VARN0 && q.since < E_T.VARN1);
+    limbE.varnish = await varnRun(wide); limbE.varnishSmall = await varnRun(page);
+    const least = (frames, g) => frames.reduce((m, q) => (q[g][0] < m[0] ? [q[g][0], q.since] : m), [Infinity, 0]);
+    const varnLeast = (g) => least(limbE.varnish, g)[0], varnLeastS = (g) => least(limbE.varnishSmall, g)[0];
+    // (the red egg, written for 84 s, then knocked: at the hold, every line revealed in colour on its dark ground, the most written finished egg)
+    const redRun = await eeRun([eeHush(0.5), ...Array.from({ length: 14 }, () => ({ track: tracksE.speech })), { secs: 0.02, level: 0, limb: true }, eeThump, eeHush(6.55, { limb: true })]), redE = redRun[redRun.length - 3], heavyE = redRun[redRun.length - 1];
+    // (and an egg written for 36 s, its lines mostly ivory and yellow, knocked: at the hold its pale lines are where they cross its outline)
+    const paleE = (await eeRun([eeHush(0.5), ...Array.from({ length: 6 }, () => ({ track: tracksE.speech })), eeThump, eeHush(6.55, { limb: true })])).pop();
+    limbE.heavy = heavyE.limb; limbE.pale = paleE.limb;
+    limbE.red = redE.limb;
+    const f1 = (v) => v.toFixed(1);
+    check('Easter Eggs: every egg keeps its outline over a dark page and a light one (CIE76 dE of its outline, the least of twenty rows and the median, over grey 30 and 217): the fresh ivory ' + f1(limbE.ivory[30][0]) + '/' + f1(limbE.ivory[30][1]) + ' and ' + f1(limbE.ivory[217][0]) + '/' + f1(limbE.ivory[217][1]) + ', the madder red (stage ' + redE.state.stage + ') ' + f1(limbE.red[30][0]) + ' and ' + f1(limbE.red[217][0]) + ', the wet dark egg of the knock ' + f1(limbE.wet[30][0]) + '/' + f1(limbE.wet[30][1]) + ' over the dark grey (' + f1(limbE.wet[217][0]) + ' over the light one), the finished egg ' + f1(limbE.finished[217][0]) + '/' + f1(limbE.finished[217][1]) + ' over the light grey (' + f1(limbE.finished[30][0]) + ' over the dark one); mid-melt (' + setE[5].state.since.toFixed(2) + ' s) ' + f1(limbE.melt[217][0]) + ' over the light grey and ' + f1(limbE.melt[30][0]) + ' over the dark, and through the varnish (every frame of its ' + limbE.varnish.length + ', 5.8 to 6.4 s) ' + f1(varnLeast(217)) + ' (at ' + least(limbE.varnish, 217)[1].toFixed(2) + ' s) and ' + f1(varnLeast(30)) + ' at the least, on the small page ' + f1(varnLeastS(217)) + ' (at ' + least(limbE.varnishSmall, 217)[1].toFixed(2) + ' s) and ' + f1(varnLeastS(30)) + '; finished after 36 s of writing ' + f1(limbE.pale[217][0]) + ' and ' + f1(limbE.pale[30][0]) + ', the red egg after 84 s ' + f1(limbE.heavy[217][0]) + ' and ' + f1(limbE.heavy[30][0]) + ' (the spike\'s finished egg 11.4 over the light grey)',
+      limbE.ivory[217][0] >= 15 && limbE.ivory[30][0] >= 15 && limbE.red[30][0] >= 10 && limbE.red[217][0] >= 15 && limbE.wet[30][0] >= 14 && limbE.wet[217][0] >= 20 && limbE.finished[217][0] >= 18 && limbE.finished[30][0] >= 15 && limbE.melt[217][0] >= 12 && limbE.melt[30][0] >= 14 && limbE.varnish.length >= 35 && limbE.varnishSmall.length >= 35 && varnLeast(217) >= 13 && varnLeast(30) >= 15 && varnLeastS(217) >= 13 && varnLeastS(30) >= 15 && heavyE.state.piece === 'hold' && paleE.state.piece === 'hold' && limbE.heavy[217][0] >= 15 && limbE.heavy[30][0] >= 15 && limbE.pale[217][0] >= 18 && limbE.pale[30][0] >= 15 && redE.state.stage === 3,
+      JSON.stringify(limbE));
+
+    // Ruling 2, in the picture (the eggs alone drawn): the blank shell dyed ivory, yellow, orange and madder red; the wax near-black on it
+    // while talking (every course written, its trail cooled); and at the hold every line in the colour of the stage it was written in (course
+    // c in stage c mod 4) on the knock's ground (the third, indigo).
+    const lchE = (c) => [c[0], Math.hypot(c[1], c[2]), (Math.atan2(c[2], c[1]) * 180 / Math.PI + 360) % 360];
+    const writeAllE = 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.6), t = E.phase(wax.clock - 3, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 1, 0, 0, c % 4, t, 1, 0.7, 0.7, 0.7);';
+    const rulingE = await eeRun([eeHush(0.5, { swatch: true }), eeHush(0.05, { poke: 'wax.stage = 1;', swatch: true }), eeHush(0.05, { poke: 'wax.stage = 2;', swatch: true }), eeHush(0.05, { poke: 'wax.stage = 3;', swatch: true }),
+      eeHush(2.2, { poke: 'wax.stage = 0; ' + writeAllE, swatch: true }), { secs: 0.05, level: 0, peak: 1, poke: 'wax.groundTurn = 2;' }, eeHush(6.55, { swatch: true })]);
+    const shellE = [0, 1, 2, 3].map((k) => lchE(rulingE[k].swatch.courses[3].mid)), waxE = rulingE[4].swatch.courses.map((q) => lchE(q.dark)), holdE = rulingE[6].swatch.courses.map((q) => lchE(q.lines)), groundE = rulingE[6].swatch.crown.mid;
+    const dyed = (s) => s[1][1] > 35 && s[2][1] > 35 && s[3][1] > 35 && s[0][1] < 20 && s[1][2] > s[2][2] + 15 && s[2][2] > s[3][2] + 10;
+    const fmtE = (a) => a.map((c) => c.map((v) => v.toFixed(0)).join('/')).join(', ');
+    check('Easter Eggs: ruling 2 in the picture: the shell dyed ivory, yellow, orange and madder red (CIE LCh ' + fmtE(shellE) + '); the wax near-black on it while talking (its darkest, by course, L* ' + waxE.map((c) => c[0].toFixed(0)).join(' ') + '); at the hold every line in the colour of the stage it was written in (' + fmtE(holdE) + ' by course, stages 0 1 2 3 0 1 2) on the knock\'s ground, indigo by turns (Lab ' + groundE.map((v) => v.toFixed(0)).join('/') + ')',
+      dyed(shellE) && waxE.every((c) => c[0] < 25 && c[1] < 15) && rulingE[6].state.piece === 'hold' && dyed([holdE[0], holdE[1], holdE[2], holdE[3]]) && dyed([holdE[4], holdE[5], holdE[6], holdE[3]]) && groundE[2] < -10 && groundE[0] < 35,
+      JSON.stringify({ shell: shellE, wax: waxE, hold: holdE, ground: groundE }));
+    // The fresh egg's shadow fades in with it: at the frame it comes into the ring (still unseen), the picture is the same as with no fresh egg
+    // at all (the same run, the fresh egg taken out at that frame).
+    const freshSeqE = (poke) => [eeHush(0.5), { track: tracksE.speech }, eeThump, eeHush(7.6 - 0.05), Object.assign({ secs: 1 / 60, level: 0, shot: true }, poke ? { poke } : {})];
+    const freshA = (await eeRun(freshSeqE(null))).pop(), freshB = (await eeRun(freshSeqE('wax.fresh = -1;'))).pop();
+    let freshDiff = 0; for (let i = 0; i < freshA.shot.length; i += 3) if (Math.abs(freshA.shot[i] - freshB.shot[i]) + Math.abs(freshA.shot[i + 1] - freshB.shot[i + 1]) + Math.abs(freshA.shot[i + 2] - freshB.shot[i + 2]) > 12) freshDiff++;
+    check('Easter Eggs: the fresh egg casts no shadow before it is seen: as it comes into the ring (' + freshA.state.since.toFixed(2) + ' s after the knock, faded in ' + freshA.state.freshA.toFixed(3) + '), the picture differs from the same frame without it in ' + freshDiff + ' pixels (its shadow on the stand\'s ring was 194 in full)',
+      freshA.state.fresh >= 0 && freshA.state.freshA < 0.01 && freshB.state.fresh === -1 && freshDiff <= 5, JSON.stringify({ since: freshA.state.since, a: freshA.state.freshA, diff: freshDiff }));
+    // As it fades in, its shadow is an even part shadow, not a grain: where the full shadow (the same moment, its fade put at 1) darkens the
+    // ground by more than 30%, the share of it cast (the part shadow's darkening over the full one's) is the fade, and spreads little.
+    const shadowE = (await eeRun([eeHush(0.5), eeThump, eeHush(7.86 - 0.05), { secs: 0.05, level: 0, shadowShare: true }, { secs: 0.05, level: 0, shadowShare: true }, { secs: 0.05, level: 0, shadowShare: true }])).slice(-3).map((r) => r.shadow);
+    check('Easter Eggs: the fresh egg\'s shadow fades in evenly: at fades of ' + shadowE.map((q) => q.fade.toFixed(2)).join(', ') + ' the share of its shadow cast is ' + shadowE.map((q) => q.share.toFixed(2)).join(', ') + ', spreading ' + shadowE.map((q) => q.spread.toFixed(3)).join(', ') + ' (a grain of the shadow map\'s own texels spread 0.15) over ' + shadowE.map((q) => q.pixels).join(', ') + ' pixels',
+      shadowE.every((q) => q.pixels > 300 && q.fade > 0.2 && q.fade < 0.8 && Math.abs(q.share - q.fade) < 0.1 && q.spread <= 0.11), JSON.stringify(shadowE));
+
+    // The light's pulses, from every rendered frame: the egg's box, the bead's and the whole canvas over a dark grey; a pulse a rise and fall
+    // of 0.01 of relative luminance (a tenth of WCAG's step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 each way).
+    // (A pulse counted where a series has risen at least h from its last trough and then falls at least h, as the hearts' block counts them;
+    // the most in any one second at 60 frames a second.)
+    const eePulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const eeMostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    // The bead's own box is read from frames with only the bead and its halo drawn (the same run again), so that the egg's wax and the
+    // stylus in that box do not decide its count; the egg's box and the whole canvas from frames with everything drawn. The recorded kick,
+    // and the talk, the music and the kick at Gain 200%, are where the bead was at risk; so is a level beating 3 and 6 times a second.
+    const eePulses = {};
+    const eeFlashRuns = {
+      quiet: [eeHush(0.5), eeHush(6, { boxes: true })],
+      talk: [eeHush(0.5), ...twice('speech').map((s) => Object.assign({ boxes: true }, s))],
+      music: [eeHush(0.5), ...twice('music').map((s) => Object.assign({ boxes: true }, s))],
+      kick: [eeHush(0.5), ...twice('kick').map((s) => Object.assign({ boxes: true }, s))],
+      talk200: [eeHush(0.5), ...twice('speech').map((s) => Object.assign({ boxes: true }, s))],
+      music200: [eeHush(0.5), ...twice('music').map((s) => Object.assign({ boxes: true }, s))],
+      kick200: [eeHush(0.5), ...twice('kick').map((s) => Object.assign({ boxes: true }, s))],
+      beat3: [eeHush(0.5), { secs: 6, level: 0.75, beat: [20, 7, 0.03], bands: 120, boxes: true }],
+      beat6: [eeHush(0.5), { secs: 6, level: 0.75, beat: [10, 3, 0.03], bands: 120, boxes: true }],
+      setPiece: [eeHush(0.5), { track: tracksE.speech, boxes: true }, Object.assign({ boxes: true }, eeThump), eeHush(10, { boxes: true })],
+      setPiecePeaks: [eeHush(0.5), { track: tracksE.speech, boxes: true }, Object.assign({ boxes: true }, eeThump), ...Array.from({ length: 10 }, () => ({ secs: 1, level: 0.4, bands: 110, peak: 1, boxes: true }))],
+      idle: [{ secs: 0.5, idle: true, level: 0 }, { secs: 8, idle: true, level: 0, boxes: true }],
+    };
+    for (const [name, seq] of Object.entries(eeFlashRuns)) {
+      const gainE = /200$/.test(name) ? { gain: 2 } : {}, r = await eeRun(seq, gainE), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
+      const rb = await eeRun(seq.map((s) => (s.boxes ? Object.assign({}, s, { boxes: false, beadBox: true, drawOnly: ['bead', 'halo'] }) : s)), gainE), beadOnly = [].concat(...rb.filter((x) => x.beadOnly).map((x) => x.beadOnly));
+      const count = (s, h) => eeMostInASecond(eePulsesOf(s, h)), egg = joined('egg'), bead = joined('bead'), all = joined('all'), red = joined('red');
+      eePulses[name] = { frames: egg.length, egg: count(egg, 0.01), bead: count(beadOnly, 0.01), beadBox: count(bead, 0.01), all: count(all, 0.01), wcag: Math.max(count(egg, 0.1), count(beadOnly, 0.1), count(all, 0.1)), red: count(red, 20), stages: r.map((x) => x.stages).join(), end: r[r.length - 1].state };
+    }
+    check('Easter Eggs: the light pulses at most twice in any second, read from every rendered frame (over the egg, the bead (drawn alone) and the whole scene, over a dark grey): ' + Object.entries(eePulses).map(([k, v]) => k + ' ' + v.egg + ', ' + v.bead + ' and ' + v.all).join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(eePulses).map((v) => v.wcag)) + ' in any second (the limit one) and its red flashes ' + Math.max(...Object.values(eePulses).map((v) => v.red)) + ' (none allowed)',
+      Object.values(eePulses).every((v) => v.egg <= 2 && v.bead <= 2 && v.all <= 2 && v.wcag <= 1 && v.red === 0) && eePulses.setPiece.stages.includes('melt') && eePulses.setPiecePeaks.stages.includes('fresh'), JSON.stringify(Object.fromEntries(Object.entries(eePulses).map(([k, v]) => [k, Object.assign({}, v, { end: undefined })]))));
+    // Gain does not change the pattern: the recorded speech at Gain 200% writes in the same course, and leads with the same motif, as at 100%
+    const g1 = eePulses.talk.end, g2 = eePulses.talk200.end, lead = (m) => m.slice(0, 3).indexOf(Math.max(...m.slice(0, 3)));
+    check('Easter Eggs: Gain does not change the pattern: the recorded speech at Gain 100% and 200% is written in the same course (' + g1.byCourse.join(' ') + ' against ' + g2.byCourse.join(' ') + ') with the same motif leading (' + g1.motifs.slice(0, 3).join(' ') + ' against ' + g2.motifs.slice(0, 3).join(' ') + ' bands, teeth and ears)',
+      g1.home === g2.home && g1.home === 2 && g1.byCourse[2] > 8 && g2.byCourse[2] > 8 && lead(g1.motifs) === lead(g2.motifs), JSON.stringify({ g1: [g1.byCourse, g1.motifs], g2: [g2.byCourse, g2.motifs] }));
+
+    // Every setting reaches the picture.
+    const diffShot = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]) > 24 ? 1 : 0; return d / 3; };
+    const nest0 = (await eeRun([eeHush(1, { shot: true })], { knobs: { eggCount: 0 } }))[0], nest100 = (await eeRun([eeHush(1, { shot: true })], { knobs: { eggCount: 100 } }))[0];
+    check('Easter Eggs: Egg count lays the nest: none at 0 (' + nest0.nestBox + ' pixels of nest drawn, ' + nest0.state.drawn.eggs + ' eggs drawn), ten at 100 (' + nest100.nestBox + ' pixels, ' + nest100.state.drawn.eggs + ' eggs), five at 50 (' + quietE[0].nestBox + ', ' + quietE[0].state.drawn.eggs + ')',
+      nest0.state.drawn.eggs === 1 && nest100.state.drawn.eggs === 11 && nest0.nestBox === 0 && quietE[0].nestBox > 1000 && nest100.nestBox > 1.1 * quietE[0].nestBox, JSON.stringify({ nest0: nest0.nestBox, nest50: quietE[0].nestBox, nest100: nest100.nestBox }));
+    // Pattern style: the same writing (the same recording, the same frame) in each hand differs on the egg; moved, it fades over 0.6 s.
+    const styleShot = async (v) => (await eeRun([eeHush(0.5), ...twice('speech'), { secs: 0.02, level: 0, shot: true }], { knobs: { patternStyle: v } })).pop().shot;
+    const shots = []; for (const v of [0, 30, 60, 90]) shots.push(await styleShot(v));
+    const diff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]) > 24 ? 1 : 0; return d / 3; };
+    const fadeRun = (move) => eeRun([eeHush(0.5), ...twice('speech'), { secs: 0.02, level: 0, shot: true }, { secs: 0.3, level: 0, knobs: move ? { patternStyle: 10 } : null, shot: true }, { secs: 0.5, level: 0, shot: true }]);
+    const fade = await fadeRun(true), kept = await fadeRun(false), n = fade.length, dSame = diff(fade[n - 3].shot, kept[n - 3].shot), dHalf = diff(fade[n - 2].shot, kept[n - 2].shot), dAll = diff(fade[n - 1].shot, kept[n - 1].shot);
+    const pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(([a, b]) => diff(shots[a], shots[b]));
+    check('Easter Eggs: Pattern style reaches the picture: the same voice written in stripes, wheat ears, wolf\'s teeth and mixed differs on the egg in every pair (' + pairs.map((v) => v.toFixed(0)).join(', ') + ' pixels); moved, the hand fades over 0.6 s (against the same run with the style left alone: ' + dSame.toFixed(0) + ' pixels different before the move, ' + dHalf.toFixed(0) + ' 0.3 s after it, ' + dAll.toFixed(0) + ' at 0.8 s)',
+      pairs.every((v) => v > 150) && dSame === 0 && dAll > 150 && dHalf > 0.2 * dAll && dHalf < 0.85 * dAll && fade[n - 1].state.styleMix === 1, JSON.stringify({ pairs, dSame, dHalf, dAll }));
+    const bun0 = (await eeRun([eeHush(1.5, { shot: true })], { knobs: { bunnyChance: 0 } }))[0], sitE = (await eeRun([eeHush(1), eeHush(0.6, { poke: 'wax.hareMode = "sit"; wax.sitAt = wax.clock;', shot: true })], { knobs: { bunnyChance: 100 } }))[1];
+    const sense0 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 1 }], { knobs: { revealSensitivity: 0 } }), sense100 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 0.6 }], { knobs: { revealSensitivity: 100 } }), sense50 = await eeRun([eeHush(1), { secs: 1, level: 0, peak: 0.6 }]);
+    check('Easter Eggs: Bunny chance 0 leaves the tuft empty (' + bun0.hareBox + ' pixels of hare drawn, ' + quietE[0].hareBox + ' at 50: the ears only, ' + quietE[0].state.hareCount + ' indices); at 100 the hare sits up, its whole sculpted body drawn (' + sitE.state.hareCount + ' indices, ' + sitE.hareBox + ' pixels); Reveal sensitivity: no reveal at 0 for the hardest knock, a peak of 0.6 brings it at 100 and not at 50',
+      bun0.state.hareMode === 'none' && bun0.state.hareA === 0 && bun0.hareBox === 0 && quietE[0].hareBox > 100 && quietE[0].hareBox < 0.4 * sitE.hareBox && quietE[0].state.hareCount === quietE[0].state.hareEars && sitE.state.hareMode === 'sit' && sitE.state.hareCount > 1000 && sitE.hareBox > 1.5 * quietE[0].hareBox
+      && sense0[1].state.reveals === 0 && sense100[1].state.reveals === 1 && sense50[1].state.reveals === 0, JSON.stringify({ bun0: bun0.hareBox, ears: quietE[0].hareBox, sit: sitE.hareBox, reveals: [sense0[1].state.reveals, sense50[1].state.reveals, sense100[1].state.reveals] }));
+    // Ruling 3: the hare sitting up is darkened against the light (its pixels over grey 217 against its ears in the tuft); on the bolt, at Bunny
+    // chance 50, its back rises over the long grass and its lower legs under the grass's tops are not drawn (at the tops of the second and third
+    // bounds); at 100 the third bound clears the grass, the whole hare seen.
+    const sitL = (await eeRun([eeHush(1), eeHush(0.6, { poke: 'wax.hareMode = "sit"; wax.sitAt = wax.clock;', hare: true })], { knobs: { bunnyChance: 100 } }))[1].hare, earsL = (await eeRun([eeHush(1.5, { hare: true })], { knobs: { bunnyChance: 100 } }))[0].hare;
+    const boltE = {}; for (const b of [50, 100]) boltE[b] = (await eeRun([eeHush(1), eeThump, eeHush(0.85, { hare: true }), eeHush(0.4 - 1 / 60, { hare: true })], { knobs: { bunnyChance: b } })).slice(2).map((r) => r.hare);
+    check('Easter Eggs: ruling 3: sitting up, the hare is dark against the light (' + sitL.lum.toFixed(3) + ' over grey 217 against ' + earsL.lum.toFixed(3) + ' for its ears, darkened to ' + sitL.dark.toFixed(2) + '); on the bolt at Bunny chance 50 its back rises over the long grass (' + boltE[50].map((h) => h.pixels).join(' and ') + ' pixels at the tops of two bounds) and of its lower legs under the grass\'s tops ' + boltE[50].map((h) => h.legsLit + ' of ' + h.legs).join(' and ') + ' points fall on a pixel of it (those the back hides; drawn, nearly all would); at 100 the third bound leaps clear of the grass (' + boltE[100][1].pixels + ' pixels, the whole hare, none of its legs under the grass\'s tops)',
+      sitL.dark < 0.5 && sitL.lum < 0.6 * earsL.lum && sitL.count === 1764 && boltE[50].every((h) => h.count === 1764 && h.cut > 0 && h.pixels > 500 && h.legs > 20 && h.legsLit <= 0.3 * h.legs) && boltE[100][1].cut > 0 && boltE[100][1].legs === 0 && boltE[100][1].pixels > 1.3 * boltE[50][1].pixels,
+      JSON.stringify({ sit: sitL, ears: earsL, bolt: boltE }));
+    // The bolt frame by frame (the hare drawn alone), at Bunny chance 50 and 100 on the 1920 and small pages: it never pops into view (its
+    // alpha summed changes by at most half its largest from one frame to the next); and at 50 its lower edge, cut at the long grass's tops,
+    // lies on the scene (the grass, the nest, its eggs: drawn just under each column's lowest pixel of it), through the bolt and in its third
+    // bound, not in open air.
+    const boltF = {}; for (const [name, on] of [['wide', wide], ['small', page]]) for (const b of [50, 100]) {
+      const r = (await eeRun([eeHush(1), eeThump, { secs: 1.8, level: 0, drawOnly: ['hare'], bolt: true }], { knobs: { bunnyChance: b }, on })).pop().bolt.filter((q) => q.mode === 'bolt'), most = Math.max(...r.map((q) => q.sum));
+      let jump = 0; for (let k = 1; k < r.length; k++) jump = Math.max(jump, Math.abs(r[k].sum - r[k - 1].sum) / most);
+      const seen = r.filter((q) => q.e >= 0 && q.a >= 0.5 && q.cols > 0), third = seen.filter((q) => q.e >= 0.8), on2 = (l) => l.reduce((p, q) => p + q.held, 0) / Math.max(1, l.reduce((p, q) => p + q.cols, 0));
+      boltF[name + b] = { frames: r.length, most: Math.round(most), jump: +jump.toFixed(3), held: +on2(seen).toFixed(3), third: +on2(third).toFixed(3) }; }
+    check('Easter Eggs: ruling 3, the bolt frame by frame: the hare never pops into view (its pixels change by at most ' + Object.entries(boltF).map(([k, v]) => v.jump.toFixed(2) + ' (' + k + ')').join(', ') + ' of its largest in a frame; a whole hare popping out of the grass was 0.79); at Bunny chance 50 its lower edge lies on the grass, the nest or its eggs in ' + (100 * boltF.wide50.held).toFixed(0) + '% of its columns on the 1920 page and ' + (100 * boltF.small50.held).toFixed(0) + '% on the small one (in the third bound ' + (100 * boltF.wide50.third).toFixed(0) + '% and ' + (100 * boltF.small50.third).toFixed(0) + '%; where before the second review, the cut flat along the way and the small page\'s grass the 1920 page\'s, behind its larger nest, 33% and 21%)',
+      Object.values(boltF).every((v) => v.frames >= 100 && v.jump <= 0.45) && ['wide50', 'small50'].every((k) => boltF[k].held >= 0.65 && boltF[k].third >= 0.45), JSON.stringify(boltF));
+    // The key light follows the kit's slow level, in the scene: its intensity in silence and after 5 s of a loud sound.
+    const keyE = await eeRun([eeHush(2), { secs: 5, level: 0.9, bands: 120 }]);
+    check('Easter Eggs: the key light follows the kit\'s slow level: ' + keyE[0].state.key.toFixed(2) + ' in silence, ' + keyE[1].state.key.toFixed(2) + ' after 5 s of a loud sound (2.4 times 0.8, and times up to 1.25)',
+      Math.abs(keyE[0].state.key - 2.4 * 0.8) < 0.02 && keyE[1].state.key > 2.6 && keyE[1].state.key <= 2.4 * 1.25 + 1e-6, JSON.stringify(keyE.map((r) => r.state.key)));
+    // The finished egg keeps the wear it had at the knock, in the picture: the hero's cells written 184 s before the knock (by the live clock
+    // they would be worn away in 16 s), knocked; the eggs alone drawn over the nest 10.5 s after the knock and 15 s after that, the nest settled
+    // and still (no settling rock); and the same with a blank egg.
+    const wearPoke = 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.6), t = E.phase(wax.clock - 184, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 1, 0, 0, c % 4, t, 1, 0.7, 0.7, 0.7);';
+    const wearSeq = (poke) => [eeHush(0.5, poke ? { poke } : {}), eeThump, eeHush(10.5, { poke: 'wax.nextSettle = 1e9;' }), { secs: 1 / 60, level: 0, nestSig: true }, eeHush(15), { secs: 1 / 60, level: 0, nestSig: true }];
+    const wornE = await eeRun(wearSeq(wearPoke)), bareE = await eeRun(wearSeq(null)), sigDiff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) d++; return d; };
+    const wearLines = sigDiff(wornE[3].nestSig, bareE[3].nestSig), wearKept = sigDiff(wornE[3].nestSig, wornE[5].nestSig), bareKept = sigDiff(bareE[3].nestSig, bareE[5].nestSig);
+    check('Easter Eggs: the finished egg keeps the wear it had at the knock, in the picture: in the nest its lines (written 184 s before the knock, and so a little worn) differ from a blank finished egg\'s in ' + wearLines + ' pixels, and 15 s later they are as they were (' + wearKept + ' pixels changed, ' + bareKept + ' for the blank egg; worn by the live clock they would be gone)',
+      wornE[3].state.piece === 'none' && wearLines > 150 && wearKept <= 0.1 * wearLines, JSON.stringify({ wearLines, wearKept, bareKept }));
+    // The small page's forms, each alone (the hero written whole in one hand, the eggs alone drawn twice at one moment, the second with the
+    // shell told the large page's forms): stripes, wheat ears, wolf's teeth and the rosette each differ from the large page's form, off the rows
+    // the large page's ruling rings take (where a blank egg differs); and its thinnest stroke, the endless line, is at least 2 px wide (2.35 as
+    // measured, its antialiasing adding about 0.6 px).
+    const formsSmall = {}; for (const [name, style, motif] of [['blank', 90, -1], ['stripes', 10, 0], ['ears', 30, 0], ['teeth', 60, 0], ['rosette', 90, 3]]) {
+      const poke = motif < 0 ? '' : 'const E = TimbreEaster, rows = Float64Array.from([0.9, 0.2, 0.7, 0.4, 0.8, 0.3, 0.6, 0.5]), t = E.phase(wax.clock - 3, 1000); for (let c = 0; c < wax.nc; c++) for (let i = 0; i < wax.ncell; i++) E.writeCell(wax, wax.hero, c, i, rows, 0.7, 0, ' + motif + ', 0, t, 1, 0.75, 0.5, 0.65);';
+      formsSmall[name] = (await eeRun([{ secs: 0.5, level: 0, poke }, { secs: 1 / 60, level: 0, formsRows: true }], { knobs: { eggCount: 0, bunnyChance: 0, patternStyle: style }, on: page })).pop().formsRows; }
+    const ringRows = formsSmall.blank.flipped.map((n) => n > 0), offRings = (name) => formsSmall[name].flipped.reduce((p, n, y) => p + (ringRows[y] ? 0 : n), 0);
+    const formBars = { stripes: 330, ears: 220, teeth: 430, rosette: 110 }, formFig = Object.fromEntries(Object.keys(formBars).map((k) => [k, offRings(k)]));
+    const strokeE = (await eeRun([{ secs: 0.5, level: 0, poke: 'const E = TimbreEaster, rows = new Float64Array(8).fill(0.3), t = E.phase(wax.clock - 3, 1000); for (let i = 0; i < wax.ncell; i++) { E.writeCell(wax, wax.hero, 1, i, rows, 0.3, 0, 4, 0, t, 1, 0.3, 0.3, 0.3); E.writeCell(wax, wax.hero, 3, i, rows, 0.9, 0, 1, 0, t, 1, 0.3, 0.3, 0.3); }' }, { secs: 1 / 60, level: 0, stroke: [1, 2, 3] }], { knobs: { eggCount: 0, bunnyChance: 0, patternStyle: 90 }, on: page })).pop();
+    check('Easter Eggs: the small page\'s forms, each alone, differ from the large page\'s (off the rows of its ruling rings, which the small page does not draw: ' + ringRows.filter(Boolean).length + ' rows): stripes ' + formFig.stripes + ', wheat ears ' + formFig.ears + ', wolf\'s teeth ' + formFig.teeth + ' and the rosette ' + formFig.rosette + ' pixels (each its large form once more, ' + 'nearly none); its thinnest stroke, the endless line, is ' + strokeE.stroke.p10.toFixed(2) + ' px wide at the least of most columns, as measured with its antialiasing (about 0.6 px more than the stroke: a floor of 1.5 px measures 2.07 and the line\'s own half pixel 1.23; the median ' + strokeE.stroke.p50.toFixed(2) + '; the shader told ' + strokeE.state.uMinPx + ' of its own pixels, the small page drawn 4 times over)',
+      formsSmall.blank.uSmall === 1 && ringRows.filter(Boolean).length > 5 && Object.keys(formBars).every((k) => formFig[k] >= formBars[k]) && strokeE.state.small === 1 && strokeE.stroke.p10 >= 2.35, JSON.stringify({ formFig, stroke: strokeE.stroke, minPx: strokeE.state.uMinPx }));
+    const drift0 = await eeRun([eeHush(20, { shot: true })], { knobs: { cameraDrift: 0 } }), drift100 = await eeRun([eeHush(20, { shot: true })], { knobs: { cameraDrift: 100 } });
+    const placed = await eeRun([eeHush(1, { shot: true })], { x: 40 }), offside = await eeRun([eeEdge(eeHush(2)), eeEdge(eeThump), eeEdge(eeHush(3))], { x: 100, size: 200, knobs: { cameraDrift: 100, eggCount: 100 } });
+    const nestShift = Math.hypot(drift100[0].state.nestPx[0] - drift0[0].state.nestPx[0], drift100[0].state.nestPx[1] - drift0[0].state.nestPx[1]);
+    check('Easter Eggs: Camera drift swings the camera (' + drift100[0].state.orbit.toFixed(3) + ' radians at 100 after 20 s, ' + drift0[0].state.orbit + ' at 0) and the scene with it (the nest ' + nestShift.toFixed(1) + ' px across the canvas); Scene placement slides it (' + (placed[0].centroidX - quietE[0].centroidX).toFixed(0) + ' px to the right), and pushed off the canvas\'s side at twice its size the scene fades out before the edge (' + offside.reduce((a, r) => a + r.edge, 0) + ' pixels lit there through a knock)',
+      offside.every((r) => r.edge === 0 && r.edgeFrames === 0) && drift0[0].state.orbit === 0 && Math.abs(drift100[0].state.orbit) > 0.05 && nestShift > 4 && diffShot(drift0[0].shot, drift100[0].shot) > 200 && placed[0].centroidX - quietE[0].centroidX > 150, JSON.stringify({ orbit: [drift0[0].state.orbit, drift100[0].state.orbit], cx: [quietE[0].centroidX, drift0[0].centroidX, drift100[0].centroidX, placed[0].centroidX] }));
+
+    // The other pages: the 1440 page (a 2:1 drawing area) and the small page (5 courses of 24 cells, the simple forms), each through talk and a
+    // set piece with every setting at its most and the camera drifting its furthest: nothing at the edges; the outline over both greys on the
+    // small page.
+    const busyE = [eeHush(0.5), eeEdge({ track: tracksE.speech }), eeEdge(eeThump), eeEdge(eeHush(9.5)), eeEdge({ track: tracksE.speech })], mostE = { eggCount: 100, bunnyChance: 100, revealSensitivity: 100, cameraDrift: 100, patternStyle: 90 };
+    const busyWide = await eeRun(busyE, { knobs: mostE });
+    const smallE = await eeRun([eeHush(0.5), ...busyE.slice(1), eeHush(0.5, { limb: true, formsFlip: true })], { knobs: mostE, on: page });
+    const ee43 = await ctxt.newPage();
+    let busy43 = null;
+    try {
+      await ee43.setViewportSize({ width: 1440, height: 1080 });
+      await ee43.goto(overlay43Url, { waitUntil: 'load' });
+      await ee43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43 = await eeRun(busyE, { knobs: mostE, on: ee43 });
+    } finally { await ee43.close(); }
+    await wide.bringToFront();
+    const smallLimb = smallE[smallE.length - 1].limb, smallForms = smallE[smallE.length - 1].forms, smallU = smallE[smallE.length - 1].state, edgesE = [busyWide, smallE, busy43].map((r) => r.reduce((a, x) => a + x.edge + x.edgeFrames, 0));
+    check('Easter Eggs: on all three pages (' + [busyWide, busy43, smallE].map((r) => r[0].canvas.join('x')).join(', ') + '), with every setting at its most and the camera drifting its furthest, talking and a set piece draw nothing at the canvas\'s edges (' + edgesE.join(', ') + '); the small page is laid out for it (' + smallE[1].state.nc + ' courses of ' + smallE[1].state.ncell + ' cells, ' + smallE[1].state.nestN + ' eggs in the nest), its shell drawn in the simple forms with no stroke under 2 px (the shader told the small forms (' + smallU.uSmall + ') and a floor of ' + smallU.uMinPx + ' of its own pixels a half-width, the small page drawn 4 times over; the forms turned the other way change ' + smallForms.flipped + ' pixels of the egg against ' + smallForms.turned + ' for two frames of its turn), and its egg keeps its outline over both greys (' + f1(smallLimb[30][0]) + ' and ' + f1(smallLimb[217][0]) + ')',
+      edgesE.every((v) => v === 0) && smallE[1].state.small === 1 && smallE[1].state.nc === 5 && smallE[1].state.ncell === 24 && smallE[1].state.nestN === 6 && busy43[0].canvas[0] === 1248 && smallLimb[30][0] >= 15 && smallLimb[217][0] >= 15 && smallU.uSmall === 1 && smallU.uMinPx === 4 && smallForms.uSmall === 1 && smallForms.flipped > 2 * smallForms.turned
+      && busyWide[busyWide.length - 1].state.uSmall === 0 && busyWide[busyWide.length - 1].state.uMinPx === 0.75
+      && [busyWide, busy43, smallE].every((r) => r.some((x) => x.state.reveals === 1)), JSON.stringify({ edges: edgesE, small: smallE[1].state, smallLimb }));
+
+    // The writing is sent a course at a time: while talking, at most one row of the texture a frame (four kilobytes), the whole of it only
+    // when the scene is laid out.
+    const rowsE = await eeRun([eeHush(0.5), ...twice('speech')]);
+    check('Easter Eggs: the writing reaches the GPU a course at a time: at most ' + Math.max(...rowsE.map((r) => r.rowsMost)) + ' row of the texture a frame while talking, the whole texture sent ' + rowsE.reduce((a, r) => a + r.fullSent, 0) + ' times after the first frame',
+      Math.max(...rowsE.map((r) => r.rowsMost)) <= 1 && rowsE.slice(1).reduce((a, r) => a + r.fullSent, 0) === 0 && rowsE[rowsE.length - 1].state.rowsSent > 10, JSON.stringify(rowsE.map((r) => [r.rowsMost, r.fullSent])));
+
+    // With the mic and Idle animation both off nothing moves (not the lathe, the camera's drift, nor a set piece) and no peak is heard; the
+    // scene goes on when the mic is back. Off in the middle of a set piece, it stops where it is and plays out once the mic is back.
+    const sameE = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
+    const offE = await eeRun([eeHush(0.5), { track: tracksE.speech }, { secs: 1, level: 0, off: true, shot: true }, { secs: 2, level: 0.5, bands: 120, off: true, shot: true }, { secs: 0.3, level: 0, off: true, peak: 1, shot: true }, eeHush(1)], { knobs: { cameraDrift: 100 } });
+    const midOffE = await eeRun([eeHush(0.5), { track: tracksE.speech }, eeThump, eeHush(1.5), { secs: 1.5, level: 0, off: true, shot: true }, { secs: 1.5, level: 0, off: true, shot: true }, eeHush(9), eeHush(0.5)]);
+    const offStill = [3, 4].every((k) => offE[k].stepsTaken === 0 && offE[k].state.clock === offE[2].state.clock && offE[k].state.phi === offE[2].state.phi && offE[k].state.orbit === offE[2].state.orbit && sameE(offE[2].shot, offE[k].shot) <= 8);
+    check('Easter Eggs: with the mic and Idle animation off nothing moves: no step is taken (' + offE.slice(2, 5).map((r) => r.stepsTaken).join(', ') + '), the lathe, the clock and the camera\'s drift hold (' + offE[2].state.phi.toFixed(3) + ', ' + offE[2].state.clock.toFixed(2) + ' s, ' + offE[2].state.orbit.toFixed(3) + ') and the picture with them; no peak is heard; it goes on when the mic is back (' + offE[5].stepsTaken + ' steps in a second); off in the middle of a set piece it stops where it is (' + midOffE[4].stepsTaken + ' and ' + midOffE[5].stepsTaken + ' steps, ' + sameE(midOffE[4].shot, midOffE[5].shot) + ' pixels changed) and plays out once the mic is back (' + midOffE.map((r) => r.stages.join('/')).filter((s, i, a) => s !== a[i - 1]).join(', ') + ')',
+      offE[2].state.live === false && offStill && offE[4].state.reveals === 0 && offE[5].stepsTaken === 60 && midOffE[4].stepsTaken === 0 && midOffE[5].stepsTaken === 0 && midOffE[5].state.since === midOffE[4].state.since && sameE(midOffE[4].shot, midOffE[5].shot) <= 8 && midOffE[6].stages.includes('fresh') && midOffE[7].state.resumes === 1 && midOffE[7].state.piece === 'none',
+      JSON.stringify({ steps: offE.map((r) => r.stepsTaken), mid: midOffE.map((r) => [r.stepsTaken, r.stages]) }));
+
+    // 30, 60 and 165 frames a second agree through update(): the same span of the same sound, a thump at the same moment.
+    const atRate = async (fps) => (await eeRun([eeHush(0.5), { secs: 4, level: 0.5, bands: 120 }, { secs: 0.05, level: 0, peak: 1 }, { secs: 5, level: 0 }], { fps })).pop().state;
+    const r30 = await atRate(30), r60 = await atRate(60), r165 = await atRate(165);
+    check('Easter Eggs: at 30, 60 and 165 frames a second the same sound and thump leave the scene in the same place (' + [r30, r60, r165].map((r) => r.piece + ' ' + r.since.toFixed(2) + ' s, the lathe at ' + r.phi.toFixed(3)).join('; ') + ')',
+      r30.piece === r60.piece && r165.piece === r60.piece && Math.abs(r30.since - r60.since) < 0.04 && Math.abs(r165.since - r60.since) < 0.04 && Math.abs(r30.phi - r60.phi) < 0.05 && Math.abs(r165.phi - r60.phi) < 0.05 && r30.written === r60.written && r165.written === r60.written,
+      JSON.stringify([r30, r60, r165].map((r) => [r.piece, r.since, r.phi, r.written])));
+
+    // GL resources: switching to the scene and away again frees every texture and buffer it made.
+    const glE = await wide.evaluate((id) => {
+      const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), make = { t: gl.createTexture, b: gl.createBuffer }, free = { t: gl.deleteTexture, b: gl.deleteBuffer };
+      let t = 0, b = 0;
+      gl.createTexture = function () { t++; return make.t.call(gl); }; gl.deleteTexture = function (x) { t--; return free.t.call(gl, x); };
+      gl.createBuffer = function () { b++; return make.b.call(gl); }; gl.deleteBuffer = function (x) { b--; return free.b.call(gl, x); };
+      try { setActiveViz('visualizer'); t = 0; b = 0; setActiveViz(id); for (let i = 0; i < 3; i++) currentViz.draw(performance.now() + 16 * i, 1 / 60); const made = [t, b]; setActiveViz('visualizer'); return { made, left: [t, b] }; }
+      finally { gl.createTexture = make.t; gl.createBuffer = make.b; gl.deleteTexture = free.t; gl.deleteBuffer = free.b; }
+    }, EE_ID);
+    check('Easter Eggs: switching to the scene makes its textures and buffers (' + glE.made.join(' and ') + ') and switching away frees every one (' + glE.left.join(' and ') + ' left)', glE.made[0] >= 4 && glE.made[1] > 10 && glE.left[0] === 0 && glE.left[1] === 0, JSON.stringify(glE));
+
+    // The cost: script time a frame, talking with every setting at its heaviest and through a set piece (the mean and the 99th percentile),
+    // and a frame drawn and finished by the GPU. The better of two passes, figure by figure.
+    const costE = () => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        Object.assign(perViz[id], { eggCount: 100, bunnyChance: 100, patternStyle: 75, revealSensitivity: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), sound = (i) => { const site = Math.floor(i / 18) % 8, run = TimbreEaster.runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } each.sort((x, y) => x - y); return [script / n, whole / n, each[Math.floor(0.99 * n)]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        return { loud, through, reveals: window.__timbre.scene.state.reveals };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, EE_ID);
+    const ca = await costE(), cb = await costE(), eeCost = { loud: ca.loud.map((v, i) => Math.min(v, cb.loud[i])), through: ca.through.map((v, i) => Math.min(v, cb.through[i])), reveals: Math.min(ca.reveals, cb.reveals) };
+    check('Easter Eggs: talking with every setting at its heaviest (ten nest eggs, the bold hare), and through a set piece, draw() averages ' + eeCost.loud[0].toFixed(2) + ' and ' + eeCost.through[0].toFixed(2) + ' ms of script time (under 2), its worst frames through the set piece (the 99th percentile) ' + eeCost.through[2].toFixed(2) + ' ms (under 3), and a frame drawn and finished by the GPU ' + eeCost.loud[1].toFixed(2) + ' and ' + eeCost.through[1].toFixed(2) + ' ms (under 7)',
+      eeCost.reveals === 1 && eeCost.loud[0] < 2 && eeCost.through[0] < 2 && eeCost.through[2] < 3 && eeCost.loud[1] < 7 && eeCost.through[1] < 7, JSON.stringify(eeCost));
+    await pushConfig((c) => { c.activeViz = 'visualizer'; });
+    await wide.waitForTimeout(300);
+    }
+
+    // ── Día de Muertos: a kit scene of a sugar skull iced by the voice, the monarch's visit on a thump ──
+    {   // its own block: the names below are the skull's own
+    // Build the scene afresh, drive the level, the log bands and the mic's peak by hand, and read the canvas and the scene after each step,
+    // as Valentine's block does (a step: level, secs, bands, ticks, peak, peakEvery, idle, off, knobs, watchEdge, gap, wobble, frame, and what
+    // to read: face, boxes, mon). Beside the scene the skull is made again here from the arithmetic alone, frame for frame (the peaks, gaps and
+    // restarts as the scene reports them, the sound as it hears it, the page as it last drew it): model says how far the scene's own is from
+    // it, drawn how far what three.js is handed is from what the skull's arithmetic dressed; finite, that every number sent was a number.
+    // face: the icing's pixels over the face (a box round it, over a grey of 30 and of 217): how many are coloured (saturation 0.3 or more),
+    // how many of those warm (rose, marigold) and cool (turquoise, violet) by hue, their mean colour, and the left and right halves' coloured
+    // pixels. boxes: every frame, the mean relative luminance over the grey of 30 of the eyes, the crown, the tall left candle's flame and the
+    // whole scene, and the eyes' mean of WCAG's red measure. mon: at the step's end, the monarch drawn and then hidden for one frame of no
+    // time: its footprint on the canvas (how wide, and how much of it lies over the backdrop rather than the skull or its crown); and with
+    // bold, of its footprint the near-black pixels (its veins and margin) and the pale ones, of little colour (its white spots, at that size
+    // greyed by the margin round them), as drawn and again with the bold uniform held at 0 for a frame of no time (as the 1920 page draws it).
+    const MD_ID = 'dia-de-muertos-calavera';
+    const mdRun = (steps, { fps = 60, knobs = null, hue = null, gain = null, size = null, on = wide } = {}) => on.evaluate(({ id, steps, fps, knobs, hue, gain, size }) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, cfgIdleAnim, cfgColorHue, cfgGain, placement: Object.assign({}, timbreConfig.placement), micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        if (knobs) Object.assign(perViz[id], knobs);
+        if (hue !== null) cfgColorHue = hue;
+        if (gain !== null) cfgGain = gain;
+        if (size !== null) timbreConfig.placement.size = size;
+        TimbreScene.testLevel = 0;
+        micPeak = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        const K = TimbreMuertos, V = K.VOICES;
+        const knob = (name, otherwise) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
+        const how = { mic: false, idle: false, level: 0, flame: 0, slow: 0, kick: 0, beat: false, beatLevel: 0, bands: new Float64Array(V), treble: 0, pitch: -1, told: false, clear: 0, aspect: K.ASPECTS[0], density: 60, pattern: 50, flicker: 50, drift: 1, sens: 50 };
+        const settings = () => { how.density = K.densityOf(knob('petalDensity', 60)); how.pattern = K.patternOf(knob('patternIntensity', 50)); how.flicker = K.flickerOf(knob('candleFlicker', 50)); how.sens = K.visitOf(knob('visitSensitivity', 50)); how.drift = K.driftOf(knob('cameraDrift', 50)); };
+        settings();
+        // the skull made again: laid for the page the scene was built for, its looks put on the settings, its flames warmed up, dressed once
+        const c3 = document.getElementById('vizCanvas3D'), built = window.__timbre.scene.state;
+        const m = { sk: K.createSkull(K.SEED), sent: K.createSheet(), thumps: 0, jostles: 0 };
+        m.sk.small = built.day.small; K.lay(m.sk); K.snapLooks(m.sk, how); K.warmUp(m.sk); K.dress(m.sent, m.sk);
+        let preScreen = built.screen, preAspect = built.aspect;
+        const gl = c3.getContext('webgl2'), f = new Uint8Array(32), out = [];
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        let now = 100000 + 1000 / 120, last = null, boxes = null;
+        const programsAtStart = TimbreScene.debug().programs;
+        // a box on the canvas round a rectangle at depth z (through the camera as it drew the frame)
+        const boxOf = (live, x0, y0, x1, y1, z) => {
+          const Vw = live.view, Pj = live.proj, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          const pr = (x, y) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+          const a = pr(x0, y0), b = pr(x1, y1);
+          const X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1])));
+          return { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0, buf: new Uint8Array(Math.max(1, (X1 - X0) * (Y1 - Y0) * 4)) };
+        };
+        const lum = (b) => {
+          gl.readPixels(b.x, b.y, b.w, b.h, gl.RGBA, gl.UNSIGNED_BYTE, b.buf);
+          const px = b.buf; let s = 0, red = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            const leave = 30 * (1 - px[i + 3] / 255);
+            const R = LIN[Math.min(255, Math.round(px[i] + leave))], G = LIN[Math.min(255, Math.round(px[i + 1] + leave))], B = LIN[Math.min(255, Math.round(px[i + 2] + leave))];
+            s += 0.2126 * R + 0.7152 * G + 0.0722 * B;
+            const t = R + G + B; if (t > 0 && R / t >= 0.8) red += Math.max(0, R - G - B) * 320;
+          }
+          return [s / (px.length / 4), red / (px.length / 4)];
+        };
+        // the face read over a grey: deeply coloured pixels (their chroma, the most of red, green and blue less the least, 0.35 or more of
+        // the whole: the pastel icing and the ivory sugar under the warm light come to under 0.3), warm (hue under 50 or over 300) and cool
+        // (150 to 290), the halves', and the mean colour of the face's pixels; and, of any colour at all (chroma 0.1 or more), how many are
+        // cool (the cool pair, mixed over the white in linear light under a warm key light, comes out lighter than the warm pair at the same
+        // share: mint and lilac where rose and marigold are deep)
+        const faceOf = (live, grey) => {
+          const b = boxOf(live, -0.5, 0.12, 0.5, 1.2, 0.42); gl.readPixels(b.x, b.y, b.w, b.h, gl.RGBA, gl.UNSIGNED_BYTE, b.buf);
+          const px = b.buf; let col = 0, warm = 0, cool = 0, left = 0, right = 0, n = 0, coolAny = 0, low = 0, high = 0; const mean = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const leave = grey * (1 - px[i + 3] / 255), r = Math.min(255, px[i] + leave) / 255, g = Math.min(255, px[i + 1] + leave) / 255, bl = Math.min(255, px[i + 2] + leave) / 255;
+            if (px[i + 3] < 200) continue;
+            n++; mean[0] += r; mean[1] += g; mean[2] += bl;
+            const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), l = (mx + mn) / 2, d = mx - mn;
+            if (d < 0.1 || l < 0.1 || l > 0.95) continue;
+            let hh = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360;
+            if (hh >= 150 && hh <= 290) coolAny++;
+            if (d < 0.35) continue;
+            col++; if (hh < 50 || hh > 300) warm++; else if (hh >= 150 && hh <= 290) cool++;
+            if (((i / 4) % b.w) < b.w / 2) left++; else right++;
+            if (Math.floor(i / 4 / b.w) < b.h / 2) low++; else high++;   // (row 0 the box's foot: the chin's half and the crown's)
+          }
+          return { col, warm, cool, left, right, low, high, n, coolAny, mean: mean.map((v) => (n ? v / n : 0)) };
+        };
+        for (const st of steps) {
+          micActive = !st.idle && !st.off;
+          cfgIdleAnim = st.off ? false : saved.cfgIdleAnim;
+          if (st.knobs) Object.assign(perViz[id], st.knobs);
+          if (Array.isArray(st.bands)) f.set(st.bands); else f.fill(st.bands || 0);
+          frequencies = slices = f; micBands = TimbreHelix.wide(f);
+          TimbreScene.testLevel = st.ticks ? null : st.level;
+          micPeak = st.peak || 0;
+          if (st.gap) now += st.gap;
+          let stepsTaken = 0, stepsMost = 0, stepsLeast = 99, edgeFrames = 0, frames = 0, msSum = 0, msMost = 0, programsMost = 0, drawnGap = 0, finite = true, leanMost = 0, voicedMost = 0, alphaMost = 0, lightLo = 9, lightHi = 0;
+          const stages = [], eyes = [], crown = [], candle = [], whole = [], red = [];
+          const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
+          const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 0; q < b.length; q += 4) if (b[q + 3] >= 25 || b[q] + b[q + 1] + b[q + 2] >= 36) return true; return false; };
+          const n = st.frame ? 1 : st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
+          for (let i = 0; i < n; i++) {
+            if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = tk.b; }
+            if (st.peakEvery) micPeak = i % st.peakEvery < 2 ? 1 : 0;
+            if (st.peakFrames !== undefined) micPeak = i < st.peakFrames ? (st.peak || 0) : 0;
+            const dt = st.frame || (1 + (st.wobble || 0) * (i % 2 ? 1 : -1)) / fps;
+            now += 1000 * dt;
+            const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
+            msSum += ms; if (ms > msMost) msMost = ms;
+            frames++;
+            const live = window.__timbre.scene.state, day = live.day;
+            if (st.watchEdge) { const top = strip(0, H0 - 3, W0, 3), foot = strip(0, 0, W0, 3), left = strip(0, 0, 3, H0), right = strip(W0 - 3, 0, 3, H0); if (top || foot || left || right) edgeFrames++; }
+            stepsTaken += live.steps; if (live.steps > stepsMost) stepsMost = live.steps; if (live.steps < stepsLeast) stepsLeast = live.steps;
+            programsMost = Math.max(programsMost, TimbreScene.debug().programs);
+            leanMost = Math.max(leanMost, ...live.flameLean); voicedMost = Math.max(voicedMost, live.voiced); alphaMost = Math.max(alphaMost, live.monAlpha);
+            for (let q = 0; q < 2; q++) { lightLo = Math.min(lightLo, day.fLight[q]); lightHi = Math.max(lightHi, day.fLight[q]); }
+            if (stages[stages.length - 1] !== live.stage) stages.push(live.stage);
+            if (st.boxes) {
+              if (!boxes) boxes = { eyes: boxOf(live, -0.45, 0.5, 0.45, 0.92, 0.45), crown: boxOf(live, -0.65, 1.2, 0.65, 1.62, 0), candle: boxOf(live, -0.85, 0.95, -0.58, 1.3, -0.35), whole: boxOf(live, -1.5, -0.05, 1.5, 1.75, 0) };
+              const e = lum(boxes.eyes); eyes.push(e[0]); red.push(e[1]); crown.push(lum(boxes.crown)[0]); candle.push(lum(boxes.candle)[0]); whole.push(lum(boxes.whole)[0]);
+            }
+            // The same frame, from the arithmetic alone: the page as update() saw it, the sound as it heard it (the pitch read here by the
+            // module's own pitchAbove, over the floors the skull made again keeps), the settings, then each peak the machine heard (and a restart
+            // of it) as thump()'s and heedGap()'s, the steps, and the skull dressed.
+            K.fit(m.sk, preScreen > 0 && preScreen < K.SMALL_H ? 1 : 0);
+            for (let b = 0; b < V; b++) how.bands[b] = micActive ? K.loudness(frequencies, b, 1) : 0;
+            how.level = live.level; how.flame = live.flame; how.slow = live.slow; how.kick = live.kick; if (live.beat) { how.beat = true; how.beatLevel = live.level; }
+            const heardNow = micActive ? frequencies : null, gainNow = typeof cfgGain === 'number' ? cfgGain : 1;
+            how.pitch = heardNow ? K.pitchAbove(m.sk, heardNow, gainNow, dt, live.clear) : -1;
+            how.told = !!heardNow && TimbreScene.pitchOf(heardNow, gainNow) >= 0;
+            how.mic = !!micActive; how.idle = !!cfgIdleAnim; how.treble = live.treble; how.clear = live.clear;
+            how.aspect = preAspect > 0 ? preAspect : K.ASPECTS[0]; settings();
+            if (day.restarts > m.sk.restarts) K.heedGap(m.sk, true);
+            if (live.thumps > m.thumps) { m.thumps = live.thumps; K.thump(m.sk, how); }
+            else if (live.jostles > m.jostles) { m.jostles = live.jostles; K.thump(m.sk, how); }
+            if (micActive || cfgIdleAnim) K.advance(m.sk, dt, how);
+            K.dress(m.sent, m.sk);
+            preScreen = live.screen; preAspect = live.aspect;
+            // What three.js is handed: the icing's, the flames', the monarch's and the crown's uniforms as dressed; the petals, the crown, the
+            // sequins, the candles, the flames and the smoke from the sheet's own arrays, as many drawn as the sheet holds.
+            const P = live.parts, U = live.uniforms, sn = live.sent;
+            let g = (P.petals.geometry.attributes.iA.array === sn.pA ? 0 : 1) + (P.ligules.instanceMatrix.array === sn.ligM ? 0 : 1) + (P.flames.geometry.attributes.iFl.array === sn.fl ? 0 : 1) + (P.candles.instanceMatrix.array === sn.candleM ? 0 : 1) + (P.flames.instanceMatrix.array === sn.flameM ? 0 : 1)
+              + Math.abs(P.petals.geometry.instanceCount - Math.max(1, sn.pN)) + Math.abs(P.ligules.count - sn.ligN) + Math.abs(P.leaves.count - sn.leafN) + Math.abs(P.sequins.count - sn.seqN) + Math.abs(P.wisps.geometry.instanceCount - sn.wN)
+              + (P.iceBig.visible === (sn.small === 0) && P.iceSmall.visible === (sn.small === 1) ? 0 : 1);
+            for (let p = 0; p < K.PLACES; p++) { const a = U.uPA.value[p], b = U.uPB.value[p]; g = Math.max(g, Math.abs(a.x - sn.pa[4 * p]), Math.abs(a.y - sn.pa[4 * p + 1]), Math.abs(a.z - sn.pa[4 * p + 2]), Math.abs(a.w - sn.pa[4 * p + 3]), Math.abs(b.x - sn.pb[4 * p]), Math.abs(b.y - sn.pb[4 * p + 1]), Math.abs(b.z - sn.pb[4 * p + 2]), Math.abs(b.w - sn.pb[4 * p + 3])); }
+            for (const [u, key] of [['uSet', 'set'], ['uCasc0', 'casc0'], ['uCasc1', 'casc1'], ['uIdle', 'idle'], ['uSheen', 'sheen'], ['uRest', 'rest'], ['uWetK', 'wetK'], ['uLook', 'look'], ['uBlanco', 'blanco']]) { const v = U[u].value; g = Math.max(g, Math.abs(v.x - sn[key][0]), Math.abs(v.y - sn[key][1]), Math.abs(v.z - sn[key][2]), Math.abs(v.w - sn[key][3])); }
+            for (let q = 0; q < 16; q++) g = Math.max(g, Math.abs(P.monarch.matrix.elements[q] - sn.monM[q]));
+            for (let q = 0; q < 4; q++) { const l = P.lights[q]; g = Math.max(g, Math.abs(l.intensity - sn.cp[4 * q + 3]), Math.abs(l.position.x - sn.cp[4 * q]), Math.abs(l.position.y - sn.cp[4 * q + 1]), Math.abs(l.position.z - sn.cp[4 * q + 2])); }
+            g = Math.max(g, Math.abs(U.uGlowK.value - sn.glowK), Math.abs(U.uRuffle.value - sn.ruffle), Math.abs(U.uT.value - sn.time), Math.abs(U.uMorph.value - sn.morph), Math.abs(U.uFlap.value - sn.flap), Math.abs(U.uAlpha.value - sn.alpha), Math.abs(U.uBold.value - (sn.small === 1 ? 1 : 0)));
+            drawnGap = Math.max(drawnGap, g);
+            for (const key of Object.keys(sn)) { const a = sn[key]; if (ArrayBuffer.isView(a)) { for (let q = 0; q < a.length; q++) if (!Number.isFinite(a[q])) { finite = false; break; } } else if (typeof a === 'number' && !Number.isFinite(a)) finite = false; }
+          }
+          const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          const s = window.__timbre.scene, state = s.state;
+          let solid = 0, edge = 0, sx = 0, firstX = w, lit = 0;
+          const rgb = [0, 0, 0];
+          for (let i = 0; i < px.length; i += 4) {
+            const x = (i / 4) % w, y = Math.floor(i / 4 / w), a = px[i + 3], sum = px[i] + px[i + 1] + px[i + 2];
+            if (a >= 250) { solid++; sx += x; }
+            if ((x < 3 || y < 3 || x >= w - 3 || y >= h - 3) && (a >= 25 || sum >= 36)) edge++;
+            if (sum >= 24 || a >= 25) { lit++; if (x < firstX) firstX = x; }
+            rgb[0] += px[i]; rgb[1] += px[i + 1]; rgb[2] += px[i + 2];
+          }
+          const face = st.face ? { dark: faceOf(state, 30), light: faceOf(state, 217) } : null;
+          // the monarch's footprint: the frame drawn again with no time passing and the monarch hidden
+          let mon = null;
+          if (st.mon) {
+            const P = state.parts; micPeak = 0;
+            P.monarch.visible = false; currentViz.draw(now, 0); const hid = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, hid); P.monarch.visible = true;
+            let n0 = 0, over = 0, x0 = w, x1 = -1, y1 = -1, dE = 0;
+            for (let i = 0; i < px.length; i += 4) { const d = Math.abs(px[i] - hid[i]) + Math.abs(px[i + 1] - hid[i + 1]) + Math.abs(px[i + 2] - hid[i + 2]) + Math.abs(px[i + 3] - hid[i + 3]); if (d < 30) continue; n0++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); if (hid[i + 3] < 25) over++; dE += d; }
+            mon = { pixels: n0, wide: x1 - x0 + 1, over: n0 ? over / n0 : 0, top: y1 / h, contrast: n0 ? dE / n0 : 0 };
+            if (st.bold) {
+              const inks = (a) => { let dark = 0, white = 0, n = 0; for (let i = 0; i < a.length; i += 4) { if (Math.abs(a[i] - hid[i]) + Math.abs(a[i + 1] - hid[i + 1]) + Math.abs(a[i + 2] - hid[i + 2]) + Math.abs(a[i + 3] - hid[i + 3]) < 30 || a[i + 3] < 200) continue; n++;
+                const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx < 64) dark++; else if (mx - mn <= 0.35 * mx) white++; } return { n, dark, white }; };
+              const Ub = state.uniforms.uBold, kept = Object.getOwnPropertyDescriptor(Ub, 'value'), plain = new Uint8Array(w * h * 4);
+              Object.defineProperty(Ub, 'value', { configurable: true, enumerable: true, get: () => 0, set: () => {} });
+              try { currentViz.draw(now, 0); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, plain); } finally { Object.defineProperty(Ub, 'value', kept); }
+              mon.bold = { drawn: inks(px), plain: inks(plain), uBold: kept.value };
+            }
+          }
+          const diff = { n: 0, max: 0 };
+          if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
+          last = px;
+          const model = { gapSent: 0, gapState: 0, at: '' };
+          const sent = state.sent, day = state.day;
+          for (const key of Object.keys(m.sent)) { const a = m.sent[key], b = sent[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) { const g2 = Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1; if (g2 > model.gapSent) { model.gapSent = g2; model.at = 'sent.' + key; } } } else if (typeof a === 'number' && a !== b) { const g2 = Number.isFinite(a - b) ? Math.abs(a - b) : 1; if (g2 > model.gapSent) { model.gapSent = g2; model.at = 'sent.' + key; } } }
+          for (const key of Object.keys(m.sk)) { const a = m.sk[key], b = day[key]; if (ArrayBuffer.isView(a)) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) { const g2 = Number.isFinite(a[i] - b[i]) ? Math.abs(a[i] - b[i]) : 1; if (g2 > model.gapState) { model.gapState = g2; model.at += ' sk.' + key; } } } else if ((typeof a === 'number' || typeof a === 'boolean') && a !== b) { const g2 = Number.isFinite(a - b) ? Math.abs(a - b) : 1; if (g2 > model.gapState) { model.gapState = g2; model.at += ' sk.' + key; } } }
+          const plain = Object.assign({}, state);
+          delete plain.view; delete plain.proj; delete plain.tired; delete plain.rows;
+          const F = K.frameFor(day.small);
+          out.push({ state: plain, model, drawnGap, finite, rgb, solid, edge, lit, edgeFrames, diff, frames, stepsTaken, stepsMost, stepsLeast, stages: stages.join(), leanMost, voicedMost, alphaMost, lightLo, lightHi, face, mon,
+            boxes: st.boxes ? { eyes, crown, candle, whole, red } : null,
+            msMean: msSum / Math.max(1, frames), msMost, programsAtStart, programsMost, programs: TimbreScene.debug().programs,
+            cornerAlpha: px[3], canvas: [w, h], kitCam: s.camera, centroidX: solid ? sx / solid : 0, firstX, center: K.FRAME.center.slice(), fit: TimbreScene.fitDistance(F.width, F.height, K.FOV, w / h), pitch: K.PITCH,
+            restUntil: day.restUntil, dropped: day.dropped, pathLaid: day.pathLaid, pathN: day.slN, ligN: sent.ligN, mon2: [day.mAlpha, day.mPhase, day.headPick] });
+        }
+        return out;
+      } finally {
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; cfgIdleAnim = saved.cfgIdleAnim; cfgColorHue = saved.cfgColorHue; cfgGain = saved.cfgGain;
+        Object.assign(timbreConfig.placement, saved.placement);
+        if (saved.micPeak !== undefined) micPeak = saved.micPeak;
+        Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, { id: MD_ID, steps, fps, knobs, hue, gain, size });
+
+    const remade = (r) => r.model.gapSent === 0 && r.model.gapState === 0 && r.drawnGap === 0 && r.finite;
+    const same = (r) => r.diff.n <= 64 && r.diff.max <= 1;
+    const still = { knobs: { cameraDrift: 0 }, gain: 1 };
+    const thumpS = { level: 0, secs: 0.05, peak: 1 }, hush = (secs, extra) => Object.assign({ secs, level: 0 }, extra || {});
+    const musicBands = Array.from({ length: 32 }, (_, k) => Math.max(0, 230 - 6 * k));
+    // talking: a syllable each 0.3 s, its loudest run moving along the eight from one syllable to the next
+    const talkingS = (secs, extra) => { const o = []; let n = 0; for (let t = 0; t < secs - 1e-9; t += 0.3, n++) { const lead = (n * 3) % 8, run = [2 + 3 * lead, 5 + 3 * lead], bands = Array.from({ length: 32 }, (_, k) => (k >= run[0] && k < run[1] ? 200 : k >= 2 && k < 26 ? 90 : 20)); o.push(Object.assign({ level: 0.75, bands, secs: 0.2 }, extra || {}), Object.assign({ level: 0.05, bands: 20, secs: 0.1 }, extra || {})); } return o; };
+    const sum = (a) => a.reduce((x, v) => x + v, 0), mean = (a) => (a.length ? sum(a) / a.length : NaN);
+    const watch = (st) => Object.assign({ watchEdge: true }, st);
+    const stagesOf = (r) => r.map((x) => x.stages).join().split(',').filter((v, i, a) => v !== a[i - 1]).join();
+    const pulsesOf = (series, h) => { const at = []; let lo = series[0], hi = -Infinity, hiAt = -1, rising = true; for (let i = 0; i < series.length; i++) { const v = series[i]; if (rising) { if (v > hi) { hi = v; hiAt = i; } if (hi - lo >= h && hi - v >= h) { at.push(hiAt); rising = false; lo = v; } if (v < lo && hi - lo < h) { lo = v; hi = v; hiAt = i; } } else { if (v < lo) lo = v; if (v - lo >= h) { rising = true; hi = v; hiAt = i; } } } return at; };
+    const mostInASecond = (at) => { let most = 0; for (let i = 0; i < at.length; i++) { let n = 0; for (let j = i; j < at.length && at[j] - at[i] < 60; j++) n++; most = Math.max(most, n); } return most; };
+    const visitSteps = 'none,draught,birth,flight,welcome,hold,clearing,none';
+    const dE = (a, b) => { const lab = (c) => { const lin = c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); const X = (0.4124 * lin[0] + 0.3576 * lin[1] + 0.1805 * lin[2]) / 0.95047, Y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], Z = (0.0193 * lin[0] + 0.1192 * lin[1] + 0.9505 * lin[2]) / 1.08883; const ff = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * ff(Y) - 16, 500 * (ff(X) - ff(Y)), 200 * (ff(Y) - ff(Z))]; }; const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+
+    // (its programs made once on this page before it is pushed, so that the push's wait is not spent making them: the first frame of a scene
+    // on a busy machine can take seconds, and the push waits 5 s for the page to say it switched; they are made again when it is built anew)
+    await wide.evaluate((id) => { setActiveViz('visualizer'); setActiveViz(id); currentViz.draw(performance.now(), 1 / 60); setActiveViz('visualizer'); }, MD_ID);
+    await activate(MD_ID);
+    const mdState = await sceneState();
+    const quietM = await mdRun([hush(1), hush(0.5, { face: true })], still), qm = quietM[1], qms = qm.state;
+    const camGapM = Math.abs(Math.hypot(qm.kitCam[0] - qm.center[0], qm.kitCam[1] - qm.center[1], qm.kitCam[2] - qm.center[2]) - qm.fit), camPitchM = Math.atan2(qm.kitCam[1] - qm.center[1], Math.hypot(qm.kitCam[0] - qm.center[0], qm.kitCam[2] - qm.center[2])) * 180 / Math.PI;
+    check('Día de Muertos is a kit scene: a sugar skull on a bed of ' + qms.shownBed + ' marigold petals between four candles, crowned with ' + qms.drawn.ligules + ' ligules of marigold, drawn in the middle of the canvas and nothing at its edges; seen from as far as the frame asks, looking ' + qm.pitch + ' degrees down; every part drawn from the first frame (the monarch too, dissolved: its program made then); the skull made again from the arithmetic alone is the scene\'s to the last digit',
+      !!mdState && mdState.active === true && mdState.targetSize[0] === 1728 && qm.cornerAlpha === 0 && qm.edge === 0 && qm.lit > 60000 && camGapM < 1e-3 && Math.abs(camPitchM - qm.pitch) < 1e-6
+      && quietM[0].programsAtStart < quietM[0].programs && qm.programsMost === quietM[0].programs && qms.shownBed === 2100 && qms.drawn.ice === 'big' && qms.drawn.sequins === 24 && qms.small === 0 && qms.rehearsed === 1
+      && qms.phase === 'whole' && qms.live === true && qms.stage === 'none' && quietM.every(remade),
+      JSON.stringify({ size: mdState && mdState.targetSize, lit: qm.lit, corner: qm.cornerAlpha, edge: qm.edge, cam: qm.kitCam, camGapM, camPitchM, programs: [quietM[0].programsAtStart, quietM[0].programs, qm.programsMost], drawn: qms.drawn, model: quietM.map((r) => [r.model, r.drawnGap, r.finite]) }));
+
+    // Talking re-pipes the icing in colour; silence lets it dry back to pastel.
+    const talkM = await mdRun([hush(0.5), ...talkingS(6), hush(0.05, { face: true })], still), talkMEnd = talkM[talkM.length - 1];
+    const silentM = await mdRun([hush(0.5), ...talkingS(3), hush(8), hush(0.5, { face: true })], still), silentMEnd = silentM[silentM.length - 1];
+    // (the face's deep colour beyond what silence shows: the foil eyes, the border and the sequins are deep colour always)
+    check('talking re-pipes the icing in colour (' + Math.max(...talkM.map((r) => r.voicedMost)) + ' of the 16 places at once at the most; ' + (talkMEnd.face.dark.col - qm.face.dark.col) + ' more pixels of deep colour on the face as it stops than in silence, ' + qm.face.dark.col + ' there); eight seconds of silence after it dry it back to pastel (' + (silentMEnd.face.dark.col - qm.face.dark.col) + ')',
+      Math.max(...talkM.map((r) => r.voicedMost)) >= 4 && talkMEnd.face.dark.col - qm.face.dark.col >= 0.1 * qm.face.dark.col && Math.abs(silentMEnd.face.dark.col - qm.face.dark.col) <= 0.02 * qm.face.dark.col && silentMEnd.state.voiced === 0 && talkM.every(remade) && silentM.every(remade) && talkMEnd.edge === 0,
+      JSON.stringify({ voiced: talkM.map((r) => r.voicedMost), col: [qm.face.dark.col, talkMEnd.face.dark.col, silentMEnd.face.dark.col] }));
+
+    // Three sounds recorded through the real analysis (tools/input-replay.mjs: speech at 150 Hz and at 220 Hz, and music), five passes of each
+    // six-second recording, the face read at the end of every second: the 150 Hz voice ices warm, the 220 Hz voice cool; music both halves
+    // alike; Gain changes how much, not the temperature.
+    let tracksM = null;
+    {
+      const { SECONDS, signalInit, recordInPage } = await import('./tools/input-replay.mjs');
+      const deadPort = await new Promise((done, fail) => { const sv = createNetServer(); sv.once('error', fail); sv.listen(0, '127.0.0.1', () => { const port = sv.address().port; sv.close(() => done(port)); }); });
+      const vctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const record = async (signal) => { const pg = await vctx.newPage(); await pg.addInitScript(signalInit, { signal, seconds: SECONDS }); await pg.goto(`${BASE}/timbre-overlay/mic-visualizers-1920x1080.html?sbport=${deadPort}`, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__input.sampler && window.__input.ctx, null, { timeout: 8000 }); const tr = await pg.evaluate(recordInPage, {}); await pg.close(); return tr.ticks.map(({ f, b }) => ({ f, b })); };
+      tracksM = { speech: await record('speech'), speech220: await record('speech220'), music: await record('music') };
+      await vctx.close();
+      await wide.bringToFront();
+      const perSecond = Math.round(tracksM.speech.length / SECONDS);
+      const listen = async (ticks, gain = 1, on = wide) => {
+        const seq = [hush(0.5, { face: true })];
+        for (let p = 0; p < 4; p++) for (let k = 0; k < ticks.length; k += perSecond) seq.push({ ticks: ticks.slice(k, k + perSecond), face: true });
+        const r = await mdRun(seq, Object.assign({}, still, { gain, on }));
+        // the deep colour beyond the silence the run began in, from the second pass (the voice come in)
+        const base = r[0].face.dark, after = r.slice(1 + SECONDS).map((x) => x.face.dark), over = (x, k) => Math.max(0, x[k] - base[k]);
+        const warm = sum(after.map((x) => over(x, 'warm'))), cool = sum(after.map((x) => over(x, 'cool'))), left = sum(after.map((x) => over(x, 'left'))), right = sum(after.map((x) => over(x, 'right')));
+        const s12 = r[2 * SECONDS].face.dark;
+        return { warm: warm / Math.max(1, warm + cool), coolAny: mean(after.map((x) => x.coolAny)) / Math.max(1, base.coolAny), warmRise: warm / Math.max(1, base.warm), col: mean(after.map((x) => x.col - base.col)), lr: Math.min(left, right) / Math.max(1, Math.max(left, right)), at12: over(s12, 'warm') / Math.max(1, over(s12, 'warm') + over(s12, 'cool')), base: base.col, pitch: r[r.length - 1].state.pitchHeld, ok: r.every(remade), edge: r.every((x) => x.edge === 0) };
+      };
+      const heardM = {};
+      for (const name of Object.keys(tracksM)) heardM[name] = await listen(tracksM[name]);
+      const sp = heardM.speech, hi = heardM.speech220, mu = heardM.music, f2 = (v) => v.toFixed(2), w12 = (x) => x.at12;
+      check('the pitch is the icing\'s temperature: of the face\'s deep colour beyond silence\'s, warm (rose, marigold) against cool (turquoise, violet), the share warm is ' + f2(sp.warm) + ' under the recorded 150 Hz voice and ' + f2(hi.warm) + ' under the 220 Hz voice through eighteen seconds of each (' + f2(w12(sp)) + ' and ' + f2(w12(hi)) + ' in one still of each, 12 s in; the pitch held ' + f2(sp.pitch) + ' and ' + f2(hi.pitch) + ')',
+        sp.warm - hi.warm >= 0.3 && w12(sp) - w12(hi) >= 0.25 && sp.ok && hi.ok && sp.edge && hi.edge, JSON.stringify({ speech: sp, speech220: hi }));
+      check('music ices both halves of the face alike: through eighteen seconds of the recorded music the left and right halves\' deep colour beyond silence\'s comes to ' + f2(mu.lr) + ' of each other (' + mu.col.toFixed(0) + ' pixels more on the mean), all four colours answering: the warm pair deep, the cool pair lighter (its pixels of any colour ' + mu.coolAny.toFixed(1) + ' times silence\'s; the 220 Hz voice\'s ' + hi.coolAny.toFixed(1) + ', the 150 Hz voice\'s ' + sp.coolAny.toFixed(1) + ')',
+        mu.lr >= 0.6 && mu.coolAny >= 3 && mu.coolAny >= 3 * sp.coolAny && mu.col > 0.05 * mu.base && mu.ok && mu.edge, JSON.stringify(mu));
+      const halfM = await listen(tracksM.speech, 0.5), twiceM = await listen(tracksM.speech, 2);
+      check('Gain changes how much of the face the recorded 150 Hz voice re-pipes, not its temperature: ' + [halfM, sp, twiceM].map((x) => x.col.toFixed(0)).join(', ') + ' pixels of deep colour beyond silence\'s on the mean at Gain 50%, 100% and 200%, the share warm ' + [halfM, sp, twiceM].map((x) => f2(x.warm)).join(', '),
+        halfM.col < twiceM.col && [halfM, twiceM].every((x) => Math.abs(x.warm - sp.warm) < 0.15 && x.ok), JSON.stringify({ half: halfM, twice: twiceM }));
+      const smallSp = await listen(tracksM.speech, 1, page), smallHi = await listen(tracksM.speech220, 1, page);
+      check('on the small page the two voices differ too, warm against cool over the whole skull: ' + f2(smallSp.warm) + ' and ' + f2(smallHi.warm) + ' of the deep colour beyond silence\'s warm',
+        smallSp.warm - smallHi.warm >= 0.25 && smallSp.ok && smallHi.ok && smallSp.edge && smallHi.edge, JSON.stringify({ speech: smallSp, speech220: smallHi }));
+      // The welcome is all four colours at full whatever the pitch: a knock after three seconds of the recorded 150 Hz voice, and one after
+      // the 220 Hz voice, hold the face alike at 4.8 s, the cool pair deep in both.
+      const welcomeAfter = async (ticks) => { const r = await mdRun([hush(0.5), { ticks: ticks.slice(0, 3 * perSecond) }, thumpS, hush(4.75, { face: true })], still); return { face: r[r.length - 1].face.dark, stage: r[r.length - 1].state.stage, ok: r.every(remade) }; };
+      const welLow = await welcomeAfter(tracksM.speech), welHigh = await welcomeAfter(tracksM.speech220);
+      check('the welcome is all four colours at full whatever the pitch: at 4.8 s into a visit after the recorded 150 Hz voice the face has ' + welLow.face.col + ' pixels of deep colour (' + welLow.face.cool + ' of them cool), after the 220 Hz voice ' + welHigh.face.col + ' (' + welHigh.face.cool + ' cool)',
+        Math.abs(welLow.face.col - welHigh.face.col) <= 0.1 * Math.max(welLow.face.col, welHigh.face.col) && Math.min(welLow.face.col, welHigh.face.col) >= 1.5 * qm.face.dark.col && [welLow, welHigh].every((w) => w.face.cool >= 0.08 * w.face.col && w.stage === 'hold' && w.ok),
+        JSON.stringify({ low: welLow, high: welHigh }));
+      await wide.bringToFront();
+    }
+
+    // The visit: through the real shatter machine, inside the picture, no part made at the knock: the draught and the path, the monarch's
+    // birth, flight and landing, the welcome and the 2 s hold, the leave-taking and the clearing, the voice answered again.
+    const visitM = await mdRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(0.35)), watch(hush(0.4)), watch(hush(1)), watch(hush(1.4)), watch(hush(1.6, { face: true, mon: true })), watch(hush(0.9, { face: true })), watch(hush(1.3, { face: true }))], still);
+    const visitM2 = await mdRun([hush(1), ...talkingS(1.2), thumpS, watch(hush(4.75)), watch(hush(1.15)), watch(hush(2.5)), watch(hush(1.5)), ...talkingS(3).map(watch)], still);
+    const at04 = visitM[visitM.length - 7], at48 = visitM[visitM.length - 3], at57 = visitM[visitM.length - 2], at70 = visitM[visitM.length - 1], visitEnd = visitM2[visitM2.length - 1];
+    check('a knock is the monarch\'s visit (' + stagesOf(visitM2) + '): the path ' + at04.pathLaid + ' of its ' + at04.pathN + ' petals laid 0.4 s after it, at 4.8 s the whole skull glossy and jewel-coloured (' + at48.face.dark.col + ' coloured pixels on the face, against ' + qm.face.dark.col + ' in silence) with the monarch on the crown (' + at48.mon.wide + ' px across); then it leaves, the icing dries from the chin up and the voice is answered again; all inside the picture, no part made at the knock',
+      stagesOf(visitM2) === visitSteps && visitEnd.state.visits === 1 && visitEnd.state.resumes === 1 && visitEnd.state.phase === 'pieces' && at04.pathLaid >= 0.3 * at04.pathN && at04.pathLaid <= 0.65 * at04.pathN
+      && at48.face.dark.col >= 1.5 * qm.face.dark.col && at48.mon.pixels > 200 && at48.state.monPhase === 5 && visitM.concat(visitM2).every((r) => r.edge === 0 && r.edgeFrames === 0) && visitM.slice(1).concat(visitM2.slice(1)).every((r) => r.programsMost === visitM[0].programs)
+      && Math.max(...visitM2.slice(-6).map((r) => r.voicedMost)) > 0,
+      JSON.stringify({ stages: stagesOf(visitM2), path: [at04.pathLaid, at04.pathN], col: at48.face.dark.col, mon: at48.mon, edge: visitM2.map((r) => r.edgeFrames), programs: visitM2.map((r) => r.programsMost) }));
+    // Ruling 2's hold and the clearing's way, on the canvas: at 5.7 s the face as glossy and jewel-coloured as at 4.8 s; at 7.0 s, the
+    // clearing under way from the chin up, the face's lower half back near silence's deep colour and its upper half still held.
+    check('the skull is held in colour for the whole of ruling 2\'s 2 s (' + at57.face.dark.col + ' pixels of deep colour on the face at 5.7 s, ' + at48.face.dark.col + ' at 4.8 s), then dries from the chin up: at 7.0 s the face\'s lower half has ' + at70.face.dark.low + ' (silence ' + qm.face.dark.low + '), its upper half ' + at70.face.dark.high + ' (held ' + at48.face.dark.high + ', silence ' + qm.face.dark.high + ')',
+      at57.face.dark.col >= 0.9 * at48.face.dark.col && at70.face.dark.low <= 1.25 * qm.face.dark.low && at70.face.dark.high >= 0.85 * at48.face.dark.high && at48.face.dark.high >= 1.5 * qm.face.dark.high && at57.state.stage === 'hold' && at70.state.stage === 'clearing',
+      JSON.stringify({ at48: at48.face.dark, at57: at57.face.dark, at70: at70.face.dark, silence: qm.face.dark }));
+    check('what is drawn is what the arithmetic says, every frame through the visit: the skull made again from the sound alone is the scene\'s to the last digit, the icing\'s, the flames\' and the monarch\'s uniforms as dressed, the petals, the crown, the sequins, the candles and the smoke drawn from the sheet\'s own arrays, and every number sent a number',
+      visitM.every(remade) && visitM2.every(remade), JSON.stringify(visitM.concat(visitM2).map((r) => [r.model, r.drawnGap, r.finite])));
+    // the skull over a light backdrop: its shaded side and its border solid against grey 217, talking and held at 4.8 s; blanco too
+    const blancoM = await mdRun([hush(0.5), ...talkingS(3), hush(0.05, { face: true })], { knobs: { cameraDrift: 0, patternIntensity: 0 }, gain: 1 });
+    const lightOf = (fc) => dE(fc.light.mean, [217 / 255, 217 / 255, 217 / 255]);
+    check('over a light grey (217) the skull stands out by its solids: the face\'s mean colour ' + lightOf(talkMEnd.face).toFixed(1) + ' (CIE76) from the grey talking, ' + lightOf(at48.face).toFixed(1) + ' held in colour at 4.8 s, ' + lightOf(blancoM[blancoM.length - 1].face).toFixed(1) + ' at Pattern intensity 0 (blanco); over a dark grey (30) ' + dE(talkMEnd.face.dark.mean, [30 / 255, 30 / 255, 30 / 255]).toFixed(1),
+      lightOf(talkMEnd.face) >= 10 && lightOf(at48.face) >= 10 && lightOf(blancoM[blancoM.length - 1].face) >= 8 && dE(talkMEnd.face.dark.mean, [30 / 255, 30 / 255, 30 / 255]) >= 40 && blancoM.every(remade),
+      JSON.stringify({ talk: talkMEnd.face.light.mean, held: at48.face.light.mean, blanco: blancoM[blancoM.length - 1].face.light.mean }));
+
+    // The light pulses at most twice in any second, read from every rendered frame over a dark grey: the eyes (their foil and the sequins
+    // round them), the crown, the tall left candle's flame and the whole scene; a pulse counted at a rise and fall of 0.01 (a tenth of
+    // WCAG's step for a flash); WCAG's general flashes (0.1 each way) and red flashes (20 of its red measure each way) counted too. With
+    // Candle flicker and Pattern intensity at 100.
+    const loudest = { knobs: { cameraDrift: 0, candleFlicker: 100, patternIntensity: 100 }, gain: 1 };
+    const flashRunsM = {
+      quiet: [hush(0.5), hush(6, { boxes: true })],
+      loud: [hush(0.5), ...talkingS(8, { boxes: true, level: 0.95 })],
+      talk: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksM.speech, boxes: true }))],
+      music: [hush(0.5), ...Array.from({ length: 2 }, () => ({ ticks: tracksM.music, boxes: true }))],
+      visit: [hush(0.5), { ticks: tracksM.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), hush(9.5, { boxes: true })],
+      visitPeaks: [hush(0.5), { ticks: tracksM.speech.slice(0, 90), boxes: true }, Object.assign({ boxes: true }, thumpS), { level: 0.5, bands: 120, secs: 11, peakEvery: 50, boxes: true }],
+      idle: [{ level: 0.3, idle: true, secs: 0.5 }, { level: 0.3, idle: true, secs: 9, boxes: true }],
+    };
+    const flashM = {};
+    for (const [name, seq] of Object.entries(flashRunsM)) {
+      const r = await mdRun(seq, loudest), joined = (key) => [].concat(...r.filter((x) => x.boxes).map((x) => x.boxes[key]));
+      const count = (s, h) => mostInASecond(pulsesOf(s, h)), regions = ['eyes', 'crown', 'candle', 'whole'];
+      flashM[name] = { frames: joined('whole').length, by: regions.map((k) => count(joined(k), 0.01)), wcag: Math.max(...regions.map((k) => count(joined(k), 0.1))), red: count(joined('red'), 20), ok: r.every(remade), stages: stagesOf(r) };
+    }
+    check('the light pulses at most twice in any second, read from every rendered frame (the eyes, the crown, the tall left candle and the whole scene, over a dark grey, at Candle flicker and Pattern intensity 100): ' + Object.entries(flashM).map(([k, v]) => k + ' ' + v.by.join('/')).join('; ') + '; WCAG\'s general flashes at most ' + Math.max(...Object.values(flashM).map((v) => v.wcag)) + ' and its red flashes at most ' + Math.max(...Object.values(flashM).map((v) => v.red)) + ' in any second',
+      Object.values(flashM).every((v) => v.by.every((c) => c <= 2) && v.wcag <= 1 && v.red <= 2 && v.ok) && flashM.visit.stages.includes('hold') && flashM.visitPeaks.stages.includes('hold'), JSON.stringify(flashM));
+
+    // The settings, each from end to end.
+    const settingM = async (key, v, seq) => { const r = await mdRun(seq || [hush(0.5), ...talkingS(6), hush(0.05, { face: true })], { knobs: { cameraDrift: 0, [key]: v }, gain: 1 }); const end = r[r.length - 1]; return { shown: end.state.shownBed, ligules: end.ligN, col: end.face && end.face.dark.col, lean: Math.max(...r.map((x) => x.leanMost)), lightLo: Math.min(...r.map((x) => x.lightLo)), lightHi: Math.max(...r.map((x) => x.lightHi)), wisps: end.state.wisps, lit: end.lit, looks: end.state.looks, ok: r.every(remade) }; };
+    const pd = [await settingM('petalDensity', 0), await settingM('petalDensity', 50), await settingM('petalDensity', 100)];
+    check('Petal density is how many marigolds and petals there are: ' + pd.map((r) => r.shown + ' petals in the bed and ' + r.ligules + ' ligules in the crown').join(', ') + ' at 0, 50 and 100 (' + pd.map((r) => r.lit).join(', ') + ' pixels lit)',
+      pd[0].shown === 150 && pd[1].shown === 1800 && pd[2].shown === 3500 && pd[0].ligules < pd[1].ligules && pd[1].ligules < pd[2].ligules && pd[0].lit < pd[2].lit && pd.every((r) => r.ok), JSON.stringify(pd));
+    const pi = [await settingM('patternIntensity', 0), await settingM('patternIntensity', 50), await settingM('patternIntensity', 100)];
+    check('Pattern intensity is how much colour the icing carries: ' + pi.map((r) => r.col).join(', ') + ' coloured pixels on the face talking at 0 (blanco: the colour left in the foil, the sequins and the border), 50 and 100',
+      pi[0].col < pi[1].col && pi[1].col < pi[2].col && pi.every((r) => r.ok), JSON.stringify(pi));
+    const cf = [await settingM('candleFlicker', 0), await settingM('candleFlicker', 50), await settingM('candleFlicker', 100)];
+    check('Candle flicker is how far the voice\'s breath reaches the flames, never how bright they are: talking leans them ' + cf.map((r) => (r.lean * 180 / Math.PI).toFixed(1)).join(', ') + ' degrees at the most at 0, 50 and 100 (40 at most), their light ' + cf.map((r) => r.lightLo.toFixed(3) + ' to ' + r.lightHi.toFixed(3)).join(', ') + ' (within 8% of rest at each); smoke only at 100 (' + cf.map((r) => r.wisps).join(', ') + ' wisps)',
+      cf[0].lean < 0.09 && cf[1].lean > 0.26 && cf[2].lean > cf[1].lean && cf[2].lean <= 40 * Math.PI / 180 + 1e-9 && cf.every((r) => r.lightLo >= 0.92 && r.lightHi <= 1.08 && r.ok) && cf[0].wisps === 0 && cf[1].wisps === 0 && cf[2].wisps > 0, JSON.stringify(cf));
+    const driftM = [];
+    for (const d of [0, 50, 100]) driftM.push((await mdRun([hush(2)], { knobs: { cameraDrift: d }, gain: 1 }))[0]);
+    check('Camera drift drifts the camera: not at all at 0, twice as far at 100 as at 50, the kit\'s camera swung round the frame\'s middle as far as the drift says', driftM[0].state.orbit === 0 && Math.abs(driftM[1].state.orbit) > 1e-3 && Math.abs(driftM[2].state.orbit - 2 * driftM[1].state.orbit) < 1e-9 && driftM.every(remade)
+      && driftM.every((r) => Math.abs(Math.atan2(r.kitCam[0] - r.center[0], r.kitCam[2] - r.center[2]) - r.state.orbit) < 1e-9), JSON.stringify(driftM.map((r) => [r.state.orbit, r.kitCam])));
+    const [, neverM] = await mdRun([hush(0.6), thumpS, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 0 }, gain: 1 });
+    const [, softM] = await mdRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 100 }, gain: 1 });
+    const [, soft50M] = await mdRun([hush(0.6), { level: 0, secs: 0.05, peak: 0.6 }, hush(0.3)], { knobs: { cameraDrift: 0, visitSensitivity: 50 }, gain: 1 });
+    check('Visit sensitivity 0 never brings the monarch, even at a full knock; at 100 a peak of 0.6 brings it, which at 50 is not heard', neverM.state.thumps === 0 && neverM.state.stage === 'none' && softM.state.thumps === 1 && softM.state.stage === 'draught' && soft50M.state.thumps === 0 && [neverM, softM, soft50M].every(remade),
+      JSON.stringify({ never: neverM.state.thumps, soft: [softM.state.thumps, softM.state.stage], soft50: soft50M.state.thumps }));
+    const [, movedM] = await mdRun([hush(1), Object.assign({ knobs: { petalDensity: 100, patternIntensity: 100, candleFlicker: 0, cameraDrift: 100 } }, hush(1 / 60))], still);
+    const k6M = 1 - Math.exp(-6 / 60), kdM = 1 - Math.exp(-0.3 / 60), kgM = 1 - Math.exp(-4 / 60), wantM = [60 + 40 * kgM, 50 + 50 * k6M, 50 - 50 * k6M, 2 * kdM];   // (from 60, 50, 50 and 0)
+    check('the settings moved in one go are followed: the heads and petals grow toward Petal density at 4 a second, Pattern intensity and Candle flicker at 6 a second, Camera drift at 0.3 (so the camera never lurches)', wantM.every((v, i) => Math.abs(movedM.state.looks[i] - v) < 1e-9) && remade(movedM), JSON.stringify({ looks: movedM.state.looks, want: wantM }));
+    // Every peak the machine hears reaches the skull: thumps each 3.5 s for 42 s, every one heard; the first brings the monarch, those while the
+    // visit is on or in its rest are accents (each 1.5 s apart at the least, six at most), the first after the rest the next visit.
+    const beatM = [hush(0.6)]; for (let n = 0; n < 12; n++) beatM.push(thumpS, hush(3.45));
+    const beatMR = await mdRun(beatM, still), beatMEnd = beatMR[beatMR.length - 1];
+    check('every peak the machine hears reaches the skull: twelve knocks 3.5 s apart are all heard (' + beatMEnd.state.thumpsHeard + '), the first brings the monarch, those while the visit is on or in its rest are accents (' + beatMEnd.state.accents + ', ' + beatMEnd.state.accentsHeld + ' held back), the first after the rest the next visit (' + beatMEnd.state.visits + ' visits)',
+      beatMEnd.state.thumpsHeard === 12 && beatMEnd.state.visits === 2 && beatMEnd.state.accents === 10 && beatMEnd.state.phase === 'pieces' && beatMR.every(remade), JSON.stringify({ heard: beatMEnd.state.thumpsHeard, visits: beatMEnd.state.visits, accents: beatMEnd.state.accents, held: beatMEnd.state.accentsHeld }));
+    const paletteM = [...talkingS(1.2), thumpS, hush(4.5)];
+    const lastOfM = (r) => r[r.length - 1], hue0M = lastOfM(await mdRun(paletteM, Object.assign({ hue: 0 }, still))), hue3M = lastOfM(await mdRun(paletteM, Object.assign({ hue: 3 }, still)));
+    const litGapM = Math.abs(hue0M.lit - hue3M.lit), rgbGapM = [0, 1, 2].map((c) => Math.abs(hue0M.rgb[c] - hue3M.rgb[c]));
+    check('the palette does not recolour it: under Colour hue 0 and 3, with the skull held in colour, the picture is the same: ' + litGapM + ' pixels lit differ (10 at most) and its red, green and blue summed over the canvas by ' + rgbGapM.join(', ') + ' (100 at most)',
+      hue0M.state.stage === 'hold' && litGapM <= 10 && rgbGapM.every((g) => g <= 100) && remade(hue0M) && remade(hue3M), JSON.stringify({ lit: [hue0M.lit, hue3M.lit], rgb: [hue0M.rgb, hue3M.rgb] }));
+
+    // The mic off; nothing live; the mic off midway through the visit; frame rates; the page stopping.
+    const idleM = await mdRun([{ level: 0.3, idle: true, secs: 7, face: true }, { level: 0.3, idle: true, secs: 2.8, face: true }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
+    const waveDE = dE(idleM[1].face.dark.mean, idleM[0].face.dark.mean), waveCol = [idleM[0].face.dark.col, idleM[1].face.dark.col];
+    check('with the mic off and Idle animation on, a wave of gloss climbs the face from chin to crown every 8 s: halfway up it the face has ' + (waveCol[1] - waveCol[0]) + ' more pixels of deep colour than between waves (' + waveCol[0] + '; its mean colour ' + waveDE.toFixed(1) + ' apart, CIE76); no peak brings the monarch',
+      idleM[0].stepsTaken === 420 && waveCol[1] - waveCol[0] >= 0.05 * waveCol[0] && idleM[2].state.thumps === 0 && idleM[2].state.stage === 'none' && idleM.every(remade), JSON.stringify({ col: waveCol, dE: waveDE, steps: idleM.map((r) => r.stepsTaken) }));
+    const offM = await mdRun([...talkingS(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, hush(1)], { knobs: { cameraDrift: 100 }, gain: 1 }), offAtM = (k) => offM[offM.length - 4 + k];
+    check('with the mic and Idle animation off, nothing moves (not even the camera\'s drift) and no peak is heard; it goes on when the mic is back',
+      offAtM(0).state.live === false && offAtM(1).stepsTaken === 0 && offAtM(2).stepsTaken === 0 && same(offAtM(1)) && same(offAtM(2)) && offAtM(2).state.thumps === 0 && offAtM(3).stepsTaken === 60 && offM.every(remade),
+      JSON.stringify({ steps: offM.map((r) => r.stepsTaken), diff: offM.slice(-4).map((r) => r.diff) }));
+    const midOnM = await mdRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0.3, idle: true, secs: 3 }, hush(6), hush(0.5)], still);
+    const midOffM = await mdRun([hush(0.6), ...talkingS(1.2), thumpS, hush(1.5), { level: 0, off: true, secs: 3 }, hush(8), hush(0.5)], still);
+    check('the mic going off midway through the visit: with Idle animation on it goes on through it (' + midOnM[11].stepsTaken + ' steps in the 3 s off, ' + midOnM[11].stages + ') to its end; with Idle animation off it holds still where it was (' + midOffM[11].stepsTaken + ' steps, the picture unchanged) and goes on from there when the mic is back; both end with the voice answered again',
+      midOnM[11].stepsTaken === 180 && midOnM[11].stages.includes('hold') && midOffM[11].stepsTaken === 0 && same(midOffM[11]) && midOffM[11].state.stage === 'flight'
+      && [midOnM, midOffM].every((r) => stagesOf(r) === visitSteps && r[r.length - 1].state.resumes === 1 && r[r.length - 1].state.visits === 1 && r.every(remade)),
+      JSON.stringify({ on: midOnM.map((r) => [r.stepsTaken, r.stages]), off: midOffM.map((r) => [r.stepsTaken, r.stages, r.diff]) }));
+    const voiceFM = Array.from({ length: 32 }, (_, k) => (k >= 5 && k < 8 ? 200 : k >= 2 && k < 26 ? 100 : 20));
+    const seqFM = [hush(1), { level: 0.7, bands: voiceFM, secs: 3 }, { level: 0, secs: 1 / 3, peak: 1, peakFrames: 1 }, { level: 0.4, bands: 90, secs: 2 }];
+    const fpsM = {};
+    for (const fps of [30, 48, 60, 165]) fpsM[fps] = await mdRun(seqFM, Object.assign({ fps }, still));
+    const endFM = (fps) => fpsM[fps][fpsM[fps].length - 1];
+    const agreeFM = [30, 48, 165].map((fps) => ({ fps, stage: endFM(fps).state.stage, path: endFM(fps).pathLaid, voiced: fpsM[fps][1].state.voiced, steps: sum(fpsM[fps].map((r) => r.stepsTaken)), mon: endFM(fps).state.monAt }));
+    const [longFrameM] = await mdRun([{ level: 0, frame: 0.5 }], still);
+    check('at 30, 48 and 165 frames a second it is the skull it is at 60: the same steps (' + agreeFM.map((a) => a.steps).join(', ') + ' against ' + sum(fpsM[60].map((r) => r.stepsTaken)) + '), the same stage of the visit (' + endFM(60).state.stage + '), as many places voiced before the knock, the monarch where it is at 60; a frame that takes half a second is six steps and no more; what is drawn is the arithmetic at every rate',
+      agreeFM.every((a) => Math.abs(a.steps - sum(fpsM[60].map((r) => r.stepsTaken))) <= 1 && a.stage === endFM(60).state.stage && Math.abs(a.voiced - fpsM[60][1].state.voiced) <= 1 && Math.hypot(a.mon[0] - endFM(60).state.monAt[0], a.mon[1] - endFM(60).state.monAt[1]) < 0.05)
+      && longFrameM.stepsMost === 6 && longFrameM.stepsTaken === 6 && remade(longFrameM) && Object.values(fpsM).every((r) => r.every(remade) && r.every((x) => x.edge === 0)),
+      JSON.stringify({ agree: agreeFM, at60: [endFM(60).state.stage, endFM(60).state.monAt], long: [longFrameM.stepsMost, longFrameM.stepsTaken] }));
+    const stallM = await mdRun([hush(0.6), ...talkingS(0.6), thumpS, hush(0.8), Object.assign({ gap: 30000 }, hush(0.1)), hush(10)], still), stallMEnd = stallM[stallM.length - 1];
+    check('the page stopping for thirty seconds mid visit (a tab hidden): the machine starts again (counted), the visit goes on to its end and the voice is answered again; the skull made again from the arithmetic still matches',
+      stallMEnd.state.gaps === 1 && stallMEnd.state.resets === 1 && stallMEnd.state.restarts === 1 && stallMEnd.state.stage === 'none' && stallMEnd.state.resumes === 1 && stallM.every(remade) && stallM.every((r) => r.edge === 0), JSON.stringify(stallM.map((r) => [r.state.gaps, r.state.resets, r.state.restarts, r.stages])));
+
+    // Everything inside the picture whatever happens: talking, music and knocks over and over, every setting at its most, the camera
+    // drifting its furthest; at a Scene Size of 40; on the 4:3 page.
+    const busyM = [hush(0.5)];
+    for (let i = 0; i < 2; i++) busyM.push(...talkingS(1.2).map(watch), watch(thumpS), watch({ level: 0.7, bands: musicBands, secs: 1.5 }), watch(hush(2)));
+    busyM.push(watch(hush(12)), watch(thumpS), watch(hush(9)), ...talkingS(2).map(watch));
+    const mostM = { petalDensity: 100, patternIntensity: 100, candleFlicker: 100, visitSensitivity: 100, cameraDrift: 100 };
+    const busyMostM = await mdRun(busyM, { knobs: mostM, gain: 1 });
+    const smallSizeM = (await mdRun([hush(0.5), watch(thumpS), watch(hush(8))], { knobs: mostM, gain: 1, size: 40 })).reduce((a, x) => ({ edgeFrames: a.edgeFrames + x.edgeFrames, edge: a.edge + x.edge }), { edgeFrames: 0, edge: 0 });
+    const busyOkM = (run) => run.slice(1).every((r) => r.edgeFrames === 0 && r.edge === 0) && run.every(remade) && run[run.length - 1].state.visits >= 2 && run.map((r) => r.stages).join().includes('hold');
+    check('talking, music and knocks over and over through two visits, with every setting at its most and the camera drifting its furthest, nothing is drawn at the canvas\'s edges, every number stays a number and the skull made again matches (the most petals falling at once ' + Math.max(...busyMostM.map((r) => r.state.falling)) + ', the drift ' + busyMostM[busyMostM.length - 1].state.drifted + ', none dropped); nor at a Scene Size of 40',
+      busyOkM(busyMostM) && smallSizeM.edgeFrames === 0 && smallSizeM.edge === 0 && busyMostM.every((r) => r.dropped === 0),
+      JSON.stringify({ most: busyMostM.map((r) => [r.edgeFrames, r.edge, r.stages]), small: smallSizeM }));
+    const md43 = await ctxt.newPage();
+    let busy43M = null;
+    try {
+      await md43.setViewportSize({ width: 1440, height: 1080 });
+      await md43.goto(overlay43Url, { waitUntil: 'load' });
+      await md43.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+      busy43M = await mdRun(busyM, { knobs: mostM, gain: 1, on: md43 });
+    } finally { await md43.close(); }
+    check('on the 4:3 page (2:1 drawing area) too nothing is drawn at the edges through the same two visits', !!busy43M && busy43M[0].canvas[0] === 1248 && busyOkM(busy43M),
+      JSON.stringify(busy43M && { canvas: busy43M[0].canvas, edgeFrames: busy43M.reduce((a, r) => a + r.edgeFrames, 0) }));
+    await wide.bringToFront();
+    // The small page (300x220): the skull laid out for it (the simpler icing 1.6 times as thick, five larger heads, the two tall candles, larger
+    // petals, the monarch 3.2 times as large on a side head), across its canvas; over a light backdrop as over a dark one; nothing at the edges.
+    // Four visits, each the first knock after the last one's rest, at Camera drift 100: at 4.8 s into each the monarch's footprint (drawn, then
+    // hidden for a frame of no time) and its near-black and near-white pixels, bold as the small page draws it and not; through its
+    // leave-taking, at 6.4 and 6.9 s, its footprint again (seen, not alpha alone: from the left-hand flower it once flew behind the crown),
+    // and at 7.0 s, 0.8 s into it, its alpha still over 0.5.
+    const visitSm = () => [watch(thumpS), watch(hush(4.75, { face: true, mon: true, bold: true })), watch(hush(1.6, { mon: true })), watch(hush(0.5, { mon: true })), watch(hush(0.1)), watch(hush(12))], talkSm = talkingS(2);
+    const smallM = await mdRun([hush(1, { face: true }), ...talkSm, ...visitSm(), ...visitSm(), ...visitSm(), ...visitSm()], { knobs: { cameraDrift: 100 }, gain: 1, on: page });
+    const smAt = (v, k) => smallM[1 + talkSm.length + 6 * v + k], sm0 = smallM[0], smV = [0, 1, 2, 3].map((v) => ({ at48: smAt(v, 1), at64: smAt(v, 2), at69: smAt(v, 3), at70: smAt(v, 4) })), smMon = smV[0].at48;
+    const smSeen = (v) => [v.at64, v.at69].every((r) => r.mon.pixels >= 0.25 * v.at48.mon.pixels && r.state.monPhase === 6) && v.at69.mon2[0] > 0.5 && v.at70.mon2[0] > 0.5 && v.at70.mon2[1] === 6;
+    check('on the small page the skull is laid out for it (' + sm0.state.drawn.ice + ' icing, ' + sm0.state.drawn.sequins + ' sequin, ' + sm0.state.shownBed + ' larger petals) across its canvas (' + sm0.canvas.join('x') + '); over a light grey its face is ' + dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]).toFixed(1) + ' from the grey; at 4.8 s into each of four visits the monarch, on the outer side head on its path\'s side (' + smV.map((v) => v.at48.mon2[2]).join(', ') + '), covers ' + smV.map((v) => v.at48.mon.pixels).join(', ') + ' pixels, ' + smV.map((v) => v.at48.mon.wide).join(', ') + ' px across (35 asked; the spike\'s 26), ' + smV.map((v) => (100 * v.at48.mon.over).toFixed(0)).join(', ') + '% of it over the backdrop (the spike\'s was orange on the orange crown); leaving, it is still seen: at 6.4 and 6.9 s ' + smV.map((v) => v.at64.mon.pixels + '/' + v.at69.mon.pixels).join(', ') + ' pixels (a quarter of its perched footprint at the least), its alpha ' + smV.map((v) => v.at70.mon2[0].toFixed(2)).join(', ') + ' at 7.0 s; and nothing is at the edges',
+      sm0.state.small === 1 && sm0.state.drawn.ice === 'small' && sm0.state.drawn.sequins === 1 && sm0.state.shownBed === 700 && sm0.lit > 0.08 * sm0.canvas[0] * sm0.canvas[1] && dE(sm0.face.light.mean, [217 / 255, 217 / 255, 217 / 255]) >= 8
+      && smV.map((v) => v.at48.mon2[2]).join() === '4,3,4,3' && smV.every((v) => v.at48.mon.pixels >= 300 && v.at48.mon.wide >= 33 && v.at48.mon.over >= 0.5 && v.at48.state.monPhase === 5 && smSeen(v))
+      && smallM[smallM.length - 1].state.visits === 4 && smallM.every((r) => r.edge === 0 && r.edgeFrames === 0) && smallM.every(remade),
+      JSON.stringify({ visits: smV.map((v) => ({ mon: v.at48.mon, head: v.at48.mon2[2], leaving: [v.at64.mon, v.at69.mon, v.at69.mon2, v.at70.mon2] })), face: sm0.face, lit: sm0.lit, edge: smallM.map((r) => r.edgeFrames) }));
+    // The small page's monarch is drawn bolder: at 4.8 s into each visit, of its footprint the near-black pixels (its veins and margin) are
+    // half as many again as with the bold uniform held at 0 (as the 1920 page draws it), and next to none pale where that has its white spots.
+    const boldSm = smV.map((v) => v.at48.mon.bold);
+    check('on the small page the monarch\'s veins and margin are drawn bolder and its white spots left out: at 4.8 s into each visit ' + boldSm.map((b) => b.drawn.dark).join(', ') + ' near-black pixels of its footprint against ' + boldSm.map((b) => b.plain.dark).join(', ') + ' drawn as the 1920 page draws it, and ' + boldSm.map((b) => b.drawn.white).join(', ') + ' pale ones (its spots) against ' + boldSm.map((b) => b.plain.white).join(', '),
+      boldSm.every((b) => b.uBold === 1 && b.plain.dark > 0 && b.drawn.dark >= 1.5 * b.plain.dark && b.plain.white >= 10 && b.drawn.white <= 0.2 * b.plain.white), JSON.stringify(boldSm));
+    // On the 1920 page the monarch is seen leaving from every flower it perches on: four visits at Petal density 60 and Camera drift 0, on
+    // the middle head and then heads 7, 3 and 6 (the last on the left: from there it once flew through the dome, alpha still 1), its
+    // footprint at 4.8 s and at 6.4, 6.65 and 6.9 s into its leave-taking.
+    const visitWm = () => [thumpS, hush(4.75, { mon: true }), hush(1.6, { mon: true }), hush(0.25, { mon: true }), hush(0.25, { mon: true }), hush(12.1)];
+    const wideLeaveM = await mdRun([hush(0.5), ...visitWm(), ...visitWm(), ...visitWm(), ...visitWm()], still);
+    const wmV = [0, 1, 2, 3].map((v) => wideLeaveM.slice(1 + 6 * v, 7 + 6 * v)), wmSeen = wmV.map((r) => [r[2], r[3], r[4]].map((x) => x.mon.pixels / r[1].mon.pixels));
+    check('on the 1920 page the monarch is seen leaving from every flower: four visits, on heads ' + wmV.map((r) => r[1].mon2[2]).join(', ') + ', its footprint ' + wmV.map((r) => r[1].mon.pixels).join(', ') + ' pixels perched at 4.8 s, and at 6.4, 6.65 and 6.9 s into its leave-taking ' + wmSeen.map((x) => x.map((v) => v.toFixed(2)).join('/')).join(', ') + ' of that (from the left-hand head 6 it flew through the dome: 0.00 to 0.02)',
+      wmV.map((r) => r[1].mon2[2]).join() === '0,7,3,6' && wmV.every((r) => r[1].mon.pixels >= 800 && r[1].state.monPhase === 5 && [r[2], r[3], r[4]].every((x) => x.state.monPhase === 6 && x.mon2[0] > 0.5)) && wmSeen.flat().every((v) => v >= 0.3) && wideLeaveM.every(remade),
+      JSON.stringify(wmV.map((r) => r.slice(1, 5).map((x) => [x.mon.pixels, x.mon.over, x.mon2]))));
+    await wide.bringToFront();
+    await wide.waitForTimeout(300);
+    const sizeReadsM = await wide.evaluate(() => { const c = document.getElementById('vizCanvas3D'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), gb = c.getBoundingClientRect; let n = 0;
+      Object.defineProperty(c, 'clientHeight', { configurable: true, get() { n++; return d.get.call(this); } }); c.getBoundingClientRect = function () { n++; return gb.call(this); };
+      try { window.frame = function () {}; setActiveViz('visualizer'); setActiveViz('dia-de-muertos-calavera'); let now = performance.now(); for (let i = 0; i < 5; i++) currentViz.draw(now += 1000 / 60, 1 / 60); n = 0; for (let i = 0; i < 60; i++) currentViz.draw(now += 1000 / 60, 1 / 60); return n; }
+      finally { delete c.clientHeight; delete c.getBoundingClientRect; setActiveViz('visualizer'); } });
+    check('the skull\'s canvas size is not read from the page every frame (' + sizeReadsM + ' reads in 60 frames)', sizeReadsM === 0, JSON.stringify({ sizeReadsM }));
+    await pushConfig((c) => { c.activeViz = MD_ID; c.placement.x = 30; });
+    await wide.waitForTimeout(300);
+    const [placedM] = await mdRun([hush(1)], still);
+    await pushConfig((c) => { c.placement.x = 0; });
+    await wide.waitForTimeout(300);
+    const [sizedM] = await mdRun([hush(1)], Object.assign({ size: 40 }, still));
+    check('Scene placement slides the skull (its left side moves ' + (placedM.firstX - quietM[0].firstX) + ' pixels to the right), and Scene Size shrinks it (' + sizedM.lit + ' pixels lit at a Scene Size of 40, ' + quietM[0].lit + ' at 100); nothing is cut by the canvas\'s edge',
+      placedM.firstX - quietM[0].firstX > 150 && placedM.edge === 0 && placedM.lit > 0.6 * quietM[0].lit && sizedM.lit < 0.4 * quietM[0].lit && sizedM.edge === 0 && remade(placedM) && remade(sizedM),
+      JSON.stringify({ firstX: [quietM[0].firstX, placedM.firstX], lit: [quietM[0].lit, placedM.lit, sizedM.lit], edge: [placedM.edge, sizedM.edge] }));
+
+    // Weak point 5 of the spike: the first knock cost a 6.5 ms frame, its code running for the first time. Every program is made on the first
+    // frame (the monarch's too: it is drawn, wholly dissolved, from the start) and the visit's code is rehearsed as the scene is built: at
+    // Petal density 100, the first frame, and the longest frame of script after it through two visits, the better of two passes (each a
+    // scene built afresh; one frame's time on a busy machine is noisy).
+    const firstRunM = () => mdRun([hush(1 / 60), hush(1), Object.assign({}, thumpS), hush(9), hush(11), Object.assign({}, thumpS), hush(3)], { knobs: { petalDensity: 100, cameraDrift: 0 }, gain: 1 });
+    const firstM = await firstRunM(), firstOkM = (r) => r[0].programs > r[0].programsAtStart && r.every((x) => x.programsMost === r[0].programs) && r[r.length - 1].state.visits === 2 && r.every(remade);
+    check('at Petal density 100 every program is made on the first frame (' + (firstM[0].programs - firstM[0].programsAtStart) + ' made then, in a frame of ' + firstM[0].msMost.toFixed(1) + ' ms) and none after it, not at a knock, through two visits',
+      firstOkM(firstM), JSON.stringify(firstM.map((r) => [r.programsAtStart, r.programs, r.programsMost, +r.msMost.toFixed(2), +r.msMean.toFixed(2), r.stages])));
+    // And the first knock: on a page opened afresh (so the visit's code has run in it only in the scene's own rehearsal as it is built), at
+    // Petal density 100. That the rehearsal ran is read, not timed: before the knock the page has run a visit, an accent and a clearing
+    // (TimbreMuertos.ran(), counted in the visit's own code; the scene's own flag could be set with no rehearsal at all). Its cost: the
+    // longest frame of script from the knock through the twelve frames after it (the path's slots filled a few at a time) against the
+    // interquartile mean of the sixty frames of the second before it (the page's clock ticks in 0.1 ms, a tick a tenth of one frame: a
+    // median of them moved the ratio 9% a tick), the better of three pages. Measured on the build: 3.0 to 5.4 times it a page on a busy
+    // machine (3.1 to 5.6 ms), the better of three 3.0 to 3.9 (never over 4.0 in the review's runs); with no rehearsal 6.0 to 7.2 times over
+    // nine pages (6.9 to 8.2 ms; the review's as low as 5.2 times on a busy machine): under 5.0, the better of three, parts them.
+    const knockFreshM = async () => {
+      const pg = await ctxt.newPage();
+      try {
+        await pg.setViewportSize({ width: 1920, height: 1080 });
+        await pg.goto(overlayWideUrl, { waitUntil: 'load' });
+        await pg.waitForFunction(() => window.__timbre && window.__timbre.micActive === true, null, { timeout: 8000 }).catch(() => {});
+        await pg.bringToFront();
+        return await pg.evaluate((id) => {
+          window.frame = function () {};
+          Object.assign(perViz[id], { petalDensity: 100, cameraDrift: 0 });
+          const f = new Uint8Array(32); frequencies = slices = f; micBands = TimbreHelix.wide(f); micActive = true; micPeak = 0; TimbreScene.testLevel = 0;
+          setActiveViz('visualizer'); setActiveViz(id);
+          const ranNow = () => (typeof TimbreMuertos.ran === 'function' ? TimbreMuertos.ran() : { visits: 0, accents: 0, clearings: 0 }), ran = ranNow();
+          let now = performance.now(); const ms = [];
+          for (let i = 0; i < 160; i++) { micPeak = i >= 120 && i < 122 ? 1 : 0; const t0 = performance.now(); currentViz.draw(now += 1000 / 60, 1 / 60); ms.push(performance.now() - t0); }
+          const st = window.__timbre.scene.state, quiet = ms.slice(60, 120).sort((a, b) => a - b), med = quiet[30], iqm = quiet.slice(15, 45).reduce((a, v) => a + v, 0) / 30, knock = Math.max(...ms.slice(120, 134));
+          return { med, iqm, knock, ratio: knock / iqm, visits: st.visits, stage: st.stage, rehearsed: st.rehearsed, ran, after: ranNow() };
+        }, MD_ID);
+      } finally { await pg.close(); await wide.bringToFront(); }
+    };
+    const knocksM = [await knockFreshM(), await knockFreshM(), await knockFreshM()], bestKnockM = knocksM.reduce((a, k) => (k.ratio < a.ratio ? k : a));
+    check('the first knock on a fresh page, its code rehearsed as the scene was built (before the knock the page had run ' + knocksM.map((k) => k.ran.visits + '/' + k.ran.accents + '/' + k.ran.clearings).join(', ') + ' visits, accents and clearings) and the path\'s slots filled a few at a time (the spike\'s first knock 6.5 ms): its longest frame of script, with the twelve after it, ' + bestKnockM.knock.toFixed(2) + ' ms against the interquartile mean of the second before it, ' + bestKnockM.iqm.toFixed(2) + ' ms, ' + bestKnockM.ratio.toFixed(2) + ' times it (under 5.0; with no rehearsal 6.0 to 7.2), the better of three pages (' + knocksM.map((k) => k.ratio.toFixed(2)).join(', ') + ')',
+      knocksM.every((k) => k.visits === 1 && k.stage === 'draught' && k.rehearsed === 1 && k.ran.visits >= 1 && k.ran.accents >= 1 && k.ran.clearings >= 1 && k.after.visits === k.ran.visits + 1) && bestKnockM.ratio < 5, JSON.stringify(knocksM));
+    // The candles' light never follows the voice, read from the canvas: the flames stood upright and undimmed 0.9 tall (silence) and 1.4 tall
+    // (loud, at Candle flicker 50), no time passing between and all else as it was: their glow alone (the flames hidden) adds the same light
+    // round the tall left candle, and the flame's own pixels are as bright on the mean (a taller flame is a larger one, never a brighter one).
+    // The piping's shader details too, the skull posed the same way: the nozzle's bead at a front's tip, wider than the wet line behind it
+    // (the width of what the front changes, across the line at its tip and 0.1 behind it, on the longest coloured lines of the face); and a
+    // place drying back along the hand's way, its oldest end first (half of it dried: how far each point's colour is from dry to wet).
+    const posedM = await wide.evaluate((id) => {
+      window.frame = function () {};
+      const saved = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]);
+      try {
+        Object.assign(perViz[id], { cameraDrift: 0, patternIntensity: 50, candleFlicker: 50, petalDensity: 60 });
+        const f = new Uint8Array(32); frequencies = slices = f; micBands = TimbreHelix.wide(f); micActive = true; micPeak = 0; TimbreScene.testLevel = 0;
+        setActiveViz('visualizer'); setActiveViz(id);
+        let now = performance.now(); for (let i = 0; i < 30; i++) currentViz.draw(now += 1000 / 60, 1 / 60);
+        const st = window.__timbre.scene.state, sk = st.day, P = st.parts, gl = document.getElementById('vizCanvas3D').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+        const LIN = new Float64Array(256); for (let v = 0; v < 256; v++) { const c = v / 255; LIN[v] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        const Vw = st.view, Pj = st.proj, onCanvas = (x, y, z) => { const vx = Vw[0] * x + Vw[4] * y + Vw[8] * z + Vw[12], vy = Vw[1] * x + Vw[5] * y + Vw[9] * z + Vw[13], vz = Vw[2] * x + Vw[6] * y + Vw[10] * z + Vw[14]; const cx = Pj[0] * vx + Pj[8] * vz + Pj[12], cy = Pj[5] * vy + Pj[9] * vz + Pj[13], cw = Pj[3] * vx + Pj[7] * vy + Pj[11] * vz + Pj[15]; return [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H]; };
+        const grab = () => { currentViz.draw(now, 0); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        const lumAt = (px, i) => { const leave = 30 * (1 - px[i + 3] / 255); return 0.2126 * LIN[Math.min(255, Math.round(px[i] + leave))] + 0.7152 * LIN[Math.min(255, Math.round(px[i + 1] + leave))] + 0.0722 * LIN[Math.min(255, Math.round(px[i + 2] + leave))]; };
+        // the flames: a box round the tall left candle's flame and its glow
+        const a = onCanvas(-1.05, 0.7, -0.35), b = onCanvas(-0.4, 1.45, -0.35), X0 = Math.max(0, Math.floor(Math.min(a[0], b[0]))), X1 = Math.min(W, Math.ceil(Math.max(a[0], b[0]))), Y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]))), Y1 = Math.min(H, Math.ceil(Math.max(a[1], b[1])));
+        const flames = {};
+        for (const h of [0.9, 1.4]) {
+          for (let i = 0; i < 4; i++) { sk.fH[i] = h; sk.fAx[i] = 0; sk.fAz[i] = 0; sk.fVx[i] = 0; sk.fVz[i] = 0; sk.fShiver[i] = 0; sk.fDim[i] = 1; sk.fLight[i] = 1; }
+          P.flames.visible = false; P.halos.visible = true; const glow = grab();
+          P.halos.visible = false; const none = grab();
+          P.flames.visible = true; const body = grab();
+          P.halos.visible = true;
+          let glowSum = 0, bodySum = 0, bodyN = 0;
+          for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = 4 * (y * W + x); glowSum += lumAt(glow, i) - lumAt(none, i); const lb = lumAt(body, i); if (Math.abs(body[i] - none[i]) + Math.abs(body[i + 1] - none[i + 1]) + Math.abs(body[i + 2] - none[i + 2]) > 24 && lb > 0.1) { bodyN++; bodySum += lb; } }
+          flames[h] = { glow: glowSum, body: bodyN ? bodySum / bodyN : 0, bodyN };
+        }
+        // the icing: each line's rings from the mesh itself (the tube's middle, and its top: the offset of the ring's first side), on the face
+        const g = P.iceBig.geometry, pos = g.attributes.position.array, off = g.attributes.aOff.array, ln = g.attributes.aLine.array, fc = g.attributes.aFace.array, ord = g.attributes.aOrd.array, Mw = P.skullGroup.matrixWorld.elements;
+        const toCanvas = (x, y, z) => onCanvas(Mw[0] * x + Mw[4] * y + Mw[8] * z + Mw[12], Mw[1] * x + Mw[5] * y + Mw[9] * z + Mw[13], Mw[2] * x + Mw[6] * y + Mw[10] * z + Mw[14]);
+        const lines = new Map(); let run = 0;
+        for (let v = 0; v < pos.length / 3; v++) {
+          if (fc[4 * v + 2] !== 0) { run = 0; continue; }
+          if (run++ % 6) continue;
+          const id = ln[4 * v + 3]; if (!lines.has(id)) lines.set(id, { id, place: Math.round(ln[4 * v]), cls: Math.round(ln[4 * v + 2]), len: fc[4 * v + 3], a0: ord[2 * v], a1: ord[2 * v + 1], fx: fc[4 * v], rings: [] });
+          lines.get(id).rings.push({ s: ln[4 * v + 1], mid: toCanvas(pos[3 * v] + 0.5 * off[3 * v], pos[3 * v + 1] + 0.5 * off[3 * v + 1], pos[3 * v + 2] + 0.5 * off[3 * v + 2]), top: toCanvas(pos[3 * v] + 0.8 * off[3 * v], pos[3 * v + 1] + 0.8 * off[3 * v + 1], pos[3 * v + 2] + 0.8 * off[3 * v + 2]) });
+        }
+        const dry = () => { for (let p = 0; p < 16; p++) { sk.on[p] = 0; sk.g1[p] = 0; sk.g2[p] = 0; sk.d[p] = 0; sk.e[p] = 0; sk.drying[p] = 0; sk.bk[2 * p] = 0; sk.bk[2 * p + 1] = 0; } sk.matte = 0; sk.sheenK = 0; sk.sheenLine = -1; sk.cK[0] = 0; sk.cK[1] = 0; sk.idleK = 0; };
+        const coloured = [...lines.values()].filter((l) => l.place < 16 && l.cls >= 1 && l.cls <= 4 && Math.abs(l.fx) < 0.4 && l.rings.length >= 12);
+        // the bead: the run of changed pixels across the line through a ring's middle, in half pixels
+        const across = (A, B, l, j) => { const r = l.rings[j], q = l.rings[Math.min(l.rings.length - 1, j + 1)], o = l.rings[Math.max(0, j - 1)], dx = q.mid[0] - o.mid[0], dy = q.mid[1] - o.mid[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl;
+          const on = (k) => { const x = Math.round(r.mid[0] + nx * k / 2), y = Math.round(r.mid[1] + ny * k / 2); if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = 4 * (y * W + x); return Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 18; };
+          let lo = 0, hi = 0; while (lo > -60 && on(lo - 1)) lo--; while (hi < 60 && on(hi + 1)) hi++; return on(0) ? (hi - lo + 1) / 2 : 0; };
+        const beads = [];
+        for (const l of coloured.sort((x, y) => y.len - x.len).slice(0, 10)) {
+          const jTip = l.rings.reduce((bj, r, j) => (Math.abs(r.s - 0.5) < Math.abs(l.rings[bj].s - 0.5) ? j : bj), 0), sBack = 0.5 - 0.1 / l.len;
+          if (sBack < 0.08) continue;
+          const jBack = l.rings.reduce((bj, r, j) => (Math.abs(r.s - sBack) < Math.abs(l.rings[bj].s - sBack) ? j : bj), 0);
+          dry(); const B = grab();
+          const p = l.place; sk.on[p] = 1; sk.g1[p] = l.a0 + l.rings[jTip].s * (l.a1 - l.a0); sk.e[p] = sk.g1[p]; const A = grab();
+          const tip = across(A, B, l, jTip), back = across(A, B, l, jBack);
+          if (tip > 0 && back > 0) beads.push({ id: l.id, tip, back, ratio: tip / back });
+        }
+        // the drying: the place with the most coloured rings on the face, wet whole, dry, and half dried by the hand's way
+        const byPlace = new Map(); for (const l of coloured) byPlace.set(l.place, (byPlace.get(l.place) || 0) + l.rings.length);
+        const place = [...byPlace.entries()].sort((x, y) => y[1] - x[1])[0][0];
+        dry(); sk.e[place] = 1; const Wet = grab(); dry(); const Dry = grab(); sk.e[place] = 1; sk.drying[place] = 1; sk.d[place] = 0.5; const Half = grab(); dry();
+        const rgb = (px, at) => { const x = Math.round(at[0]), y = Math.round(at[1]), c = [0, 0, 0]; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) { const i = 4 * (yy * W + xx); c[0] += px[i] / 9; c[1] += px[i + 1] / 9; c[2] += px[i + 2] / 9; } return c; };
+        const dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]), early = [], late = [];
+        for (const l of coloured) if (l.place === place) for (const r of l.rings) { if (r.s < 0.15 || r.s > 0.85) continue; const at = l.a0 + r.s * (l.a1 - l.a0), w = rgb(Wet, r.top), d = rgb(Dry, r.top), h = rgb(Half, r.top), span = dist(w, d); if (span < 30) continue; const k = dist(h, d) / span; if (at < 0.42) early.push(k); else if (at > 0.58) late.push(k); }
+        const mean = (x) => (x.length ? x.reduce((s, v) => s + v, 0) / x.length : NaN);
+        return { flames, beads, place, early: mean(early), late: mean(late), nEarly: early.length, nLate: late.length, box: [X0, Y0, X1, Y1] };
+      } finally {
+        const st = window.__timbre.scene.state; if (st && st.parts) { st.parts.flames.visible = true; st.parts.halos.visible = true; }
+        frequencies = saved.frequencies; micBands = saved.micBands; micActive = saved.micActive; if (saved.micPeak !== undefined) micPeak = saved.micPeak; Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
+      }
+    }, MD_ID);
+    const fl09 = posedM.flames['0.9'], fl14 = posedM.flames['1.4'], beadRatioM = posedM.beads.map((x) => x.ratio).sort((x, y) => x - y), beadMedM = beadRatioM[Math.floor(beadRatioM.length / 2)];
+    check('the candles\' light never follows the voice, read from the canvas: stood 1.4 tall rather than 0.9 (as loud talk stands them at Candle flicker 50), a flame\'s glow adds ' + (fl14.glow / fl09.glow).toFixed(3) + ' times the light round the tall left candle and its own pixels are ' + (fl14.body / fl09.body).toFixed(3) + ' times as bright on the mean (' + fl14.bodyN + ' of them, against ' + fl09.bodyN + ': a larger flame, not a brighter one)',
+      Math.abs(fl14.glow / fl09.glow - 1) < 0.03 && Math.abs(fl14.body / fl09.body - 1) < 0.05 && fl14.bodyN > 1.2 * fl09.bodyN && fl09.glow > 0, JSON.stringify(posedM.flames));
+    check('the piping\'s shader details, read from the canvas: the nozzle\'s bead at a front\'s tip is ' + beadMedM.toFixed(2) + ' times as wide as the wet line 0.1 behind it on the median of ' + beadRatioM.length + ' lines (' + beadRatioM.map((x) => x.toFixed(2)).join(', ') + '); half dried, a place (' + posedM.place + ') is dry where the hand went first and wet where it went last (' + posedM.early.toFixed(2) + ' and ' + posedM.late.toFixed(2) + ' of the way from dry to wet, over ' + posedM.nEarly + ' and ' + posedM.nLate + ' points)',
+      beadRatioM.length >= 5 && beadMedM >= 1.2 && posedM.nEarly >= 10 && posedM.nLate >= 10 && posedM.early < 0.35 && posedM.late > 0.65, JSON.stringify(posedM));
+    // The cost, beside Valentine's in the same run: script time a frame while talking and through a visit (on the mean, and the worst frame
+    // (the 99th percentile)), and a frame drawn and finished by the GPU. Every setting at its heaviest. The better of two passes, figure by figure.
+    const costOfM = (id) => wide.evaluate((id) => { const fr = window.frame, heard = { frequencies, micBands, micActive, micPeak: typeof micPeak === 'undefined' ? undefined : micPeak }, knobs0 = Object.assign({}, perViz[id]); window.frame = function () {};
+      try {
+        if (id === 'valentines-hearts') Object.assign(perViz[id], { heartDensity: 100, pulseStrength: 100, cupidChance: 100, cameraDrift: 100 });
+        if (id === 'dia-de-muertos-calavera') Object.assign(perViz[id], { petalDensity: 100, patternIntensity: 100, candleFlicker: 100, visitSensitivity: 100, cameraDrift: 100 });
+        const f = new Uint8Array(32), runOf = id === 'valentines-hearts' ? TimbreValentine.runOf : TimbreMuertos.runOf;
+        const sound = (i) => { const site = Math.floor(i / 18) % 8, run = runOf(site); for (let k = 0; k < 32; k++) f[k] = k >= run[0] && k < run[1] ? 230 : 120; frequencies = slices = f; micBands = TimbreHelix.wide(f); TimbreScene.testLevel = (i % 18) < 12 ? 0.9 : 0.1; };
+        sound(0); micActive = true; micPeak = 0; setActiveViz('visualizer'); setActiveViz(id);
+        const gl = document.getElementById('vizCanvas3D').getContext('webgl2'), one = new Uint8Array(4); let now = performance.now(), tick = 0;
+        for (let i = 0; i < 600; i++) { sound(tick++); now += 1000 / 60; currentViz.draw(now, 1 / 60); }
+        const timed = (n) => { let script = 0, whole = 0; const each = []; for (let i = 0; i < n; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); const d = performance.now() - t; script += d; each.push(d); } each.sort((x, y) => x - y); for (let i = 0; i < 60; i++) { sound(tick++); now += 1000 / 60; const t = performance.now(); currentViz.draw(now, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); whole += performance.now() - t; } return [script / n, whole / 60, each[Math.floor(0.99 * (n - 1))], each[n - 1]]; };
+        const loud = timed(120);
+        micPeak = 1; for (let i = 0; i < 4; i++) { now += 1000 / 60; currentViz.draw(now, 1 / 60); } micPeak = 0;
+        const through = timed(600);
+        const st = window.__timbre.scene.state;
+        return { loud, through, thumps: st.thumps, visits: id === 'dia-de-muertos-calavera' ? st.visits : st.arrows };
+      } finally { TimbreScene.testLevel = null; window.frame = fr; frequencies = heard.frequencies; micBands = heard.micBands; micActive = heard.micActive; if (heard.micPeak !== undefined) micPeak = heard.micPeak; Object.assign(perViz[id], knobs0); } }, id);
+    const betterM = (p, q) => ({ loud: p.loud.map((v, i) => Math.min(v, q.loud[i])), through: p.through.map((v, i) => Math.min(v, q.through[i])), thumps: Math.min(p.thumps, q.thumps), visits: Math.min(p.visits, q.visits) });
+    const mdCost = betterM(await costOfM(MD_ID), await costOfM(MD_ID)), vnCostM = betterM(await costOfM('valentines-hearts'), await costOfM('valentines-hearts'));
+    const msM = (c) => [c.loud[0], c.loud[1], c.through[0], c.through[2], c.through[1]].map((v) => v.toFixed(2)).join('/');
+    check('the skull: talking with every setting at its heaviest, and through a visit, draw() averages under 2 ms of script time, its worst frames through the visit (the 99th percentile) under 3 ms, and a frame drawn and finished by the GPU under 7 ms, the better of two passes (script/whole talking, then script mean/99th percentile/whole through the visit, in ms: skull ' + msM(mdCost) + '; hearts ' + msM(vnCostM) + ')',
+      mdCost.thumps === 1 && mdCost.visits === 1 && mdCost.loud[0] < 2 && mdCost.through[0] < 2 && mdCost.through[2] < 3 && mdCost.loud[1] < 7 && mdCost.through[1] < 7, JSON.stringify({ skull: mdCost, hearts: vnCostM }));
+    }
+
     // Every kit scene, so the next one is covered without a new check.
     const gpuAfterSelect = (name) => wide.evaluate((n) => { setActiveViz('visualizer'); setActiveViz(n); currentViz.draw(performance.now(), 1 / 60); const s = window.__timbre.scene; return [s.memory.geometries, s.memory.textures, s.programs]; }, name);
     for (const name of T.VIZ_SCENES) {
@@ -8530,7 +10226,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5, 'easter-eggs': 7, 'dia-de-muertos-calavera': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 
@@ -10126,12 +11822,11 @@ async function main() {
     // hand-drawn frames or in the page's own loop afterwards), the frame has pixels, and draw()
     // averages under the budget. The budget is 8 ms, half a 60 fps frame: it catches a draw that
     // has become many times slower, not a small regression (the rebuilt effects have their own,
-    // tighter checks). This browser draws the 2D canvas without the GPU, and two old effects
-    // take longer than the budget in it today; each has an open finding, and gets 40 ms until it is
-    // fixed. Take a name out of KNOWN_SLOW when its effect is fixed or rebuilt. (Sprint 6 took out
-    // galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms to under 1.)
-    const DRAW_BUDGET_MS = 8, SLOW_BUDGET_MS = 40, MIN_PIXELS = 100;
-    const KNOWN_SLOW = ['dia-de-muertos-calavera' /* O-05 */, 'st-patricks-shamrocks' /* a seasonal 2D effect, not yet rebuilt */];
+    // tighter checks). This browser draws the 2D canvas without the GPU, and every effect is held
+    // to the budget in it. (Some old effects were given 40 ms until they were fixed or rebuilt: Sprint 6
+    // fixed galaxy-ripple, which went from about 6.5 ms to between 0.6 and 4, and tunnel, from about 15 ms
+    // to under 1; the Día de Muertos calavera and the St Patrick's shamrocks were rebuilt as kit scenes.)
+    const DRAW_BUDGET_MS = 8, MIN_PIXELS = 100;
     const smoke = await ctxt.newPage();
     const smokeErrors = [];
     smoke.on('pageerror', (e) => smokeErrors.push(String(e)));
@@ -10174,37 +11869,19 @@ async function main() {
       await smoke.waitForTimeout(120);   // the page's own loop draws it now, with the fake microphone
       const errors = smokeErrors.slice(errorsBefore);
       costs.push([name, r.mean]);
-      const budget = KNOWN_SLOW.includes(name) ? SLOW_BUDGET_MS : DRAW_BUDGET_MS;
-      check(`every effect: ${name} becomes active, draws, throws nothing, and draw() averages under ${budget} ms`,
-        r.active && r.canvas && r.pixels >= MIN_PIXELS && !r.threw && errors.length === 0 && typeof r.mean === 'number' && r.mean < budget, JSON.stringify({ ...r, errors }));
+      check(`every effect: ${name} becomes active, draws, throws nothing, and draw() averages under ${DRAW_BUDGET_MS} ms`,
+        r.active && r.canvas && r.pixels >= MIN_PIXELS && !r.threw && errors.length === 0 && typeof r.mean === 'number' && r.mean < DRAW_BUDGET_MS, JSON.stringify({ ...r, errors }));
     }
-    check('every effect: the pass named all 52, and every name given the slow budget is an effect', costs.length === 52 && KNOWN_SLOW.every((n) => T.ACTIVE_VIZ_NAMES.includes(n)), `${costs.length} drawn`);
+    check('every effect: the pass named all 52', costs.length === 52, `${costs.length} drawn`);
     {
       const slowest = costs.filter(([, ms]) => typeof ms === 'number').sort((x, y) => y[1] - x[1]).slice(0, 5).map(([n, ms]) => `${n} ${ms.toFixed(2)} ms`).join(', ');
       console.log(`        (${costs.length} effects drawn; slowest draw() averages: ${slowest})`);
     }
 
-    // ── Three fixes of the 10 November audit that are still live code ─────
-    // (Commit edabb4b fixed seven effects. Jelly, Shards, Chladni and the New Year fireworks were
-    // rebuilt since and have their own checks; these three had none.) Each runs in one evaluate,
+    // ── Two fixes of the 10 November audit that are still live code ───────
+    // (Commit edabb4b fixed seven effects. Jelly, Shards, Chladni, the New Year fireworks and the Easter eggs
+    // were rebuilt since and have their own checks; these two had none.) Each runs in one evaluate,
     // with the mic off or a scripted sound, a clock of its own, and the page's state put back.
-    const eggs = await smoke.evaluate(() => {
-      const was = perViz['easter-eggs'].patternStyle, push = Array.prototype.push;
-      try {
-        setActiveViz('visualizer'); setActiveViz('easter-eggs');
-        // The kinds of egg built by one draw after the Pattern knob moves ('' when the row was not rebuilt).
-        const built = (knob) => {
-          perViz['easter-eggs'].patternStyle = knob;
-          const seen = [];
-          Array.prototype.push = function (...items) { for (const p of items) if (p && p.pattern && p.slotX !== undefined) seen.push(p.pattern); return push.apply(this, items); };
-          try { currentViz.draw(performance.now(), 1 / 60); } finally { Array.prototype.push = push; }
-          return [...new Set(seen)].sort().join();
-        };
-        return { dots: built(30), mixed: built(90), stripes: built(10), again: built(10) };
-      } finally { Array.prototype.push = push; perViz['easter-eggs'].patternStyle = was; }
-    });
-    check('easter eggs: the Pattern knob rebuilds the row for dots, for mixed and for stripes, and not when it has not moved',
-      eggs.dots === 'dots' && eggs.mixed === 'dots,stripes,zigzag' && eggs.stripes === 'stripes' && eggs.again === '', JSON.stringify(eggs));
     const spoke = await smoke.evaluate((over) => {
       const saved = { frequencies, micActive, spokes: perViz['ring-bars'].spokes }, fill = ctx.fillRect;
       try {

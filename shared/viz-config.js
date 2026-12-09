@@ -33,6 +33,9 @@
     'pride-ribbon', 'bi-pride-ribbon', 'ace-pride-ribbon', 'trans-pride-ribbon', 'july-fourth-stripes',
     'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves', 'new-year-fireworks', 'lunar-new-year-lanterns',
     'valentines-hearts',
+    'st-patricks-shamrocks',
+    'easter-eggs',
+    'dia-de-muertos-calavera',
   ];
 
   // Effects built on the scene kit (overlay/scene-kit.js); all of them are 3D.
@@ -42,6 +45,9 @@
     'sunburst-3d', 'mountains-3d', 'phosphor', 'chladni', 'glass-prism', 'metaball', 'ink',
     'shards', 'jelly', 'school-of-fish', 'boids', 'rose', 'christmas-tree', 'halloween-jack', 'spring-blossoms', 'summer-tide', 'autumn-leaves',
     'new-year-fireworks', 'lunar-new-year-lanterns', 'valentines-hearts',
+    'st-patricks-shamrocks',
+    'easter-eggs',
+    'dia-de-muertos-calavera',
   ];
 
   // The name the control panel shows, where the id no longer says what the effect
@@ -117,8 +123,8 @@
     'christmas-tree':     { lightDensity: 60, starGlow: 50, snowfall: 50, shakeSensitivity: 50, resettleSeconds: 3, cameraDrift: 50 },
     'new-year-fireworks': { burstChance: 60, particleCount: 50, gravity: 40, trailFade: 30, finaleSensitivity: 50, relaunchSeconds: 0, cameraDrift: 50 },
     'valentines-hearts':  { heartDensity: 50, pulseStrength: 50, cupidChance: 40, cameraDrift: 50 },
-    'easter-eggs':              { eggCount: 50, patternStyle: 75, bunnyChance: 50 },
-    'st-patricks-shamrocks':    { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50 },
+    'easter-eggs':              { eggCount: 50, patternStyle: 75, bunnyChance: 50, revealSensitivity: 50, cameraDrift: 50 },
+    'st-patricks-shamrocks':    { shamrockDensity: 50, rainbowSaturation: 60, goldRate: 50, showerSensitivity: 50, cameraDrift: 50 },
     'july-fourth-stripes':      { wind: 50, starTwinkle: 50, burstChance: 50, cameraDrift: 50 },
     'thanksgiving-harvest':     { candleGlow: 50, leafDensity: 50, cameraDrift: 50 },
     'lunar-new-year-lanterns':  { lanternCount: 60, dragonOpacity: 60, fireworkRate: 50, celebrationSensitivity: 50, cameraDrift: 50 },
@@ -126,7 +132,7 @@
     'bi-pride-ribbon':          { wind: 50, heartRate: 50, cameraDrift: 50 },
     'ace-pride-ribbon':         { wind: 50, heartRate: 50, cameraDrift: 50 },
     'trans-pride-ribbon':       { wind: 50, heartRate: 50, cameraDrift: 50 },
-    'dia-de-muertos-calavera':  { petalDensity: 60, patternIntensity: 50, candleFlicker: 50 },
+    'dia-de-muertos-calavera':  { petalDensity: 60, patternIntensity: 50, candleFlicker: 50, visitSensitivity: 50, cameraDrift: 50 },
   };
 
   // Per-knob max overrides for numeric perViz values; default max is 100.

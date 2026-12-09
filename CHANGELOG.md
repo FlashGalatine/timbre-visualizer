@@ -10,6 +10,149 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.484] — 2026-12-08
+
+St Patrick's Day, Easter Eggs and Día de Muertos are rebuilt as floating 3D scenes. Copy `overlay`
+and `shared` (new: `overlay/shamrocks.js`, `overlay/easter.js` and `overlay/muertos.js`; changed:
+`overlay/factories/st-patricks-shamrocks.js`, `overlay/factories/easter-eggs.js`,
+`overlay/factories/dia-de-muertos-calavera.js`, the three overlay pages and `shared/viz-config.js`),
+then refresh every Timbre source and the dock; nothing to re-paste into Streamer.bot.
+
+### Added
+
+- **St Patrick's Day settings**: `showerSensitivity` (0 to 100, default 50: how hard a thump of the
+  mic must be to bring the sun-shower; never at 0) and `cameraDrift` (0 to 100, default 50; moved in
+  one go, the camera follows slowly), and the shared Scene placement sliders. What the new effect is
+  made of is in `overlay/shamrocks.js` (`TimbreShamrocks`), loaded by all three overlay pages and by
+  `verify` under Node, and documented in `docs/EFFECTS.md` ("St Patrick's Day").
+- **Easter Eggs settings**: `revealSensitivity` (0 to 100, default 50: how hard a knock on the mic
+  must be to bring the reveal, never at 0) and `cameraDrift` (0 to 100, default 50; moved in one go,
+  the camera follows slowly) for Easter Eggs, which also has the shared Scene placement sliders now.
+  What the new effect is made of is in `overlay/easter.js` (`TimbreEaster`), loaded by all three
+  overlay pages and by `verify` under Node, and documented in `docs/EFFECTS.md` ("Easter Eggs").
+- **Día de Muertos settings**: `visitSensitivity` (0 to 100, default 50: how hard a knock on the
+  mic must be to bring the monarch's visit; never at 0, a light tap at 100) and `cameraDrift` (0 to
+  100, default 50; moved in one go, the camera follows slowly) for Día de Muertos, which also has
+  the shared Scene placement sliders now. What the new effect is made of is in `overlay/muertos.js`
+  (`TimbreMuertos`), loaded by all three overlay pages and by `verify` under Node, and documented in
+  `docs/EFFECTS.md` ("Día de Muertos").
+
+### Changed
+
+- **St Patrick's Day is now the rainbow's end**, a scene on the scene kit. The falling shamrocks,
+  the flat rainbow and the pot in the corner are gone. A strip of turf runs along a short dry-stone
+  wall, white clover grows along its foot, an old black pot of gold sits at its right-hand end, a
+  fine shower falls over it and a rainbow stands in the rain; the backdrop is your stream's own. The
+  rainbow is your voice: its eight colours each hear one part of the sound, from about 84 Hz (red,
+  outside) to 4.4 kHz (violet, inside), so the shape of your voice shows as the bow's colour
+  balance; your pitch sets how high the bow stands and which colour leads (a 150 Hz voice holds a
+  low bow led by orange, a 220 Hz voice a tall one led by green), read above what sounds under your
+  voice as Valentine's Day reads it. How loud you are is the sun and the bow's strength; your
+  syllables are the shower, and the wall gets wet and stays wet a while, so a minute of talk looks
+  different from the first seconds. A loud syllable sends a swell of colour down the bow's right leg
+  and the gold stirs (Gold rate). Music is a double rainbow, with a darker band between the two (on
+  the small 300x220 page a single bow). In silence a drizzle falls, a faint ghost of the bow stands
+  (a mic's low hiss counts as silence) and the clover folds up and dozes, as white clover does at
+  night. A thump of the mic
+  brings the sun-shower: a squall sweeps in and drains the bow (both bows, in music), the sun breaks
+  through, the bow is redrawn from its far foot and comes down into the pot, the gold glows and
+  spills into the clover,
+  a four-leaf clover unfolds by the pot, and by about 10 s it has cleared and answers your voice
+  again; in ordinary talk the bow's foot stands just off the pot. Over a light backdrop the bow is
+  a watercolour band darker than the page. The settings keep their names and saved values:
+  Shamrock density is how much clover grows, Rainbow saturation how much colour the bow carries (a
+  white fogbow at 0), Gold rate how lively the gold is (how many coins hop and spill). Over the pot,
+  the bow and the whole picture the light pulses at most twice in a second (single points down the
+  bow's right leg flicker as raindrops cross them). Trail veil no longer changes this effect, and the
+  palette does not recolour it.
+- **Easter Eggs is now Written in wax**, a scene on the scene kit. The row of bouncing pastel eggs,
+  the painted sky and the little pixel bunny are gone. A goose egg turns slowly on a turned wooden
+  stand on a cushion of moss, and your voice writes its pattern in hot wax: a brass pen on a wooden
+  arm touches the egg, the arm sliding up and down a post to the height of your voice (a low voice
+  writes round the egg's belly, a high one near its point), how loud you are sets how bold the
+  ornament is and how bright the bead of molten wax at the pen glows, the shape of your voice picks
+  the ornament word by word (bands of lozenges, wolf's teeth, wheat ears), your pauses are left as
+  plain shell, and the rise and fall of a lively voice bends the band it writes. The fresh wax glows
+  amber and cools to near-black; every 16 s of writing the egg is dipped a shade darker (ivory,
+  yellow, orange, madder red), so a minute of talking looks plainly different from ten seconds.
+  Music writes one unbroken band round the middle. A nest of finished eggs lies beside it, rocking
+  and hopping to your low syllables, a hare hides in the long grass behind it with only its ears
+  showing, and hazel catkins tremble at your s-sounds; the backdrop is your stream's own. A thump of
+  the mic is the reveal: the egg is dipped dark, a ring of warmth melts the wax off from the top
+  down so every line you wrote comes out in the colour it was written over, the egg is varnished,
+  laid in the nest, and a fresh egg is lowered onto the stand; the hare bolts through the long grass,
+  only its back and ears showing over it, and comes back. A
+  peak during that, or in the 10 s after, nudges the nest or stamps a small flower into the band
+  instead; a peak in the first 0.4 s the mic is on is not heard. Nothing reaches the edge of the
+  source, every egg keeps its outline over a bright backdrop as well as a dark one, the light never
+  pulses more than twice a second, and on the 300x220 page the egg is ruled in fewer, larger
+  cells and drawn in bolder strokes so its ornament reads there. The scene keeps its own colours (the palette never applied to
+  the 2D effect either). The effect's name and id are unchanged.
+- **The Easter Eggs settings, for saved profiles**: `eggCount`, `patternStyle` and `bunnyChance` stay,
+  with their dock labels, any saved values and their defaults (50, 75 and 50), but what they do has
+  changed. Egg count is now how many finished eggs lie in the nest (none at 0, where each finished
+  egg is laid in the moss instead; 5 at 50; 10 at 100). Pattern style is now the hand the pen
+  writes in, with the old steps: stripes under 25, wheat ears to 49, wolf's teeth to 74, mixed from
+  75 (moved, the egg's writing fades into the new hand over 0.6 s). Bunny chance is now how bold the
+  hare is: no hare at 0; its ears, its hops and its bolt above that; at 100 it may also sit up in
+  the grass on a loud phrase. What each does is in `docs/EFFECTS.md` ("What each setting does").
+- **Trail veil no longer affects Easter Eggs** (the 2D effect painted a veil at Trail veil's
+  opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
+- **Easter Eggs hears the log bands**, not the old 750 Hz slices: `tools/input-readers.mjs` has the
+  eggs' eight runs as a group of their own (16). The render suite's old check that the Pattern knob
+  rebuilt the 2D row of eggs is replaced by checks of the new scene.
+- **Día de Muertos is now a sugar skull iced by your voice**, a scene on the scene kit. The flat
+  face and the petal rain are gone. A moulded sugar skull, friendly and ornamental, sits on a bed of
+  marigold petals between four cream candles, crowned with marigolds, its eyes and nose crinkled
+  foil and its face piped with royal icing inside a deep-rose scalloped border; the backdrop is your
+  stream's own. In silence the icing is dry, matte and pastel. Your voice is the decorator's hand:
+  each part of the face, from the chin up to the crown, hears one part of the sound (low sound low
+  on the face), and where your voice is, a glossy wet front with a bead at its tip pipes that
+  part's lines one after another in deeper colour, drying back to pastel when you stop; the parts
+  that answer move round the face as you talk. Your pitch is the icing's temperature: a lower voice
+  pipes in rose and marigold, a higher one in turquoise and violet, and the dry icing leans the same
+  way a little. Your syllables lean the candle flames and the level makes them taller, but their
+  light never follows your voice (it stays within 8% of its rest, and a taller flame is no
+  brighter), so they never flare. Petals fall from the crown on the side being iced and gather at
+  the skull's foot. Music ices both halves of the face alike. With the mic off and Idle animation
+  on, a wave of gloss climbs the face every 8 s, drying off where it stands when the mic comes back.
+  A knock on the mic is a visit: a draught bows the flames in turn and lays a path of petals to
+  the skull's foot, two of its petals unfold into a monarch butterfly that flies up past the tall
+  candle and settles on the crown, the whole skull is iced in full colour from the crown down and
+  held so for about 2 s while it fans its wings, then it flies away and the icing dries from the
+  chin up; your voice is answered again about 9 s after the knock. A knock during that, or in the
+  10 s after, is a small accent instead (at most one each 1.5 s and six in all), and one in the
+  first 0.4 s the mic is on, such as a pop as it opens, is not heard. Nothing reaches the edge of
+  the source, it reads over a bright backdrop as over a dark one, and on the 300x220 page it is
+  laid out larger and simpler, the monarch always landing on a side flower so its wings show
+  against your backdrop. The scene keeps its own colours (the palette never applied to the 2D
+  effect either). The effect's name and id are unchanged. The first time you switch to Día de
+  Muertos in an OBS session the source can freeze for a few seconds while its shaders are made
+  (about 4 s on a fast PC; switching to it again later takes about a third of a second), so select
+  it once before you go live.
+- **Día de Muertos's settings, for saved profiles**: `petalDensity`, `patternIntensity` and
+  `candleFlicker` stay, with their dock labels, any saved values and their defaults (60, 50 and 50),
+  but what they do has changed. Petal density is now how many marigolds and petals there are: three
+  small heads and a thin ring of petals at 0, seven heads and a full bed at 50, eleven heads and a
+  wide bed at 100, with more petals falling and gathering as it rises (on the 300x220 page the
+  crown always keeps its five heads; it was how many petals rained). Pattern intensity is now how
+  much colour the icing carries: white icing on the sugar at 0,
+  pastel at rest at 50, full colour at 100 (it was how strongly the patterns pulsed). Candle flicker
+  is now how far your breath reaches the flames, never how bright they are: steady at 0, leaning 15
+  to 25 degrees on your syllables at 50, dancing up to 40 degrees at 100, where a deep lean leaves a
+  wisp of smoke (it was how much the eye-socket glows flickered).
+- **Trail veil no longer affects Día de Muertos** (the 2D effect painted a veil at Trail veil's
+  opacity; the scene asks the kit for no afterglow, and the backdrop is your own).
+- **Día de Muertos hears the log bands**, not the old 750 Hz slices: `tools/input-readers.mjs` has
+  the skull's eight voices as a group of their own (17), and the skull's line of
+  `tools/input-expectations.json` goes.
+- **No seasonal 2D effect reads the slices any more**: with St Patrick's Day (its eight stops are
+  reader group 15), Easter Eggs and Día de Muertos rebuilt, `npm run verify` lists only the 11 scene
+  modules and the blob's outline as reading `slices`. `tools/input-readers.mjs` no longer has group 5
+  (the old effects' `bandAverage` and the lines of it it held), the render suite's guard on the
+  slices no longer has a seasonal effect (the shamrocks' line of `tools/input-expectations.json` goes
+  too), and its pass over every effect holds each to 8 ms: none is given 40 ms any more.
+
 ## [1.0.424] — 2026-12-07
 
 Valentine's Day is rebuilt as a floating 3D scene. Copy `overlay` and `shared` (new:
@@ -1471,7 +1614,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...main
+[1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
 [1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424
 [1.0.406]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...v1.0.406
 [1.0.372]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.326...v1.0.372

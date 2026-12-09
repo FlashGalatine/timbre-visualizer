@@ -16,7 +16,12 @@ import '../overlay/autumn.js';
 import '../overlay/fireworks.js';
 import '../overlay/lunar.js';
 import '../overlay/valentine.js';
+import '../overlay/shamrocks.js';
+import '../overlay/easter.js';
+import '../overlay/muertos.js';
 const HX = globalThis.TimbreHelix, PLATE = globalThis.TimbreChladni, DECK = globalThis.TimbrePhosphor, SPRING = globalThis.TimbreSpring, SUMMER = globalThis.TimbreSummer, AUTUMN = globalThis.TimbreAutumn, FIREWORKS = globalThis.TimbreFireworks, LUNAR = globalThis.TimbreLunar, VALENTINE = globalThis.TimbreValentine;
+const EASTER = globalThis.TimbreEaster;
+const MUERTOS = globalThis.TimbreMuertos;
 
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const avg = (f, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += f[i]; return sum / ((to - from) * 255); };
@@ -24,7 +29,7 @@ const rms64 = (w) => Math.sqrt(w.reduce((sum, v) => sum + ((v - 128) / 128) ** 2
 const slice = (t, k) => (t.s ? t.s[k] : NaN);
 const sliceAvg = (t, from, to) => (t.s ? avg(t.s, from, to) : NaN);
 
-const SEASONAL = ['dia-de-muertos-calavera', 'easter-eggs', 'st-patricks-shamrocks'];
+const SHAMROCKS = globalThis.TimbreShamrocks;
 const HELIX = ['dna', 'comet', 'fireflies', 'pulse-rings', 'orbit', 'black-hole', 'blob', 'owl', 'television'];
 // Which scene modules read each slice (their BANDS, or the bands their columns and beams are given).
 const MODULES = { 8: ['boids', 'christmas-tree', 'ink', 'jelly', 'rose', 'school-of-fish', 'shards', 'metaball'], 9: ['mountains-3d', 'sunburst-3d'], 10: ['glass-prism'] };
@@ -68,19 +73,8 @@ export const readers = [
   ...Array.from({ length: 10 }, (_, k) => ({ group: 3, name: `loudness of value ${k}, now slice ${k}`, effects: modulesFor(k), limit: 0.10,
     old: (t) => Math.min(1, t.f[k] / 255), new: (t) => Math.min(1, slice(t, k) / 255) })),
 
-  // Group 5: the seasonal effects' bandAverage(lo, hi), now of the slices.
-  { group: 5, name: 'bandAverage(0, 0.18): values 0-4', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 0, 5), new: (t) => sliceAvg(t, 0, 5) },
-  { group: 5, name: 'bandAverage(0.18, 0.55): values 5-16', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 5, 17), new: (t) => sliceAvg(t, 5, 17) },
-  // (No effect in the render suite's guard shows the treble: read as 0 it moves the Dia de Muertos candles, the shamrocks' spin and the eggs'
-  // sparkles by under a tenth of the guard's tolerance in that frame. So for each of the three, every line of bandAverage is written out here and held (its guard against no slices, held with the line naming the function; the
-  // slices it picks, a and b; the sum's start, held with the line summing them; the count; the line dividing the sum), and the treble line
-  // together with what follows it to the end of its branch, so that nothing overwrites it there. The pins are compared with line ends set aside.)
-  { group: 5, name: 'bandAverage(0.55, 1): values 17-31', effects: SEASONAL, limit: 0.10, old: (t) => avg(t.f, 17, 32), new: (t) => sliceAvg(t, 17, 32),
-    mirrors: SEASONAL.flatMap((n) => ['function bandAverage(lo, hi) {\n    if (!slices || slices.length === 0) return 0;', 'const a = Math.floor(lo * slices.length);', 'const b = Math.min(slices.length, Math.floor(hi * slices.length));', 'let s = 0;\n    for (let i = a; i < b; i++) s += slices[i];', 'const n = Math.max(1, b - a);',
-      'return (s / (n * 255)) * cfgGain;', 'treble = bandAverage(0.55, 1.0);\n      } else if (cfgIdleAnim) {'].map((line) => [`overlay/factories/${n}.js`, line])) },
-
   // Group 6: the scene kit's level.
-  { group: 6, name: "the scene kit's level", effects: ['every kit scene (27 effects)'], limit: 0.05,
+  { group: 6, name: "the scene kit's level", effects: ['every kit scene (30 effects)'], limit: 0.05,
     mirrors: [['overlay/scene-kit.js', 'if (bands) return Math.min(1, bands.level * cfgGain);']],
     old: (t) => Math.min(1, Math.max(rms64(t.w) * 3, avg(t.f, 0, 6) * 1.1)), new: (t) => (t.b ? Math.min(1, t.b.level) : NaN) },
 
@@ -148,6 +142,29 @@ export const readers = [
   ...Array.from({ length: VALENTINE.VOICES }, (_, b) => ({ group: 14, name: `valentine's voice ${b} (was the bass and mids, values 0-16; now log bands ${VALENTINE.runOf(b)[0]}-${VALENTINE.runOf(b)[1] - 1})`, effects: ['valentines-hearts'],
     mirrors: b === 0 ? [['overlay/valentine.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
     old: (t) => avg(t.f, 0, 17), new: (t) => VALENTINE.loudness(t.f, b, 1) })),
+
+  // Group 15: St Patrick's eight stops, the rainbow's colours. The 2D shamrocks heard the bass, the mids and the treble of the slices
+  // (bandAverage: values 0-4, 5-16 and 17-31); stop b is the mean of a run of three log bands (runOf(b)), from 84 Hz for the bow's red outer
+  // edge to 4.4 kHz for its violet inner one, as its loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so
+  // they have no limit: `--steps state --only st-patricks-shamrocks --watch rows` reads the rows as the scene makes them.
+  ...Array.from({ length: SHAMROCKS.VOICES }, (_, b) => ({ group: 15, name: `st patrick's stop ${b} (was the bass, mids and treble, values 0-31; now log bands ${SHAMROCKS.runOf(b)[0]}-${SHAMROCKS.runOf(b)[1] - 1})`, effects: ['st-patricks-shamrocks'],
+    mirrors: b === 0 ? [['overlay/shamrocks.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 32), new: (t) => SHAMROCKS.loudness(t.f, b, 1) })),
+
+  // Group 16: the Easter eggs' eight runs, which shape the ornament the voice writes. The 2D eggs heard the bass, the mids and the treble of
+  // the slices (bandAverage: values 0-4, 5-16 and 17-31); run b is the mean of a run of three log bands (runOf(b)), from 84 Hz to 4.4 kHz, as
+  // its loudness() has it, without Gain (the kit's level carries Gain). Different on purpose, so they have no limit.
+  ...Array.from({ length: EASTER.VOICES }, (_, b) => ({ group: 16, name: `the eggs' run ${b} (was the bass, the mids and the treble, values 0-31; now log bands ${EASTER.runOf(b)[0]}-${EASTER.runOf(b)[1] - 1})`, effects: ['easter-eggs'],
+    mirrors: b === 0 ? [['overlay/easter.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 32), new: (t) => EASTER.loudness(t.f, b, 1) })),
+
+  // Group 17: the Día de Muertos skull's eight voices, which choose the places of the face its icing is re-piped in. The 2D calavera heard the
+  // bass, the mids and the treble of the slices (bandAverage: values 0-4, 5-16 and 17-31); voice b is the mean of a run of three log bands
+  // (runOf(b)), from 84 Hz for the chin to 4.4 kHz for the crown lace, as its loudness() has it, without Gain (the kit's level carries Gain).
+  // Different on purpose, so they have no limit: `--steps state --only dia-de-muertos-calavera --watch rows` reads the rows as the scene makes them.
+  ...Array.from({ length: MUERTOS.VOICES }, (_, b) => ({ group: 17, name: `muertos's voice ${b} (was the bass, mids and treble, values 0-31; now log bands ${MUERTOS.runOf(b)[0]}-${MUERTOS.runOf(b)[1] - 1})`, effects: ['dia-de-muertos-calavera'],
+    mirrors: b === 0 ? [['overlay/muertos.js', 'for (let b = 0; b < VOICES; b++) bands[b] = micActive ? loudness(heard, b, 1) : 0;']] : undefined,
+    old: (t) => avg(t.f, 0, 32), new: (t) => MUERTOS.loudness(t.f, b, 1) })),
 ];
 
 // Group 4: the bar and spectrum effects. Each lays `count` bars over the spectrum; `gain` is
