@@ -10,6 +10,21 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 17 changes `control`. Refresh the dock. Keep the existing overlay
+and Sprint 15 action.
+
+### Added
+
+- [OBS measurements](docs/OBS-CAPACITY.md) compare pinned Matrix and Sunburst
+  at three sizes, a three-effect mix and the cost of the dock preview. Use the
+  offline scorer to compare a different performance budget.
+
+### Changed
+
+- The dock now explains how a long source address can fail in the OBS field
+  or at Streamer.bot. For long [Matrix messages](docs/SETUP.md#long-matrix-messages),
+  pin the effect and mode and let Streamer.bot supply the saved text.
+
 ## [1.0.496] — 2026-12-31
 
 Sprint 16 changes `overlay`. Refresh each source and the dock preview.

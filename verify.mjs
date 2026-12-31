@@ -19687,15 +19687,36 @@ console.log('\n[28] dock: edits kept, status line, preview address, whole charac
   const addr = D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-1920x1080.html', cfgS, '?sbport=9090&sbdebug=1');
   ok(addr === 'http://127.0.0.1:7474/timbre-overlay/mic-visualizers-1920x1080.html?sbport=9090&' + T.lookToQuery(cfgS), 'the source address: the page, the dock\'s own port first, then the whole look; not the debug switch');
 ok(D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-300x220.html', cfgS, '').endsWith('.html?' + T.lookToQuery(cfgS)) && !D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-300x220.html', cfgS, '').includes('sbport') && D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-300x220.html', cfgS, '?sbport=9090').slice(0, 200).includes('?sbport=9090&visualizer=rose'), 'the source address: with no port it starts with the look; with one, the port is in the first 200 characters');
-{ const N = D.sourceNote, ready = ' The saved settings have not arrived yet, so this is the look shown here now.', long = ' This address is long; check that the source loads it.';
+{ const N = D.sourceNote, ready = ' The saved settings have not arrived yet, so this is the look shown here now.', long = ' This address is long. Streamer.bot may reject it or OBS may cut it short. Shorten the text or let the source follow the dock.';
   ok(N(true, { ready: true, length: 100 }) === 'Copied.' && N(false, { ready: true, length: 100 }) === 'Select the address and copy it.', 'sourceNote: Copied, or select and copy');
   ok(N(true, { ready: false, length: 100 }) === 'Copied.' + ready && N(false, { ready: false, length: 100 }) === 'Select the address and copy it.' + ready, 'sourceNote: before the saved settings arrive it says so');
-  ok(N(true, { ready: true, length: 8000 }) === 'Copied.' && N(true, { ready: true, length: 8001 }) === 'Copied.' + long && N(false, { ready: false, length: 9000 }) === 'Select the address and copy it.' + ready + long, 'sourceNote: over 8000 characters it says the address is long; both notes keep their order'); }
+  ok(N(true, { ready: true, length: 8000 }) === 'Copied.' && N(true, { ready: true, length: 8001 }) === 'Copied.' + long && N(false, { ready: false, length: 9000 }) === 'Select the address and copy it.' + ready + long, 'sourceNote warns about the server and OBS above 8000 characters and preserves both notes in order'); }
 ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reload this dock: it has an old viz-config.js.'"), 'the dock\'s copy button does not throw on an old viz-config.js: it empties the field and says to reload');
   ok(!D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-300x220.html', cfgS, '?sbport=1@evil.example').includes('sbport'), 'a port that is not a port is left out');
   ok(D.sourceAddress(T, 'http://127.0.0.1:7474', '../../x.html', cfgS, '').includes('/timbre-overlay/mic-visualizers-1920x1080.html?'), 'a page that is not one of the three becomes the 1920×1080 page');
   ok(D.validPort('?sbport=8080') === 8080 && D.validPort('?sbport=0') === 0 && D.validPort('?sbport=65536') === 0 && D.validPort('') === 0, 'validPort');
   ok(/id="selSourcePage"/.test(html) && /id="btnCopySource"/.test(html) && /id="txtSourceAddress"[^>]*readonly/.test(html) && (html.match(/<option value="mic-visualizers-/g) || []).length === 3 && /<option value="mic-visualizers-1920x1080\.html" selected/.test(html), 'the dock has the page choice (1920×1080 chosen), the button and a read-only field');
+
+  // A long message can exceed the server's request limit even though the
+  // JavaScript parser accepts the entire address. Keep the short pin usable.
+  {
+    const message = '星'.repeat(4096);
+    const cfg = T.sanitizeConfig({ activeViz: 'matrix', perViz: { matrix: { mode: 'messages', messages: message } } });
+    for (const size of ['300x220', '1440x1080', '1920x1080']) {
+      const page = 'mic-visualizers-' + size + '.html';
+      const url = new URL(D.sourceAddress(T, 'http://127.0.0.1:7474', page, cfg, named));
+      const note = D.sourceNote(true, { ready: true, length: url.href.length });
+      ok(url.href.length > 32767 && note.includes('Streamer.bot') && note.includes('OBS') &&
+        T.lookFromQuery(url.search).perViz.matrix.messages === message,
+        size + ' warns about both limits without silently truncating the Matrix pin');
+    }
+    cfg.activeViz = 'waveform';
+    const pin = T.lookFromQuery(target + '&visualizer=matrix&matrix.mode=messages');
+    const applied = T.sanitizeConfig(pin, cfg);
+    ok(applied.activeViz === 'matrix' && applied.perViz.matrix.mode === 'messages' &&
+      applied.perViz.matrix.messages === message && !Object.hasOwn(pin.perViz.matrix, 'messages'),
+      'the short Matrix pin uses the complete saved message even when the dock shows Waveform');
+  }
 
   // The status line (TIM-11).
   const base = { connected: true, held: false, actionMissing: false, replyError: null, runError: null, noAnswer: false, defaultQueue: false };
@@ -19786,6 +19807,12 @@ console.log('\n[33] read-only installation check');
 {
   const { verifyInstallation } = await import('./tools/verify-installation.mjs');
   await verifyInstallation(ok);
+}
+
+console.log('\n[34] reading an OBS capacity trial');
+{
+  const { verifyCapacity } = await import('./tools/verify-capacity.mjs');
+  verifyCapacity(ok);
 }
 
 console.log('\n[4] transport seam vs mock');
