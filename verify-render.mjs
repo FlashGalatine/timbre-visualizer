@@ -10444,6 +10444,8 @@ async function main() {
     await verifyActivation(ctxt, overlayUrl, check);
     const { verifyHandoff } = await import('./tools/verify-handoff.mjs');
     await verifyHandoff(ctxt, controlUrl, overlayUrl, check);
+    const { verifyMicrophone } = await import('./tools/verify-microphone.mjs');
+    await verifyMicrophone(ctxt, controlUrl, [overlay43Url, overlayWideUrl], check);
     // The mock replays its last config to each page that connects: leave it on visualizer.
     // The 16:9 page stays open (its own loop stopped) for the DNA checks after the 4:3 page.
     await pushConfig((c) => { c.activeViz = 'visualizer'; });

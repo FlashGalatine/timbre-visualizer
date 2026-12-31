@@ -18858,6 +18858,8 @@ console.log('\n[30] audio capture: one microphone request at a time');
   // enumerateDevices wait for the test too. No microphone, no audio and no real timer is used.
   const loadCapture = ({ peak = true, holdLists = false, bands = true, slices = true, rate = 48000 } = {}) => {
     const w = { peak, bands, slices, tone: null, looks: 0, db: -65, requests: [], streams: [], contexts: [], analysers: [], lists: [], intervals: new Map(), timeouts: new Map(), events: [], warns: [], infos: [], seq: 0, now: 0 };
+    w.inputs = [];
+    w.deviceChange = () => {};
     const makeStream = (request) => {
       const s = { request, tracks: [{ stops: 0, onended: null, stop() { this.stops++; } }], getTracks() { return this.tracks; } };
       w.streams.push(s);
@@ -18892,9 +18894,10 @@ console.log('\n[30] audio capture: one microphone request at a time');
           w.requests.push(req);
           return promise;
         },
+        addEventListener(type, callback) { if (type === 'devicechange') w.deviceChange = callback; },
         enumerateDevices() {
-          if (!holdLists) return Promise.resolve([]);
-          return new Promise((res) => { w.lists.push(() => res([])); });
+          if (!holdLists) return Promise.resolve(w.inputs);
+          return new Promise((res) => { w.lists.push((inputs = []) => res(inputs)); });
         },
       } },
       AudioContext: StandInAudioContext,
@@ -18914,7 +18917,7 @@ console.log('\n[30] audio capture: one microphone request at a time');
     w.advance = (ms) => { w.now += ms; for (const [id, t] of [...w.timeouts]) if (t.at <= w.now && w.timeouts.has(id)) { w.timeouts.delete(id); t.fn(); } };
     return w;
   };
-  const deviceOf = (req) => { const a = JSON.parse(req.constraints).audio; return a === true || !a.deviceId ? 'default' : a.deviceId.ideal; };
+  const deviceOf = (req) => { const a = JSON.parse(req.constraints).audio; return a === true || !a.deviceId ? 'default' : a.deviceId.exact || a.deviceId.ideal; };
   const liveStreams = (w) => w.streams.filter((s) => s.tracks.some((t) => t.stops === 0));
   const liveContexts = (w) => w.contexts.filter((c) => c.closes === 0);
   // What is alive: streams with a track that was never stopped (and the device each was asked
@@ -18951,9 +18954,77 @@ console.log('\n[30] audio capture: one microphone request at a time');
     if (w.requests[1]) w.requests[1].resolve();
     await settle();
     ok(asked2 === '{"audio":{"deviceId":{"ideal":"mic-b"}}}' && /^0 live stream.*, 0 open context.*, 0 sampler timer/.test(switching) && oneSession(w, 'mic-b') && w.streams[0].tracks[0].stops === 1 && w.contexts[0].closes === 1 && w.events.join() === 'acquiring,listening,acquiring,listening',
-      `setDevice() on a running capture closes the session it has and asks for the new microphone by its id (as ideal, not exact) and by nothing else; granted, there is again one of each, on the new device — ${says(w)}`);
+      `setDevice() on a running capture closes the session it has and asks for the new microphone by its id (as ideal when the list is empty) and by nothing else; granted, there is again one of each, on the new device — ${says(w)}`);
     w.capture.setDevice('mic-b', 'Mic B'); await settle();
     ok(w.requests.length === 2 && oneSession(w, 'mic-b'), 'setDevice() with the device already in use asks for nothing and leaves the session alone');
+  }
+
+  // A browser may ignore an ideal device even when the requested mic is
+  // present. Match it exactly by ID, or by label if Chromium changed IDs.
+  {
+    const w = loadCapture();
+    const mic = { kind: 'audioinput', deviceId: 'present', label: 'Mic B' };
+    w.inputs = [mic];
+    w.capture.setDevice('present', 'Mic B'); w.capture.start(); await settle();
+    ok(JSON.parse(w.requests[0].constraints).audio.deviceId?.exact === 'present',
+      'request a listed input by its exact ID');
+    w.requests[0].resolve(); await settle();
+    w.deviceChange(); await settle();
+    ok(w.requests.length === 1, 'an unrelated device change leaves the selected track alone');
+    w.inputs = [{ ...mic, deviceId: 'replacement' }];
+    w.capture.setProcessing(false); await settle();
+    const raw = JSON.parse(w.requests[1].constraints).audio;
+    ok(raw.deviceId.exact === 'replacement' && raw.echoCancellation === false,
+      'a label match after ID churn selects the replacement even with processing off');
+    w.requests[1].resolve(); await settle();
+    w.inputs = []; w.streams[1].tracks[0].onended(); await settle();
+    ok(JSON.parse(w.requests[2].constraints).audio.deviceId?.ideal === 'present',
+      'a missing input still permits the system default');
+    w.requests[2].resolve(); await settle();
+    w.deviceChange(); await settle();
+    ok(w.requests.length === 3, 'an unrelated change does not interrupt fallback audio');
+    w.inputs = [mic];
+    w.deviceChange(); w.deviceChange(); await settle();
+    if (w.requests[3]) w.requests[3].resolve();
+    await settle();
+    ok(w.requests.length === 4 && JSON.parse(w.requests[3].constraints).audio.deviceId?.exact === 'present' &&
+       w.streams[2].tracks[0].stops === 1 && oneSession(w, 'present'),
+       'when the chosen input returns, replace fallback capture exactly once');
+    w.capture.stop();
+    w.deviceChange(); await settle();
+    ok(!liveStreams(w).length && !liveContexts(w).length && !w.timeouts.size && w.requests.length === 4,
+      'returning devices cannot restart stopped capture');
+  }
+
+  // Some browsers reveal the input list only after granting the first request.
+  {
+    const w = loadCapture();
+    w.capture.setDevice('old', 'Mic B'); w.capture.start(); await settle();
+    w.inputs = [{ kind: 'audioinput', deviceId: 'new', label: 'Mic B' }];
+    w.requests[0].resolve(); await settle();
+    if (w.requests[1]) w.requests[1].resolve();
+    await settle();
+    ok(w.requests.length === 2 && w.streams[0].tracks[0].stops === 1 &&
+       JSON.parse(w.requests[1].constraints).audio.deviceId.exact === 'new' && oneSession(w, 'new'),
+       'a first grant that reveals the selected microphone switches off the temporary default without a device change');
+    const h = loadCapture({ holdLists: true });
+    h.capture.setDevice('old', 'Mic B'); h.capture.start(); await settle();
+    h.lists[0](); await settle();
+    h.requests[0].resolve(); await settle();
+    h.capture.stop();
+    if (h.lists[1]) h.lists[1](w.inputs);
+    await settle();
+    ok(h.lists.length === 2 && h.requests.length === 1 && nothingAlive(h),
+       'a delayed post-grant device list cannot reopen capture after stop');
+    const same = loadCapture();
+    same.capture.setDevice('new', 'Mic B'); same.capture.start(); await settle();
+    same.inputs = w.inputs;
+    same.requests[0].resolve();
+    same.streams[0].tracks[0].getSettings = () => ({ deviceId: 'new' });
+    await settle();
+    same.deviceChange(); await settle();
+    ok(same.requests.length === 1 && oneSession(same, 'new'),
+       'an initial grant already using the intended device does not interrupt capture');
   }
 
   // ── TIM-14: start() then setDevice() before the first request resolves ──
@@ -19709,6 +19780,12 @@ ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reloa
   }
   const matrixSrc = await readFile(resolve(__dirname, 'overlay/factories/matrix.js'), 'utf8');
   ok(/TIMBRE\.splitChars\(cfg\.pool\)/.test(matrixSrc) && /TIMBRE\.splitChars\(msgs\[/.test(matrixSrc) && !/cfg\.pool\[/.test(matrixSrc), 'the Matrix effect indexes its pool and its messages by whole characters');
+}
+
+console.log('\n[33] read-only installation check');
+{
+  const { verifyInstallation } = await import('./tools/verify-installation.mjs');
+  await verifyInstallation(ok);
 }
 
 console.log('\n[4] transport seam vs mock');

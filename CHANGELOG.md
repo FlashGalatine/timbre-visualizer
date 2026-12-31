@@ -10,6 +10,23 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 16 changes `overlay`. Refresh each source and the dock preview.
+Keep the Sprint 15 action. [Check each installation](docs/INSTALLATION-CHECK.md)
+before switching profiles or updating a shared checkout.
+
+### Fixed
+
+- A browser could open its default input even with a selected microphone
+  present. Timbre now requests a listed device by exact ID, rechecks after
+  first permission, and switches back from fallback when it sees the device
+  return. It can still use the default if the selected input is missing.
+
+### Added
+
+- A read-only installation check compares the embedded action, queue,
+  mappings and files. An optional online pass verifies the expected bot,
+  running action and served bytes without running the action.
+
 ## [1.0.494] — 2026-12-31
 
 Sprint 15 requires one **Timbre Push** update. Refresh all pages first,

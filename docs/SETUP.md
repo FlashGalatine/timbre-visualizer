@@ -190,9 +190,16 @@ Everything in the control panel pushes live: effect picker, per-effect knobs, sc
 placement, matrix text, global sliders/toggles, the mic device and its Microphone processing toggle. Device labels need a one-shot mic grant in the dock — click **Refresh** next to
 the device dropdown.
 
-The mic selection is part of the shared config, so **all overlay pages capture the same
-configured device**. Overlays re-match the device by label if Chromium's device ids
-churn, and fall back to the system default mic rather than going dark.
+All overlay pages share the microphone selection. When the chosen input is listed,
+Timbre requests that exact device. If its ID has changed, Timbre tries to match the
+label. With a missing or hidden input the browser can use the system default.
+**Check which input is responding** before going live. `LISTENING` only confirms
+that a microphone opened.
+
+After reconnecting an input, a page using the fallback will try the chosen device
+again when the browser reports a device change. If it stays on the wrong input,
+use **Refresh** and select the microphone again. Test each large page with
+processing both on and off.
 
 **Microphone processing** (under the device, in the dock's Microphone section) is what the
 browser does to the microphone before the overlay sees it:
@@ -212,6 +219,10 @@ is opened with the processing on instead, and the overlay page's console says so
 
 Do it in this order. The changelog entry of each release names the folders that changed
 and says whether the action must be pasted again.
+
+Before updating, [check each installation](INSTALLATION-CHECK.md) and back up
+its pages, action, queue, mappings and saved settings. Repeat the comparison
+after updating, then check delivery and the picture in preview.
 
 1. **Pages first.** If the HTTP maps point at a copy of the folders, copy the new
    `overlay`, `shared` and `control` folders over it. If they point at the checkout
