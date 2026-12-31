@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.490] — 2026-12-31
+
 Sprint 13 repairs effect recovery. Update `overlay` and refresh every source and
 the dock preview. No action update is required.
 
@@ -1636,7 +1638,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...main
+[1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
 [1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
 [1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
 [1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424
