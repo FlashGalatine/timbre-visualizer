@@ -19898,7 +19898,7 @@ console.log('\n[4] transport seam vs mock');
       const sent = b.frames.length === 1 && a.frames.length === 2 && b.frames[0] === a.frames.find((f) => f === b.frames[0]) ? b.frames[0] : null;
       const data = sent === null ? null : sent.slice(sent.indexOf(',"data":') + 8, -1);   // the text the action handed to the broadcast
       let good = !!reply && reply.status === 'ok' && data !== null;
-      if (c.expect === 'accept') good = good && data === table.wire(kept) && after.cachedConfig === kept && run.did === 'push' && (c.gap ? parsed(sent) === undefined : JSON.stringify(event.data) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) }));
+      if (c.expect === 'accept') good = good && data === table.wire(kept) && after.cachedConfig === kept && run.did === 'push' && JSON.stringify(event.data) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) });
       else if (c.expect === 'replay') good = good && c.where === 'cache' && data === table.wire(kept) && after.cachedConfig === c.text && run.did === 'sync';
       else if (c.expect === 'bad-cache') good = good && c.where === 'cache' && data === table.errorWire('bad-cache') && after.cachedConfig === c.text && run.did === 'refused' && run.code === 'bad-cache';
       else good = good && c.where === 'push' && typeof table.errors[c.expect] === 'string' && data === table.errorWire(c.expect) && after.cachedConfig === base && run.did === 'refused' && run.code === c.expect;
@@ -19909,8 +19909,12 @@ console.log('\n[4] transport seam vs mock');
     ok(ran === table.cases.length && ran >= 60 && wrong.length === 0,
       `the mock's mirror of Timbre Push answers every row of tools/cs/push-cases.json as the table says, and so as the compiled C# does in verify:cs (${ran} rows: ${kinds('accept')} accepted, ${kinds('too-large')} too-large, ${kinds('bad-config')} bad-config, ${kinds('partial-config')} partial-config, ${kinds('replay')} saved and replayed, ${kinds('bad-cache')} bad-cache)`
       + (wrong.length ? ' — ' + wrong.slice(0, 6).join(' || ') : ''));
-    ok(table.cases.filter((c) => c.gap).length === 3 && table.cases.filter((c) => c.gap).every((c) => c.expect === 'accept' && parsed(table.trim(c.text)) === undefined),
-      'the table names what the structure check does not catch: three rows of text that is not JSON and is accepted (a misspelt literal, a missing comma, an escape JSON does not have)');
+    const broken = table.cases.filter(c => c.expect === 'bad-config');
+    ok(broken.length >= 30 && broken.every(c => {
+      const obj = parsed(c.text);
+      return (!obj || typeof obj !== 'object' || Array.isArray(obj))
+        && table.cases.some(cached => cached.expect === 'bad-cache' && cached.text === c.text);
+    }), 'invalid JSON and non-object roots are refused on both save and replay');
 
     // TIM-26 and TIM-31, as a client sees them: a refused push is answered "ok" (it was
     // queued), the stored config stays, and every subscriber is told why.

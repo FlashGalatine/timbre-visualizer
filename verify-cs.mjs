@@ -96,10 +96,10 @@ const other = fullWith((c) => { c.activeViz = 'dna'; });
 const partial = '{"activeViz":"waveform","gain":150}';
 
 const cases = [
-  ['a sync request with nothing stored: true, no broadcast, one info line', {},
-    (r) => r.ret === true && r.bc.length === 0 && r.warn === 0 && r.info === 1 && /sync requested but no cached config yet — skipping/.test(r.log[0]) && stored(r) === undefined],
+  ['a sync request with nothing stored reports an empty cache and logs once', {},
+    (r) => r.ret === true && r.bc.length === 1 && r.bc[0] === '{"type":"timbre:empty"}' && r.warn === 0 && r.info === 1 && stored(r) === undefined],
   ['the same with the reason the pages send', { reason: 'overlay-connect' },
-    (r) => r.ret === true && r.bc.length === 0 && stored(r) === undefined],
+    (r) => r.ret === true && r.bc.length === 1 && r.bc[0] === '{"type":"timbre:empty"}' && stored(r) === undefined],
   ['a full config is stored as sent and broadcast as { type:"timbre:config", config:<that text> }, the shape it always had; kana, an escaped line break, quotes and a backslash survive', { config: full },
     (r) => r.ret === true && r.warn === 0 && stored(r) === full && r.bc.length === 1 && r.bc[0] === wire(full) && JSON.stringify(parsed(r.bc[0])) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(full) })
       && r.log[0] === `[Timbre Push] broadcast (${full.length} chars)`],
@@ -145,13 +145,30 @@ for (const c of table.cases) {
       : (r) => c.expect === 'bad-cache' && r.ret === false && r.warn === 1 && r.bc.length === 1 && r.bc[0] === errorWire('bad-cache') && stored(r) === c.text]);
   } else {
     tableLines.push('#global64 timbre.config=' + b64(other), '#run64 config=' + b64(c.text));
-    tableChecks.push([`table, ${c.name}: ${c.expect}${c.gap ? ' (it is not JSON, and the check does not see that)' : ''}`, null, c.expect === 'accept'
+    tableChecks.push([`table, ${c.name}: ${c.expect}`, null, c.expect === 'accept'
       ? (r) => r.ret === true && r.warn === 0 && r.bc.length === 1 && r.bc[0] === wire(kept) && stored(r) === kept
-        && (c.gap ? parsed(r.bc[0]) === undefined : JSON.stringify(parsed(r.bc[0])) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) }))
+        && JSON.stringify(parsed(r.bc[0])) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) })
       : (r) => typeof table.errors[c.expect] === 'string' && c.expect !== 'bad-cache' && r.ret === false && r.warn === 1 && r.log[0].startsWith(`[Timbre Push] refused (${c.expect})`)
         && r.bc.length === 1 && r.bc[0] === errorWire(c.expect) && stored(r) === other]);
   }
 }
+
+// Compare the compiled reader with JSON.parse independently of the table.
+// Replay exercises syntax without requiring all 18 settings. Vary one token
+// at every position, including inside strings, numbers and nested containers.
+const sample = String.raw`{"\u0061":[-0.25E+4,0,15,null,{"k":"\\\"\/\b\f\n\r\t\uFAcE"},true,false,[]]}`;
+const variants = new Set([sample]);
+for (let i = 0; i < sample.length; i++) {
+  for (const ch of ['', ...'{}[],:."\\e+t-0x9 \n']) {
+    variants.add(sample.slice(0, i) + ch + sample.slice(i + 1));
+  }
+}
+// Deep inputs use the heap for the delimiter stack. No recursive JSON.stringify here.
+const deep = '{"x":' + '['.repeat(32000) + '0' + ']'.repeat(32000) + '}';
+variants.add(deep);
+variants.add(deep.slice(0, -2) + '}');
+const probes = [...variants];
+for (const text of probes) tableLines.push('#reset', '#global64 timbre.config=' + b64(text), '(no args)');
 
 const line = (args) => Object.entries(args).map(([k, v]) => `${k}=${v}`).join('\t') || '(no args)';
 const script = join(BUILD, 'script.txt'), out = join(BUILD, 'out.txt');
@@ -182,13 +199,24 @@ const records = readFileSync(out, 'utf8').split('\n').filter(Boolean).map((text)
 });
 const short = (r) => { const s = JSON.stringify(r) || ''; return s.length > 700 ? s.slice(0, 700) + '…' : s; };
 const checks = cases.filter((c) => typeof c !== 'string').concat(tableChecks);
-ok(records.length === checks.length, `one result for each of the ${checks.length} calls`, `${records.length} results`);
+const total = checks.length + probes.length;
+ok(records.length === total, `one result for each of the ${total} calls`, `${records.length} results`);
 checks.forEach(([name, , test], i) => {
   const r = records[i];
   let good = false;
   try { good = !!r && test(r); } catch { good = false; }
   ok(good, name, short(r));
 });
+
+const mismatches = probes.filter((text, i) => {
+  const value = parsed(text);
+  const valid = !!value && typeof value === 'object' && !Array.isArray(value);
+  const expected = valid ? wire(table.trim(text)) : errorWire('bad-cache');
+  const r = records[checks.length + i];
+  return !r || r.ret !== valid || stored(r) !== text || r.bc.length !== 1 || r.bc[0] !== expected;
+});
+ok(!mismatches.length, `the C# reader agrees with JSON.parse on ${probes.length} generated snapshots`,
+  'first mismatch: ' + JSON.stringify(mismatches[0]?.slice(0, 180)));
 
 console.log(`\n${pass}/${pass + fail} passed${fail ? ` — ${fail} FAILED` : ''}`);
 process.exit(fail ? 1 : 0);

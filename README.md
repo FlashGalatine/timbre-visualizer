@@ -105,7 +105,7 @@ Streamer.bot 1.0.7:
   it names the queue the action is in.
 - An action that does not exist gets Streamer.bot's error reply.
 - A sync replay is broadcast to every connected page, not only to the one that asked.
-- The mock mirrors the action's checks and error codes. It models the new
+- The mock uses `JSON.parse` to check the same cases as the C# reader. Both use the
   `timbre:empty` response so the dock can distinguish a first save from a slow
   replay. Older actions stay silent on an empty cache.
 - An overlap mode, off by default: two requests for `Timbre Push` that arrive together

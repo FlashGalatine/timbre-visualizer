@@ -64,8 +64,8 @@ in 25 of 25 tries in the default queue, and in 0 of 25 in a blocking queue, whet
 came from one page or two.
 
 State lives in one persisted global variable, `timbre.config` (the full config JSON as a
-string). Deleting it does not reset anything that is already open. With an
-action that signals an empty cache, the following happens.
+string). Deleting it does not reset anything that is already open. The
+action signals the empty cache on the next sync.
 
 - a page loaded afterwards starts on the defaults;
 - overlay pages and the dock that are already open keep the settings they have until
@@ -221,6 +221,14 @@ and says whether the action must be pasted again.
 3. **Then the action**, and only when the changelog says so: paste all of
    `actions/timbre-push.cs` into the `Timbre Push` action again and click **Compile**.
 
+**Sprint 15 requires one re-paste.** After updating and reloading the pages,
+replace the entire action and compile it. Keep its existing blocking queue and
+persisted settings. A fresh installation now reports an empty cache. A saved
+object from an older release can still load, including one missing microphone
+processing. If the dock reports damaged settings, preserve a copy before
+editing. Fix or restore that bot's saved value or change a setting to replace
+it with a complete snapshot.
+
 The order matters. The action refuses a settings change that does not carry every
 top-level setting, and an older dock page may not send them all: with a new action and
 an old dock, every change is then refused and the dock says "not a full config".
@@ -257,9 +265,9 @@ again.
 | `Streamer.bot refused Timbre Push: …` | Streamer.bot answered the request with some other error. The text after the colon is Streamer.bot's own. |
 | `Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).` | A change was sent and did not come back. The action exists but broadcast nothing, which is what an action whose C# did not compile does. |
 | `Timbre Push refused the settings: not a full config. Reload this dock; if it still happens, re-paste the Timbre Push action (docs/SETUP.md, step 2).` | The dock page and the action are from different versions. See "Updating" above. |
-| `Timbre Push refused the settings: over 64 KB.` | The settings text is too long to save. The only settings that grow are the two Matrix texts: shorten them. |
+| `Timbre Push refused the settings: over 64 KB.` | The trimmed JSON exceeds 65,536 UTF-16 units. Shorten the Matrix texts. |
 | `Timbre Push refused the settings: not valid JSON.` | The action was handed text that is not one JSON object. Reload the dock; if it still happens, paste the action again. |
-| `The settings saved in Streamer.bot are damaged. Change any setting here to replace them.` | The `timbre.config` global holds text the action will not send to a page. It is not deleted. Any change in the dock saves a good config over it. |
+| `The settings saved in Streamer.bot are damaged. Change any setting here to replace them.` | The saved text is invalid or exceeds 65,536 UTF-16 units. It stays in place until a fresh edit replaces it. Preserve a backup first. |
 | `Timbre Push failed inside Streamer.bot — see the Streamer.bot log.` | The action threw an exception. Its text is in Streamer.bot's log, on a line that starts `[Timbre Push] ERROR`. |
 | `Timbre Push failed: … — see the Streamer.bot log.` | The same, from an action pasted before release 1.0.189, which sends the exception's own text. Paste the current action. |
 | `Streamer.bot connected` | The connection is open and nothing has gone wrong. |

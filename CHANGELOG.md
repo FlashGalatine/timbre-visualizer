@@ -10,6 +10,18 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 15 requires one **Timbre Push** update. Refresh all pages first,
+then re-paste and compile `actions/timbre-push.cs` in its blocking queue.
+Keep each bot's own saved settings. No additional assembly is required.
+
+### Fixed
+
+- The action checks JSON syntax and the 65,536 UTF-16 unit limit before
+  both saving and replaying. It refuses invalid edits without replacing
+  the saved snapshot and leaves an unreadable cache available for recovery.
+- An empty cache answers a sync with `timbre:empty`. A valid older object
+  still replays, with microphone processing on if that setting is absent.
+
 ## [1.0.492] — 2026-12-31
 
 Sprint 14 changes all three served folders. Refresh every source and reload
