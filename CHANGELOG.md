@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.496] — 2026-12-31
+
 Sprint 16 changes `overlay`. Refresh each source and the dock preview.
 Keep the Sprint 15 action. [Check each installation](docs/INSTALLATION-CHECK.md)
 before switching profiles or updating a shared checkout.
@@ -1685,7 +1687,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.496...main
+[1.0.496]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...v1.0.496
 [1.0.494]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...v1.0.494
 [1.0.492]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...v1.0.492
 [1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
