@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.498] — 2026-12-31
+
 Sprint 17 changes `control`. Refresh the dock. Keep the existing overlay
 and Sprint 15 action.
 
@@ -1702,7 +1704,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.496...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.498...main
+[1.0.498]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.496...v1.0.498
 [1.0.496]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...v1.0.496
 [1.0.494]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...v1.0.494
 [1.0.492]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...v1.0.492
