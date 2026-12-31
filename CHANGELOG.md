@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.492] — 2026-12-31
+
 Sprint 14 changes all three served folders. Refresh every source and reload
 the dock. On a shared port, set `sbinstance` on each address before use.
 Deploy together with Sprint 15 for a new or empty installation. Older actions
@@ -1652,7 +1654,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...main
+[1.0.492]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...v1.0.492
 [1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
 [1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
 [1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
