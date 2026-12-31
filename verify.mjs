@@ -484,7 +484,7 @@ ok(J(L('?rose.cameraDrift=20')) === '{"perViz":{"rose":{"cameraDrift":20}}}' && 
 ok(J(L('?mic=x&mic.deviceId=x&micProcessing=0&activeViz=rose&perViz=1')) === '{}', 'the microphone and the config\'s own key names are not parameters');
 { const before = J(Object.prototype); const got = L('?constructor.x=1&__proto__.a=1&toString=1&placement.__proto__=1&rose.constructor=1');
   ok(J(got) === '{}' && J(Object.prototype) === before && ({}).a === undefined, 'names every object inherits are ignored'); }
-{ const ig = []; L('?visualizer=nope&gain=abc&zzz=1&sbport=1&sbdebug=1&bars=8', ig); ok(J(ig) === '["visualizer","gain","zzz"]', 'the ignored names are reported; sbport and sbdebug are not'); }
+{ const ig = []; L('?visualizer=nope&gain=abc&zzz=1&sbport=1&sbdebug=1&sbinstance=A&bars=8', ig); ok(J(ig) === '["visualizer","gain","zzz"]', 'the ignored names exclude all three Streamer.bot parameters'); }
 ok(L('?gain=150&gain=20').gain === 150, 'a parameter given twice: the first is used');
 // Round trip: every visualizer, every setting off its default: every top-level number at an end of its range
 // that is not its default, every toggle flipped.
@@ -18120,7 +18120,12 @@ function fakeWorld() {
       w.sockets.push(this);
     }
     send(text) { if (this.readyState !== 1) throw new Error('stand-in: send on a socket that is not open'); this.sent.push(JSON.parse(text)); }
-    open() { this.readyState = 1; if (this.onopen) this.onopen({}); }
+    open(info = { name: 'Studio A', instanceId: 'shared' }) {
+      this.readyState = 1;
+      if (this.onopen) this.onopen({});
+      if (info) this.receive({ request: 'Hello', info });
+    }
+    close() { this.drop(); }
     drop() { this.readyState = 3; if (this.onclose) this.onclose({}); }
     receive(m) { if (this.onmessage) this.onmessage({ data: typeof m === 'string' ? m : JSON.stringify(m) }); }
     actions() { return this.sent.filter((m) => m.request === 'DoAction'); }
@@ -18146,18 +18151,86 @@ function fakeWorld() {
   };
   const pushed = (m) => (m && m.args && typeof m.args.config === 'string' ? JSON.parse(m.args.config).v : (m && m.args && m.args.reason) || '?');
 
-  // What every page already relies on. These pass before and after the sprint.
+  // A raw socket is not a subscription. Exercise the real transport and its retry clock.
+  {
+    const { w, t, push } = start({ search: '?sbinstance=Studio%20A' });
+    const s = w.sockets[0];
+    s.open(null);
+    s.config({ gain: 10 });
+    ok(s.sent.length === 0 && !push(10) && t.of('svc:message').length === 0, 'no subscription, reads or writes before Hello');
+    s.receive({ request: 'Hello', info: { name: 'Studio A', instanceId: 'shared' } });
+    const sub = s.sent[0];
+    s.config({ gain: 20 });
+    s.receive({ id: 'unrelated', status: 'ok' });
+    ok(sub?.request === 'Subscribe' && !push(20) && s.actions().length === 0 && !t.of('svc:message').length, 'hold through an unrelated receipt and pre-subscription events');
+    s.receive({ id: sub?.id, status: 'error' });
+    w.advance(500);
+    ok(!s.actions().length && !push(30) && t.of('sb:connection').at(-1).problem === 'subscribe-refused', 'refused subscription stays offline without a sync or an edit');
+    if (w.untilNextSocket() > 0) {
+      const next = w.sockets.at(-1);
+      next.open();
+      w.advance(5000);
+      ok(next.actions().length === 0 && t.of('sb:connection').at(-1).problem === 'subscribe-timeout'
+        && w.untilNextSocket() === 3000, 'no answer closes the socket and backs off without syncing');
+    } else ok(false, 'retry a refusal');
+  }
+  {
+    const { w, t } = start();
+    w.sockets[0].open(null);
+    w.advance(5000);
+    ok(!w.sockets[0].sent.length && t.of('sb:connection').at(-1).problem === 'hello-timeout' && w.untilNextSocket() === 2000,
+      'an open socket with no Hello times out and retries');
+  }
+  for (const [info, problem] of [[{}, 'identity-missing'], [{ name: 'Studio A' }, 'identity-missing'],
+    [{ name: ' ', instanceId: 'shared' }, 'identity-missing'], [{ name: 'studio a', instanceId: 'shared' }, 'identity-mismatch']]) {
+    const { w, t, push } = start({ search: '?sbinstance=Studio+A' });
+    const s = w.sockets[0];
+    s.open(info);
+    s.config({ gain: 30 });
+    ok(!s.sent.length && !push(1) && !t.of('svc:message').length && t.of('sb:connection').at(-1).problem === problem,
+      'do not subscribe to an unidentified or different bot ' + J(info));
+  }
+  for (const search of ['?sbinstance=', '?sbinstance=%20', '?sbinstance=A&sbinstance=B', '?sbinstance=%FE', '?sbinstance=A&sbport=0', '?sbinstance=A&sbport=1&sbport=2']) {
+    const { w, t, push } = start({ search });
+    ok(!t.threw && !w.urls.length && !push(1) && t.of('sb:connection').at(-1).problem === 'bad-target', 'invalid target never falls back to another bot ' + search);
+  }
+  for (const search of ['', '?sbinstance=Studio%20A']) {
+    const { w, t, push } = start({ search });
+    const a = w.sockets[0];
+    a.open(); a.ack(); a.drop(); w.untilNextSocket();
+    const b = w.sockets.at(-1);
+    b.open({ name: 'Studio B', instanceId: 'shared' });
+    b.config({ gain: 33 });
+    const held = !push('b') && !b.sent.length;
+    b.drop(); w.untilNextSocket();
+    const clone = w.sockets.at(-1);
+    clone.open({ name: 'Studio A', instanceId: 'changed' });
+    const refused = !clone.sent.length;
+    clone.drop(); w.untilNextSocket();
+    const back = w.sockets.at(-1);
+    back.open(); back.ack();
+    a.config({ gain: 99 });
+    a.replyOk(back.actions()[0]);
+    a.drop();
+    back.replyOk(back.actions()[0]);
+    back.custom({ type: 'timbre:empty' });
+    ok(held && refused && push('a') && back.actions().map(pushed).join() === 'overlay-connect,a'
+      && t.of('sb:action-queued').length === 1 && t.of('svc:message').map(x => x.type).join() === 'timbre:empty',
+      'A → B → changed ID → A drops stale events and receipts, then accepts an explicit empty reply ' + search);
+  }
+  // Other page and queue invariants.
+
   {
     const { w, t } = start();
     const s = w.sockets[0];
     const atLoad = t.threw === null && w.urls.length === 1 && w.urls[0] === 'ws://127.0.0.1:8080/' && J(t.seen) === '[{"type":"sb:connection","detail":{"connected":false}}]'
       && t.classes.has('offline') && typeof t.win.sbDoAction === 'function' && t.win.sbDoAction('Timbre Push', { config: '{}' }) === false;
     s.open();
-    const atOpen = J(s.sent) === '[{"request":"Subscribe","id":"1","events":{"general":["Custom"]}}]' && J(t.of('sb:connection')) === '[{"connected":false},{"connected":true}]' && !t.classes.has('offline');
+    const atOpen = J(s.sent) === '[{"request":"Subscribe","id":"1","events":{"general":["Custom"]}}]' && J(t.of('sb:connection')) === '[{"connected":false}]' && t.classes.has('offline');
     s.ack();
     w.advance(400);
-    ok(atLoad && atOpen && J(s.actions()) === '[{"request":"DoAction","id":"2","action":{"name":"Timbre Push"},"args":{"reason":"overlay-connect"}}]',
-      'kept: a page starts offline (the event, the body class, sbDoAction false) and dials ws://127.0.0.1:8080/ by default; on open it subscribes to general.Custom and says it is connected; on the Subscribe reply it sends one sync DoAction, and the 400 ms fallback does not send a second');
+    ok(atLoad && atOpen && t.of('sb:connection').at(-1).connected && !t.classes.has('offline') && J(s.actions()) === '[{"request":"DoAction","id":"2","action":{"name":"Timbre Push"},"args":{"reason":"overlay-connect"}}]',
+      'kept: a page starts offline (the event, the body class, sbDoAction false) and dials ws://127.0.0.1:8080/ by default; after Hello it subscribes to general.Custom and only reports connected and syncs on success');
     const late = start(), s2 = late.w.sockets[0];
     s2.open();
     late.w.advance(399);
@@ -18165,9 +18238,9 @@ function fakeWorld() {
     late.w.advance(1);
     const quiet = start({ syncAction: '' }), s3 = quiet.w.sockets[0];
     s3.open(); s3.ack(); quiet.w.advance(1000);
-    ok(before === 0 && s2.actions().length === 1 && pushed(s2.actions()[0]) === 'overlay-connect' && s3.actions().length === 0 && quiet.t.win.sbDoAction('Timbre Push', { config: '{"a":1}' }) === true
+    ok(before === 0 && s2.actions().length === 0 && s3.actions().length === 0 && quiet.t.win.sbDoAction('Timbre Push', { config: '{"a":1}' }) === true
       && J(s3.actions()) === '[{"request":"DoAction","id":"2","action":{"name":"Timbre Push"},"args":{"config":"{\\"a\\":1}"}}]',
-      'kept: with no Subscribe reply the sync goes after 400 ms; with __SB_SYNC_ACTION set to "" there is no sync; and sbDoAction on an idle open socket sends at once, in the same shape as before, and returns true');
+      'with no Subscribe reply there is still no sync at 400 ms; with __SB_SYNC_ACTION set to "" there is no sync; and sbDoAction on an idle open socket sends at once, in the same shape as before, and returns true');
     const m = start(), s4 = m.w.sockets[0];
     s4.open(); s4.ack();
     s4.config({ activeViz: 'matrix', gain: 150 });
@@ -18222,21 +18295,20 @@ function fakeWorld() {
     ok(new Set(ids).size === ids.length && ids.every((id) => typeof id === 'string' && id !== ''), 'every request on the socket has its own id, a non-empty string');
   }
   {
-    // The connect-time sync goes through the same queue: a push made the moment the socket
-    // opens (before the Subscribe reply) is in flight, so the sync waits for its broadcast.
+    // Queue an edit in the connection listener. It must follow the sync.
     const { w, t, push } = start();
     const s = w.sockets[0];
     let atOpen = null;
     t.win.addEventListener('sb:connection', (e) => { if (e.detail.connected) atOpen = push('edit'); });
     s.open();
-    const subscribedFirst = s.sent.length === 2 && s.sent[0].request === 'Subscribe' && pushed(s.sent[1]) === 'edit';
+    const subscribedFirst = s.sent.length === 1 && s.sent[0].request === 'Subscribe' && atOpen === null;
     s.ack();
     w.advance(400);
-    const syncHeld = s.actions().length === 1;
+    const editHeld = s.actions().length === 1;
     s.replyOk(s.actions()[0]);
-    s.config({ v: 'edit' });
-    ok(atOpen === true && subscribedFirst && syncHeld && s.actions().map(pushed).join() === 'edit,overlay-connect',
-      'the connect-time sync goes through the same queue: a push made as the socket opens is sent after the Subscribe, and the sync is held (past the Subscribe reply and the 400 ms fallback) until that push\'s broadcast has arrived — sent: ' + s.sent.map((m) => (m.request === 'Subscribe' ? 'Subscribe' : pushed(m))).join());
+    s.config({ v: 'saved' });
+    ok(atOpen === true && subscribedFirst && editHeld && s.actions().map(pushed).join() === 'overlay-connect,edit',
+      'the sync goes first, even if a connection listener immediately sends an edit');
   }
   {
     // A page that answers a broadcast with a push of its own (a dock re-sending an edit it
@@ -18404,7 +18476,7 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
     const els = { chevronTop: el(), chevronBottom: el(), vizTicks: el(), canvasStack: stack, vizCanvas2D: canvas2d, vizCanvas3D: canvas3d, vizStatus: el() };
     const label = el(), box = el(), tracks = [el(), el()], listeners = {};
     const sandbox = {
-      TIMBRE: T, TimbreScene: K,
+      TIMBRE: T, TimbreScene: K, URLSearchParams,
       console: { log: (...a) => (log.logs = log.logs || []).push(a.map(String).join(' ')), warn: (...a) => log.warns.push(a.map(String).join(' ')), error: (...a) => log.warns.push(a.map(String).join(' ')) },
       performance: { now: () => 0 }, requestAnimationFrame() {},
       document: { documentElement: { style: { setProperty(name, value) { log.vars = (log.vars || 0) + 1; log[name] = value; } } },
@@ -19535,6 +19607,10 @@ console.log('\n[28] dock: edits kept, status line, preview address, whole charac
     'an sbport that is not a port number, or an sbdebug that is not 1, is not passed on');
   ok(D.previewQuery('?sbport=65535') === '?sbport=65535' && D.previewQuery('?sbport=1') === '?sbport=1', 'ports 1 and 65535 are passed on');
 
+  const named = '?sbport=8090&sbinstance=Test%20%26%20%2B&sbdebug=1';
+  const target = '?sbport=8090&sbinstance=Test%20%26%20%2B';
+  ok(D.previewQuery(named) === target + '&sbdebug=1' && D.sourceAddress(T, 'http://localhost', '', T.defaultConfig(), named).includes(target + '&visualizer='),
+    'preview and copy preserve the exact instance name once, ahead of the look');
   // The source address the dock copies.
   const cfgS = T.sanitizeConfig({ activeViz: 'rose', showBorder: false, gain: 150 });
   const addr = D.sourceAddress(T, 'http://127.0.0.1:7474', 'mic-visualizers-1920x1080.html', cfgS, '?sbport=9090&sbdebug=1');
@@ -19600,9 +19676,9 @@ ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reloa
       && R({ ...quiet, runError: 'x', runCode: 'exception', halted: H('exception') }) === true && R({ ...quiet, runError: 'boom', runCode: null, halted: H(null) }) === true
       && R({ ...quiet, runError: 'x', runCode: 'partial-config', halted: false, noAnswer: true }) === true,
       'retry: after a refusal (partial-config, too-large, bad-config) or a damaged saved config (bad-cache) the dock does not try again by itself; once the halt is lifted (a new edit), a push that gets no answer is retried again');
-    ok(/if \(!shouldRetry\(link\)\) return;/.test(html) && /link\.halted = haltsRetry\(link\.runCode\);/.test(html)
+    ok(/if \(ready && !shouldRetry\(link\)\) return;/.test(html) && /link\.halted = haltsRetry\(link\.runCode\);/.test(html)
       && /function edit\(path, value\) \{[^}]*link\.halted = false;[^}]*push\(\);\s*\}/.test(html),
-      'retry: the dock asks shouldRetry before each retry, halts on the code of a timbre:error, and an edit lifts the halt before it is pushed');
+      'retry: the dock checks shouldRetry for a known snapshot, halts on the code of a timbre:error, and an edit lifts the halt before it is pushed');
   }
   ok(say({ replyError: 'Queue is paused' }).text === 'Streamer.bot refused Timbre Push: Queue is paused' && say({ replyError: '' }).text === 'Streamer.bot refused Timbre Push.', 'status: any other refusal from Streamer.bot, in its own words');
   ok(say({ connected: false, actionMissing: true, noAnswer: true, runError: 'x' }).level === 'off' && /^Action missing/.test(say({ actionMissing: true, noAnswer: true, runError: 'x' }).text)
@@ -19614,7 +19690,7 @@ ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reloa
   ok(long.startsWith('Timbre Push failed: a b' + 'x'.repeat(197) + ' — see') && D.oneLine({ toString() { return ' q '; } }) === 'q' && D.oneLine(null) === '' && D.oneLine(42) === '42', 'text from outside is shown as one line of at most 200 characters, whatever its type');
   ok(/\$\('sbStatusText'\)\.textContent = s\.text;/.test(html) && /\$\('sbQueueNote'\)\.textContent = s\.note;/.test(html) && /\$\('matrixHint'\)\.textContent = /.test(html)
     && !/(sbStatus|sbStatusText|sbQueueNote|matrixHint)'\)\.innerHTML/.test(html) && !/insertAdjacentHTML|document\.write/.test(html), 'the status line, the queue note and the Matrix hint are put in with textContent');
-  ok(/f\.dataset\.src \+ previewQuery\(ownSearch\)/.test(html) && html.split('location.search').length === 2, 'the preview\'s address is built from previewQuery, the only place the page reads its own query string');
+  ok(/f\.dataset\.src \+ previewQuery\(search\)/.test(html) && html.split('location.search').length === 2, 'the preview\'s address is built from previewQuery, and the dock reads its query string in one place');
 
   // Whole characters (TIM-18, item 4).
   const face = '\u{1F600}', astronaut = '\u{1F469}‍\u{1F680}', flag = '\u{1F1EF}\u{1F1F5}';
@@ -19668,10 +19744,10 @@ console.log('\n[4] transport seam vs mock');
   await import('./shared/panel-client-sb.js'); // connects immediately
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  await wait(1200); // connect + Subscribe + sync fallback window
+  await wait(1200); // connect + Hello + Subscribe + sync
 
   ok(typeof win.sbDoAction === 'function', 'transport exposes sbDoAction');
-  ok(received.length === 0, 'no broadcast before any config is cached (fresh-SB behavior)');
+  ok(received.length === 1 && received[0].type === 'timbre:empty', 'empty cache has an explicit response on the wire');
 
   // Simulate the control panel: push a config over a second raw client.
   const cfg = T.defaultConfig();
@@ -19919,8 +19995,8 @@ console.log('\n[4] transport seam vs mock');
   const emptied = await doAction(a, 'Timbre Push', { reason: 'overlay-connect' });
   await wait(120);
   const emptyStats = await stats();
-  ok(!!emptied && emptied.status === 'ok' && a.events.length === 0 && emptyStats.cachedConfig === null && emptyStats.runs[emptyStats.runs.length - 1].did === 'sync-empty' && typeof emptyStats.clients === 'number' && emptyStats.clients >= 2,
-    'after a reset nothing is saved: a sync is answered "ok" and broadcasts nothing; the stats count the open connections');
+  ok(!!emptied && emptied.status === 'ok' && a.events.length === 1 && a.events[0].type === 'timbre:empty' && b.events[0]?.type === 'timbre:empty' && emptyStats.cachedConfig === null && emptyStats.runs[emptyStats.runs.length - 1].did === 'sync-empty' && typeof emptyStats.clients === 'number' && emptyStats.clients >= 2,
+    'after a reset nothing is saved: a sync is answered "ok" and broadcasts an explicit empty cache; the stats count the open connections');
   await doAction(a, 'Timbre Push', { config: good });
   await until(() => b.events.length > 0, 600);
 
@@ -19974,8 +20050,7 @@ console.log('\n[4] transport seam vs mock');
   const lastViz = (c) => { const e = lastOf(c.events); return e && e.type === 'timbre:config' ? e.config.activeViz : null; };
   {
     // TIM-01, the one-socket case. The saved config is "waveform". A page makes an edit the
-    // moment its socket opens; its own connect-time sync follows within a millisecond or
-    // two. In the Default queue those two runs overlap, and both see the sync's arguments.
+    // moment it is subscribed. The connect-time sync must go first and the edit must wait.
     await doAction(a, 'Timbre Push', { config: viz('waveform') });
     await until(() => lastViz(b) === 'waveform', 600);
     await get('/mock/bleed?on=1');
@@ -19986,7 +20061,7 @@ console.log('\n[4] transport seam vs mock');
     await until(() => b.events.length >= 2, 2500);
     await wait(150);
     const runs1 = ((await stats()).runs || []).slice(-2).map((r) => r.did + (r.bled ? '+bled' : '')).join();
-    ok(sentAtOpen === true && (await stats()).cachedConfig === viz('peak-hold') && lastViz(a) === 'peak-hold' && lastViz(b) === 'peak-hold' && lastOf(dock.viz()) === 'peak-hold' && runs1 === 'push,sync',
+    ok(sentAtOpen === true && (await stats()).cachedConfig === viz('peak-hold') && lastViz(a) === 'peak-hold' && lastViz(b) === 'peak-hold' && lastOf(dock.viz()) === 'peak-hold' && runs1 === 'sync,push',
       `overlap mode (the Default queue): an edit a page sends as it connects is not lost to that page's own connect-time sync — the edit is saved and is the config every client ends with (runs: ${runs1}; saved: ${(await stats()).cachedConfig}; the clients saw ${vizOf(a)} / ${vizOf(b)} / ${dock.viz().join()})`);
 
     // A burst from one page: one run at a time, and only the newest waits.
@@ -20048,7 +20123,7 @@ console.log('\n[4] transport seam vs mock');
     page.stop();
     await get('/mock/drop?on=0');
     const gap1 = times[1] - times[0], gap2 = times[2] - times[1];
-    ok(times.length >= 3 && gap1 >= 1900 && gap1 <= 2700 && gap2 >= 2900 && gap2 <= 4000 && page.of('sb:connection').filter((d) => d.connected).length >= 2,
+    ok(times.length >= 3 && gap1 >= 1900 && gap1 <= 2700 && gap2 >= 2900 && gap2 <= 4000 && page.of('sb:connection').every((d) => !d.connected),
       `a mock that accepts each connection and then drops it sees the page's wait grow: ${Math.round(gap1)} ms between the first two connections, ${Math.round(gap2)} ms before the third (2 s to 2.5 s, then 3 s to 3.75 s) — ${times.length} connections in ${Date.now() - t0} ms`);
   }
 

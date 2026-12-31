@@ -216,7 +216,7 @@
 <script>
   /* Bootstrap — runs after every factory has registered itself. */
   if (typeof startOverlay === 'function') startOverlay(); else setActiveViz('visualizer');
-  timbreCapture.start();
+  if (typeof awaitInstance === 'undefined' || !awaitInstance) timbreCapture.start();
   requestAnimationFrame(frame);
 </script>
 

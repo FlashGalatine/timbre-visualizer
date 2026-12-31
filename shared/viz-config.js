@@ -284,7 +284,7 @@
 
   // What the address names, as a partial config holding only what it names. A parameter
   // that is unknown or of the wrong type is skipped and its name pushed onto `ignored`
-  // (when given), except `sbport` and `sbdebug`, which the transport reads for itself.
+  // (when given), except `sbport`, `sbinstance` and `sbdebug`, which the transport reads for itself.
   // The first of a name given twice is the one used. Never throws.
   function lookFromQuery(search, ignored) {
     const look = {};
@@ -303,7 +303,7 @@
     for (const name of params.keys()) {
       if (seen.has(name)) continue;
       seen.add(name);
-      if (name === 'sbport' || name === 'sbdebug') continue;
+      if (name === 'sbport' || name === 'sbinstance' || name === 'sbdebug') continue;
       const v = params.get(name);
       let good = false;
       if (name === 'visualizer') {

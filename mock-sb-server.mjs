@@ -261,6 +261,7 @@ wss.on('connection', (ws) => {
     return;
   }
   clients.add(ws);
+  ws.send(JSON.stringify({ request: 'Hello', info: { name: 'Timbre Mock', instanceId: 'mock-instance' } }));
   ws.subscribedCustom = false; // only a correctly-subscribed client receives broadcasts
   // Without a listener, a protocol error on one connection (a frame over the limit,
   // bad UTF-8) would end the process.
@@ -493,7 +494,8 @@ function runTimbrePush(args, bled) {
     cfg = cachedConfig;
     if (cfg === null || cfg === '') {
       note('sync-empty');
-      console.log('[mock] Timbre Push sync requested but no cached config yet — skipping');
+      sendToSubscribers('{"type":"timbre:empty"}');
+      console.log('[mock] Timbre Push reported an empty cache');
       return;
     }
     const saved = trimJsonSpace(cfg);

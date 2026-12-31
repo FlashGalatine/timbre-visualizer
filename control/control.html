@@ -112,7 +112,15 @@
   'use strict';
   const T = globalThis.TIMBRE;
   const $ = (id) => document.getElementById(id);
-  const ownSearch = location.search; // the dock's own address query, read once
+  // Never let a new preview or copied source bind to whichever bot happens
+  // to take the dock's port next. Use the explicit or first verified name.
+  function targetSearch() {
+    const name = window.sbTargetName?.();
+    if (!name) return null;
+    const q = new URLSearchParams(location.search);
+    q.set('sbinstance', name);
+    return q.toString();
+  }
 
   // Human labels + display formatting for the global sliders.
   const GLOBAL_LABELS = {
@@ -170,7 +178,7 @@
   }
 
   // What the preview gets from the dock's own address: the Streamer.bot port and
-  // the debug switch, checked, and nothing else.
+  // instance name and debug switch, checked, and nothing else.
   // The Streamer.bot port in an address query: 1 to 65535, or 0 when there is none or it is not one.
   function validPort(search) {
     let q;
@@ -185,19 +193,23 @@
     const out = [];
     const port = validPort(search);
     if (port) out.push('sbport=' + port);
+    const name = q.get('sbinstance');
+    if (name) out.push('sbinstance=' + encodeURIComponent(name));
     if (q.get('sbdebug') === '1') out.push('sbdebug=1');
     return out.length ? '?' + out.join('&') : '';
   }
 
   // The address of a Browser Source that keeps the look in `cfg`: one of the three overlay
   // pages (any other name becomes the 1920x1080 page), the whole look, and the dock's own
-  // Streamer.bot port when it has a valid one. Never the debug switch or the microphone.
+  // Streamer.bot port and instance. Never the debug switch or the microphone.
   const SOURCE_PAGES = ['mic-visualizers-300x220.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-1920x1080.html'];
   function sourceAddress(T, origin, page, cfg, search) {
     const file = SOURCE_PAGES.indexOf(page) >= 0 ? page : 'mic-visualizers-1920x1080.html';
     const port = validPort(search);
-    // The port comes first, so an address cut short by something with a length limit keeps it.
-    return origin + '/timbre-overlay/' + file + '?' + (port ? 'sbport=' + port + '&' : '') + T.lookToQuery(cfg);
+    const name = new URLSearchParams(search).get('sbinstance');
+    // Keep connection settings ahead of the potentially long look.
+    const instance = name ? 'sbinstance=' + encodeURIComponent(name) + '&' : '';
+    return origin + '/timbre-overlay/' + file + '?' + (port ? 'sbport=' + port + '&' : '') + instance + T.lookToQuery(cfg);
   }
 
   // The note under the address field. `copied`: the clipboard took it. `info.ready`: the dock has
@@ -216,7 +228,7 @@
   }
 
   // The status line, from what is known of the connection and the action.
-  //   connected     the socket is open
+  //   connected     the expected instance confirmed the subscription
   //   held          the streamer has edits that no broadcast has carried back
   //   actionMissing Streamer.bot said it has no action named Timbre Push
   //   replyError    Streamer.bot refused the request for another reason (its text), or null
@@ -252,8 +264,20 @@
     if (s.halted) return false;
     return !!(s.actionMissing || s.replyError != null || s.runError != null || s.noAnswer);
   }
+  const CONNECTION_PROBLEMS = {
+    'bad-target': 'Check the dock address. Use one sbinstance and a valid sbport.',
+    'identity-missing': 'Streamer.bot did not identify itself. Retrying…',
+    'identity-mismatch': 'Wrong Streamer.bot instance. Check the active profile and sbinstance. Retrying…',
+    'authentication': 'Streamer.bot requires authentication. Check the local server setup.',
+    'hello-timeout': 'Streamer.bot did not send Hello. Retrying…',
+    'subscribe-refused': 'Streamer.bot subscription refused. Retrying…',
+    'subscribe-timeout': 'Streamer.bot subscription timed out. Retrying…',
+  };
   function statusFor(s) {
     const note = s.connected && s.defaultQueue ? QUEUE_NOTE : '';
+    if (!s.connected && CONNECTION_PROBLEMS[s.problem]) {
+      return { level: 'off', note, text: CONNECTION_PROBLEMS[s.problem] + (s.held ? ' Your changes are kept.' : '') };
+    }
     if (!s.connected) {
       return { level: 'off', note, text: 'Streamer.bot offline — retrying…' + (s.held ? ' Your changes are kept and will be sent when it is back.' : '') };
     }
@@ -272,6 +296,9 @@
       const why = oneLine(s.runError);
       return { level: 'warn', note, text: 'Timbre Push failed' + (why ? ': ' + why : '') + ' — see the Streamer.bot log.' + kept };
     }
+    if (s.waiting) {
+      return { level: 'warn', note, text: 'Waiting for saved settings. If this persists, check the Timbre Push version and queue.' + kept };
+    }
     if (s.noAnswer) {
       return { level: 'warn', note, text: 'Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).' + kept };
     }
@@ -282,7 +309,6 @@
   // ── State ──────────────────────────────────────────────────────────────
   const ACTION = 'Timbre Push';
   const PUSH_DEBOUNCE_MS = 120;
-  const FIRST_CONFIG_WAIT_MS = 1000; // how long to wait for the saved config after connecting
   const ECHO_WAIT_MS = 1500;         // how long a push may take to come back
   const RETRY_MS = 5000;             // how often to try again while the action is failing
 
@@ -293,11 +319,9 @@
   // broadcast holds its value; a send that fails, or is lost, keeps it.
   let edits = {};
   let unsent = false;   // an edit was made (or a send was lost) since the last send
-  // Nothing is pushed until the saved config has come in on this connection, or
-  // FIRST_CONFIG_WAIT_MS have passed with none (an install with nothing saved):
-  // a push before then would save the defaults over the streamer's settings.
+  // Only an actual snapshot or an explicit empty answer establishes a base.
+  // Keep sparse edits across disconnects. A timer cannot choose a base.
   let ready = false;
-  let readyTimer = null;
   let pushTimer = null;
   let awaiting = null;  // the config text of the last send, until a broadcast carries it
   let echoTimer = null;
@@ -307,6 +331,9 @@
   // Every control writes through here: the value goes into the config and into
   // the record of edits, and a push is asked for.
   function edit(path, value) {
+    // A bad-cache warning calls for a new operator edit. Never replace
+    // damaged settings automatically with an edit queued before the warning.
+    if (link.connected && link.runCode === 'bad-cache') ready = true;
     setAt(cfg, path, value);
     setAt(edits, path, value);
     unsent = true;
@@ -324,7 +351,7 @@
   function send() {
     clearTimeout(pushTimer);
     pushTimer = null;
-    if (!ready || !hasKeys(edits)) return; // held until the saved config is in; or nothing to send
+    if (!ready || link.halted || !hasKeys(edits)) return; // held until the saved config is in; or nothing to send
     cfg = T.sanitizeConfig(cfg); // clamps everything
     const text = JSON.stringify(cfg);
     // false: offline. The edits stay, and go out after the reconnect.
@@ -348,19 +375,12 @@
     awaiting = null;
   }
 
-  function becomeReady() {
-    clearTimeout(readyTimer);
-    readyTimer = null;
-    ready = true;
-    if (hasKeys(edits) && !pushTimer) push(); // edits made while waiting
-  }
-
   // While the action is failing, try again now and then, so the status line
   // turns good by itself once the streamer has fixed the action.
   function retry() {
-    if (!link.connected || !ready || pushTimer || awaiting !== null) return;
-    if (!shouldRetry(link)) return;
-    if (hasKeys(edits)) send();
+    if (!link.connected || pushTimer || awaiting !== null || link.halted) return;
+    if (ready && !shouldRetry(link)) return;
+    if (ready && hasKeys(edits)) send();
     else if (window.sbDoAction) window.sbDoAction(ACTION, { reason: 'dock-retry' });
   }
   setInterval(retry, RETRY_MS);
@@ -373,7 +393,7 @@
   }
 
   function showStatus() {
-    const s = statusFor({ ...link, held: hasKeys(edits) });
+    const s = statusFor({ ...link, held: hasKeys(edits), waiting: !ready });
     $('sbStatus').classList.toggle('on', s.level === 'on');
     $('sbStatus').classList.toggle('warn', s.level === 'warn');
     $('sbStatusText').textContent = s.text;
@@ -635,15 +655,19 @@
     if (shownViz === 'matrix') refreshMatrixUI();
     showMic();
 
-    if (!ready) becomeReady();
+    ready = true;
     // Edits this broadcast did not carry, and nothing on its way: send them.
-    if (ready && hasKeys(edits) && !pushTimer && awaiting === null) push();
+    if (hasKeys(edits) && !pushTimer && awaiting === null) push();
     showStatus();
   }
 
   window.addEventListener('svc:message', (evt) => {
     const msg = evt.detail;
-    if (!msg) return;
+    if (!msg || !link.connected) return;
+    if (msg.type === 'timbre:empty') {
+      if (!ready) takeConfig(T.defaultConfig());
+      return;
+    }
     if (msg.type === 'timbre:error') {
       // The action ran and threw, or refused what it was given. It answered, so this is
       // not "did not answer". After a refusal the retry stops (haltsRetry) until the
@@ -653,13 +677,11 @@
       link.halted = haltsRetry(link.runCode);
       stopWaitingForEcho();
       if (hasKeys(edits)) unsent = true;
-      // A damaged saved config is the answer to the sync: no saved config will come, so
-      // an edit is not held for one. The next edit is pushed at once and replaces it.
-      if (link.runCode === 'bad-cache' && link.connected && !ready) becomeReady();
+      if (link.runCode === 'bad-cache') ready = false;
       showStatus();
       return;
     }
-    if (msg.type !== 'timbre:config' || !msg.config) return;
+    if (msg.type !== 'timbre:config' || !msg.config || typeof msg.config !== 'object' || Array.isArray(msg.config)) return;
     // Streamer.bot stores a config as it was sent and sends it again on every connect. One
     // that makes this throw must not stop the dock taking the broadcasts that follow.
     try {
@@ -670,15 +692,16 @@
   });
 
   window.addEventListener('sb:connection', (evt) => {
-    link.connected = !!(evt.detail && evt.detail.connected);
-    clearTimeout(readyTimer);
-    readyTimer = null;
+    link.problem = evt.detail?.problem;
+    const known = !!window.sbTargetName?.();
+    link.connected = !!evt.detail?.connected && known;
+    // With no explicit target, allow editing only once the first identity
+    // is known. Thereafter offline edits always belong to that bot.
+    for (const section of document.querySelectorAll('section, details')) section.inert = !known;
     stopWaitingForEcho();
     ready = false;
-    if (link.connected) {
-      // The transport asks for the saved config now. Wait for it before sending.
-      readyTimer = setTimeout(becomeReady, FIRST_CONFIG_WAIT_MS);
-    } else {
+    if (!link.connected) {
+      link.defaultQueue = false;
       // What was said of the action belonged to the connection that is gone, and
       // a send that was waiting or on its way may not have arrived.
       link.actionMissing = false;
@@ -712,13 +735,6 @@
     }
     showStatus();
   });
-  window.addEventListener('sb:action-timeout', (evt) => {
-    const d = evt.detail || {};
-    if (d.action !== ACTION || d.push || !d.replied) return;
-    // A sync that was queued and broadcast nothing: nothing is saved yet. That
-    // is no failure, and it shows the action no longer throws.
-    if (link.runError != null) { clearRunError(); showStatus(); }
-  });
 
   // The preview is loaded only while its section is open: it grabs the mic and
   // opens its own Streamer.bot connection, and both go when it is closed.
@@ -727,7 +743,8 @@
     if (this.open === previewOpen) return;
     previewOpen = this.open;
     const f = $('previewFrame');
-    f.src = previewOpen ? f.dataset.src + previewQuery(ownSearch) : 'about:blank';
+    const search = targetSearch();
+    f.src = previewOpen && search ? f.dataset.src + previewQuery(search) : 'about:blank';
   });
 
   // Copy source address: the address of a Browser Source that keeps the look shown now.
@@ -740,7 +757,9 @@
       note.textContent = 'Reload this dock: it has an old viz-config.js.';
       return;
     }
-    const address = sourceAddress(T, location.origin, $('selSourcePage').value, cfg, ownSearch);
+    const search = targetSearch();
+    if (!search) return;
+    const address = sourceAddress(T, location.origin, $('selSourcePage').value, cfg, search);
     field.value = address;
     field.focus();
     field.select();

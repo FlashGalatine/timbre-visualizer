@@ -10,6 +10,20 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 14 changes all three served folders. Refresh every source and reload
+the dock. On a shared port, set `sbinstance` on each address before use.
+Deploy together with Sprint 15 for a new or empty installation. Older actions
+can still replay saved settings but cannot signal an empty cache.
+
+### Fixed
+
+- The dock waits for a confirmed subscription and a saved snapshot or an
+  explicit empty result. Slow replays no longer let early edits replace unrelated
+  settings. A damaged cache requires a fresh operator edit.
+- Each page checks the Streamer.bot name and ID on reconnect. A different bot
+  cannot receive pending edits or change the picture or microphone. The preview
+  and copied addresses carry the intended name.
+
 ## [1.0.490] — 2026-12-31
 
 Sprint 13 repairs effect recovery. Update `overlay` and refresh every source and

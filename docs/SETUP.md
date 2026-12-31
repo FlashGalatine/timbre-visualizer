@@ -26,6 +26,24 @@ the `timbre-spike` map can be removed.
 Non-default ports? Append `?sbport=<wsport>` to every page URL (http-served pages only),
 or set `window.__SB_WS_URL` before the transport script loads.
 
+### Choosing the right bot
+
+**If two profiles use the same address**, give them distinct instance names.
+Add `?sbinstance=Studio%20A` to **every** dock and source URL for Studio A,
+using the exact name in Streamer.bot. Encode spaces as `%20` and a literal
+plus as `%2B`. If the address already has a `?`, append `&sbinstance=Studio%20A`.
+Do this even for a source that follows the dock. An effect pin sets the look only.
+Cloned profiles can share the same instance ID. Use separate ports if you cannot
+give them distinct names.
+
+On a dedicated address you can omit the name. Once a page sees a valid Hello,
+it remembers that name and ID until reload. A dock with no target waits to enable
+editing until the first connection is verified. The preview and **Copy source
+address** carry the name too. A profile mismatch leaves the existing picture
+and microphone alone and holds edits for the original bot. A fresh page cannot
+infer which profile you intended, so specify the name before using a shared port.
+This prevents accidents. Keep access to the servers local.
+
 ## 2. Create the action
 
 Actions → Add → name it **exactly `Timbre Push`** (every page calls it by name; with a
@@ -46,13 +64,20 @@ in 25 of 25 tries in the default queue, and in 0 of 25 in a blocking queue, whet
 came from one page or two.
 
 State lives in one persisted global variable, `timbre.config` (the full config JSON as a
-string). Deleting it does not reset anything that is already open. With the variable gone
-the action has nothing to send, so:
+string). Deleting it does not reset anything that is already open. With an
+action that signals an empty cache, the following happens.
 
 - a page loaded afterwards starts on the defaults;
 - overlay pages and the dock that are already open keep the settings they have until
   they are reloaded;
 - the next change made in an open dock saves that dock's settings again, all of them.
+
+A queue receipt alone cannot tell the dock whether a saved value exists. It
+waits for a replay or an explicit `timbre:empty` before sending any edits.
+An older action with an empty cache stays silent. Keep the dock open to retain
+unsent edits, check the mapping and queue, then install the action that supports
+`timbre:empty` as described under [Updating](#updating). Do not delete a
+saved value to resolve a slow sync.
 
 To put everything back to defaults: delete the variable, then refresh every overlay
 source and reload the dock before changing anything in the dock.
@@ -96,9 +121,11 @@ sender-page + relay sidecar variant is the designed fallback.
 - **Control panel** (Docks → Custom Browser Docks):
   `http://127.0.0.1:7474/timbre-control/control.html`.
 
-The overlay starts capturing immediately (status `LISTENING`; `MIC DENIED` in magenta if
-capture failed; `WAITING` while acquiring). With Streamer.bot down the overlay still runs
-on its last/default settings and reconnects with backoff.
+An overlay with `sbinstance` starts capture only after the matching bot supplies
+settings or explicitly reports an empty cache. A page without a name starts
+capturing immediately. The status reads `WAITING` while acquiring, `LISTENING`
+when active and `MIC DENIED` if capture fails. When disconnected an overlay
+keeps drawing with its last settings and retries with backoff.
 
 ### Several visualizers in one scene
 
@@ -146,8 +173,8 @@ The parameters, all optional:
   browser console, the parameter names it ignored.
 - The microphone is never part of the address. **Every source uses the microphone and the
   Microphone processing choice set in the dock**, even if the address names a device.
-- `sbport` and `sbdebug` keep the meaning they have always had. The dock's button adds
-  `sbport` to the address when the dock's own address has one.
+- The button includes the instance name and any configured `sbport`. The
+  preview also inherits `sbdebug=1`. These parameters do not pin a look.
 
 **Several at once are heavy.** Tried in OBS, several pinned sources ran together but the
 frame time suffered. Each source opens its own microphone capture and loads every effect,
@@ -223,6 +250,9 @@ again.
 |---|---|
 | `connecting to Streamer.bot…` | The page has only just loaded. If it stays, and the effect list is empty, the dock's scripts did not load: check the `timbre-shared` map. |
 | `Streamer.bot offline — retrying…` | No WebSocket connection. Check that Streamer.bot is running, that its WebSocket Server is enabled on `127.0.0.1:8080` with authentication off, and that the dock's URL has `?sbport=` if the port is not 8080. |
+| `Wrong Streamer.bot instance.` or missing identity | Check the profile, the exact instance name and the URL. If the bot's ID changed, verify the replacement before reloading. |
+| Subscription refused or timed out | Check the expected bot and server settings. A socket alone cannot receive settings. The page reconnects automatically. |
+| `Waiting for saved settings.` | The dock retries reads every five seconds and keeps edits local. Check the action version, compilation and queue, especially on a new installation. |
 | `Action missing: Streamer.bot has no action named "Timbre Push". Create it (docs/SETUP.md, step 2).` | Streamer.bot answered that no action has that name. The name must match exactly, capitals and space included. |
 | `Streamer.bot refused Timbre Push: …` | Streamer.bot answered the request with some other error. The text after the colon is Streamer.bot's own. |
 | `Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).` | A change was sent and did not come back. The action exists but broadcast nothing, which is what an action whose C# did not compile does. |

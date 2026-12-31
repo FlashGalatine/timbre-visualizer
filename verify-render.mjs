@@ -10442,6 +10442,8 @@ async function main() {
     check('no page errors from the scene checks', wideErrors.length === 0, wideErrors.join(' | '));
     const { verifyActivation } = await import('./tools/verify-activation.mjs');
     await verifyActivation(ctxt, overlayUrl, check);
+    const { verifyHandoff } = await import('./tools/verify-handoff.mjs');
+    await verifyHandoff(ctxt, controlUrl, overlayUrl, check);
     // The mock replays its last config to each page that connects: leave it on visualizer.
     // The 16:9 page stays open (its own loop stopped) for the DNA checks after the 4:3 page.
     await pushConfig((c) => { c.activeViz = 'visualizer'; });
@@ -12659,7 +12661,7 @@ async function main() {
       await dock.waitForFunction(() => document.getElementById('sourceCopyNote').textContent !== '', null, { timeout: 8000 }).catch(() => {});
       const note = await dock.textContent('#sourceCopyNote');
       check('Copy source address puts the chosen page and the look in the field',
-        field.startsWith(BASE + '/timbre-overlay/mic-visualizers-300x220.html?sbport=' + WS_PORT + '&visualizer=comet'), field);
+        field.startsWith(BASE + '/timbre-overlay/mic-visualizers-300x220.html?sbport=' + WS_PORT + '&sbinstance=Timbre%20Mock&visualizer=comet'), field);
       check('the address carries the dock\'s Streamer.bot port, first, once', new URL(field).search.startsWith('?sbport=' + WS_PORT + '&') && new URL(field).searchParams.getAll('sbport').length === 1, field);
       check('the note says Copied or tells the streamer to copy it by hand', note === 'Copied.' || note === 'Select the address and copy it.', note);
       const clickLook = T.lookFromQuery(new URL(field).search);
@@ -12873,25 +12875,24 @@ async function main() {
       await mockGet('/mock/delay?ms=0');
       await early.close();
     }
-    // TIM-29 on an install with nothing saved: no replay ever comes, so the dock sends after
-    // about a second, and the sync that got no answer is not reported as a failure.
+    // TIM-29 on an install with nothing saved. The explicit answer lets the dock save its first edit.
     {
       await mockGet('/mock/reset');
       const runsBefore = (await stats()).totalRuns;
       const [fresh] = await openDock();
       const opened = Date.now();
       await fresh.evaluate(() => { window.__said = []; const el = document.getElementById('sbStatusText'); new MutationObserver(() => window.__said.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); });
+      const confirmed = await statusSays(fresh, /^Streamer\.bot connected$/);
+      const empty = await stats();
       await fresh.click('#t-idleAnim');
-      await sleep(500);
-      const soon = await stats();
-      const nothingYet = soon.cachedConfig === null && soon.totalRuns > runsBefore; // the sync has run; no push has stored anything
       const arrived = await until(async () => (await saved()).idleAnim === false, 5000);
       const took = Date.now() - opened;
       await sleep(1800);
       const said = await fresh.evaluate(() => window.__said), now = await statusOf(fresh);
-      check('dock: with nothing saved, an edit made at once is held (nothing is pushed in the first half second) and is sent about a second after connecting',
-        nothingYet && !!arrived && took >= 900 && took < 4000, JSON.stringify({ nothingYet, arrived: !!arrived, took }));
-      check('dock: with nothing saved, the sync that gets no answer is not called a failure', now.text === 'Streamer.bot connected' && now.on && !said.some((t) => /did not answer|missing|failed/i.test(t)), JSON.stringify({ now: now.text, said }));
+      check('dock: explicit empty reply enables a first edit from defaults',
+        confirmed && empty.cachedConfig === null && empty.totalRuns > runsBefore &&
+        empty.runs.at(-1).did === 'sync-empty' && !!arrived && took < 4000, JSON.stringify({ confirmed, arrived: !!arrived, took }));
+      check('dock: an explicit empty reply is a successful sync', now.text === 'Streamer.bot connected' && now.on && !said.some((t) => /did not answer|missing|failed/i.test(t)), JSON.stringify({ now: now.text, said }));
       await fresh.close();
     }
 
@@ -13052,7 +13053,7 @@ async function main() {
     }
     await dock.close();
 
-    // TIM-09 and TIM-18 (3): the preview gets only sbport and sbdebug, opens the microphone, and is unloaded when closed.
+    // TIM-09 and TIM-18 (3): the preview gets only sbport, sbinstance and sbdebug, opens the microphone, and is unloaded when closed.
     {
       const [withQuery] = await openDock(controlUrl + '&sbdebug=1&extra=%3Cb%3E1&__SB_WS_URL=ws%3A%2F%2Fexample.invalid');
       await statusSays(withQuery, /^Streamer\.bot connected$/, 5000);
@@ -13060,7 +13061,7 @@ async function main() {
       await withQuery.click('details summary');
       const src = await withQuery.waitForFunction(() => { const f = document.getElementById('previewFrame'); return /mic-visualizers-300x220/.test(f.src) ? f.src : null; }, { timeout: 4000 }).then((h) => h.jsonValue()).catch(() => '');
       const params = [...new URL(src || 'http://x/').searchParams.keys()].sort();
-      check('dock: the preview is given sbport and sbdebug from the dock address and nothing else', params.join() === 'sbdebug,sbport' && new URL(src).searchParams.get('sbport') === String(WS_PORT), src);
+      check('dock: the preview gets the verified instance, sbport and sbdebug only', params.join() === 'sbdebug,sbinstance,sbport' && new URL(src).searchParams.get('sbinstance') === 'Timbre Mock' && new URL(src).searchParams.get('sbport') === String(WS_PORT), src);
       const frame = await until(() => withQuery.frames().find((f) => /mic-visualizers-300x220/.test(f.url())), 4000);
       const live = frame ? await frame.waitForFunction(() => window.__timbre && window.__timbre.micActive === true && document.getElementById('vizStatus').textContent === 'LISTENING', { timeout: 8000 }).then(() => true).catch(() => false) : false;
       const drew = frame ? await frame.waitForFunction(canvas2dHasPixels, null, { timeout: 6000 }).then(() => true).catch(() => false) : false;
