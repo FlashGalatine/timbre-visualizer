@@ -245,6 +245,13 @@ Two things can follow a line:
 
 ### Other symptoms
 
+If a requested effect is missing, the last effect can stay on screen. If it
+fails during startup, the overlay falls back to the bar visualizer. Check the
+browser console for the named effect and check that the mapped files match the
+release. Restore the missing dependency, then reload the source or replay the
+settings. A pinned source can retry the same effect. You do not need to change
+the dock's selection.
+
 - **Overlay stuck on defaults** → the `Timbre Push` action name doesn't match, the C#
   didn't compile, SB's WS auth is on, or nothing has been saved yet (no change has ever
   been made in the dock). Open the dock and change a setting: its status line then tells

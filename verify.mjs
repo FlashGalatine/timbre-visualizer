@@ -18435,6 +18435,64 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
   const has = (c, name) => c.see(`typeof ${name} !== 'undefined'`);
   const cfgWith = (over) => Object.assign(T.defaultConfig(), over);
 
+  // TIM-37. A failed selection must never suppress a replay, even for an address pin.
+  for (const failure of ['missing', 'factory', 'null', 'start', 'refused']) {
+    for (const pinned of [false, true]) {
+      const name = 'rose', page = loadCore(pinned ? { search: '?visualizer=rose&gain=137' } : {});
+      const table = page.see('VIZ_FACTORIES');
+      const cfg = cfgWith({ activeViz: pinned ? 'matrix' : name, gain: 137, micProcessing: false });
+      const before = page.see('timbreConfig');
+      let made = 0, stopped = 0, draws = 0, halfDraws = 0;
+      if (failure !== 'missing') table[name] = () => {
+        made++;
+        if (failure === 'factory') throw Error('construction');
+        if (failure === 'null') return null;
+        return {
+          start() { if (failure === 'start') throw Error('start'); return false; },
+          stop() { stopped++; }, draw() { halfDraws++; },
+        };
+      };
+      // Include a failed delivery after the pinned bootstrap with no factory.
+      page.send(cfg);
+      for (let i = 0; i < 3; i++) page.see('frame()');
+      const partial = ['start', 'refused'].includes(failure);
+      const failed = made === (failure === 'missing' ? 0 : 1) && stopped === (partial ? 1 : 0)
+        && halfDraws === 0 && page.see('currentVizName') === 'visualizer' && !!page.see('currentViz')
+        && page.see('timbreConfig') === before && page.see('cfgGain') === 1 && !page.log.devices && page.log.warns.length > 0;
+      let recovered = 0;
+      table[name] = () => { recovered++; return { draw() { draws++; } }; };
+      page.send(cfg);
+      page.see('frame()');
+      const first = page.see('currentViz'), clears = page.log.clears;
+      page.send(cfg);
+      page.see('frame()');
+      ok(failed && recovered === 1 && page.see('currentViz') === first && first && draws === 2
+        && page.see('currentVizName') === name && page.see('cfgGain') === 1.37 && page.log.devices === 1
+        && page.log.clears === clears && stopped === (partial ? 1 : 0),
+        'a ' + (pinned ? 'pinned' : 'dock') + ' effect retries after ' + failure + ', disposes once and preserves a healthy replay');
+    }
+  }
+  {
+    const c = loadCore(), table = c.see('VIZ_FACTORIES');
+    table.rose = K.factory(() => ({})); // the scene kit has no three.js in this process
+    const cfg = cfgWith({ activeViz: 'rose' });
+    c.send(cfg);
+    const failed = c.see('currentVizName') === 'visualizer' && !c.log.devices;
+    table.rose = table.matrix;
+    c.send(cfg);
+    ok(failed && c.see('currentVizName') === 'rose' && c.log.devices === 1, 'a kit wrapper with no scene cannot claim activation');
+    let stopped = 0;
+    table.matrix = () => ({ start() { throw Error('start'); }, stop() { stopped++; throw Error('dispose'); }, draw() {} });
+    c.send(cfgWith({ activeViz: 'matrix' }));
+    c.send(cfg);
+    ok(stopped === 1 && c.see('currentVizName') === 'rose', 'even a partial effect whose cleanup throws leaves the next selection usable');
+  }
+  {
+    const c = loadCore({ search: '?visualizer=matrix' });
+    c.send(T.defaultConfig());
+    ok(c.see('currentVizName') === 'matrix' && c.log.devices === 1, 'a pinned bootstrap never consumes the first capture configuration');
+  }
+
   // ── TIM-15: one canvas height, set once; an equal config is not applied ──
   {
     const c = loadCore();
