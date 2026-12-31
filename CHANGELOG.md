@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.494] — 2026-12-31
+
 Sprint 15 requires one **Timbre Push** update. Refresh all pages first,
 then re-paste and compile `actions/timbre-push.cs` in its blocking queue.
 Keep each bot's own saved settings. No additional assembly is required.
@@ -1666,7 +1668,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...main
+[1.0.494]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...v1.0.494
 [1.0.492]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...v1.0.492
 [1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
 [1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
