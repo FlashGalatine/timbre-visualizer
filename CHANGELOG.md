@@ -10,6 +10,8 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.488] — 2026-12-31
+
 Sprint 12 updates the test tools. Run `npm ci` to refresh an existing test checkout.
 OBS sources and the Streamer.bot action need no changes.
 
@@ -1623,7 +1625,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...main
+[1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
 [1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
 [1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424
 [1.0.406]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...v1.0.406
