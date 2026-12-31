@@ -10,6 +10,15 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 12 updates the test tools. Run `npm ci` to refresh an existing test checkout.
+OBS sources and the Streamer.bot action need no changes.
+
+### Fixed
+
+- The mock server and tests now require `ws` 8.23.4 or later in the 8.x line.
+- Jelly's stillness check now distinguishes sparse one-level differences in rendered
+  frames from animation. The test also checks the camera and rejects a moving control.
+
 ## [1.0.484] — 2026-12-08
 
 St Patrick's Day, Easter Eggs and Día de Muertos are rebuilt as floating 3D scenes. Copy `overlay`

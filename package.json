@@ -20,7 +20,7 @@
     "verify:cs": "node verify-cs.mjs"
   },
   "dependencies": {
-    "ws": "^8.18.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "playwright-core": "1.65.0"
