@@ -10,6 +10,19 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.490] — 2026-12-31
+
+Sprint 13 repairs effect recovery. Update `overlay` and refresh every source and
+the dock preview. No action update is required.
+
+### Fixed
+
+- A missing or failed effect can start on the next delivery of the same settings,
+  including a URL-pinned effect. The overlay keeps the previous drawing when it
+  can and otherwise falls back to the bar visualizer.
+- The scene kit reports startup failure and releases partial scenes. A failed
+  selection leaves the microphone and the saved settings alone.
+
 ## [1.0.488] — 2026-12-31
 
 Sprint 12 updates the test tools. Run `npm ci` to refresh an existing test checkout.
@@ -1625,7 +1638,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...main
+[1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
 [1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
 [1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
 [1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424

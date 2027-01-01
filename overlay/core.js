@@ -178,7 +178,8 @@ let cfgShowBorder = true;
 /* Full current config (complete + clamped, from TIMBRE.sanitizeConfig). The
    factories read its per-effect block through this alias. */
 let timbreConfig = TIMBRE.defaultConfig();
-const perViz = timbreConfig.perViz;
+// Keep the live knobs separate from the last good snapshot, including at startup.
+const perViz = TIMBRE.defaultConfig().perViz;
 
 /* ── Decoration helpers — apply to BOTH canvases so 2D + 3D stay aligned ── */
 function applyBgOpacity(pct) {
@@ -240,27 +241,54 @@ const VIZ_FACTORIES = {};
 let currentVizName = null;
 let currentViz = null;
 
-function setActiveViz(name) {
-  if (!ACTIVE_VIZ_NAMES.includes(name)) return;
-  if (name === currentVizName) return;
-  if (currentViz && typeof currentViz.stop === 'function') currentViz.stop();
-  currentViz = null;
-  currentVizName = name;
+// Detach before stopping. A broken stop hook must not strand the selector or
+// give a partly started effect another frame.
+function stopViz(effect) {
+  try {
+    if (effect && typeof effect.stop === 'function') effect.stop();
+  } catch (e) {
+    console.warn('Timbre: effect cleanup failed.', e);
+  }
+}
 
+function setActiveViz(name) {
+  if (!ACTIVE_VIZ_NAMES.includes(name)) return false;
+  if (currentViz && name === currentVizName) return true;
+  const factory = VIZ_FACTORIES[name];
+  if (typeof factory !== 'function') {
+    console.warn('Timbre: missing effect factory for ' + name + '. A replay will retry.');
+    return false; // the previous effect can keep drawing
+  }
+
+  const previous = currentViz;
+  currentViz = null;
+  currentVizName = null;
+  stopViz(previous);
+
+  // The kit measures the visible canvas in start(). Reset the 2D drawing
+  // state only on a switch, preserving trails and history on healthy replays.
   const is3d = VIZ_USES_3D.has(name);
   canvas2d.style.display = is3d ? 'none' : '';
   canvas3d.style.display = is3d ? '' : 'none';
-  // Wipe leftover 2D pixels so they don't bleed when we come back to a 2D viz, and put the
-  // 2D context back as new (setting the height does both), so that nothing the last effect
-  // left set on it (a blend mode, a shadow, a line width) reaches the next one. Every config
-  // used to do this as a side effect of setting the canvas height; now only a switch does.
   canvas2d.height = canvas2d.height;
   ctx.clearRect(0, 0, canvas2d.width, canvas2d.height);
 
-  const factory = VIZ_FACTORIES[name];
-  if (!factory) return;
-  currentViz = factory();
-  if (currentViz && typeof currentViz.start === 'function') currentViz.start();
+  let next;
+  try {
+    next = factory();
+    if (!next || typeof next.draw !== 'function') throw new Error('No drawable effect');
+    // Older and 2D effects can omit start or return nothing. A kit wrapper
+    // explicitly returns false if it could not create a scene.
+    if (typeof next.start === 'function' && next.start() === false) throw new Error('Effect did not start');
+  } catch (e) {
+    stopViz(next);
+    console.warn('Timbre: could not start ' + name + '. A replay will retry.', e);
+    if (name !== 'visualizer') setActiveViz('visualizer');
+    return false;
+  }
+  currentViz = next;
+  currentVizName = name;
+  return true;
 }
 
 /* ── Master animation loop ── */
@@ -287,7 +315,7 @@ let configApplied = false;   // the first config is always applied: the page has
    knob, or switching the effect, without a config). */
 function configInForce(cfg) {
   if (!configApplied || JSON.stringify(cfg) !== JSON.stringify(timbreConfig)) return false;
-  if (currentVizName !== cfg.activeViz) return false;
+  if (!currentViz || currentVizName !== cfg.activeViz) return false;
   if (cfgBars !== cfg.bars || cfgBounce !== cfg.bounce || cfgGain !== cfg.gain / 100 || cfgColorSpeed !== cfg.colorSpeed / 100
     || cfgColorHue !== (cfg.colorHue / 100) * PALETTE.length || cfgIdleAnim !== cfg.idleAnim
     || cfgEffectBgOpacity !== cfg.effectBgOpacity / 100 || cfgAfterglow !== cfg.afterglow
@@ -334,9 +362,27 @@ function applyConfig(raw, opts) {
   // A config equal to the one in force changes nothing, so nothing is done: every page that
   // connects makes Streamer.bot send the saved config to all of them again.
   if (configInForce(cfg)) return;
-  timbreConfig = cfg;
-  configApplied = true;
+  // Constructors read the shared knobs. Stage them first and roll them back on
+  // failure, leaving the last good snapshot and the microphone untouched.
+  configApplied = false;
+  applyVisualSettings(cfg);
+  if (!setActiveViz(cfg.activeViz)) {
+    applyVisualSettings(timbreConfig);
+    return;
+  }
 
+  const capture = !(opts && opts.capture === false);
+  if (window.timbreCapture && capture) {
+    // A cached capture script can predate the processing toggle.
+    if (typeof window.timbreCapture.setProcessing === 'function') window.timbreCapture.setProcessing(cfg.micProcessing);
+    window.timbreCapture.setDevice(cfg.mic.deviceId, cfg.mic.label);
+  }
+  if (typeof currentViz.onConfig === 'function') currentViz.onConfig(cfg);
+  timbreConfig = cfg;
+  configApplied = capture; // an address-only bootstrap still needs its first microphone config
+}
+
+function applyVisualSettings(cfg) {
   cfgBars = cfg.bars;
   cfgBounce = cfg.bounce;
   cfgGain = cfg.gain / 100;
@@ -357,15 +403,6 @@ function applyConfig(raw, opts) {
     if (perViz[name]) Object.assign(perViz[name], knobs);
     else perViz[name] = knobs;
   }
-
-  if (window.timbreCapture && !(opts && opts.capture === false)) {
-    // OBS can serve this file fresh beside a cached audio-capture.js from before the setting,
-    // which has no setProcessing: the rest of the config is applied all the same.
-    if (typeof window.timbreCapture.setProcessing === 'function') window.timbreCapture.setProcessing(cfg.micProcessing);
-    window.timbreCapture.setDevice(cfg.mic.deviceId, cfg.mic.label);
-  }
-  setActiveViz(cfg.activeViz);
-  if (currentViz && typeof currentViz.onConfig === 'function') currentViz.onConfig(cfg);
 }
 
 /* ── Wiring: transport (svc:message) + local mic state (timbre:mic) ── */

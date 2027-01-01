@@ -490,7 +490,7 @@ VIZ_FACTORIES['thanksgiving-harvest'] = function () {
 
   let scene = null;
   return {
-    start() { scene = TimbreScene.create(definition()); },
+    start() { scene = TimbreScene.create(definition()); return !!scene; },
     stop() { if (scene) scene.dispose(); scene = null; },
     onResize() { if (scene) scene.resize(); },
     draw(now, dt) { if (scene) scene.draw(now, dt); },

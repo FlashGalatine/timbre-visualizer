@@ -492,12 +492,13 @@
   };
 
   function getRenderer() {
-    if (renderer) return renderer;
+    if (renderer) return renderer.getContext().isContextLost() ? null : renderer;
     let r;
     try {
       // An older effect may have left the upload flags set on this canvas's context.
       const gl = canvas3d.getContext('webgl2', CONTEXT);
-      if (gl) resetUploadFlags(gl);
+      if (!gl || gl.isContextLost()) return null;
+      resetUploadFlags(gl);
       r = new THREE.WebGLRenderer({ canvas: canvas3d, alpha: true, antialias: true });
     } catch (e) { return null; }
     r.setPixelRatio(1);
@@ -757,19 +758,17 @@
       },
     };
 
-    // A build() that throws gives no scene: log it, free whatever it had made, and
-    // return null, which the factory wrapper already treats as nothing to draw.
+    // Free a partial scene if building it or allocating the first targets fails.
     try {
       def.build(k);
+      reconcile();
+      // A scene that faces the camera needs it before the first update.
+      if (view.w > 0) placeCamera(view.w, view.h);
     } catch (e) {
-      console.error('TimbreScene: build() failed; the scene will not draw.', e);
+      console.error('TimbreScene: scene creation failed.', e);
       handle.dispose();
       return null;
     }
-    reconcile();
-    // update() runs before the camera is placed for the frame, so place it once now: a scene
-    // that turns things to face the camera has it from its first update.
-    if (view.w > 0) placeCamera(view.w, view.h);
     active = internals;
     return handle;
   }
@@ -781,7 +780,7 @@
     return function () {
       let scene = null;
       return {
-        start() { scene = create(definition()); },
+        start() { scene = create(definition()); return !!scene; },
         stop() { if (scene) scene.dispose(); scene = null; },
         onResize() { if (scene) scene.resize(); },
         draw(now, dt) { if (scene) scene.draw(now, dt); },

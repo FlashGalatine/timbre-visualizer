@@ -11,7 +11,7 @@ audio arrays, and the animation loop; a factory only draws.
 VIZ_FACTORIES['my-effect'] = () => {
   // one-time setup per activation (runs each time the effect is selected)
   return {
-    start() {},                 // optional — after activation
+    start() {},                 // optional — return false if activation failed
     stop() {},                  // optional — before switching away (free GL resources!)
     draw(now, dt) {             // required — every animation frame; now in ms, dt in seconds
       ctx.clearRect(0, 0, W, H);
@@ -28,6 +28,12 @@ VIZ_FACTORIES['my-effect'] = () => {
   };
 };
 ```
+
+A failed constructor or `start` leaves the selection eligible for retry when the
+same settings arrive again. Return `false` from `start` to signal failure. An
+omitted method or a normal return with no value succeeds. Make `stop` safe
+after partial startup. The core calls it once on a rejected object. If the
+factory itself throws, free any resources it allocated before throwing.
 
 Script-scope globals available to factories (from core.js):
 
@@ -245,7 +251,8 @@ VIZ_FACTORIES['my-scene'] = TimbreScene.factory(function () {
 The factory's `start` calls `TimbreScene.create(definition())`, `stop` disposes the scene,
 and `onResize` and `draw` pass through. `create` returns `null` when three.js or WebGL is
 missing, or when `build()` throws (the error goes to the console and whatever `build` had
-made is freed); the effect then simply draws nothing. `dispose()` frees everything the scene
+made is freed). A wrapper reports this by returning `false` so the core can fall back.
+`dispose()` frees everything the scene
 made and puts the WebGL context back to its defaults, so the next effect starts clean.
 (`thanksgiving-harvest` writes the same wrapper out by hand.)
 

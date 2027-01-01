@@ -10440,6 +10440,8 @@ async function main() {
     check('the first frame after a WebGL context restore is not opaque',
       !restored.error && restored.cornerAlpha === 0 && restored.solid < restored.w * restored.h / 2, JSON.stringify(restored));
     check('no page errors from the scene checks', wideErrors.length === 0, wideErrors.join(' | '));
+    const { verifyActivation } = await import('./tools/verify-activation.mjs');
+    await verifyActivation(ctxt, overlayUrl, check);
     // The mock replays its last config to each page that connects: leave it on visualizer.
     // The 16:9 page stays open (its own loop stopped) for the DNA checks after the 4:3 page.
     await pushConfig((c) => { c.activeViz = 'visualizer'; });
