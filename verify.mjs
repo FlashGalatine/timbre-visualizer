@@ -269,6 +269,15 @@ console.log('\n[1] table consistency');
   const OVERLAY_PAGES = ['mic-visualizers-300x220.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-1920x1080.html'];
   const pages = {};
   for (const f of OVERLAY_PAGES) pages[f] = await readFile(resolve(__dirname, 'overlay', f), 'utf8');
+  const scriptPaths = html => Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g), m => m[1]);
+  const dockScripts = scriptPaths(await readFile(resolve(__dirname, 'control', 'control.html'), 'utf8'));
+  const transport = '/timbre-shared/panel-client-sb.js';
+  const cacheKey = dockScripts.find(s => s.startsWith(transport + '?'))?.slice(transport.length);
+  const versionedOnce = (scripts, path) => {
+    const copies = scripts.filter(s => s.split('?')[0] === path);
+    return copies.length === 1 && copies[0] === path + cacheKey;
+  };
+  ok(/^\?v=[1-9]\d*$/.test(cacheKey) && versionedOnce(dockScripts, transport), 'dock requests a versioned Streamer.bot transport');
   for (const f of OVERLAY_PAGES) {
     const loaded = new Set([...pages[f].matchAll(/<script src="factories\/([\w-]+)\.js">/g)].map((m) => m[1]));
     const miss = T.ACTIVE_VIZ_NAMES.filter((n) => !loaded.has(n));
@@ -278,7 +287,14 @@ console.log('\n[1] table consistency');
     const css = pages[f].match(/\.canvas-stack \{[^}]*width: (\d+)px;\s*height: (\d+)px;/);
     ok(cw && cw3 && css && cw[1] === css[1] && cw[2] === css[2] && cw3[1] === css[1] && cw3[2] === css[2],
       `${f} canvas buffers match .canvas-stack CSS box (${cw && cw[1]}×${cw && cw[2]})`);
-    ok(/<script src="core\.js"><\/script>[\s\S]*<script src="scene-kit\.js"><\/script>[\s\S]*<script src="scene-parts\.js"><\/script>[\s\S]*<script src="factories\//.test(pages[f]), `${f} loads scene-kit.js then scene-parts.js after core.js and before the factories`);
+    const scripts = scriptPaths(pages[f]);
+    const core = scripts.indexOf('core.js' + cacheKey);
+    const kit = scripts.indexOf('scene-kit.js'), parts = scripts.indexOf('scene-parts.js');
+    const firstFactory = scripts.findIndex(path => path.startsWith('factories/'));
+    ok(core >= 0 && core < kit && kit < parts && parts < firstFactory,
+      `${f} loads scene-kit.js then scene-parts.js after core.js and before the first factory`);
+    ok([transport, 'core.js', 'audio-capture.js'].every(path => versionedOnce(scripts, path)),
+      `${f} uses the dock's cache version for identity and capture`);
   }
   // The 16:9 page is the 4:3 page widened — same vertical metrics, SCALE pinned to the 4:3 page's value.
   ok(/^\s*SCALE = 4\.8;$/m.test(pages['mic-visualizers-1920x1080.html']) && /1728" height="624"/.test(pages['mic-visualizers-1920x1080.html']),
@@ -18151,6 +18167,24 @@ function fakeWorld() {
   };
   const pushed = (m) => (m && m.args && typeof m.args.config === 'string' ? JSON.parse(m.args.config).v : (m && m.args && m.args.reason) || '?');
 
+  // Streamer.bot 1.0.7 changes literal dates during JSON broadcasting.
+  // Prefer the exact snapshot when present and fail closed on a bad one.
+  {
+    const { w, t } = start();
+    const socket = w.sockets[0];
+    socket.open();
+    socket.ack();
+    const config = { perViz: { matrix: { messages: '2027-01-01T00:00:00.000Z' } } };
+    socket.custom({ type: 'timbre:config', config: { perViz: { matrix: { messages: '2027-01-01T00:00:00Z' } } }, configJson: J(config) });
+    socket.custom({ type: 'timbre:config', configJson: '{"gain":127}' });
+    const snapshots = () => t.of('svc:message').map(m => m.config);
+    ok(J(snapshots()) === J([config, { gain: 127 }]), 'the page gets exact Matrix text and can read a text-only snapshot');
+    for (const invalid of ['{', 'null', '[]', '0', 123, ' '.repeat(65535) + '{}']) {
+      socket.custom({ type: 'timbre:config', configJson: invalid, config: { gain: 5 } });
+    }
+    ok(snapshots().length === 2, 'bad or oversized exact data never authorizes the alternate snapshot');
+  }
+
   // A raw socket is not a subscription. Exercise the real transport and its retry clock.
   {
     const { w, t, push } = start({ search: '?sbinstance=Studio%20A' });
@@ -18502,7 +18536,8 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
     see("startOverlay()");   // as the page's own bootstrap does
     const send = (config) => { for (const fn of listeners['svc:message'] || []) fn({ detail: { type: 'timbre:config', config } }); };
     const shown = () => ({ H: see('H'), h2d: canvas2d.height, stack: stack.style.height, label: label.style.display, status: els.vizStatus.style.display, chevrons: tracks.map((t) => t.style.display).join(), ticks: els.vizTicks.style.display, noBorder: box.classList.on.has('no-border') });
-    return { see, send, log, shown, pen, canvas2d, BOX };
+    const empty = () => { for (const fn of listeners['svc:message'] || []) fn({ detail: { type: 'timbre:empty' } }); };
+    return { see, send, empty, log, shown, pen, canvas2d, BOX };
   };
   const has = (c, name) => c.see(`typeof ${name} !== 'undefined'`);
   const cfgWith = (over) => Object.assign(T.defaultConfig(), over);
@@ -18563,6 +18598,32 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
     const c = loadCore({ search: '?visualizer=matrix' });
     c.send(T.defaultConfig());
     ok(c.see('currentVizName') === 'matrix' && c.log.devices === 1, 'a pinned bootstrap never consumes the first capture configuration');
+  }
+
+  {
+    const page = loadCore();
+    page.send(cfgWith({ activeViz: 'matrix' }));
+    const history = page.log.sets2d, current = page.see('currentViz');
+    page.send(cfgWith({ activeViz: 'rose', showBorder: false }));
+    ok(page.see('currentViz') === current && page.see('currentVizName') === 'matrix' &&
+      page.log.sets2d === history && !page.log.resizes,
+      'a missing factory cannot resize or erase the working effect before falling back');
+  }
+  {
+    const page = loadCore({ search: '?visualizer=rose&gain=123' });
+    const table = page.see('VIZ_FACTORIES');
+    table.rose = table.matrix;
+    page.empty();
+    const recovered = page.see('currentViz');
+    page.empty();
+    ok(page.see('currentVizName') === 'rose' && page.see('cfgGain') === 1.23 &&
+      recovered === page.see('currentViz') && !page.log.devices,
+      'an explicit empty read retries a failed URL pin once without changing the microphone');
+    page.send(cfgWith({ activeViz: 'matrix', micProcessing: false, bars: 14 }));
+    page.empty();
+    ok(page.see('currentViz') === recovered && page.log.devices === 1 &&
+      page.see('timbreConfig').bars === 14 && !page.see('timbreConfig').micProcessing,
+      'a later empty read leaves the current overlay settings and capture untouched');
   }
 
   // ── TIM-15: one canvas height, set once; an equal config is not applied ──
@@ -18994,6 +19055,28 @@ console.log('\n[30] audio capture: one microphone request at a time');
     w.deviceChange(); await settle();
     ok(!liveStreams(w).length && !liveContexts(w).length && !w.timeouts.size && w.requests.length === 4,
       'returning devices cannot restart stopped capture');
+  }
+
+  // Two USB inputs can share a label. A match by label is still a fallback
+  // while the exact saved ID is missing, even when the browser grants it.
+  {
+    const w = loadCapture();
+    const selected = { kind: 'audioinput', deviceId: 'selected', label: 'USB Mic' };
+    const twin = { ...selected, deviceId: 'twin' };
+    w.inputs = [twin];
+    w.capture.setDevice('selected', 'USB Mic');
+    w.capture.start(); await settle();
+    w.requests[0].resolve(); await settle();
+    w.deviceChange(); await settle();
+    ok(oneSession(w, 'twin') && w.requests.length === 1,
+      'a stable label fallback is not reopened for an unrelated device change');
+    w.inputs = [twin, selected];
+    w.deviceChange(); w.deviceChange(); await settle();
+    if (w.requests[1]) w.requests[1].resolve();
+    await settle();
+    ok(w.requests.length === 2 && oneSession(w, 'selected') && w.streams[0].tracks[0].stops === 1,
+      'the exact saved input takes over from its same-label twin when it returns');
+    w.capture.stop();
   }
 
   // Some browsers reveal the input list only after granting the first request.
@@ -19726,6 +19809,8 @@ ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reloa
     && say({ connected: false, held: true }).text === 'Streamer.bot offline — retrying… Your changes are kept and will be sent when it is back.', 'status: Streamer.bot offline, and that the changes are kept when there are any');
   ok(say({ actionMissing: true }).text === 'Action missing: Streamer.bot has no action named "Timbre Push". Create it (docs/SETUP.md, step 2).' && say({ actionMissing: true }).level === 'warn'
     && say({ actionMissing: true, held: true }).text.endsWith(' Your changes are kept.'), 'status: action missing');
+  ok(say({ held: true }).level === 'warn' && /saving/i.test(say({ held: true }).text),
+    'status: unconfirmed edits are visible before switching bot profiles');
   ok(say({ noAnswer: true }).text === 'Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).' && say({ noAnswer: true }).level === 'warn', 'status: connected, but Timbre Push did not answer');
   ok(say({ runError: 'bad-config' }).text === 'Timbre Push failed: bad-config — see the Streamer.bot log.' && say({ runError: '' }).text === 'Timbre Push failed — see the Streamer.bot log.' && say({ runError: 'x' }).level === 'warn',
     'status: a timbre:error broadcast, with its message or code');
@@ -20002,8 +20087,8 @@ console.log('\n[4] transport seam vs mock');
       const sent = b.frames.length === 1 && a.frames.length === 2 && b.frames[0] === a.frames.find((f) => f === b.frames[0]) ? b.frames[0] : null;
       const data = sent === null ? null : sent.slice(sent.indexOf(',"data":') + 8, -1);   // the text the action handed to the broadcast
       let good = !!reply && reply.status === 'ok' && data !== null;
-      if (c.expect === 'accept') good = good && data === table.wire(kept) && after.cachedConfig === kept && run.did === 'push' && JSON.stringify(event.data) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) });
-      else if (c.expect === 'replay') good = good && c.where === 'cache' && data === table.wire(kept) && after.cachedConfig === c.text && run.did === 'sync';
+      if (c.expect === 'accept') good = good && data === table.wire(kept, c.wire) && after.cachedConfig === kept && run.did === 'push' && JSON.stringify(c.wire ? parsed(event.data.configJson) : event.data.config) === JSON.stringify(JSON.parse(kept));
+      else if (c.expect === 'replay') good = good && c.where === 'cache' && data === table.wire(kept, c.wire) && after.cachedConfig === c.text && run.did === 'sync';
       else if (c.expect === 'bad-cache') good = good && c.where === 'cache' && data === table.errorWire('bad-cache') && after.cachedConfig === c.text && run.did === 'refused' && run.code === 'bad-cache';
       else good = good && c.where === 'push' && typeof table.errors[c.expect] === 'string' && data === table.errorWire(c.expect) && after.cachedConfig === base && run.did === 'refused' && run.code === c.expect;
       ran++;

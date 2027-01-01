@@ -1,6 +1,6 @@
 {
   "name": "timbre-visualizer",
-  "version": "1.0.498",
+  "version": "1.0.500",
   "description": "A Streamer.bot-native microphone audio visualizer for OBS — 52 canvas/WebGL effects, self-capturing overlay (no audio server), driven from a browser control dock. No dedicated server.",
   "type": "module",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "start": "node mock-sb-server.mjs",
     "verify": "node verify.mjs",
     "verify:render": "node verify-render.mjs",
+    "verify:tree": "node verify-render.mjs --mutate-tree",
     "verify:cs": "node verify-cs.mjs"
   },
   "dependencies": {

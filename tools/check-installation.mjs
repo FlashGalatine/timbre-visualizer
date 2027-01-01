@@ -11,6 +11,8 @@ const folders = ['overlay', 'control', 'shared'];
 const json = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const normalize = text => text.replace(/\r\n/g, '\n').trim();
 const named = value => typeof value === 'string' && !!value.trim();
+const identity = value => named(value) && !/[\u0000-\u001f\ufffd]/.test(value);
+const uniqueId = (actions, action) => named(action?.id) && actions.filter(a => a.id === action.id).length === 1;
 const pushActions = actions => actions.filter(a => a.name === 'Timbre Push');
 const local = server => server?.address === '127.0.0.1' && Number.isInteger(server.port)
   && server.port >= 1 && server.port <= 65535;
@@ -25,17 +27,26 @@ function* assets(root, folder = '') {
   }
 }
 
+function matchesSource(encoded, source) {
+  if (!source || typeof encoded !== 'string') return false;
+  // Buffer.from tolerates broken base64, including junk after padding.
+  // Check that the saved C# can actually be decoded by the bot.
+  const compact = encoded.replace(/[ \t\r\n]/g, '');
+  const bytes = Buffer.from(compact, 'base64');
+  return bytes.toString('base64') === compact && normalize(bytes.toString('utf8')) === source;
+}
+
 function checkSaved(db, root) {
   const matches = pushActions(db.actions);
   const action = matches.length === 1 ? matches[0] : null;
   const queues = db.queues.filter(q => q.id === action?.queue);
-  const step = action?.subActions?.length === 1 ? action.subActions[0] : null;
+  const step = Array.isArray(action?.subActions) && action.subActions.length === 1 ? action.subActions[0] : null;
   const source = normalize(readFileSync(join(root, 'actions', 'timbre-push.cs'), 'utf8'));
   return {
-    action: !!action?.enabled && named(action.id) && !action.concurrent && action.triggers?.length === 0,
+    action: action?.enabled === true && uniqueId(db.actions, action) && action.concurrent === false &&
+      Array.isArray(action.triggers) && action.triggers.length === 0,
     step: step?.type === 99999 && step.enabled === true,
-    revision: !!source && typeof step?.byteCode === 'string' &&
-      normalize(Buffer.from(step.byteCode, 'base64').toString('utf8')) === source,
+    revision: matchesSource(step?.byteCode, source),
     queue: named(action?.queue) && queues.length === 1 && queues[0].blocking === true &&
       db.actions.filter(a => a.queue === action.queue).length === 1,
   };
@@ -70,7 +81,7 @@ async function checkOnline(settings, actions, files) {
     if (!list) return result;
     const matches = pushActions(list);
     const saved = pushActions(actions);
-    result.action = matches.length === 1 && matches[0].enabled === true &&
+    result.action = matches.length === 1 && uniqueId(list, matches[0]) && matches[0].enabled === true &&
       saved.length === 1 && saved[0].id === matches[0].id;
     const origin = 'http://127.0.0.1:' + settings.http.port;
     for (const { path, bytes } of files) {
@@ -91,7 +102,7 @@ export async function inspectInstallation({ data, instance, online = false, root
   const settings = json(join(data, 'settings.json'));
   const db = json(join(data, 'actions.json'));
   const saved = checkSaved(db, root);
-  saved.identity = named(instance) && instance === settings.instanceName && named(settings.instanceId);
+  saved.identity = identity(instance) && instance === settings.instanceName && identity(settings.instanceId);
   saved.endpoints = local(settings.websockets) && local(settings.http) &&
     settings.websockets.endpoint === '/' && !settings.websockets.enableAuth;
   const files = [];

@@ -23,8 +23,11 @@ the `timbre-spike` map can be removed.
 **Servers → WebSocket Server**: enable, `127.0.0.1:8080` (default), **authentication OFF**
 (the overlay transport doesn't authenticate).
 
-Non-default ports? Append `?sbport=<wsport>` to every page URL (http-served pages only),
-or set `window.__SB_WS_URL` before the transport script loads.
+For a different WebSocket port, append `?sbport=<wsport>` to each HTTP page
+URL. A script can also set `window.__SB_WS_URL` before the transport loads.
+The dock passes the effective local port to the preview and copied sources.
+If a custom address cannot be expressed as a local `sbport`, the dock leaves
+the preview blank and explains why Copy is unavailable.
 
 ### Choosing the right bot
 
@@ -36,13 +39,20 @@ Do this even for a source that follows the dock. An effect pin sets the look onl
 Cloned profiles can share the same instance ID. Use separate ports if you cannot
 give them distinct names.
 
-On a dedicated address you can omit the name. Once a page sees a valid Hello,
-it remembers that name and ID until reload. A dock with no target waits to enable
-editing until the first connection is verified. The preview and **Copy source
-address** carry the name too. A profile mismatch leaves the existing picture
-and microphone alone and holds edits for the original bot. A fresh page cannot
-infer which profile you intended, so specify the name before using a shared port.
-This prevents accidents. Keep access to the servers local.
+On a dedicated address you can omit the name. A page remembers the first
+valid Hello name and ID until reload. An unnamed dock enables edits only
+after the subscription succeeds. Both the preview and **Copy source address**
+carry the verified or explicitly requested name. Opening a new preview
+while disconnected waits for the dock to verify the connection. After an
+identity mismatch the dock clears the address field and disables Copy until
+the original instance returns. A previously copied address carries only the
+name. Check the active profile before using it.
+
+If the profile changes, open pages keep their existing picture, microphone
+and pending edits. Before switching, wait for the dock to confirm the last
+change, close it and the preview, and unload the sources. A hidden source
+can still be capturing. Check the new profile before opening its pages.
+Names prevent mix-ups but cannot authenticate a bot. Keep the servers local.
 
 ## 2. Create the action
 
@@ -121,11 +131,15 @@ sender-page + relay sidecar variant is the designed fallback.
 - **Control panel** (Docks → Custom Browser Docks):
   `http://127.0.0.1:7474/timbre-control/control.html`.
 
-An overlay with `sbinstance` starts capture only after the matching bot supplies
-settings or explicitly reports an empty cache. A page without a name starts
-capturing immediately. The status reads `WAITING` while acquiring, `LISTENING`
-when active and `MIC DENIED` if capture fails. When disconnected an overlay
-keeps drawing with its last settings and retries with backoff.
+A source with `sbinstance` waits for settings or an explicit empty response
+from the matching bot before starting its microphone. If the first read
+goes unanswered it tries again after five seconds, doubling the delay up to
+one minute. No dock is required. A damaged cache requires recovery in the
+dock or in Streamer.bot. A source without a name starts capture immediately.
+
+The status reads `WAITING` while acquiring, `LISTENING` when active and
+`MIC DENIED` if capture fails. On disconnect, the overlay keeps drawing
+with its last settings and retries the connection with backoff.
 
 ### Several visualizers in one scene
 
@@ -215,10 +229,10 @@ label. With a missing or hidden input the browser can use the system default.
 **Check which input is responding** before going live. `LISTENING` only confirms
 that a microphone opened.
 
-After reconnecting an input, a page using the fallback will try the chosen device
-again when the browser reports a device change. If it stays on the wrong input,
-use **Refresh** and select the microphone again. Test each large page with
-processing both on and off.
+On a device change, a page using a substitute checks for the saved device
+ID again. This includes a second USB microphone with the same label. If the
+wrong input stays active, use **Refresh** and select the microphone again.
+Test each large page with processing both on and off.
 
 **Microphone processing** (under the device, in the dock's Microphone section) is what the
 browser does to the microphone before the overlay sees it:
@@ -243,46 +257,40 @@ Before updating, [check each installation](INSTALLATION-CHECK.md) and back up
 its pages, action, queue, mappings and saved settings. Repeat the comparison
 after updating, then check delivery and the picture in preview.
 
-1. **Pages first.** If the HTTP maps point at a copy of the folders, copy the new
-   `overlay`, `shared` and `control` folders over it. If they point at the checkout
-   itself, pulling the new version has done this.
-2. Reload the dock and refresh every overlay source, so no page from before the update
-   is left open.
-3. **Then the action**, and only when the changelog says so: paste all of
-   `actions/timbre-push.cs` into the `Timbre Push` action again and click **Compile**.
+1. Wait for pending edits to finish. Close the dock and preview and unload
+   the sources. Before any page reconnects to a shared endpoint, put the
+   [exact bot name](#choosing-the-right-bot) on each dock and source URL.
+   Put connection parameters ahead of long effect settings.
+2. **Pages first.** Replace `overlay`, `shared` and `control` together.
+   A pull already changes those files if the HTTP maps point to the checkout.
+   Reload the dock and refresh all sources, including hidden ones. Check the
+   target name and port. Keep other profiles unloaded.
+3. **Then the action.** Paste all of [timbre-push.cs](../actions/timbre-push.cs)
+   from the same revision into the existing `Timbre Push` step, compile and
+   save. Keep the blocking queue and that bot's own persisted settings.
+   Repeat separately for the other bot even if both serve the same files.
 
-**Sprint 15 requires one re-paste.** After updating and reloading the pages,
-replace the entire action and compile it. Keep its existing blocking queue and
-persisted settings. A fresh installation now reports an empty cache. A saved
-object from an older release can still load, including one missing microphone
-processing. If the dock reports damaged settings, preserve a copy before
-editing. Fix or restore that bot's saved value or change a setting to replace
-it with a complete snapshot.
+**The fixes after v1.0.500 require this re-paste**, including installations
+that already installed Sprint 15. The action announces an empty cache and
+can send the [exact saved text](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere)
+when the host would alter a timestamp or fail to broadcast the object.
+Older pages cannot read every such message. Older actions may stay silent on
+a fresh installation. Keep pending edits in the open dock until confirmed.
 
-The order matters. The action refuses a settings change that does not carry every
-top-level setting, and an older dock page may not send them all: with a new action and
-an old dock, every change is then refused and the dock says "not a full config".
-
-Release 1.0.196, which adds the **Microphone processing** setting, is one where the action must be
-pasted again: pages first, then re-paste. The new action asks for the new setting
-(`micProcessing`) in every change, and a dock page from before that release does not send
-it. In the other order every change made in the old dock page is refused, with "not a
-full config" on its status line, until that page is reloaded; what is saved stays as it
-was. With the pages updated and the old action still in place, everything works, the new
-toggle included; the old action only does not insist on the new setting. Your saved
-settings are kept either way, and settings saved before the release read as Microphone
-processing on.
+An older saved object can still load. Missing `micProcessing` defaults to on.
+A new save must include every top-level setting, so an old dock can get a
+partial-config refusal. If settings are damaged, preserve a copy before
+editing. Restore that bot's saved value or make a fresh edit in the dock
+to replace it with a complete snapshot.
 
 ## Troubleshooting
 
 ### The dock's status line
 
-The line under the title says what the dock knows. The dot is green when all is well, red
-when Streamer.bot cannot be reached, and amber when it can be reached but the action is
-not doing its work. While an amber line shows, the dock tries again every five seconds,
-so the line clears by itself once the cause is fixed. After a refusal it stops trying
-until you change a setting or it reconnects, because the same settings would be refused
-again.
+Red means the connection is unavailable or the instance check failed. Amber
+means a read or save is pending or the action reported an error. The dock
+retries unanswered requests every five seconds. After a refusal or damaged
+cache it waits for a new edit, valid replay or reconnect.
 
 | The line says | What it means, and what to do |
 |---|---|
@@ -293,14 +301,15 @@ again.
 | `Waiting for saved settings.` | The dock retries reads every five seconds and keeps edits local. Check the action version, compilation and queue, especially on a new installation. |
 | `Action missing: Streamer.bot has no action named "Timbre Push". Create it (docs/SETUP.md, step 2).` | Streamer.bot answered that no action has that name. The name must match exactly, capitals and space included. |
 | `Streamer.bot refused Timbre Push: …` | Streamer.bot answered the request with some other error. The text after the colon is Streamer.bot's own. |
-| `Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).` | A change was sent and did not come back. The action exists but broadcast nothing, which is what an action whose C# did not compile does. |
+| `Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).` | The change has not come back. Check the action log, queue and compilation. Keep the dock open while it retries. |
 | `Timbre Push refused the settings: not a full config. Reload this dock; if it still happens, re-paste the Timbre Push action (docs/SETUP.md, step 2).` | The dock page and the action are from different versions. See "Updating" above. |
 | `Timbre Push refused the settings: over 64 KB.` | The trimmed JSON exceeds 65,536 UTF-16 units. Shorten the Matrix texts. |
 | `Timbre Push refused the settings: not valid JSON.` | The action was handed text that is not one JSON object. Reload the dock; if it still happens, paste the action again. |
 | `The settings saved in Streamer.bot are damaged. Change any setting here to replace them.` | The saved text is invalid or exceeds 65,536 UTF-16 units. It stays in place until a fresh edit replaces it. Preserve a backup first. |
 | `Timbre Push failed inside Streamer.bot — see the Streamer.bot log.` | The action threw an exception. Its text is in Streamer.bot's log, on a line that starts `[Timbre Push] ERROR`. |
 | `Timbre Push failed: … — see the Streamer.bot log.` | The same, from an action pasted before release 1.0.189, which sends the exception's own text. Paste the current action. |
-| `Streamer.bot connected` | The connection is open and nothing has gone wrong. |
+| `Saving changes.` | Leave the dock open until the saved values come back. A queue receipt or empty reply cannot confirm a save. |
+| `Streamer.bot connected` | The dock is synchronized and has no pending edits. Check the overlay and microphone separately. |
 
 Two things can follow a line:
 

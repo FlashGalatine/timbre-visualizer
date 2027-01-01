@@ -10,6 +10,52 @@ traceability.
 
 ## [Unreleased]
 
+**Update all three page folders and re-paste the matching action in each
+bot.** On a shared endpoint set [`sbinstance`](docs/SETUP.md#choosing-the-right-bot)
+before refreshing any pages. Follow the [update order](docs/SETUP.md#updating).
+
+### Fixed
+
+- The dock shows unconfirmed edits, clears stale errors after a successful
+  empty read and keeps its settings when the same bot reconnects empty.
+  An unnamed dock stays locked after a failed first subscription.
+- A named OBS source retries a lost first reply. Refreshed pages avoid
+  stale transport scripts and wait for a verified match before capture.
+  Preview and copied addresses use the effective local WebSocket port.
+  A new preview waits for verification. A known identity mismatch blocks
+  copying an address until the original bot returns.
+- Streamer.bot can replay literal timestamps in Matrix messages and valid
+  settings that exceed its broadcast parser's depth or number limits.
+- A missing effect no longer erases the working canvas on resize. Failed
+  pins retry on an empty replay. One disposal error no longer prevents
+  cleanup of other scene resources.
+- A reconnected microphone takes priority over a substitute with the same
+  label. Installation checks reject ambiguous action IDs, invalid exports
+  and missing or incorrectly typed action settings.
+
+## [1.0.500] — 2026-12-31
+
+Sprint 18 changes tests and documentation. No page refresh or action update
+is needed for this sprint alone.
+
+### Added
+
+- [Setup and effect checks](docs/ACCEPTANCE.md) cover two clean installations,
+  all 52 effects on three page sizes and the remaining operator review.
+- Run `npm run verify:tree` to check 65 deliberate changes
+  to the [Christmas Tree scene and shaders](docs/superpowers/plans/2026-11-23-christmas-tree-scene.md#scene-and-shader-mutations).
+
+### Changed
+
+- The regular render suite checks the tree’s boughs, snow, tilt, lights,
+  palette and response to muting the microphone. It now requires at least
+  six live textures and zero left after exit.
+- Summer Tide’s stillness check now compares three consecutive frames at
+  each step. It checks for brief flashes and verifies that the clock and
+  camera stop and motion returns. See [the test record](docs/ACCEPTANCE.md#summer-tide-stillness).
+- The [remediation plan](docs/REMEDIATION-PLAN.md#implementation-status)
+  separates the original audit from the changes and deployment steps.
+
 ## [1.0.498] — 2026-12-31
 
 Sprint 17 changes `control`. Refresh the dock. Keep the existing overlay
@@ -1704,7 +1750,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.498...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.500...main
+[1.0.500]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.498...v1.0.500
 [1.0.498]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.496...v1.0.498
 [1.0.496]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...v1.0.496
 [1.0.494]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...v1.0.494

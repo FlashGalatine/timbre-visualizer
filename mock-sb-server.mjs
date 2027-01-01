@@ -388,6 +388,26 @@ function parseObject(text) {
   } catch { return null; }
 }
 
+// One level belongs to the broadcast envelope. Match the real action's
+// fallback without recursively walking deeply nested valid JSON.
+function configBroadcast(text, config) {
+  const pending = [[config, 1]];
+  let dateText = false;
+  while (pending.length) {
+    const [item, depth] = pending.pop();
+    if (depth >= 64) return JSON.stringify({ type: 'timbre:config', configJson: text });
+    for (const value of Object.values(item)) {
+      if (typeof value === 'number' && !Number.isFinite(value)) return JSON.stringify({ type: 'timbre:config', configJson: text });
+      if (value && typeof value === 'object') pending.push([value, depth + 1]);
+      if (typeof value === 'string' &&
+          ((value.length >= 19 && /^[0-9].{3}-.{2}-.{2}T/s.test(value)) ||
+          (value.length >= 8 && value.startsWith('/Date(')))) dateText = true;
+    }
+  }
+  const exact = dateText ? ',"configJson":' + JSON.stringify(text) : '';
+  return '{"type":"timbre:config","config":' + text + exact + '}';
+}
+
 // Mirror of Execute(). `did` is what the run came to: push | sync | sync-empty |
 // refused | threw | silent; a refused run also has the `code` it was refused with.
 function runTimbrePush(args, bled) {
@@ -418,12 +438,12 @@ function runTimbrePush(args, bled) {
   // ever send a string; what SB makes of another type is not measured, so the mock
   // treats it as no config.
   let cfg = typeof args.config === 'string' ? args.config : '';
-  let did = 'sync';
+  let did = 'sync', obj;
   if (cfg !== '') {
     // Nothing is clamped or dropped here: the pages sanitize what they get.
     const trimmed = trimJsonSpace(cfg);
     if (trimmed.length > MAX_CONFIG_CHARS) return refuse('too-large', ERROR_MESSAGES['too-large'], `a config of ${trimmed.length} chars is over the limit of ${MAX_CONFIG_CHARS}`);
-    const obj = parseObject(trimmed);
+    obj = parseObject(trimmed);
     if (!obj) return refuse('bad-config', ERROR_MESSAGES['bad-config'], `the config arg is not one JSON object (${cfg.length} chars)`);
     const missing = REQUIRED_KEYS.filter(key => !Object.hasOwn(obj, key)).join(', ');
     if (missing.length > 0) return refuse('partial-config', ERROR_MESSAGES['partial-config'], `a push must carry every top-level key of a full config; missing: ${missing} (${cfg.length} chars)`);
@@ -439,12 +459,13 @@ function runTimbrePush(args, bled) {
       return;
     }
     const saved = trimJsonSpace(cfg);
-    if (saved.length > MAX_CONFIG_CHARS || !parseObject(saved)) return refuse('bad-cache', ERROR_MESSAGES['bad-cache'], `invalid or oversized saved timbre.config (${cfg.length} chars), left unchanged`);
+    obj = saved.length > MAX_CONFIG_CHARS ? null : parseObject(saved);
+    if (!obj) return refuse('bad-cache', ERROR_MESSAGES['bad-cache'], `invalid or oversized saved timbre.config (${cfg.length} chars), left unchanged`);
     cfg = saved;
   }
   note(did);
   // CPH.WebsocketBroadcastJson: every subscriber gets it, whoever asked.
-  sendToSubscribers('{"type":"timbre:config","config":' + cfg + '}');
+  sendToSubscribers(configBroadcast(cfg, obj));
   console.log(`[mock] broadcast timbre:config (${cfg.length} chars)`);
 }
 

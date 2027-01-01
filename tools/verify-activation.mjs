@@ -8,7 +8,7 @@ export async function verifyActivation(context, overlayUrl, check) {
     const label = pinned ? 'pinned' : 'dock';
     const factoryPath = '**/timbre-overlay/factories/rose.js';
     try {
-      await page.route('**/timbre-shared/panel-client-sb.js', (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
+      await page.route(/\/timbre-shared\/panel-client-sb\.js(?:\?|$)/, (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
       await page.route(factoryPath, (r) => r.abort());
       await page.goto(overlayUrl + (pinned ? '&visualizer=rose' : ''));
       const defaultVisible = await page.evaluate((pinned) => {
@@ -35,7 +35,7 @@ export async function verifyActivation(context, overlayUrl, check) {
       });
       check(label + ': replay after a missing script draws and a healthy duplicate keeps the scene', defaultVisible && ready);
 
-      for (const failure of ['factory', 'start', 'build', 'no THREE']) {
+      for (const failure of ['factory', 'start', 'build', 'cleanup', 'no THREE']) {
         const result = await page.evaluate((mode) => {
           setActiveViz('visualizer');
           const factory = VIZ_FACTORIES.rose, library = window.THREE;
@@ -47,7 +47,11 @@ export async function verifyActivation(context, overlayUrl, check) {
             if (mode === 'no THREE') { window.THREE = undefined; return factory(); }
             return TimbreScene.factory(() => ({
               frame: { width: 2, height: 2, center: [0, 0, 0] }, fov: 30, pitch: 0,
-              build(k) { k.keep({ dispose() { disposed++; } }); throw Error('once'); },
+              build(k) {
+                if (mode === 'cleanup') k.keep({ dispose() { disposed++; throw Error('cleanup'); } });
+                k.keep({ dispose() { disposed++; } });
+                throw Error('once');
+              },
             }))();
           };
           try { replayRose(); } finally { VIZ_FACTORIES.rose = factory; window.THREE = library; }
@@ -55,7 +59,7 @@ export async function verifyActivation(context, overlayUrl, check) {
           replayRose();
           return { attempts, fallback, drawn: roseDraws(), disposed };
         }, failure);
-        const count = ['start', 'build'].includes(failure) ? 1 : 0;
+        const count = failure === 'cleanup' ? 2 : ['start', 'build'].includes(failure) ? 1 : 0;
         check(label + ': replay recovers from ' + failure, result.attempts === 1 && result.fallback && result.drawn && result.disposed === count, JSON.stringify(result));
       }
 

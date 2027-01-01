@@ -622,9 +622,19 @@
     quadScene.add(quad);
     const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+    // One failed dispose listener must not strand the rest of a scene,
+    // including resources kept before a failed build.
+    function disposeOne(resource) {
+      try {
+        if (typeof resource.dispose === 'function') resource.dispose();
+      } catch (e) {
+        console.warn('TimbreScene: resource cleanup failed.', e);
+      }
+    }
+
     function disposeTargets() {
       if (!targets) return;
-      targets.scene.dispose(); targets.prev.dispose(); targets.next.dispose();
+      disposeOne(targets.scene); disposeOne(targets.prev); disposeOne(targets.next);
       targets = null;
     }
 
@@ -744,7 +754,7 @@
             if (o.geometry) owned.add(o.geometry);
             if (Array.isArray(o.material)) o.material.forEach(takeMaterial); else takeMaterial(o.material);
           });
-          for (const o of owned) if (typeof o.dispose === 'function') o.dispose();
+          for (const o of owned) disposeOne(o);
           disposeTargets();
         } finally {
           // Hand the context back even if a dispose() threw, so the next effect starts clean.

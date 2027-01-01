@@ -103,3 +103,50 @@ flake is still a tenth of its size, with all its sway. In the documents: Star gl
 does not swing the star twice as far (the star shows at most half as much again); a note
 that a clump can fall beside the drift was stale; what a second peak does while the snow is
 settling was not said. All corrected.
+
+## Scene and shader mutations
+
+[Sprint 18](../../REMEDIATION-PLAN.md#implementation-status) follows up on
+[issue #3](https://github.com/FlashGalatine/timbre-visualizer/issues/3). The original
+list of 65 changes was unavailable. This [reconstructed list](../../../tools/tree-mutations.mjs)
+includes the misses described in the issue. These are separate from the 107
+arithmetic changes above.
+
+| One-line change | Caught before | Caught after |
+| --- | --- | --- |
+| `definition()`, cases 1–49 | 34/49 | 49/49 |
+| Bulb, halo, bauble and flake shaders, cases 50–65 | 16/16 | 16/16 |
+| Total | **50/65** | **65/65** |
+
+Each run first had to pass on the unmodified scene. The baseline used the Christmas
+Tree block from [v1.0.498](https://github.com/FlashGalatine/timbre-visualizer/blob/v1.0.498/verify-render.mjs).
+The same list ran again against the expanded block. The number of functional
+checks on the control rose from 27 to 33. Each case changes a single line
+in the script served to two browser pages. A functional assertion must fail to
+count a detection. A page error invalidates the run. The full suite still enforces
+the timing budget. A slow draw alone cannot count as a detection.
+
+The baseline missed 15 changes, all in `definition()`.
+
+| Cases | What could slip through | What the new checks observe |
+| --- | --- | --- |
+| 1, 2 | Boughs or snow caps lining up instead of turning with each tier | Compare every mesh’s rotation, scale, position and snow visibility before and after a thump. |
+| 6–8 | A detached wire, a rigid tree or reversed axes | Check the wire’s parent and compare both axes of the group’s tilt to the lean sent to the renderer during a simulated thump. |
+| 9–11, 18, 24, 29 | A string light too low, behind the tree, out of range or white, a missing star glow or a star unable to light the ground | Check parent, position, range, light layers, color, intensity and material values. Check repeated uploads to the instance buffers too. |
+| 19, 47 | Treating sRGB as linear or freezing the hue | Apply the sRGB transfer function independently to five light colors and seven bauble colors at two hues. |
+| 28, 30 | A kick or burst still driving the tree after muting | Generate a beat while the mic is active, then mute on the very next frame with idle animation on. Both values must drop to zero. |
+
+**Texture count.** With the shared renderer warm, the tree held six textures
+and left zero after it was removed. Chrome 159.0.8154.113 and Edge 159.0.4402.78
+each gave this result after all 30 scene predecessors. In portable OBS 33.0.3
+with obs-browser 2.27.6 and CEF 150.0.7871.287, each of two setups repeated the
+30 predecessors at all three page sizes. All 180 measurements showed six live
+and zero left. The render suite now requires at least six live textures and
+still requires zero left. This is a lower bound for the tested renderers.
+
+Run all cases with `npm run verify:tree`. For just the bough and
+snow rotations, use `node verify-render.mjs --mutate-tree 1 2`. Both commands
+start with the unchanged scene and return a failure if any requested change
+gets through. They use the render suite's own mock and leave the files on disk
+untouched. See the [setup and visual checklist](../../ACCEPTANCE.md) for the
+remaining visual limitations.

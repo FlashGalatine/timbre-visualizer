@@ -1,19 +1,51 @@
 # Timbre remediation plan
 
-Reviewed **31 December 2026** against [main at 20bbb60](https://github.com/FlashGalatine/timbre-visualizer/commit/20bbb600d0b6b06b9950beaea3ccddcb3c69272c). Its files match [v1.0.484](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.484). This is a planning update. No release, installation change or live acceptance is included.
+Reviewed **31 December 2026** against [main at 20bbb60](https://github.com/FlashGalatine/timbre-visualizer/commit/20bbb600d0b6b06b9950beaea3ccddcb3c69272c). Its files match [v1.0.484](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.484). The installation observations and original sprint criteria below describe that baseline. The stack has been tested off air. Live installation and acceptance are still pending.
 
 **Before switching bots**, finish pending edits, close the dock and its preview, and unload Timbre sources. Hiding a source can leave its page connected. Verify the new bot and its installed `Timbre Push` before reopening pages. Confirm the picture and microphone in preview before going on air. NFC needs an action upgrade before relying on the current checks.
 
+- [Implementation status](#implementation-status) summarizes the changes and what to refresh.
 - [Installation review](#nfc-and-galatine) distinguishes running services from saved settings.
-- [Open work](#open-work) assigns each outstanding item to one sprint.
+- [Original findings and sprint criteria](#open-work) preserve the evidence for each change.
 - [Off-air acceptance](#off-air-acceptance) covers deployment, recovery and rollback.
 
+## Implementation status
+
+The [original audit](https://github.com/FlashGalatine/timbre-visualizer/blob/990f5089c25eb988ec5a694609fc4c80e839b8a9/docs/REMEDIATION-PLAN.md) records what was installed before this stack. Review the changes below in order. A release tag identifies the tested source. Applying it to an installation is a separate operation.
+
+| Sprint | Source | Result in this stack | Delivery |
+| --- | --- | --- | --- |
+| 12 · TIM-40, TIM-41 | [v1.0.488](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.488) | Updated `ws` and checked new and existing installs. Jelly’s stillness test allows bounded one-level changes and must still detect a moving frame. | Test checkout only. |
+| 13 · TIM-37 | [v1.0.490](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.490) | Failed activation can retry the same look, including a pin. The scene kit cleans up failed builds. | Refresh `overlay`. |
+| 14 · TIM-29, TIM-38, TIM-39 | [v1.0.492](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.492) | Confirm the subscription, bind to the expected name and ID and wait for saved settings or explicit absence before sending edits. | Update all three folders. Use [`sbinstance`](SETUP.md#choosing-the-right-bot) on every shared endpoint. |
+| 15 · TIM-05 | [v1.0.494](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.494) | Validate the entire JSON object and the size on save and replay. Require all keys for writes, accept older reads and preserve damaged values. | Refresh pages first, then [re-paste and compile the action](SETUP.md#updating) once in its blocking queue. |
+| 16 · TIM-36, TIM-43 | [v1.0.496](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.496) | Both [disposable installations](INSTALLATION-CHECK.md#sprint-16-rehearsal) passed. Chromium sometimes ignored the selected microphone. The overlay now requests the exact listed input and checks again after permission or reconnection. | Refresh `overlay`. Both live installations still need independent qualification. |
+| 17 · O-09 | [v1.0.498](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.498) | [OBS measurements](OBS-CAPACITY.md) separate startup, source draw rate and compositor lag. The dock warns about long URLs. [A short Matrix pin](SETUP.md#long-matrix-messages) kept all 4,096 message characters through restart. | Refresh `control`. The maintainer will decide whether to change loading. |
+| 18 · TIM-42, 11.8 | [v1.0.500](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.500) | [Christmas Tree mutations](superpowers/plans/2026-11-23-christmas-tree-scene.md#scene-and-shader-mutations), [seasonal checklist and clean setup](ACCEPTANCE.md) recorded. | Tests and documentation only. |
+
+### Review after v1.0.500
+
+The follow-up commits on [PR #27](https://github.com/FlashGalatine/timbre-visualizer/pull/27) are newer than the tags above. They change all three runtime folders, the C# action and the installation check.
+
+- Pending dock saves stay visible until confirmed. A recovered empty read clears a transient error. A named source retries a lost read even without an open dock.
+- The preview and copied source use the dock's effective local port. Refreshed pages avoid the old transport cache and guard microphone startup during partial updates.
+- The [broadcast format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) preserves literal dates and supports settings beyond the bot's JSON broadcast limits.
+- Missing factories no longer clear the working canvas on a resize. Failed pins retry on empty replay, scene cleanup continues after a disposal error and a returning microphone ID takes priority over an identical label.
+
+The [clean rehearsals on 1 January](ACCEPTANCE.md#review-on-1-january-2027) cover both profiles, including three switches on a shared endpoint, all 52 effects and Matrix message recovery after restart.
+
+**Installation recheck on 1 January 2027.** All 96 runtime files served by NFC matched the baseline checkout. The saved action revisions below were unchanged. The bots share an endpoint and instance ID, with distinct names. None of the four inactive NFC inputs named a bot. Three have shutdown disabled. The Galatine-named collection still had no Timbre input.
+
+**When deploying**, wait for pending edits to finish, unload all pages and put the correct [`sbinstance`](SETUP.md#choosing-the-right-bot) on every shared-address URL before loading it. Serve the three folders together, reload the pages and compile the action from that same revision once in each bot. Follow the [installation checklist](INSTALLATION-CHECK.md) separately for each. Authentication (TIM-04) stays deferred. Production deployment, physical input checks, Galatine placement and visual sign-off remain open.
+
 ## NFC and Galatine
+
+These observations predate the sprint changes. See [installation checks](INSTALLATION-CHECK.md) for the rehearsal results and the checks to repeat on each live setup.
 
 | Surface | Observed | What remains unverified |
 | --- | --- | --- |
 | NFC Streamer.bot 1.0.7 | Running for NewbieFightClub (NFC). One enabled `Timbre Push`. Its saved C# matches the [July action](https://github.com/FlashGalatine/timbre-visualizer/blob/ee5c34abb83c51513a96f3c398c84fcb1ade859a/actions/timbre-push.cs) after line-ending and outer whitespace normalization. All 11 sampled HTTP files matched this release byte for byte, including all three overlay pages, the dock, shared scripts and the Rose and Sunburst factories. | Compile the current action in this bot. Confirm that a dock edit reaches the intended sources and that a fresh page receives the saved result. |
-| Galatine Streamer.bot 1.0.7 | Closed during inspection. The saved action matches [the release](../actions/timbre-push.cs) under the same comparison. | Verify the running instance, files served, compilation, delivery and restart independently. |
+| Galatine Streamer.bot 1.0.7 | Closed during inspection. The saved action matches [the release](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/actions/timbre-push.cs) under the same comparison. | Verify the running instance, files served, compilation, delivery and restart independently. |
 | Both bots | Each save has one enabled C# step in a dedicated blocking queue and a parseable `timbre.config` with all 18 required keys, including `micProcessing`. The three runtime maps (`timbre-overlay`, `timbre-shared`, `timbre-control`) point to the same checkout. Neither has the setup-only `timbre-spike` map. | Check the target before changing any files. Develop in a separate worktree. Repeat the [microphone check](SETUP.md#3-cef-mic-check-do-this-once) if setup needs verification. |
 | NFC in OBS 33.0.3 | Four browser inputs use the 1440 × 1080 page. AudioWave follows the dock in the Glitch Tuber group. TEST has Rose and Sunburst pinned at 1440 × 1080 and one unpinned source sized 1920 × 1080. All four were inactive and not showing. Three pages remained loaded. | Check visibility, capture and the picture separately. The 4:3 page centered with 240 px on either side in a simulated 1920 × 1080 source. Confirm the framing before resizing anything. |
 | Galatine in OBS | The saved Galatine-named collection contains no Timbre input. A separate collection has an unpinned 1440 × 1080 Background Visualizer. No Timbre dock appeared in the inspected settings or running browser targets. | Confirm the intended OBS profile, scene collection and dock together. The background source cannot be assigned to Galatine by elimination. No Galatine profile or collection was activated. |
@@ -26,7 +58,7 @@ Keep the previous decision to defer replacing NFC’s action until that installa
 
 ## November reconciliation
 
-The [22 November baseline](https://github.com/FlashGalatine/timbre-visualizer/commit/a07624be3c626e8bf180b79e4bdc350544ca03dd) had 20 resolved and 47 open findings. Of those 47, another 43 are now addressed or retired with the old code. **63 of 67 are resolved at repository scope.** TIM-05 and TIM-29 still have reproducible gaps, O-09 awaits measurement and TIM-04 remains deferred. Installation and visual checks are tracked separately.
+The [22 November baseline](https://github.com/FlashGalatine/timbre-visualizer/commit/a07624be3c626e8bf180b79e4bdc350544ca03dd) had 20 resolved and 47 open findings. By 31 December another 43 had been addressed or retired with the old code. **63 of 67 were resolved at repository scope before Sprint 12.** Sprints 14, 15 and 17 cover TIM-29, TIM-05 and O-09 respectively. TIM-04 remains deferred. Installation and visual checks are tracked separately.
 
 Of the 312 commits since that review, 285 landed after [PR #12](https://github.com/FlashGalatine/timbre-visualizer/pull/12). The comparison includes the later audio work, pinned sources and seasonal rebuilds.
 
@@ -41,7 +73,7 @@ The count includes 32 October findings (TIM) and 35 November defects (D), optimi
 | Sprints 4–5, PRs [#8](https://github.com/FlashGalatine/timbre-visualizer/pull/8)–[#9](https://github.com/FlashGalatine/timbre-visualizer/pull/9) | TIM-06, TIM-15, TIM-19, D-09, O-06, R-03, TIM-14 | Config sanitization, no redundant canvas clears, offline styling hook, shader clocks and capture cleanup. A replay leaves a working effect intact. |
 | Sprint 6, PR [#10](https://github.com/FlashGalatine/timbre-visualizer/pull/10) | D-06, D-14, D-20, O-01, O-02, O-03, O-07, R-05 | Timing, spectrogram, symmetry and draw-cost work. Chladni’s proposed upload optimization cost as much as it saved. O-09 was left out. |
 | Sprint 9, PR [#11](https://github.com/FlashGalatine/timbre-visualizer/pull/11) | TIM-26, TIM-31 | The current action requires full updates and reports errors with fixed messages. Older saved configurations still replay. NFC has an installation gap. |
-| Sprint 11, PR [#12](https://github.com/FlashGalatine/timbre-visualizer/pull/12) | TIM-17, TIM-21, TIM-22, TIM-24, TIM-25, TIM-27 | Counts, notices, repository history, ignores and reset guidance. The original clean setup walkthrough (11.8) still needs off-air evidence. |
+| Sprint 11, PR [#12](https://github.com/FlashGalatine/timbre-visualizer/pull/12) | TIM-17, TIM-21, TIM-22, TIM-24, TIM-25, TIM-27 | Counts, notices, repository history, ignores and reset guidance. See [the Sprint 18 walkthrough](ACCEPTANCE.md#clean-setup) for the clean setup check (11.8). |
 | Sprint 7 and follow-ups, PRs [#13](https://github.com/FlashGalatine/timbre-visualizer/pull/13), [#14](https://github.com/FlashGalatine/timbre-visualizer/pull/14), [#15](https://github.com/FlashGalatine/timbre-visualizer/pull/15), [#16](https://github.com/FlashGalatine/timbre-visualizer/pull/16) and [#18](https://github.com/FlashGalatine/timbre-visualizer/pull/18) | D-07, D-08, R-02 | The revised sampler and optional raw capture shipped. The Rose experiment in [#17](https://github.com/FlashGalatine/timbre-visualizer/pull/17) closed unmerged. |
 | Sprint 8 skipped as decided | D-10, D-17, O-05, O-10 | The remaining ten seasonal 2D implementations were replaced in 1.0.235–1.0.484. All 18 seasonal effects are scenes. |
 
@@ -49,7 +81,7 @@ Preserve the [audio changes](../CHANGELOG.md#10194--2026-11-23). The sampler sup
 
 ## Open work
 
-**Ten items need action or a decision. TIM-04 remains deferred.** TIM-36 through TIM-42 are new. Priorities and sequence are proposals. P1 covers wrong output, settings or delivery. P2 covers tooling, measurement and test reliability. Sprint 12 stabilizes the tests used to verify the P1 fixes. The numbering continues the original plan.
+**The 31 December audit identified ten items for action or decision.** TIM-36 through TIM-42 were new. This section preserves the original findings and acceptance criteria. See [implementation status](#implementation-status) for results and TIM-43, found during rehearsal. P1 covers wrong output, settings or delivery. P2 covers tooling, measurement and test reliability. Sprint 12 stabilizes the tests used to verify the P1 fixes. The numbering continues the original plan.
 
 | ID | Priority | Finding | Sprint |
 | --- | --- | --- | --- |
@@ -78,12 +110,12 @@ On 31 December, the unmodified test suites ran on Windows with Node 22.24.0, npm
 All 30 scene reselections passed, as did texture cleanup across all 900 ordered scene pairs. The dock preview opened, captured synthetic audio, unloaded on close and reopened. These checks do not establish OBS capacity or real-device behavior.
 
 - **Update the test dependency.** Both full and production-only npm audits flagged `ws` 8.21.0, the direct dependency used by the mock and tests. Its five high-severity advisories cover [automatic pongs](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), [retained buffers](https://github.com/advisories/GHSA-rx28-c24h-x234), [parser errors](https://github.com/advisories/GHSA-w7p6-25gg-jppr), [decompression](https://github.com/advisories/GHSA-8862-65x6-997w) and [event loop blocking](https://github.com/advisories/GHSA-25qv-j4h4-x525). Both audits were clean with 8.23.4 in a disposable copy. The browser pages use native WebSockets. Raise the minimum and lock a reviewed 8.x version at least as new as 8.23.4. Test fresh and existing installs and rerun both audits.
-- **Investigate the intermittent failure.** With mic and idle animation off, [Jelly’s check](../verify-render.mjs#L4152) counted 13 changed channel values, each off by one. The allowance is eight. Repeating the unchanged check on three fresh pages per browser failed 2/12 times in Chrome and 1/12 in Edge. The clock stayed at zero. In a separate diagnostic run, all 45 paired reads of the same frame agreed, but the failure did not recur. Capture renderer, frame buffers and scene state on a failing run. Keep a deliberate movement test and explain any tolerance change before adopting it.
+- **Investigate the intermittent failure.** With mic and idle animation off, [Jelly’s check](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/verify-render.mjs#L4152) counted 13 changed channel values, each off by one. The allowance is eight. Repeating the unchanged check on three fresh pages per browser failed 2/12 times in Chrome and 1/12 in Edge. The clock stayed at zero. In a separate diagnostic run, all 45 paired reads of the same frame agreed, but the failure did not recur. Capture renderer, frame buffers and scene state on a failing run. Keep a deliberate movement test and explain any tolerance change before adopting it.
 - **To finish this sprint**, run `npm run verify`, `npm run verify:cs` and `npm run verify:render` on Windows with isolated mock ports. Require actual assertions, no skips and a repeatable result. Keep the mock off live bot ports. Carry these checks through later sprints.
 
 ### 13 · Retry an effect that failed to start
 
-[The selector](../overlay/core.js#L243) stops the old effect and records the requested name before the replacement is ready. Both the name check and [the config shortcut](../overlay/core.js#L336) can then suppress a retry. [The scene kit](../overlay/scene-kit.js#L760) can also return a wrapper with no working scene.
+[The selector](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/overlay/core.js#L243) stops the old effect and records the requested name before the replacement is ready. Both the name check and [the config shortcut](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/overlay/core.js#L336) can then suppress a retry. [The scene kit](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/overlay/scene-kit.js#L760) can also return a wrapper with no working scene.
 
 In an isolated one-time constructor failure, two identical deliveries produced **one attempt and zero draws**. Switching away and back restored drawing. Missing factories, a throwing `start()` and an injected scene build failure also failed to restart on replay. Changing the dock’s effect could not dislodge a failed URL pin. These are simulated failures of shared code. No specific shipped effect or physical GPU was shown to fail at startup.
 
@@ -92,7 +124,7 @@ In an isolated one-time constructor failure, two identical deliveries produced *
 
 ### 14 · Keep changes with their intended bot
 
-The [transport](../shared/panel-client-sb.js) and [dock](../control/control.html) ran against simulated bot connections in Edge. No production action was sent. Define how an empty cache and the intended instance will be identified in the [message format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) before changing the client. Coordinate with Sprint 15.
+The [transport](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/shared/panel-client-sb.js) and [dock](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/control/control.html) ran against simulated bot connections in Edge. No production action was sent. Define how an empty cache and the intended instance will be identified in the [message format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) before changing the client. Coordinate with Sprint 15.
 
 - **Wait for subscription confirmation.** The dock requested sync after explicit refusal and after about 400 ms of silence. Require successful subscription before sync or writes, display failure in the dock and retry with backoff. A `DoAction` receipt confirms queueing only.
 - **Keep edits until the saved settings arrive.** With a replay delayed to 1.9 s, changing only Gain sent a full snapshot after about 1.12 s with the default effect and processing. Distinguish an explicitly empty cache from a slow or missing reply. Preserve the edit and merge it over the right snapshot. Test empty, delayed, error and stale replies plus a second source joining mid-edit.
@@ -105,7 +137,7 @@ An offline harness compiled both matched action revisions against [a stand-in fo
 
 **Valid edits worked with both revisions in isolation.** A separate Chrome trial routed changes to effect, gain and processing from the dock through each compiled action. The original page, a second page and a fresh page after simulated restart all drew pixels with the expected settings. This used synthetic settings and a simulated connection. It leaves the actual bot compiler, queue and OBS delivery unverified.
 
-| Case | July action on disk at NFC | Current action on disk at Galatine |
+| Case | July action on disk at NFC | 1.0.484 action on disk at Galatine |
 | --- | --- | --- |
 | Empty cache on initial sync | No broadcast | No broadcast |
 | Full save and simulated restart | Saved and replayed | Saved and replayed |
@@ -119,7 +151,7 @@ An offline harness compiled both matched action revisions against [a stand-in fo
 
 Require one valid JSON object and a consistent size bound before saving or replaying. Keep all 18 current top-level keys mandatory on **new writes**. Preserve compatible older reads, default missing processing to on, and keep range checks in [the shared config](../shared/viz-config.js). Refuse an invalid cache without deleting it. Keep diagnostic detail local and allow the next valid save to recover.
 
-**To verify compatibility**, update the [shared case table](../tools/cs/push-cases.json), mock and compiled action together. Change the three known-gap expectations to rejection. Check both sides of the 65,536-unit boundary, Unicode, older caches, error codes, unchanged prior state on refusal and successful recovery. Keep the default Streamer.bot reference set. Bundle any required protocol changes into one compatible re-paste.
+**To verify compatibility**, update the [shared case table](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/tools/cs/push-cases.json), mock and compiled action together. Change the three known-gap expectations to rejection. Check both sides of the 65,536-unit boundary, Unicode, older caches, error codes, unchanged prior state on refusal and successful recovery. Keep the default Streamer.bot reference set. Bundle any required protocol changes into one compatible re-paste.
 
 ### 16 · Reconcile each installation
 
@@ -146,7 +178,7 @@ Agree on the target frame rate and acceptable lag before the OBS trial.
 Reconcile [issue #3](https://github.com/FlashGalatine/timbre-visualizer/issues/3) against [the registry](../shared/viz-config.js) and [the Christmas Tree work log](superpowers/plans/2026-11-23-christmas-tree-scene.md). The seasonal rebuilds and package count have landed. All 52 effects are registered, with 22 Canvas 2D and 30 WebGL effects.
 
 - Complete the 65 deliberate changes to the scene and shaders. Record how many changes the tests caught and which ones slipped through. Cover tier and snow rotation, lighting, palette conversion, lean and beats with the microphone off. Keep the recorded visual limitations separate.
-- [The texture check](../verify-render.mjs#L10207) requires at least two live textures and zero left on exit. An isolated run measured six live and zero left after each of 30 preceding scenes in both Chrome and Edge. Confirm the expected minimum across supported renderers before changing the assertion.
+- [The texture check](https://github.com/FlashGalatine/timbre-visualizer/blob/20bbb600d0b6b06b9950beaea3ccddcb3c69272c/verify-render.mjs#L10207) requires at least two live textures and zero left on exit. An isolated run measured six live and zero left after each of 30 preceding scenes in both Chrome and Edge. Confirm the expected minimum across supported renderers before changing the assertion.
 - Update the issue by checklist item once verified. Neither this clone nor the remote listed `feat/christmas-tree`, and this clone had no matching worktree. There was no branch cleanup to perform here.
 
 Repeat the README and setup walkthrough from a clean folder after the delivery changes. Record versions, tested profile and collection, results and any outstanding operator sign-off.
@@ -157,7 +189,7 @@ Use the existing stacked PR process with maintainer merge commits and one tagged
 
 ## Off-air acceptance
 
-Run this independently for NFC and Galatine. Record **pass, fail or untested** for each step. The review used read-only installation checks, mock connections and synthetic media. It did not invoke a live action, compile in a bot, open a physical microphone, change OBS or establish a source limit.
+Run this independently for NFC and Galatine. Record **pass, fail or untested** for each step. The original audit used read-only inspection and synthetic media. The later rehearsals compiled the action and ran OBS in isolated copies. They leave the installed actions, physical microphones and live scene placement unverified.
 
 1. **Prepare.** Confirm outputs are idle. Record the bot, OBS profile, collection, program and preview state. Preserve the previous folders, mappings, action, queue, settings, dock and source definitions privately. Use a temporary preview and keep program unchanged.
 2. **Install pages first.** Verify all three mappings and the actual files served. Reload the dock and refresh every intended overlay before replacing an older action. Re-paste only if required, compile the selected `Timbre Push` in its own blocking queue and save. Verify the target again before repeating on the second bot.

@@ -141,13 +141,13 @@ for (const c of table.cases) {
   if (c.where === 'cache') {
     tableLines.push('#global64 timbre.config=' + b64(c.text), '(no args)');
     tableChecks.push([`table, ${c.name}: ${c.expect}`, null, c.expect === 'replay'
-      ? (r) => r.ret === true && r.warn === 0 && r.bc.length === 1 && r.bc[0] === wire(kept) && stored(r) === c.text
+      ? (r) => r.ret === true && r.warn === 0 && r.bc.length === 1 && r.bc[0] === wire(kept, c.wire) && stored(r) === c.text
       : (r) => c.expect === 'bad-cache' && r.ret === false && r.warn === 1 && r.bc.length === 1 && r.bc[0] === errorWire('bad-cache') && stored(r) === c.text]);
   } else {
     tableLines.push('#global64 timbre.config=' + b64(other), '#run64 config=' + b64(c.text));
     tableChecks.push([`table, ${c.name}: ${c.expect}`, null, c.expect === 'accept'
-      ? (r) => r.ret === true && r.warn === 0 && r.bc.length === 1 && r.bc[0] === wire(kept) && stored(r) === kept
-        && JSON.stringify(parsed(r.bc[0])) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) })
+      ? (r) => r.ret === true && r.warn === 0 && r.bc.length === 1 && r.bc[0] === wire(kept, c.wire) && stored(r) === kept
+        && JSON.stringify(c.wire ? parsed(parsed(r.bc[0]).configJson) : parsed(r.bc[0]).config) === JSON.stringify(JSON.parse(kept))
       : (r) => typeof table.errors[c.expect] === 'string' && c.expect !== 'bad-cache' && r.ret === false && r.warn === 1 && r.log[0].startsWith(`[Timbre Push] refused (${c.expect})`)
         && r.bc.length === 1 && r.bc[0] === errorWire(c.expect) && stored(r) === other]);
   }
@@ -211,7 +211,16 @@ checks.forEach(([name, , test], i) => {
 const mismatches = probes.filter((text, i) => {
   const value = parsed(text);
   const valid = !!value && typeof value === 'object' && !Array.isArray(value);
-  const expected = valid ? wire(table.trim(text)) : errorWire('bad-cache');
+  // One generated exponent exceeds the host's numeric range. Detect
+  // overflows from JavaScript's parsed values, independently of the C#.
+  let exactOnly = text === deep;
+  if (valid && !exactOnly) {
+    JSON.parse(text, (_, item) => {
+      if (typeof item === 'number' && !Number.isFinite(item)) exactOnly = true;
+      return item;
+    });
+  }
+  const expected = valid ? wire(table.trim(text), exactOnly ? 'text' : undefined) : errorWire('bad-cache');
   const r = records[checks.length + i];
   return !r || r.ret !== valid || stored(r) !== text || r.bc.length !== 1 || r.bc[0] !== expected;
 });

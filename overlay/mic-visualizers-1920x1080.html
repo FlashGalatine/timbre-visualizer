@@ -139,7 +139,7 @@
   </div>
 
 <!-- Shared infrastructure: palette, canvas refs, config apply, anim loop, viz registry. -->
-<script src="core.js"></script>
+<script src="core.js?v=2"></script>
 <script>
   /* core.js derives SCALE from canvas width (W / 260 → 6.65 here). Pin it to the
      1440×1080 page's 4.8 instead: the canvas is the same 624px tall, so factories'
@@ -239,7 +239,7 @@
 <script src="factories/winter-aurora.js"></script>
 
 <!-- Local mic capture (fills frequencies/waveform/micActive — no audio on the wire). -->
-<script src="audio-capture.js"></script>
+<script src="audio-capture.js?v=2"></script>
 
 <script>
   /* Override setCanvasHeight to scale core.js's hardcoded heights (130/170/180)
@@ -273,12 +273,13 @@
 
   /* Bootstrap — runs after every factory has registered itself. */
   if (typeof startOverlay === 'function') startOverlay(); else setActiveViz('visualizer');
-  if (typeof awaitInstance === 'undefined' || !awaitInstance) timbreCapture.start();
+  // A cached core.js may predate the named-instance capture gate.
+  if (!new URLSearchParams(location.search).has('sbinstance') && window.__SB_INSTANCE == null) timbreCapture.start();
   requestAnimationFrame(frame);
 </script>
 
 <!-- Streamer.bot transport — connects, subscribes, DoActions "Timbre Push" for sync. -->
-<script src="/timbre-shared/panel-client-sb.js"></script>
+<script src="/timbre-shared/panel-client-sb.js?v=2"></script>
 
 </body>
 </html>

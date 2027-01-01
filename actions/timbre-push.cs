@@ -24,7 +24,9 @@
 //   • partial-config  every top-level key in RequiredKeys must be present.
 // Replay applies the same length and syntax checks to the stored value. A valid
 // older object with fewer keys is allowed. A damaged value is left in place and
-// reported as bad-cache. The original JSON is embedded without reserialization.
+// reported as bad-cache. The bot can reformat dates or fail to broadcast
+// otherwise valid JSON. Preserve the exact text in configJson alongside the
+// usual config for date-like strings, or alone beyond the host parser's limits.
 //
 // WHAT IS NOT CHECKED: the pages sanitize values, apply ranges and ignore unknown
 // keys in shared/viz-config.js. A partial write is never merged with old settings.
@@ -62,15 +64,16 @@ public class CPHInline
         try
         {
             string cfg;
+            JsonReader reader;
             if (CPH.TryGetArg("config", out cfg) && !string.IsNullOrEmpty(cfg))
             {
-                // The payload is embedded raw into the broadcast JSON and replayed to every
-                // page that connects, so nothing is stored that is not one object.
+                // Only complete JSON objects can be saved for every connected page.
                 string trimmed = TrimJsonSpace(cfg);
                 if (trimmed.Length > MaxConfigChars)
                     return Refuse("too-large", "the config is over 64 KB", "a config of " + trimmed.Length + " chars is over the limit of " + MaxConfigChars);
                 bool[] seen = new bool[RequiredKeys.Length];
-                if (!new JsonReader(trimmed).ReadObject(seen))
+                reader = new JsonReader(trimmed);
+                if (!reader.ReadObject(seen))
                     return Refuse("bad-config", "the config is not one JSON object", "the config arg is not one JSON object (" + cfg.Length + " chars)");
                 string missing = MissingKeys(seen);
                 if (missing.Length > 0)
@@ -88,13 +91,14 @@ public class CPHInline
                     return true;
                 }
                 string saved = TrimJsonSpace(cfg);
-                if (saved.Length > MaxConfigChars || !new JsonReader(saved).ReadObject(null))
+                reader = new JsonReader(saved);
+                if (saved.Length > MaxConfigChars || !reader.ReadObject(null))
                     return Refuse("bad-cache", "the saved config is damaged; change a setting to replace it", "invalid or oversized saved timbre.config (" + cfg.Length + " chars), left unchanged");
                 cfg = saved;
             }
 
             CPH.LogInfo("[Timbre Push] broadcast (" + cfg.Length + " chars)");
-            CPH.WebsocketBroadcastJson("{\"type\":\"timbre:config\",\"config\":" + cfg + "}");
+            CPH.WebsocketBroadcastJson(reader.Broadcast());
             return true;
         }
         catch (Exception ex)
@@ -136,8 +140,7 @@ public class CPHInline
     }
 
     // Validate the exact text that goes on the wire. Use an explicit stack of
-    // closing delimiters so nesting cannot exhaust the C# call stack. Only
-    // top-level member names need to be decoded, even for large Matrix strings.
+    // closing delimiters so nesting cannot exhaust the C# call stack.
     sealed class JsonReader
     {
         readonly string text;
@@ -175,12 +178,26 @@ public class CPHInline
         // Check the grammar without rounding or overflowing a numeric value.
         bool Number()
         {
+            int start = pos;
             Take('-');
             if (!Take('0') && !Digits()) return false;
             if (Take('.') && !Digits()) return false;
-            if (!Take('e') && !Take('E')) return true;
-            if (!Take('+')) Take('-');
-            return Digits();
+            bool exponent = Take('e') || Take('E');
+            if (exponent)
+            {
+                if (!Take('+')) Take('-');
+                if (!Digits()) return false;
+            }
+            // JSON permits a larger range than the host parser. This only
+            // chooses a transport, never rounds or replaces the saved token.
+            if (exponent || pos - start > 308)
+            {
+                double number;
+                if (!double.TryParse(text.Substring(start, pos - start), System.Globalization.NumberStyles.Float,
+                                     System.Globalization.CultureInfo.InvariantCulture, out number) || double.IsInfinity(number))
+                    textOnly = true;
+            }
+            return true;
         }
 
         bool Quoted(StringBuilder key)
@@ -218,11 +235,39 @@ public class CPHInline
             return false;
         }
 
+        // Streamer.bot 1.0.7 parses WebsocketBroadcastJson again before
+        // delivery. Its envelope consumes one of 64 levels. It also limits
+        // numbers and turns literal timestamps into dates, changing echoes.
+        bool textOnly, dateText;
+
+        public string Broadcast()
+        {
+            const string prefix = "{\"type\":\"timbre:config\",";
+            if (textOnly) return prefix + "\"configJson\":" + JsonStr(text) + "}";
+            string exact = dateText ? ",\"configJson\":" + JsonStr(text) : "";
+            return prefix + "\"config\":" + text + exact + "}";
+        }
+
+        bool StringValue()
+        {
+            // Only date candidates need decoding. Account for JSON-escaped
+            // digits, slashes and separators as well as literal dates.
+            char first = pos + 1 < text.Length ? text[pos + 1] : '\0';
+            if (dateText || textOnly || (first != '/' && first != '\\' && (first < '0' || first > '9')))
+                return Quoted(null);
+            var value = new StringBuilder();
+            if (!Quoted(value)) return false;
+            dateText = (value.Length >= 19 && value[0] >= '0' && value[0] <= '9' &&
+                        value[4] == '-' && value[7] == '-' && value[10] == 'T') ||
+                       (value.Length >= 8 && value.ToString(0, 6) == "/Date(");
+            return true;
+        }
+
         bool Scalar()
         {
             switch (Peek())
             {
-                case '"': return Quoted(null);
+                case '"': return StringValue();
                 case 't': return Literal("true");
                 case 'f': return Literal("false");
                 case 'n': return Literal("null");
@@ -241,6 +286,7 @@ public class CPHInline
             bool first = true;
             while (depth > 0)
             {
+                if (depth >= 64) textOnly = true;
                 char end = ends[depth - 1];
                 Space();
                 if (Take(end))

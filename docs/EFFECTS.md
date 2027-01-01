@@ -4499,12 +4499,13 @@ is lowercase `general` in the request; the events arrive with the source `Genera
 Wait for the matching `status: "ok"` before requesting a replay or accepting events.
 Discard traffic from a superseded socket.
 
-**First save.** A sync with no saved value broadcasts `{"type":"timbre:empty"}`
-to allow a new dock to start from defaults. Only a dock still waiting for its first
-snapshot uses this signal. An older action may stay silent. A receipt, an error
-or a timeout cannot prove that the cache is empty. Keep edits local and retry the
-read until a snapshot or an explicit empty response arrives. After `bad-cache`,
-require a fresh operator edit to replace the damaged value.
+**First save.** With no saved value, a sync broadcasts `{"type":"timbre:empty"}`.
+A new dock can then start from defaults. On reconnect, an open dock keeps
+its existing settings and offline edits. Empty can clear a read error but
+cannot acknowledge a pending write. A queue receipt, error or timeout cannot
+establish that a cache is empty. Retry reads until the bot supplies settings
+or explicitly reports an empty cache. After `bad-cache`, require a fresh
+operator edit to replace the damaged value.
 
 Send one `Timbre Push` per change, and keep the action in a blocking queue
 ([SETUP.md](SETUP.md), step 2). Two requests for the action that overlap in the default
@@ -4517,10 +4518,23 @@ order, or after 800 ms. That timer only frees the transport queue. While a
 push waits its turn, a newer push takes its place. This orders one sender's own
 requests. Only the blocking queue orders two senders.
 
-The broadcast every page receives is
-`{ "type": "timbre:config", "config": { …full config… } }` inside SB's `General.Custom`
-envelope. The full config shape is exactly `TIMBRE.defaultConfig()` in
-`shared/viz-config.js` — that file is the schema. `afterglow` (seconds, 0 to 4, default
+The usual `General.Custom` broadcast carries
+`{ "type": "timbre:config", "config": { …full config… } }`.
+Streamer.bot 1.0.7 can rewrite a timestamp in a string, including literal
+Matrix text. For date-like values the action also sends `configJson`, the
+exact trimmed JSON as a string. At 64 or more nested containers (counting the
+outer config object), or when a number exceeds the host parser's range, the
+action sends `configJson` alone. This avoids a successful save with no replay.
+
+When `configJson` is present, check for a string of at most 65,536 UTF-16
+code units and parse it as a single JSON object. Reject the message if that
+fails. Otherwise use this object even if `config` is also present. The shared
+transport does this before dispatching `svc:message`, so page listeners
+continue to receive an object under `config`. The argument sent to
+`Timbre Push` remains `config` on every write.
+
+The full config shape is `TIMBRE.defaultConfig()` in
+`shared/viz-config.js`. `afterglow` (seconds, 0 to 4, default
 1.6) is the top-level key for the bar and wave effects' afterglow. `micProcessing` (`true`
 or `false`, default `true`) is the top-level key for the browser's own handling of the
 microphone: `true` leaves its echo cancellation, noise suppression and automatic gain on,
