@@ -269,6 +269,15 @@ console.log('\n[1] table consistency');
   const OVERLAY_PAGES = ['mic-visualizers-300x220.html', 'mic-visualizers-1440x1080.html', 'mic-visualizers-1920x1080.html'];
   const pages = {};
   for (const f of OVERLAY_PAGES) pages[f] = await readFile(resolve(__dirname, 'overlay', f), 'utf8');
+  const scriptPaths = html => Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g), m => m[1]);
+  const dockScripts = scriptPaths(await readFile(resolve(__dirname, 'control', 'control.html'), 'utf8'));
+  const transport = '/timbre-shared/panel-client-sb.js';
+  const cacheKey = dockScripts.find(s => s.startsWith(transport + '?'))?.slice(transport.length);
+  const versionedOnce = (scripts, path) => {
+    const copies = scripts.filter(s => s.split('?')[0] === path);
+    return copies.length === 1 && copies[0] === path + cacheKey;
+  };
+  ok(/^\?v=[1-9]\d*$/.test(cacheKey) && versionedOnce(dockScripts, transport), 'dock requests a versioned Streamer.bot transport');
   for (const f of OVERLAY_PAGES) {
     const loaded = new Set([...pages[f].matchAll(/<script src="factories\/([\w-]+)\.js">/g)].map((m) => m[1]));
     const miss = T.ACTIVE_VIZ_NAMES.filter((n) => !loaded.has(n));
@@ -278,7 +287,14 @@ console.log('\n[1] table consistency');
     const css = pages[f].match(/\.canvas-stack \{[^}]*width: (\d+)px;\s*height: (\d+)px;/);
     ok(cw && cw3 && css && cw[1] === css[1] && cw[2] === css[2] && cw3[1] === css[1] && cw3[2] === css[2],
       `${f} canvas buffers match .canvas-stack CSS box (${cw && cw[1]}×${cw && cw[2]})`);
-    ok(/<script src="core\.js"><\/script>[\s\S]*<script src="scene-kit\.js"><\/script>[\s\S]*<script src="scene-parts\.js"><\/script>[\s\S]*<script src="factories\//.test(pages[f]), `${f} loads scene-kit.js then scene-parts.js after core.js and before the factories`);
+    const scripts = scriptPaths(pages[f]);
+    const core = scripts.indexOf('core.js' + cacheKey);
+    const kit = scripts.indexOf('scene-kit.js'), parts = scripts.indexOf('scene-parts.js');
+    const firstFactory = scripts.findIndex(path => path.startsWith('factories/'));
+    ok(core >= 0 && core < kit && kit < parts && parts < firstFactory,
+      `${f} loads scene-kit.js then scene-parts.js after core.js and before the first factory`);
+    ok([transport, 'core.js', 'audio-capture.js'].every(path => versionedOnce(scripts, path)),
+      `${f} uses the dock's cache version for identity and capture`);
   }
   // The 16:9 page is the 4:3 page widened — same vertical metrics, SCALE pinned to the 4:3 page's value.
   ok(/^\s*SCALE = 4\.8;$/m.test(pages['mic-visualizers-1920x1080.html']) && /1728" height="624"/.test(pages['mic-visualizers-1920x1080.html']),
