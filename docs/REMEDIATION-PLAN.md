@@ -32,6 +32,8 @@ The follow-up commits on [PR #27](https://github.com/FlashGalatine/timbre-visual
 - The [broadcast format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) preserves literal dates and supports settings beyond the bot's JSON broadcast limits.
 - Missing factories no longer clear the working canvas on a resize. Failed pins retry on empty replay, scene cleanup continues after a disposal error and a returning microphone ID takes priority over an identical label.
 
+The [clean rehearsals on 1 January](ACCEPTANCE.md#review-on-1-january-2027) cover both profiles, including three switches on a shared endpoint, all 52 effects and Matrix message recovery after restart.
+
 **Installation recheck on 1 January 2027.** All 96 runtime files served by NFC matched the baseline checkout. The saved action revisions below were unchanged. The bots share an endpoint and instance ID, with distinct names. None of the four inactive NFC inputs named a bot. Three have shutdown disabled. The Galatine-named collection still had no Timbre input.
 
 **When deploying**, wait for pending edits to finish, unload all pages and put the correct [`sbinstance`](SETUP.md#choosing-the-right-bot) on every shared-address URL before loading it. Serve the three folders together, reload the pages and compile the action from that same revision once in each bot. Follow the [installation checklist](INSTALLATION-CHECK.md) separately for each. Authentication (TIM-04) stays deferred. Production deployment, physical input checks, Galatine placement and visual sign-off remain open.

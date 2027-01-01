@@ -43,6 +43,24 @@ On 31 December 2026 the [README](../README.md) and [setup guide](SETUP.md) were 
 
 The asset comparison ran before a synthetic media provider was added to the temporary pages. That provider allowed repeatable signals, device changes and errors. Actual device permissions, input routing and audible monitoring still need an operator. For the separate check with shutdown **disabled**, see [the installation rehearsal](INSTALLATION-CHECK.md#sprint-16-rehearsal).
 
+### Review on 1 January 2027
+
+The [reviewed code](https://github.com/FlashGalatine/timbre-visualizer/commit/7d6dcf3518a1a7a4493571b1621a8bad442c1e3e) passed the mock walkthrough from a fresh archive. Chrome and Edge each passed all 43 focused checks for bot handoffs and effect activation. The [earlier fault tests](INSTALLATION-CHECK.md#follow-up-rehearsal-on-1-january-2027) used the same action.
+
+The NFC and Galatine rehearsals each started with a fresh Streamer.bot 1.0.7 installation and only the reviewed `Timbre Push` action in a dedicated blocking queue. Both compiled the action and served 96 matching runtime files over HTTP before instrumentation. Both bots replayed their settings after restart. In three switches on one endpoint, the dock, open preview, pinned source and follower sent no requests to the wrong bot. Each offline edit reached only its intended bot on return.
+
+| Portable OBS 33.0.3 check | NFC copy | Galatine copy |
+| --- | --- | --- |
+| Hidden TEST sources with shutdown off | 3 pages, each with a track and audio context | 3 pages, each with a track and audio context |
+| Hidden TEST sources with shutdown on | All 3 unloaded | All 3 unloaded |
+| Synthetic input, preview close, processing changes, loss, denial and recovery | Pass | Pass |
+| 52 effects at three sizes with signal, advancing frames and lit pixels | 156/156 | 156/156 |
+| Christmas Tree after each of 30 WebGL scenes at three sizes, six textures live and zero left on exit | 90/90 | 90/90 |
+
+The dock warned on all six long [Matrix addresses](SETUP.md#long-matrix-messages). All exceeded 37,500 characters. Five requests returned HTTP 414 (URI Too Long) and the sixth connection reset. Pinning just the effect and mode left the 4,096-character message in each bot’s settings. All three sizes displayed the message with another effect selected in the dock, both before and after restarting Streamer.bot and OBS.
+
+These checks used synthetic input and temporary scenes. Physical microphones, monitoring, live placement and [operator review](REMEDIATION-PLAN.md#off-air-acceptance) remain open.
+
 ## Summer Tide stillness
 
 One full run passed 1,489 of 1,490 checks. With microphone and idle animation off, two frames differed from their predecessors in 79 and 66 individual channel values. All differences were one level. The old test allowed 64. The scene math matched exactly.
