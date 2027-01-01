@@ -8,7 +8,7 @@ export async function verifyActivation(context, overlayUrl, check) {
     const label = pinned ? 'pinned' : 'dock';
     const factoryPath = '**/timbre-overlay/factories/rose.js';
     try {
-      await page.route('**/timbre-shared/panel-client-sb.js', (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
+      await page.route(/\/timbre-shared\/panel-client-sb\.js(?:\?|$)/, (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
       await page.route(factoryPath, (r) => r.abort());
       await page.goto(overlayUrl + (pinned ? '&visualizer=rose' : ''));
       const defaultVisible = await page.evaluate((pinned) => {

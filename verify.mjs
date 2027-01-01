@@ -19744,6 +19744,8 @@ ok(html.includes("typeof T.lookToQuery !== 'function'") && html.includes("'Reloa
     && say({ connected: false, held: true }).text === 'Streamer.bot offline — retrying… Your changes are kept and will be sent when it is back.', 'status: Streamer.bot offline, and that the changes are kept when there are any');
   ok(say({ actionMissing: true }).text === 'Action missing: Streamer.bot has no action named "Timbre Push". Create it (docs/SETUP.md, step 2).' && say({ actionMissing: true }).level === 'warn'
     && say({ actionMissing: true, held: true }).text.endsWith(' Your changes are kept.'), 'status: action missing');
+  ok(say({ held: true }).level === 'warn' && /saving/i.test(say({ held: true }).text),
+    'status: unconfirmed edits are visible before switching bot profiles');
   ok(say({ noAnswer: true }).text === 'Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).' && say({ noAnswer: true }).level === 'warn', 'status: connected, but Timbre Push did not answer');
   ok(say({ runError: 'bad-config' }).text === 'Timbre Push failed: bad-config — see the Streamer.bot log.' && say({ runError: '' }).text === 'Timbre Push failed — see the Streamer.bot log.' && say({ runError: 'x' }).level === 'warn',
     'status: a timbre:error broadcast, with its message or code');

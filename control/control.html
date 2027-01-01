@@ -117,7 +117,14 @@
   function targetSearch() {
     const name = window.sbTargetName?.();
     if (!name) return null;
+    const port = window.sbTargetPort?.();
+    if (port === null || (port === undefined && window.__SB_WS_URL)) {
+      $('txtSourceAddress').value = '';
+      $('sourceCopyNote').textContent = 'Preview and Copy cannot use this WebSocket address. Use a local sbport instead.';
+      return null;
+    }
     const q = new URLSearchParams(location.search);
+    if (port) q.set('sbport', String(port));
     q.set('sbinstance', name);
     return q.toString();
   }
@@ -302,6 +309,7 @@
     if (s.noAnswer) {
       return { level: 'warn', note, text: 'Connected, but Timbre Push did not answer. Check that its C# compiled (docs/SETUP.md, step 2).' + kept };
     }
+    if (s.held) return { level: 'warn', note, text: 'Saving changes. Wait for confirmation before closing the dock.' };
     return { level: 'on', note, text: 'Streamer.bot connected' };
   }
   // DOCK-PURE-END
@@ -641,11 +649,6 @@
     if (!unsent) edits = unsettledEdits(T, edits, inbound);
     cfg = mergeEdits(T, edits, inbound);
 
-    // Timbre Push ran and broadcast, so it exists and works.
-    link.actionMissing = false;
-    link.replyError = null;
-    clearRunError();
-    link.noAnswer = false;
     if (awaiting !== null && (JSON.stringify(inbound) === awaiting || !hasKeys(edits))) stopWaitingForEcho();
 
     for (const r of refreshers) r();
@@ -654,7 +657,14 @@
     for (const row of $('perVizKnobs').querySelectorAll('.row')) if (row.refresh) row.refresh();
     if (shownViz === 'matrix') refreshMatrixUI();
     showMic();
+    syncReady();
+  }
 
+  function syncReady() {
+    link.actionMissing = false;
+    link.replyError = null;
+    clearRunError();
+    link.noAnswer = false;
     ready = true;
     // Edits this broadcast did not carry, and nothing on its way: send them.
     if (hasKeys(edits) && !pushTimer && awaiting === null) push();
@@ -665,7 +675,10 @@
     const msg = evt.detail;
     if (!msg || !link.connected) return;
     if (msg.type === 'timbre:empty') {
-      if (!ready) takeConfig(T.defaultConfig());
+      // A new dock already has defaults. Keep an open dock's settings on
+      // reconnect, including edits made offline. Empty confirms a read,
+      // never a pending write or a replacement for its missing echo.
+      if (!ready || !hasKeys(edits)) syncReady();
       return;
     }
     if (msg.type === 'timbre:error') {
@@ -779,6 +792,6 @@
   renderVizKnobs();
 })();
 </script>
-<script src="/timbre-shared/panel-client-sb.js"></script>
+<script src="/timbre-shared/panel-client-sb.js?v=2"></script>
 </body>
 </html>

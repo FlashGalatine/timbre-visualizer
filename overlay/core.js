@@ -410,6 +410,31 @@ function applyVisualSettings(cfg) {
 const awaitInstance = typeof location !== 'undefined' &&
   (new URLSearchParams(location.search).has('sbinstance') || window.__SB_INSTANCE != null);
 let awaitingCapture = awaitInstance;
+let verifiedConnection = false;
+
+// A named OBS source can be the only page connected at startup. If the
+// action is still compiling or its first broadcast is lost, retry the read
+// without ever granting capture on a timeout. Cancel on every disconnect.
+let syncTimer = null;
+function stopSyncRetry() {
+  if (syncTimer !== null) clearTimeout(syncTimer);
+  syncTimer = null;
+}
+
+window.addEventListener('sb:connection', (evt) => {
+  stopSyncRetry();
+  // A cached transport can announce a connection before checking Hello.
+  verifiedConnection = !!evt.detail?.connected && !!window.sbTargetName?.();
+  if (!awaitInstance || !verifiedConnection) return;
+  let delay = 5000;
+  function retry() {
+    syncTimer = null;
+    if (!window.sbSync?.()) return;
+    delay = Math.min(60000, delay * 2);
+    syncTimer = setTimeout(retry, delay);
+  }
+  syncTimer = setTimeout(retry, delay);
+});
 
 function startCapture() {
   if (!awaitingCapture) return;
@@ -419,8 +444,13 @@ function startCapture() {
 
 /* ── Wiring: transport (svc:message) + local mic state (timbre:mic) ── */
 window.addEventListener('svc:message', (evt) => {
+  if (awaitInstance && !verifiedConnection) return;
   const msg = evt.detail;
-  if (msg?.type === 'timbre:empty') return startCapture();
+  if (msg?.type === 'timbre:error' && msg.code === 'bad-cache') return stopSyncRetry();
+  if (msg?.type === 'timbre:empty') {
+    stopSyncRetry();
+    return startCapture();
+  }
   if (msg?.type !== 'timbre:config' || !msg.config || typeof msg.config !== 'object' || Array.isArray(msg.config)) return;
   // Streamer.bot stores a config as it was sent and sends it again on every connect. One
   // that makes this throw must not stop the page: it keeps drawing with the settings it has.
@@ -429,6 +459,7 @@ window.addEventListener('svc:message', (evt) => {
   // lacks (one saved before a setting existed, or sent by something other than the dock)
   // is the default on every page. applyConfig itself still merges over the config in force.
   try {
+    stopSyncRetry();
     applyConfig(TIMBRE.sanitizeConfig(msg.config));
     if (configApplied) startCapture();
   } catch (e) {

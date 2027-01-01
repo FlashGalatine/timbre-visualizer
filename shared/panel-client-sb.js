@@ -66,7 +66,8 @@
     const n = /^\d{1,5}$/.test(raw) ? Number(raw) : 0;
     return n >= 1 && n <= 65535 ? n : 0;
   })();
-  const WS_URL = window.__SB_WS_URL
+  const override = window.__SB_WS_URL;
+  const WS_URL = override
     || (sbport ? `ws://127.0.0.1:${sbport}/` : DEFAULT_WS_URL);
   const SYNC_ACTION = (typeof window.__SB_SYNC_ACTION === 'string')
     ? window.__SB_SYNC_ACTION
@@ -85,8 +86,22 @@
     (target !== null && (!validName(target) || (q.has('sbinstance') && q.get('sbinstance') !== target)
       || (q.has('sbport') && (!sbport || q.getAll('sbport').length > 1))));
   let instanceId = null;
-  // The dock passes this name to new pages, even while reconnecting.
-  window.sbTargetName = () => badTarget ? null : target;
+  // A first Hello locks the identity, but only a successful subscription
+  // enables an unnamed dock to edit or to pass that identity to a preview.
+  let usableTarget = badTarget ? null : target;
+  window.sbTargetName = () => usableTarget;
+  // Preview and Copy can represent only a local socket on the root path.
+  // Never copy a custom URL or silently point those sources at a different bot.
+  window.sbTargetPort = () => {
+    if (!override) return sbport;
+    try {
+      const url = new URL(WS_URL);
+      if (url.protocol === 'ws:' && ['127.0.0.1', 'localhost'].includes(url.hostname) &&
+          url.pathname === '/' && !url.username && !url.password && !url.search && !url.hash)
+        return Number(url.port || 80) || null;
+    } catch { /* invalid override */ }
+    return null;
+  };
   let subscribed = false;
   let ws = null;
   let reconnectDelay = RECONNECT_BASE_MS;
@@ -141,6 +156,9 @@
     pump();
     return true;
   };
+
+  // Retry only a read, with the same configured action and connection guard.
+  window.sbSync = () => !!SYNC_ACTION && window.sbDoAction(SYNC_ACTION, { reason: 'overlay-connect' });
 
   function pump() {
     if (!subscribed || inFlight || !sendQueue.length || !ws || ws.readyState !== 1) return;
@@ -275,7 +293,8 @@
         subscribed = true;
         stableTimer = setTimeout(() => { if (ws === sock) reconnectDelay = RECONNECT_BASE_MS; }, STABLE_OPEN_MS);
         // Enter the sync into the queue before a connection listener can send.
-        if (SYNC_ACTION) window.sbDoAction(SYNC_ACTION, { reason: 'overlay-connect' });
+        usableTarget = target;
+        window.sbSync();
         setOffline(false);
         return;
       }
