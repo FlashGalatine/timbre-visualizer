@@ -68,6 +68,12 @@ export async function verifyInstallation(ok) {
 
     for (const [item, key, value, label] of [
       [action, 'enabled', false, 'disabled action'], [action, 'concurrent', true, 'concurrent action'],
+      [action, 'enabled', 'false', 'unrecognized action flag'],
+      [action, 'concurrent', undefined, 'unknown concurrency setting'],
+      [action, 'triggers', '', 'missing trigger list'],
+      [action.subActions[0], 'byteCode', action.subActions[0].byteCode + '!', 'malformed encoded C#'],
+      [actions, 'actions', [action, { name: 'Unrelated', id: action.id }], 'duplicate action ID'],
+      [settings, 'instanceId', 'invalid\uFFFD', 'identity the pages would refuse'],
       [action, 'triggers', [{}], 'unexpected trigger'], [action, 'subActions', [], 'missing step'],
       [action.subActions[0], 'enabled', false, 'disabled step'], [action.subActions[0], 'type', 1, 'non-C# step'],
       [action.subActions[0], 'byteCode', 'YmFk', 'outdated embedded action'],
@@ -93,6 +99,8 @@ export async function verifyInstallation(ok) {
     hello.instanceId = settings.instanceId;
     running = [{ ...action, id: 'wrong' }];
     ok(!(await run(true)).ok, 'a different running action cannot certify this installation');
+    running = [action, { name: 'Other', id: action.id }];
+    ok(!(await run(true)).ok, 'a duplicate running ID cannot identify the expected action');
     running = [action];
     stale = true;
     ok(!(await run(true)).ok && requests.every(r => r === 'GetActions'), 'stale HTTP files fail without invoking any action');
