@@ -280,7 +280,7 @@
   let wantLabel = '';
   let wantProcessing = true;      // config.micProcessing: the browser's processing, on until a config says off
   let running = false;
-  let usingFallback = false;
+  let fallback = null; // 'default' (soft preference), 'label' (matching name), or resolved
   // One microphone request at a time (TIM-14). Every acquire() takes the next number, and so
   // does stop(); a request whose number is no longer `gen` was overtaken while it waited (by a
   // later start(), setDevice(), retry or stop()). An overtaken request owns nothing: it stops
@@ -296,7 +296,7 @@
   }
 
   function teardownStream() {
-    usingFallback = false;
+    fallback = null;
     if (sampleTimer) { clearInterval(sampleTimer); sampleTimer = null; }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
@@ -336,15 +336,24 @@
     return wantDeviceId ? { deviceId: { ideal: wantDeviceId } } : null;
   }
 
-  // A returning USB microphone does not end the default track. Recheck only
+  // An exact match by label is usable while the saved ID is absent, but
+  // two USB devices can have the same name. The ID still wins on return.
+  function fallbackFor(id) {
+    if (!id) return wantDeviceId || wantLabel ? 'default' : null;
+    return wantDeviceId && wantDeviceId !== id ? 'label' : null;
+  }
+
+  // A returning USB microphone does not end the fallback track. Recheck only
   // during fallback and let an intervening selection or stop win the race.
   async function recheckFallback() {
-    if (!running || !usingFallback) return;
+    if (!running || !fallback) return;
     const session = gen;
     const device = await buildConstraints();
-    if (session !== gen || !usingFallback || !device?.deviceId?.exact) return;
+    const id = device?.deviceId?.exact;
+    if (session !== gen || !fallback || !id) return;
+    if (fallback === 'label' && id !== wantDeviceId) return;
     const track = stream.getTracks()[0];
-    if (track?.getSettings?.().deviceId === device.deviceId.exact) usingFallback = false;
+    if (track?.getSettings?.()?.deviceId === id) fallback = fallbackFor(id);
     else acquire(device);
   }
 
@@ -389,7 +398,7 @@
         return;
       }
       stream = got;
-      usingFallback = !!(wantDeviceId || wantLabel) && !device?.deviceId?.exact;
+      fallback = fallbackFor(device?.deviceId?.exact);
       audioCtx = new AudioContext();
       // Autoplay policy can start the context 'suspended' when there was no user
       // gesture (OBS Browser Sources never have one). Resume explicitly, and keep
@@ -465,8 +474,8 @@
       }, SAMPLE_MS);
       emit('listening');
       // The first grant can reveal labels without firing devicechange.
-      // Reuse an exact match so this can only reopen capture once.
-      if (usingFallback) recheckFallback();
+      // A label match only upgrades to the exact saved ID.
+      if (fallback) recheckFallback();
       // For a microphone asked for raw: which of the two shapes opened it, and what the device
       // says it is doing. (With the processing on nothing is said, as before the setting.)
       if (raw) {

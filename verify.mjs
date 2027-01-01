@@ -19041,6 +19041,28 @@ console.log('\n[30] audio capture: one microphone request at a time');
       'returning devices cannot restart stopped capture');
   }
 
+  // Two USB inputs can share a label. A match by label is still a fallback
+  // while the exact saved ID is missing, even when the browser grants it.
+  {
+    const w = loadCapture();
+    const selected = { kind: 'audioinput', deviceId: 'selected', label: 'USB Mic' };
+    const twin = { ...selected, deviceId: 'twin' };
+    w.inputs = [twin];
+    w.capture.setDevice('selected', 'USB Mic');
+    w.capture.start(); await settle();
+    w.requests[0].resolve(); await settle();
+    w.deviceChange(); await settle();
+    ok(oneSession(w, 'twin') && w.requests.length === 1,
+      'a stable label fallback is not reopened for an unrelated device change');
+    w.inputs = [twin, selected];
+    w.deviceChange(); w.deviceChange(); await settle();
+    if (w.requests[1]) w.requests[1].resolve();
+    await settle();
+    ok(w.requests.length === 2 && oneSession(w, 'selected') && w.streams[0].tracks[0].stops === 1,
+      'the exact saved input takes over from its same-label twin when it returns');
+    w.capture.stop();
+  }
+
   // Some browsers reveal the input list only after granting the first request.
   {
     const w = loadCapture();
