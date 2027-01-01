@@ -4499,7 +4499,7 @@ is lowercase `general` in the request; the events arrive with the source `Genera
 Wait for the matching `status: "ok"` before requesting a replay or accepting events.
 Discard traffic from a superseded socket.
 
-**First save.** A sync with no saved value should broadcast `{"type":"timbre:empty"}`
+**First save.** A sync with no saved value broadcasts `{"type":"timbre:empty"}`
 to allow a new dock to start from defaults. Only a dock still waiting for its first
 snapshot uses this signal. An older action may stay silent. A receipt, an error
 or a timeout cannot prove that the cache is empty. Keep edits local and retry the
@@ -4526,8 +4526,8 @@ or `false`, default `true`) is the top-level key for the browser's own handling 
 microphone: `true` leaves its echo cancellation, noise suppression and automatic gain on,
 `false` asks for the raw microphone. A value that is neither is ignored.
 
-**A push must be a full config.** `config` is the text of ONE JSON object, at most 64 KB
-(65536 UTF-16 units; a full config is about 3.4 KB), that has every top-level key of
+**A push must be a full config.** `config` is the text of one JSON object. It
+must contain every top-level key of
 `TIMBRE.defaultConfig()`:
 
 `activeViz`, `mic`, `micProcessing`, `bars`, `bounce`, `gain`, `colorSpeed`, `colorHue`, `bgOpacity`, `effectBgOpacity`, `idleAnim`, `showLabels`, `showChevrons`, `showDecorations`, `showBorder`, `placement`, `afterglow`, `perViz`
@@ -4537,22 +4537,27 @@ nothing is saved, no `timbre:config` is sent, the saved config stays as it was, 
 action broadcasts a `timbre:error` saying why. To change one setting, take the config of
 the last `timbre:config` broadcast, change the value and send the whole object back.
 
-The action checks the structure and the top-level keys only. It does not check values:
-each page puts a value back in its range and drops a key it does not know. Each page
+Both writes and replays must be valid JSON objects of at most **65,536 UTF-16
+code units** after trimming JSON whitespace (space, tab, CR and LF). The
+display text calls this limit “64 KB”. A supplementary character such as 🎤
+takes two units. The action checks JSON syntax and decodes top-level key names
+for comparison. It keeps the trimmed text intact. An older saved object may
+lack keys, including `micProcessing`, which defaults to on.
+
+Each page puts a value back in its range and drops a key it does not know. Each page
 also merges a broadcast over the defaults, so a setting missing inside `mic`,
 `placement` or `perViz` (and, in a config an older version saved, a missing top-level
-key) is its default on the overlay and on the dock alike. The structure check is not a
-JSON parser: send JSON that a parser accepts.
+key) is its default on the overlay and on the dock alike.
 
 What the action cannot take or replay, it logs in Streamer.bot and broadcasts as
 `{ "type": "timbre:error", "code": "…", "message": "…" }`:
 
 | `code` | When | `message` |
 |---|---|---|
-| `too-large` | the config text is over 64 KB | `the config is over 64 KB` |
-| `bad-config` | the text is not one balanced JSON object | `the config is not one JSON object` |
+| `too-large` | the trimmed config exceeds 65,536 UTF-16 units | `the config is over 64 KB` |
+| `bad-config` | the text is not one valid JSON object | `the config is not one JSON object` |
 | `partial-config` | a top-level key is missing | `the config is not a full config` |
-| `bad-cache` | a sync was asked for and the saved config is not one JSON object; it is not sent, and not deleted | `the saved config is damaged; change a setting to replace it` |
+| `bad-cache` | the saved text is invalid or over the limit and stays untouched | `the saved config is damaged; change a setting to replace it` |
 | `exception` | the action threw; the exception itself is in Streamer.bot's log only | `the action threw an exception` |
 
 The reply to the `DoAction` request says only that the action was queued. It comes
@@ -4561,6 +4566,6 @@ before the action has run, its `status` is `ok` for a refused config too, and it
 queue). When no action has the name, the reply is
 `{ "id": "…", "status": "error", "error": "The action '<name>' was not found" }` and
 nothing runs. (Both replies as measured on Streamer.bot 1.0.7.) For a request that was
-queued, the `timbre:config` or `timbre:error` broadcast is the answer. An action pasted before
+queued, the `timbre:config`, `timbre:empty` or `timbre:error` broadcast is the answer. An action pasted before
 these checks existed sends `{ "type": "timbre:error", "message": "<the exception's text>" }`
 with no `code`, and broadcasts nothing when it refuses a config.

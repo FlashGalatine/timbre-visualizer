@@ -12,8 +12,8 @@
 //   • WebSocket Server on :8080 — speaks SB's envelope. On `Subscribe` it acks. On
 //     `DoAction` it replies the way SB does (see the DoAction handler): at once, when
 //     the action is QUEUED, and with an error when no action has that name. It then
-//     runs a mirror of actions/timbre-push.cs, line for line: the same checks (size,
-//     one balanced JSON object, every top-level key), the same timbre:error codes for
+//     mirrors actions/timbre-push.cs with the same checks (size,
+//     one valid JSON object, every top-level key), the same timbre:error codes for
 //     what it refuses, the config stored as sent (never sanitized here), and a
 //     broadcast to EVERY subscriber, for a push and for a sync request alike.
 //
@@ -43,10 +43,6 @@
 // Where it differs from Streamer.bot, on purpose: it refuses WebSocket connections
 // from web pages of other origins and frames over 1 MiB, because it is a development
 // tool on a developer's machine. SB with authentication off does neither.
-//
-// Not measured, so not claimed: what SB does with a broadcast whose text is not JSON
-// (the C#'s structure check still lets some through, such as a misspelt `tru`: see
-// its header). The mock sends the frame as built; no page can parse it.
 //
 // This is a REFERENCE/TEST harness. The real thing uses Streamer.bot itself (see
 // docs/SETUP.md) with the same wire shapes.
@@ -351,8 +347,8 @@ function sendToSubscribers(dataJson) {
 }
 
 // ── Mirror of actions/timbre-push.cs ─────────────────────────────────────────
-// Everything from here to the end of runTimbrePush follows the C# line for line: the
-// same constants, the same helpers under the same names, the same order of checks.
+// Use the native parser as an independent check of the C# reader. Keep the same
+// limits, error codes, order of checks and original trimmed text on the wire.
 // Change the two together. tools/cs/push-cases.json is the table both are run against
 // (verify-cs.mjs for the C#, verify.mjs for this), and verify.mjs fails when they differ.
 const MAX_CONFIG_CHARS = 64 * 1024;
@@ -385,67 +381,11 @@ function trimJsonSpace(s) {
   return s.substring(a, b);
 }
 
-function isJsonPlain(c) {
-  return isJsonSpace(c) || c === ':' || c === ',' || (c >= '0' && c <= '9')
-    || c === '-' || c === '+' || c === '.' || 'eEaflnrstu'.indexOf(c) >= 0;
-}
-
-// IsOneJsonObject in the C#. s[i] is one UTF-16 unit here as it is there.
-function isOneJsonObject(s, seen) {
-  const n = s.length;
-  if (n < 2 || s[0] !== '{') return false;
-  const open = new Array(n);
-  let depth = 0;
-  let i = 0;
-  while (i < n) {
-    const c = s[i];
-    if (c === '"') {
-      const start = i + 1;
-      let closed = false;
-      i++;
-      while (i < n) {
-        const d = s[i];
-        if (d === '\\') {
-          if (i + 1 >= n || s[i + 1] < ' ') return false;
-          i += 2;
-          continue;
-        }
-        if (d === '"') { closed = true; break; }
-        if (d < ' ') return false;
-        i++;
-      }
-      if (!closed) return false;
-      if (depth === 1 && seen !== null) {
-        let j = i + 1;
-        while (j < n && isJsonSpace(s[j])) j++;
-        if (j < n && s[j] === ':') {
-          const at = REQUIRED_KEYS.indexOf(s.substring(start, i));
-          if (at >= 0) seen[at] = true;
-        }
-      }
-    } else if (c === '{' || c === '[') {
-      open[depth] = c;
-      depth++;
-    } else if (c === '}' || c === ']') {
-      if (depth === 0) return false;
-      depth--;
-      if ((c === '}') !== (open[depth] === '{')) return false;
-      if (depth === 0) return i === n - 1;
-    } else if (!isJsonPlain(c)) {
-      return false;
-    }
-    i++;
-  }
-  return false;
-}
-
-function missingKeys(seen) {
-  const out = [];
-  for (let k = 0; k < REQUIRED_KEYS.length; k++) {
-    if (seen[k]) continue;
-    out.push(REQUIRED_KEYS[k]);
-  }
-  return out.join(', ');
+function parseObject(text) {
+  try {
+    const obj = JSON.parse(text);
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
+  } catch { return null; }
 }
 
 // Mirror of Execute(). `did` is what the run came to: push | sync | sync-empty |
@@ -483,9 +423,9 @@ function runTimbrePush(args, bled) {
     // Nothing is clamped or dropped here: the pages sanitize what they get.
     const trimmed = trimJsonSpace(cfg);
     if (trimmed.length > MAX_CONFIG_CHARS) return refuse('too-large', ERROR_MESSAGES['too-large'], `a config of ${trimmed.length} chars is over the limit of ${MAX_CONFIG_CHARS}`);
-    const seen = new Array(REQUIRED_KEYS.length).fill(false);
-    if (!isOneJsonObject(trimmed, seen)) return refuse('bad-config', ERROR_MESSAGES['bad-config'], `the config arg is not one balanced JSON object (${cfg.length} chars)`);
-    const missing = missingKeys(seen);
+    const obj = parseObject(trimmed);
+    if (!obj) return refuse('bad-config', ERROR_MESSAGES['bad-config'], `the config arg is not one JSON object (${cfg.length} chars)`);
+    const missing = REQUIRED_KEYS.filter(key => !Object.hasOwn(obj, key)).join(', ');
     if (missing.length > 0) return refuse('partial-config', ERROR_MESSAGES['partial-config'], `a push must carry every top-level key of a full config; missing: ${missing} (${cfg.length} chars)`);
     cachedConfig = trimmed;
     cfg = trimmed;
@@ -499,7 +439,7 @@ function runTimbrePush(args, bled) {
       return;
     }
     const saved = trimJsonSpace(cfg);
-    if (!isOneJsonObject(saved, null)) return refuse('bad-cache', ERROR_MESSAGES['bad-cache'], `the saved timbre.config is not one balanced JSON object (${cfg.length} chars); it was not broadcast and was left as it is`);
+    if (saved.length > MAX_CONFIG_CHARS || !parseObject(saved)) return refuse('bad-cache', ERROR_MESSAGES['bad-cache'], `invalid or oversized saved timbre.config (${cfg.length} chars), left unchanged`);
     cfg = saved;
   }
   note(did);

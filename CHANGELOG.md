@@ -10,6 +10,20 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.494] — 2026-12-31
+
+Sprint 15 requires one **Timbre Push** update. Refresh all pages first,
+then re-paste and compile `actions/timbre-push.cs` in its blocking queue.
+Keep each bot's own saved settings. No additional assembly is required.
+
+### Fixed
+
+- The action checks JSON syntax and the 65,536 UTF-16 unit limit before
+  both saving and replaying. It refuses invalid edits without replacing
+  the saved snapshot and leaves an unreadable cache available for recovery.
+- An empty cache answers a sync with `timbre:empty`. A valid older object
+  still replays, with microphone processing on if that setting is absent.
+
 ## [1.0.492] — 2026-12-31
 
 Sprint 14 changes all three served folders. Refresh every source and reload
@@ -1654,7 +1668,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.494...main
+[1.0.494]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.492...v1.0.494
 [1.0.492]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.490...v1.0.492
 [1.0.490]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...v1.0.490
 [1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488

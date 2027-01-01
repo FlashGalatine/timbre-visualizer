@@ -4,7 +4,7 @@
 // "expect" of each row, and the two runs are checked against it.
 //
 //   const table = loadPushCases(TIMBRE);
-//   table.cases          [{ name, where: 'push' | 'cache', text, expect, gap }]
+//   table.cases          [{ name, where: 'push' | 'cache', text, expect }]
 //   table.errors         { code: message }, as the action broadcasts them
 //   table.requiredKeys   the top-level keys of TIMBRE.defaultConfig(), in its order
 //   table.full           a full config as today's dock sends it (text)
@@ -58,12 +58,16 @@ export function loadPushCases(T) {
     return ' '.repeat(f.padBefore || 0) + (f.before || '') + text + (f.after || '');
   };
 
-  const cases = table.cases.map((row) => ({ name: row.name, where: row.where === 'cache' ? 'cache' : 'push', text: textOf(row), expect: row.expect, gap: row.gap === true }));
+  const cases = table.cases.map((row) => ({ name: row.name, where: row.where === 'cache' ? 'cache' : 'push', text: textOf(row), expect: row.expect }));
+  for (const row of cases.filter(c => c.expect === 'bad-config')) {
+    cases.push({ ...row, where: 'cache', name: 'saved: ' + row.name, expect: 'bad-cache' });
+  }
+
   // One row for each top-level key: without it, a config is not a full config.
   for (const key of requiredKeys) {
     const obj = fullObject();
     delete obj[key];
-    cases.push({ name: `a full config without "${key}"`, where: 'push', text: JSON.stringify(obj), expect: 'partial-config', gap: false });
+    cases.push({ name: `a full config without "${key}"`, where: 'push', text: JSON.stringify(obj), expect: 'partial-config' });
   }
 
   return {

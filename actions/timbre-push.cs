@@ -16,33 +16,18 @@
 //   • control.html pushes:  DoAction "Timbre Push" args { config: "<full JSON>" }
 //       -> check it, persist it to the global var, then broadcast it.
 //   • overlay sync-on-connect: DoAction "Timbre Push" args { reason: "overlay-connect" }
-//       -> no config arg; broadcast whatever is cached (no-op when nothing cached yet —
-//          the overlay just keeps its built-in defaults).
+//       -> broadcast the saved settings, or timbre:empty if nothing is saved.
 //
-// The broadcast is { "type":"timbre:config", "config":<the stored text> }. The stored
-// text is put into it as it is, never parsed, so it is checked first.
+// WHAT IS CHECKED, in order, before writing a new config:
+//   • too-large       more than 65536 UTF-16 units after trimming JSON whitespace.
+//   • bad-config      the entire text must be one syntactically valid JSON object.
+//   • partial-config  every top-level key in RequiredKeys must be present.
+// Replay applies the same length and syntax checks to the stored value. A valid
+// older object with fewer keys is allowed. A damaged value is left in place and
+// reported as bad-cache. The original JSON is embedded without reserialization.
 //
-// WHAT IS CHECKED before a config is stored (a push), in this order:
-//   • too-large       the text, without white space at its ends, is over 64 KB
-//                     (65536 UTF-16 units; a full config is about 3.4 KB).
-//   • bad-config      the text is not ONE balanced JSON object: it starts with {, every
-//                     { and [ is closed by its own } or ] in the right order, strings and
-//                     their backslash escapes are followed so that a brace inside a string
-//                     does not count, no string holds a raw control character, nothing
-//                     comes after the closing brace, and outside strings there are only
-//                     the characters JSON uses there.
-//   • partial-config  the object does not have every top-level key of a full config
-//                     (RequiredKeys below). A partial config is refused, not merged.
-// A saved config is checked before a sync replays it, for the structure only
-// (bad-cache): one that fails is logged and NOT broadcast, and it is not deleted. It
-// is not asked for every key, so a config saved by an older dock is still replayed.
-//
-// WHAT IS NOT CHECKED: this is a structure check, not a JSON validator. It does not
-// see a misspelt literal (tru), a missing or doubled comma or colon, a malformed
-// number, or an escape JSON does not have (\q, \u12) — such text is stored, and no
-// page can read the broadcast it is put into. Values are not checked either: ranges,
-// types and unknown keys are the pages' job (shared/viz-config.js sanitizeConfig, run
-// by control.html before it sends and by every page on receipt).
+// WHAT IS NOT CHECKED: the pages sanitize values, apply ranges and ignore unknown
+// keys in shared/viz-config.js. A partial write is never merged with old settings.
 //
 // ERRORS. A refused config, a bad saved config and an exception are logged here and
 // broadcast as { "type":"timbre:error", "code":"<code>", "message":"<fixed text>" }, so
@@ -53,7 +38,7 @@
 // NOTE: uses ONLY types in Streamer.bot's default C# reference set — JSON is
 // hand-written (no Newtonsoft), and the syntax is C# 5.
 //
-// mock-sb-server.mjs (runTimbrePush) mirrors Execute() line for line, and
+// mock-sb-server.mjs (runTimbrePush) independently checks the same inputs, and
 // tools/cs/push-cases.json is the table both are tested with. Change them together.
 
 using System;
@@ -85,8 +70,8 @@ public class CPHInline
                 if (trimmed.Length > MaxConfigChars)
                     return Refuse("too-large", "the config is over 64 KB", "a config of " + trimmed.Length + " chars is over the limit of " + MaxConfigChars);
                 bool[] seen = new bool[RequiredKeys.Length];
-                if (!IsOneJsonObject(trimmed, seen))
-                    return Refuse("bad-config", "the config is not one JSON object", "the config arg is not one balanced JSON object (" + cfg.Length + " chars)");
+                if (!new JsonReader(trimmed).ReadObject(seen))
+                    return Refuse("bad-config", "the config is not one JSON object", "the config arg is not one JSON object (" + cfg.Length + " chars)");
                 string missing = MissingKeys(seen);
                 if (missing.Length > 0)
                     return Refuse("partial-config", "the config is not a full config", "a push must carry every top-level key of a full config; missing: " + missing + " (" + cfg.Length + " chars)");
@@ -98,14 +83,13 @@ public class CPHInline
                 cfg = CPH.GetGlobalVar<string>("timbre.config", true);
                 if (string.IsNullOrEmpty(cfg))
                 {
-                    CPH.LogInfo("[Timbre Push] sync requested but no cached config yet — skipping");
+                    CPH.LogInfo("[Timbre Push] no cached config yet");
+                    CPH.WebsocketBroadcastJson("{\"type\":\"timbre:empty\"}");
                     return true;
                 }
-                // The saved value is replayed as it is, so it gets the structure check too.
-                // It is not asked for every key: an older dock saved fewer.
                 string saved = TrimJsonSpace(cfg);
-                if (!IsOneJsonObject(saved, null))
-                    return Refuse("bad-cache", "the saved config is damaged; change a setting to replace it", "the saved timbre.config is not one balanced JSON object (" + cfg.Length + " chars); it was not broadcast and was left as it is");
+                if (saved.Length > MaxConfigChars || !new JsonReader(saved).ReadObject(null))
+                    return Refuse("bad-cache", "the saved config is damaged; change a setting to replace it", "invalid or oversized saved timbre.config (" + cfg.Length + " chars), left unchanged");
                 cfg = saved;
             }
 
@@ -151,81 +135,150 @@ public class CPHInline
         return s.Substring(a, b - a);
     }
 
-    // What JSON has outside a string, besides the brackets and the quote: white space,
-    // the colon and the comma, the characters of a number, and the letters of true,
-    // false and null.
-    static bool IsJsonPlain(char c)
+    // Validate the exact text that goes on the wire. Use an explicit stack of
+    // closing delimiters so nesting cannot exhaust the C# call stack. Only
+    // top-level member names need to be decoded, even for large Matrix strings.
+    sealed class JsonReader
     {
-        return IsJsonSpace(c) || c == ':' || c == ',' || (c >= '0' && c <= '9')
-            || c == '-' || c == '+' || c == '.' || "eEaflnrstu".IndexOf(c) >= 0;
-    }
+        readonly string text;
+        int pos;
 
-    // Whether s (already trimmed) is exactly one balanced JSON object. One walk over the
-    // text: brackets are matched on a stack, strings and their escapes are stepped over.
-    // When `seen` is given, seen[i] is set for each RequiredKeys[i] found as a key of the
-    // top object itself (a string at depth 1 that a colon follows), compared as written.
-    // See the header for what this does not catch.
-    static bool IsOneJsonObject(string s, bool[] seen)
-    {
-        int n = s.Length;
-        if (n < 2 || s[0] != '{') return false;
-        char[] open = new char[n];
-        int depth = 0;
-        int i = 0;
-        while (i < n)
+        public JsonReader(string input) { text = input; }
+
+        char Peek() { return pos < text.Length ? text[pos] : '\0'; }
+
+        bool Take(char c)
         {
-            char c = s[i];
-            if (c == '"')
+            if (Peek() != c) return false;
+            pos++;
+            return true;
+        }
+
+        void Space()
+        {
+            while (IsJsonSpace(Peek())) pos++;
+        }
+
+        bool Literal(string token)
+        {
+            foreach (char c in token) if (!Take(c)) return false;
+            return true;
+        }
+
+        bool Digits()
+        {
+            int start = pos;
+            while (Peek() >= '0' && Peek() <= '9') pos++;
+            return pos > start;
+        }
+
+        // Check the grammar without rounding or overflowing a numeric value.
+        bool Number()
+        {
+            Take('-');
+            if (!Take('0') && !Digits()) return false;
+            if (Take('.') && !Digits()) return false;
+            if (!Take('e') && !Take('E')) return true;
+            if (!Take('+')) Take('-');
+            return Digits();
+        }
+
+        bool Quoted(StringBuilder key)
+        {
+            if (!Take('"')) return false;
+            while (pos < text.Length)
             {
-                int start = i + 1;
-                bool closed = false;
-                i++;
-                while (i < n)
+                char c = text[pos++];
+                if (c == '"') return true;
+                if (c < ' ') return false;
+                if (c == '\\')
                 {
-                    char d = s[i];
-                    if (d == '\\')
+                    if (Take('u'))
                     {
-                        // An escape: the character after it is part of the string.
-                        if (i + 1 >= n || s[i + 1] < ' ') return false;
-                        i += 2;
-                        continue;
+                        int value = 0;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            int digit = "0123456789abcdef".IndexOf(char.ToLowerInvariant(Peek()));
+                            if (digit < 0) return false;
+                            value = value * 16 + digit;
+                            pos++;
+                        }
+                        c = (char)value;
                     }
-                    if (d == '"') { closed = true; break; }
-                    if (d < ' ') return false;
-                    i++;
-                }
-                if (!closed) return false;
-                if (depth == 1 && seen != null)
-                {
-                    int j = i + 1;
-                    while (j < n && IsJsonSpace(s[j])) j++;
-                    if (j < n && s[j] == ':')
+                    else
                     {
-                        int at = Array.IndexOf(RequiredKeys, s.Substring(start, i - start));
+                        int escape = "\"\\/bfnrt".IndexOf(Peek());
+                        if (escape < 0) return false;
+                        c = "\"\\/\b\f\n\r\t"[escape];
+                        pos++;
+                    }
+                }
+                if (key != null) key.Append(c);
+            }
+            return false;
+        }
+
+        bool Scalar()
+        {
+            switch (Peek())
+            {
+                case '"': return Quoted(null);
+                case 't': return Literal("true");
+                case 'f': return Literal("false");
+                case 'n': return Literal("null");
+                default: return Number();
+            }
+        }
+
+        // The input has already been trimmed and length checked. At the top
+        // of each iteration we need the first member, a comma, or the end.
+        public bool ReadObject(bool[] seen)
+        {
+            if (!Take('{')) return false;
+            char[] ends = new char[text.Length];
+            int depth = 0;
+            ends[depth++] = '}';
+            bool first = true;
+            while (depth > 0)
+            {
+                char end = ends[depth - 1];
+                Space();
+                if (Take(end))
+                {
+                    depth--;
+                    first = false;
+                    continue;
+                }
+                if (!first)
+                {
+                    if (!Take(',')) return false;
+                    Space();
+                }
+                if (end == '}')
+                {
+                    var key = depth == 1 && seen != null ? new StringBuilder() : null;
+                    if (!Quoted(key)) return false;
+                    if (key != null)
+                    {
+                        int at = Array.IndexOf(RequiredKeys, key.ToString());
                         if (at >= 0) seen[at] = true;
                     }
+                    Space();
+                    if (!Take(':')) return false;
+                    Space();
+                }
+
+                first = true;
+                if (Take('{')) ends[depth++] = '}';
+                else if (Take('[')) ends[depth++] = ']';
+                else
+                {
+                    if (!Scalar()) return false;
+                    first = false;
                 }
             }
-            else if (c == '{' || c == '[')
-            {
-                open[depth] = c;
-                depth++;
-            }
-            else if (c == '}' || c == ']')
-            {
-                if (depth == 0) return false;
-                depth--;
-                if ((c == '}') != (open[depth] == '{')) return false;
-                // The top object has closed: it must be the last character.
-                if (depth == 0) return i == n - 1;
-            }
-            else if (!IsJsonPlain(c))
-            {
-                return false;
-            }
-            i++;
+            return pos == text.Length;
         }
-        return false;
     }
 
     // The required keys that were not seen, as "a, b, c"; empty when none is missing.
