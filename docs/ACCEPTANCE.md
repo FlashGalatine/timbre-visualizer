@@ -25,7 +25,7 @@ The Christmas Tree's original visual limitations remain. Top-tier baubles may br
 
 ## Clean setup
 
-On 31 December 2026 the [README](../README.md) and [setup guide](SETUP.md) were exercised from clean archives of [v1.0.498](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.498) on Windows. Sprint 18 changes tests and documentation only. The pages and C# match that tag.
+On 31 December 2026 the [README](../README.md) and [setup guide](SETUP.md) were exercised from clean archives of [v1.0.498](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.498) on Windows. The tagged Sprint 18 release, v1.0.500, used the same pages and C#. Later [review changes](REMEDIATION-PLAN.md#review-after-v10500) require a separate update.
 
 **Mock.** An offline install from the npm cache used Node 22.24.0 and npm 11.7.0. The mock ran via `node mock-sb-server.mjs`, the `npm start` entry point, on the two example loopback ports in the README. The index opened one dock and all three pages in Chrome 159.0.8154.113 with a fake microphone. An empty reply enabled the first save. Waveform, gain and processing reached all three pages. The preview used the same bot and unloaded when closed. A copied address preserved the target, both ports and look. Reloading restored the saved settings. A test clipboard kept the system clipboard untouched.
 

@@ -10,6 +10,27 @@ traceability.
 
 ## [Unreleased]
 
+**Update all three page folders and re-paste the matching action in each
+bot.** On a shared endpoint set [`sbinstance`](docs/SETUP.md#choosing-the-right-bot)
+before refreshing any pages. Follow the [update order](docs/SETUP.md#updating).
+
+### Fixed
+
+- The dock shows unconfirmed edits, clears stale errors after a successful
+  empty read and keeps its settings when the same bot reconnects empty.
+  An unnamed dock stays locked after a failed first subscription.
+- A named OBS source retries a lost first reply. Refreshed pages avoid
+  stale transport scripts and wait for a verified match before capture.
+  Preview and copied addresses use the effective local WebSocket port.
+- Streamer.bot can replay literal timestamps in Matrix messages and valid
+  settings that exceed its broadcast parser's depth or number limits.
+- A missing effect no longer erases the working canvas on resize. Failed
+  pins retry on an empty replay. One disposal error no longer prevents
+  cleanup of other scene resources.
+- A reconnected microphone takes priority over a substitute with the same
+  label. Installation checks reject ambiguous action IDs, invalid exports
+  and missing or incorrectly typed action settings.
+
 ## [1.0.500] — 2026-12-31
 
 Sprint 18 changes tests and documentation. No page refresh or action update

@@ -23,7 +23,18 @@ The [original audit](https://github.com/FlashGalatine/timbre-visualizer/blob/990
 | 17 · O-09 | [v1.0.498](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.498) | [OBS measurements](OBS-CAPACITY.md) separate startup, source draw rate and compositor lag. The dock warns about long URLs. [A short Matrix pin](SETUP.md#long-matrix-messages) kept all 4,096 message characters through restart. | Refresh `control`. The maintainer will decide whether to change loading. |
 | 18 · TIM-42, 11.8 | [v1.0.500](https://github.com/FlashGalatine/timbre-visualizer/tree/v1.0.500) | [Christmas Tree mutations](superpowers/plans/2026-11-23-christmas-tree-scene.md#scene-and-shader-mutations), [seasonal checklist and clean setup](ACCEPTANCE.md) recorded. | Tests and documentation only. |
 
-For a combined update, deploy the three runtime folders together, reload every page, then paste and compile the action once per bot. Keep authentication (TIM-04) deferred. Keep production deployment, real-device checks, Galatine placement and visual sign-off open. No installation is certified by this stack.
+### Review after v1.0.500
+
+The follow-up commits on [PR #27](https://github.com/FlashGalatine/timbre-visualizer/pull/27) are newer than the tags above. They change all three runtime folders, the C# action and the installation check.
+
+- Pending dock saves stay visible until confirmed. A recovered empty read clears a transient error. A named source retries a lost read even without an open dock.
+- The preview and copied source use the dock's effective local port. Refreshed pages avoid the old transport cache and guard microphone startup during partial updates.
+- The [broadcast format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) preserves literal dates and supports settings beyond the bot's JSON broadcast limits.
+- Missing factories no longer clear the working canvas on a resize. Failed pins retry on empty replay, scene cleanup continues after a disposal error and a returning microphone ID takes priority over an identical label.
+
+**Installation recheck on 1 January 2027.** All 96 runtime files served by NFC matched the baseline checkout. The saved action revisions below were unchanged. The bots share an endpoint and instance ID, with distinct names. None of the four inactive NFC inputs named a bot. Three have shutdown disabled. The Galatine-named collection still had no Timbre input.
+
+**When deploying**, wait for pending edits to finish, unload all pages and put the correct [`sbinstance`](SETUP.md#choosing-the-right-bot) on every shared-address URL before loading it. Serve the three folders together, reload the pages and compile the action from that same revision once in each bot. Follow the [installation checklist](INSTALLATION-CHECK.md) separately for each. Authentication (TIM-04) stays deferred. Production deployment, physical input checks, Galatine placement and visual sign-off remain open.
 
 ## NFC and Galatine
 

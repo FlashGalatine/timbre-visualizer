@@ -18,16 +18,16 @@ Use the actual data folder and the exact instance name. The default mode
 reads `settings.json` and `actions.json` plus the mapped files. It checks
 
 - the name, presence of an instance ID and loopback HTTP and WebSocket settings
-- one enabled `Timbre Push` with no triggers, concurrency disabled and a
-  single enabled C# step in its own blocking queue
-- the embedded source against `actions/timbre-push.cs` after normalizing line
-  endings and trimming outer whitespace
+- a single enabled `Timbre Push` with a unique ID, an empty trigger list,
+  concurrency explicitly off and one enabled C# step in a dedicated blocking queue
+- valid Base64 for the embedded source and a match with `actions/timbre-push.cs`
+  after normalizing line endings and trimming outer whitespace
 - the HTML, JavaScript, CSS and font bytes under each of the three runtime
   maps. The optional `timbre-spike` mapping is for setup only.
 
 Add `--online` only when that bot is running. The tool checks the WebSocket
 Hello against both saved identifiers before sending `GetActions`, compares
-the enabled action's ID and fetches the same assets over local HTTP. It
+the enabled action's unique ID and fetches the same assets over local HTTP. It
 declines redirects. No action runs, no global is read and no settings change.
 
 ```powershell
@@ -47,11 +47,13 @@ installation. Keep a customized action or queue for review before replacing it.
    outputs are idle. Record program and preview. Privately back up the
    bot's pages, HTTP mappings, action, queue and that bot's own
    `timbre.config`, plus the relevant OBS dock and source definitions.
-2. Finish pending edits. Close the dock and preview and unload the sources.
-   Follow [Updating](SETUP.md#updating). Serve **all three folders first**,
-   refresh every page, then paste the release action into the existing
-   step, compile and save. Keep its dedicated blocking queue. Set
-   [`sbinstance`](SETUP.md#choosing-the-right-bot) on every shared endpoint.
+2. Wait for the dock to confirm pending changes. Close the dock and
+   preview and unload every source. Set the intended
+   [`sbinstance`](SETUP.md#choosing-the-right-bot) on each URL using a shared
+   endpoint **before reloading**. Follow [Updating](SETUP.md#updating).
+   Serve all three folders together, refresh the pages, then paste the
+   matching action into the existing step, compile and save. Keep its
+   dedicated blocking queue.
 3. Rerun the comparison with `--online`. Check actual compilation, queue
    execution, echo, a second source joining during an edit, refresh and
    a cold restart in the [off-air checklist](REMEDIATION-PLAN.md#off-air-acceptance).
@@ -112,4 +114,15 @@ a synthetic audio provider and measured canvas pixels in those temporary
 pages. The test signal proves the capture path works with that provider.
 Check microphone permissions, routing, framing and the actual image again
 on the target installation. Keep the existing NFC and Galatine settings
-separate and apply the Sprint 15 action update to each when deploying.
+separate and use the action from the exact revision deployed to each bot.
+
+## Follow-up rehearsal on 1 January 2027
+
+Two disposable Streamer.bot 1.0.7 profiles ran the [reviewed runtime](https://github.com/FlashGalatine/timbre-visualizer/commit/9cd9d34d03a097532db3e996dd10a9467879e547) with separate saved settings, a shared instance ID and distinct names on the same local endpoint. Both matched all 96 runtime files before synthetic media was added. Both compiled the action in a blocking queue.
+
+- Each profile saved and replayed 20 test snapshots exactly. These covered literal Matrix timestamps, Unicode, deep extensions and large numbers. A timestamp edit from the dock produced one echo and appeared unchanged on a fresh source.
+- Both protected the prior value after invalid writes and a simulated save failure. An empty cache, a damaged cache, older settings, the size boundary and a cold restart were checked separately.
+- During three switches, the open dock, preview, pinned source and follower sent zero requests to the other bot. The two offline edits each reached their intended bot on its return.
+- Both portable OBS rehearsals passed the grouped source, pins, preview, processing, input loss, denial and recovery checks. With shutdown disabled, each hidden TEST source retained one synthetic track and one audio context. Unloading the group and closing the preview released their captures.
+
+These results cover temporary installations. The [off-air checks](REMEDIATION-PLAN.md#off-air-acceptance) still apply to both operator profiles.

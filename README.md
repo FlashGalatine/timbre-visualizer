@@ -61,6 +61,10 @@ close the pages, stop the mock with Ctrl+C and close that PowerShell window.
 > between bots. A source address can pin the look, but the connected bot still supplies
 > the microphone settings. [Compare each installation](docs/INSTALLATION-CHECK.md)
 > to check the embedded `Timbre Push` separately from the served pages.
+>
+> When upgrading from **v1.0.500 or earlier**, set the target name on shared
+> ports before reopening any pages. [Update the three page folders together](docs/SETUP.md#updating),
+> refresh the pages and re-paste the matching C# in each bot.
 
 Follow **[docs/SETUP.md](docs/SETUP.md)**. The example URLs below assume one bot on
 the default ports. If two bots share a port, add [`sbinstance`](docs/SETUP.md#choosing-the-right-bot)
@@ -124,6 +128,8 @@ Streamer.bot 1.0.7:
 - The mock uses `JSON.parse` to check the same cases as the C# reader. Both use the
   `timbre:empty` response so the dock can distinguish a first save from a slow
   replay. Older actions stay silent on an empty cache.
+- The mock exercises the [exact JSON fallback](docs/EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere)
+  for literal timestamps, deeply nested objects and large numbers.
 - An overlap mode, off by default: two requests for `Timbre Push` that arrive together
   run with one request's arguments, which is what Streamer.bot's default queue does.
 
