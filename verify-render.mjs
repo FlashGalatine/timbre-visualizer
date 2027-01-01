@@ -468,6 +468,14 @@ async function main() {
       '--autoplay-policy=no-user-gesture-required',
     ]);
     const ctxt = await browser.newContext({ viewport: { width: 300, height: 220 }, permissions: ['microphone'] });
+    if (process.argv[2] === '--mutate-tree') {
+      const { mutateTree } = await import('./tools/tree-mutations.mjs');
+      const only = process.argv.length > 3 ? process.argv.slice(3).map(Number) : null;
+      await mutateTree({ ctxt, overlayUrl, overlayWideUrl, pushConfig, verifyTree, check, only });
+      console.log(`\n${passed}/${passed + failed} mutations caught`);
+      if (failed) process.exitCode = 1;
+      return;
+    }
     const page = await ctxt.newPage();
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(String(e)));
@@ -5348,7 +5356,8 @@ async function main() {
     }
 
     // ── The Christmas tree: a kit scene of a lit tree in the snow, which a thump shakes the snow off ──
-    {   // its own block: the names below are the tree's own
+    await verifyTree(page, wide, activate, sceneState, check);
+    async function verifyTree(page, wide, activate, sceneState, check) {
     // Build the scene afresh, drive the level, the 32 bins and the mic's peak by hand, and read the
     // canvas and the scene after each step. A step gives level, secs, and either all (every bin,
     // 0..1) or bins ([[bin, 0..1], ...]); peak is the raw peak the thump hears (0 unless given);
@@ -5370,8 +5379,44 @@ async function main() {
         if (gain !== null) cfgGain = gain;
         TimbreScene.testLevel = 0;
         micPeak = 0;
-        setActiveViz('visualizer'); setActiveViz(id);
         const K = TimbreTree, follow = TimbreScene.follow, T6 = K.TIERS.length;
+        // Observe the actual scene for the thump test. The arithmetic can agree
+        // with itself while the meshes, lights or uploaded colours are wrong.
+        let scene;
+        const definition = K.definition;
+        try {
+          if (steps.some(st => st.inspect)) K.definition = () => {
+            const tree = definition();
+            return { ...tree, build(k) { tree.build(k); scene = k.scene; } };
+          };
+          setActiveViz('visualizer'); setActiveViz(id);
+        } finally { K.definition = definition; }
+        const inspect = state => {
+          const ground = scene.children.find(m => m.geometry?.type === 'PlaneGeometry');
+          const group = scene.children.find(m => m.children.some(c => c.geometry?.type === 'CylinderGeometry'));
+          const parts = group.children;
+          const tiers = color => parts.filter(m => m.material?.color?.getHex() === color).sort((a, b) => a.position.y - b.position.y);
+          const boughs = tiers(0x1c5236), caps = tiers(0xf1f5ff);
+          const at = (obj, x, y, z) => obj.distanceTo(new THREE.Vector3(x, y, z)) < 1e-6;
+          const shape = (m, i, r, h, y) => Math.abs(m.rotation.y - i * K.TURN) < 1e-7 &&
+            at(m.scale, r, h, r) && at(m.position, 0, y, 0);
+          const star = parts.find(m => m.isPointLight), string = scene.children.find(m => m.isPointLight);
+          const reaches = light => light.layers.test(ground.layers) && light.intensity > 0 &&
+            light.getWorldPosition(new THREE.Vector3()).length() < light.distance;
+          const colors = parts.map(m => m.geometry?.attributes.iCol).filter(Boolean);
+          return {
+            boughs: boughs.length === T6 && boughs.every((m, i) => shape(m, i, ...K.TIERS[i])),
+            caps: caps.length === T6 && caps.every((m, i) => {
+              const [r, h] = K.TIERS[i], a = state.sentCap[2 * i + 1];
+              return shape(m, i, r * a, h * a, state.sentCap[2 * i]) && m.visible === (a > 0.02);
+            }),
+            wire: parts.some(m => m.geometry?.type === 'TubeGeometry'),
+            star: !!star && reaches(star) && at(star.position, 0, K.STAR_Y, 0) && star.distance === K.STAR_REACH,
+            string: !!string && reaches(string) && string.distance === K.STRING_REACH &&
+              at(string.position, K.STRING_AT[0], K.FOOT + K.STRING_AT[1], K.STRING_AT[2]),
+            uploaded: colors.length === 3 && colors.every(c => c.version > 1),
+          };
+        };
         const knob = (name, otherwise = 50) => (typeof perViz[id][name] === 'number' ? perViz[id][name] : otherwise);
         const m = { ok: true, bands: new Float32Array(8), tr: K.createTree(K.SEED, K.countFor(knob('lightDensity', 60)), K.snowFor(knob('snowfall'))), clock: 0, thumps: 0, jostles: 0, settles: 0, random: K.rng(7),
           sent: { bright: new Float32Array(K.LIGHTS_MAX), bulb: new Float32Array(K.LIGHTS_MAX * 3), halo: new Float32Array(K.LIGHTS_MAX * 3), haloSize: new Float32Array(K.LIGHTS_MAX), ball: new Float32Array(K.BAUBLES * 3), ballCol: new Float32Array(K.BAUBLES * 3),
@@ -5469,7 +5514,10 @@ async function main() {
             for (let b = 0; b < 8; b++) model.gapBands = Math.max(model.gapBands, Math.abs(state.bands[b] - m.bands[b]));
             model.counts = state.falling === tr.falling && state.clumps === tr.clumps;
           }
-          out.push({ state, model, solid, part, edge, edgeFrames, white, green, light: light / 1000, lightLow: lightLow / 1000, starGlow: starGlow / 1000, stepsTaken, stepsMost, stepsLeast, leanMost, clumpsMost, fallingMost, fallingLeast, swingMost, levelMost, flashMost, looseFrames,
+          // The debug lists are non-enumerable getters. Snapshot the three
+          // vectors we need before Playwright serializes the state.
+          const observed = scene ? { ...state, sentLean: state.sentLean, sentStar: state.sentStar, sentString: state.sentString } : state;
+          out.push({ state: observed, model, parts: st.inspect ? inspect(state) : null, solid, part, edge, edgeFrames, white, green, light: light / 1000, lightLow: lightLow / 1000, starGlow: starGlow / 1000, stepsTaken, stepsMost, stepsLeast, leanMost, clumpsMost, fallingMost, fallingLeast, swingMost, levelMost, flashMost, looseFrames,
             phases: phases.join(), bright: state.sentBright, glowOf: state.glowOf, u: Array.from(tr.string.u), bulbPx, bulbFront, ballPx, ballFront, ballTier: Array.from(tr.spots.tier), ballHue: Array.from(tr.spots.hue),
             starPx: rgbaAt(0, K.STAR_Y - 0.03, K.STAR[2]), trunkPx: rgbaAt(-0.06, 0.25, 0.1), centroidX: solid ? sx / solid : 0, cornerAlpha: px[3], canvas: [w, h], diff, kitCam: s.camera, hue: cfgColorHue });
         }
@@ -5540,7 +5588,22 @@ async function main() {
 
     // The thump.
     const calm3 = { knobs: { cameraDrift: 0, resettleSeconds: 3 }, colorSpeed: 0, gain: 1 };
-    const th = await treeRun([Object.assign({ secs: 1 }, hush), thump, Object.assign({ secs: 0.3 }, hush), Object.assign({ secs: 1.7, watchEdge: true }, hush), Object.assign({ secs: 3 }, hush), Object.assign({ secs: 14 }, hush), Object.assign({ secs: 0.5 }, hush)], calm3);
+    const th = await treeRun([Object.assign({ secs: 1, inspect: true }, hush), thump, Object.assign({ secs: 0.3, inspect: true }, hush), Object.assign({ secs: 1.7, watchEdge: true }, hush), Object.assign({ secs: 3 }, hush), Object.assign({ secs: 14 }, hush), Object.assign({ secs: 0.5 }, hush)], calm3);
+    const built = th.filter(r => r.parts);
+    check('christmas tree: every bough and its snow turn together at the intended radius and height as the snow falls',
+      built.length === 2 && built.every(r => r.parts.boughs && r.parts.caps), JSON.stringify(built.map(r => r.parts)));
+    check('christmas tree: the wire moves with the trunk and the group leans on both axes as the trunk rocks',
+      built.every(r => r.parts.wire) && th.some(r => Math.hypot(...r.state.sentLean) > 0.005) &&
+      th.every(({ state: s }) => s.tilt[0] === s.sentLean[1] && s.tilt[1] === s.sentLean[0]));
+    check('christmas tree: the star travels with the tree, the string light stays in front, and both light the ground',
+      built.every(r => r.parts.star && r.parts.string) && th.every(({ state: s }) =>
+        s.lights3.star === s.sentStar[7] && s.lights3.string === s.sentString[3] &&
+        s.lights3.stringColor.every((x, i) => x === s.sentString[i]) &&
+        s.starLook.gold === s.sentStar[0] && s.starLook.glow === s.sentStar[1] &&
+        s.starLook.glowA === s.sentStar[2] && s.starLook.rays === s.sentStar[3] && s.starLook.raysA === s.sentStar[4]),
+      JSON.stringify(built.map(r => r.parts)));
+    check('christmas tree: the bulb, glow and bauble colours are uploaded again after the first draw',
+      built.every(r => r.parts.uploaded));
     check('christmas tree: a thump of the mic shakes the tree: it rocks on its trunk, every bauble swings, the lights flicker, clumps of snow fall from every tier and the boughs are bare',
       th[0].state.snow === 1 && th[1].state.thumps === 1 && th[1].state.phase === 'pieces' && Math.max(th[1].clumpsMost, th[2].clumpsMost) === 108 && th[1].flashMost > 0.9 && th[2].leanMost > 0.03 && th[2].leanMost < 0.12 && th[2].swingMost > 0.2
       && th[2].state.snow < 0.3 && th[3].state.snow === 0 && th[3].state.clumps === 0 && th[3].state.drawn.caps === 0 && th[3].white < 0.3 * sit[1].white && th[3].green > 1.2 * sit[1].green && th.slice(0, 4).every(remade),
@@ -5569,6 +5632,15 @@ async function main() {
     for (const secs of [1, 3]) { const r = await treeRun([Object.assign({ secs: 0.6 }, hush), thump, Object.assign({ secs: 6 }, hush)], { knobs: { cameraDrift: 0, resettleSeconds: secs }, colorSpeed: 0, gain: 1 }); lasts.push(r[2].looseFrames / 60); }
     check('christmas tree: Shake sensitivity 0 is never shaken; Resettle seconds is the calm wait before the snow may settle', never.state.thumps === 0 && never.state.snow === 1 && never.leanMost === 0 && lasts[0] > 0.9 && lasts[0] < 1.2 && lasts[1] > 2.9 && lasts[1] < 3.2 && Math.abs(lasts[1] - lasts[0] - 2) < 0.05,
       JSON.stringify({ never: [never.state.thumps, never.state.snow], lasts }));
+    // The envelope still has a kick and a slower burst just after a real
+    // beat. Muting the mic must suppress both even while the idle tree runs.
+    const [, beat, muted] = await treeRun([
+      { level: 0, secs: 0.6 }, { level: 1, secs: 1 / 60 }, { level: 0, idle: true, secs: 1 / 60 },
+    ], still);
+    check('christmas tree: a beat on the last live frame stops influencing the tree immediately on mute',
+      beat.state.kick > 0 && beat.state.burst > 0 && muted.state.live && muted.state.kick === 0 &&
+      muted.state.look.kick === 0 && muted.state.burst === 0,
+      JSON.stringify([beat, muted].map(r => [r.state.kick, r.state.burst])));
     const [, deaf] = await treeRun([{ level: 0, idle: true, secs: 1 }, { level: 0, idle: true, secs: 0.3, peak: 1 }], still);
     check('christmas tree: with the mic off a peak shakes nothing', deaf.state.phase === 'whole' && deaf.state.thumps === 0 && deaf.state.snow === 1 && deaf.leanMost === 0 && deaf.clumpsMost === 0 && remade(deaf), JSON.stringify({ phase: deaf.state.phase, thumps: deaf.state.thumps, lean: deaf.leanMost }));
 
@@ -5597,6 +5669,15 @@ async function main() {
     check('christmas tree: the lights\' and the baubles\' colours move as the palette moves them, with Colour hue; the star stays gold and the boughs green', hue0.state.colorT === 0 && hue3.state.colorT === 3 && JSON.stringify(hue0.state.palRGB) !== JSON.stringify(hue3.state.palRGB) && JSON.stringify(hue0.state.ballsRGB) !== JSON.stringify(hue3.state.ballsRGB)
       && gold(hue0.starPx) && gold(hue3.starPx) && Math.abs(hue3.green - hue0.green) < 0.1 * hue0.green && remade(hue0) && remade(hue3),
       JSON.stringify({ t: [hue0.state.colorT, hue3.state.colorT], pal: [hue0.state.palRGB, hue3.state.palRGB], star: [hue0.starPx, hue3.starPx], green: [hue0.green, hue3.green] }));
+    // Compare with the sRGB transfer function independently of THREE.Color.
+    const linear = value => {
+      const x = value / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    const matches = (values, palette) => values.length === palette.length * 3 &&
+      palette.flat().every((byte, i) => Math.abs(values[i] - linear(byte)) < 1e-6);
+    check('christmas tree: the five light and seven bauble colours are linear RGB at both hue settings',
+      [hue0, hue3].every(({ state: s }) => matches(s.look.pal, s.palRGB) && matches(s.look.balls, s.ballsRGB)));
 
     // The mic off; nothing live; frame rates.
     const idle = await treeRun([{ level: 0.3, idle: true, secs: 14 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
@@ -6541,6 +6622,7 @@ async function main() {
           const W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight;
           // Is anything drawn in this strip of the canvas? (For a step with watchEdge, the four edges are looked at after every frame.)
           const strip = (x, y, sw, sh) => { const b = new Uint8Array(sw * sh * 4); gl.readPixels(x, y, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let q = 3; q < b.length; q += 4) if (b[q] >= 25) return true; return false; };
+          const samples = [];
           const n = st.ticks ? 2 * st.ticks.length : Math.round(st.secs * fps);
           for (let i = 0; i < n; i++) {
             if (st.ticks) { const tk = st.ticks[i >> 1]; for (let k = 0; k < 32; k++) f[k] = Math.min(255, tk.f[k]); micBands = st.noWide ? null : tk.b; }
@@ -6548,6 +6630,11 @@ async function main() {
             now += 1000 * dt;
             const t0 = performance.now(); currentViz.draw(now, dt); const ms = performance.now() - t0;
             msSum += ms; if (ms > msMost) msMost = ms;
+            if (st.median && (i === n - 3 || i === n - 2)) {
+              const sample = new Uint8Array(W0 * H0 * 4);
+              gl.readPixels(0, 0, W0, H0, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+              samples.push(sample);
+            }
             frames++;
             const live = window.__timbre.scene.state;
             if (st.watchEdge && (strip(0, H0 - 4, W0, 4) || strip(0, 0, W0, 4) || strip(0, 0, 4, H0) || strip(W0 - 4, 0, 4, H0))) edgeFrames++;
@@ -6569,6 +6656,20 @@ async function main() {
           }
           const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
           gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);   // row 0 is the bottom of the canvas
+          // Compare holds using the per-channel median of three actual draws.
+          // Even with a stopped clock and identical camera, a single draw can
+          // vary by a few code values. Also bound the raw spread so a flash
+          // in just one of the three frames cannot pass as a steady picture.
+          let spread = 0;
+          if (st.median) {
+            if (samples.length !== 2) throw new Error('Need three frames for the Summer Tide median');
+            const [a, b] = samples;
+            for (let i = 0; i < px.length; i++) {
+              const lo = Math.min(a[i], b[i], px[i]), hi = Math.max(a[i], b[i], px[i]);
+              spread += (hi - lo) ** 2;
+              px[i] = a[i] + b[i] + px[i] - lo - hi;
+            }
+          }
           const s = window.__timbre.scene, state = s.state, sent = state.sent, day = state.day;
           const mul = (mt, v) => [0, 1, 2, 3].map((r) => mt[r] * v[0] + mt[4 + r] * v[1] + mt[8 + r] * v[2] + mt[12 + r] * v[3]);
           // Where a place in the scene falls on the canvas (x from the left, y from the bottom).
@@ -6621,7 +6722,7 @@ async function main() {
               let drawn = -1; const col = Math.round(sxp); for (let y = h - 1; y >= 0; y--) if (px[(y * w + col) * 4 + 3] >= 25) { drawn = y; break; }
               silhouette.push([+syp.toFixed(1), drawn]); } }
           const rows = []; for (let y = 0; y < h; y += 2) { let sum = 0; for (let x = 0; x < w; x += 2) { const k = (y * w + x) * 4; sum += px[k] + px[k + 1] + px[k + 2] + px[k + 3]; } rows.push(sum); }
-          const diff = { n: 0, max: 0 };
+          const diff = { n: 0, max: 0, spread };
           if (last && last.length === px.length) for (let i = 0; i < px.length; i++) { const d = Math.abs(px[i] - last[i]); if (d) { diff.n++; if (d > diff.max) diff.max = d; } }
           last = px;
           // The sea made again, beside the scene's own: everything sent to be drawn, and every number of the sea.
@@ -6639,9 +6740,10 @@ async function main() {
         Object.assign(perViz[id], knobs0); TimbreScene.testLevel = null;
       }
     }, { id: SEA_ID, steps, fps, knobs, hue, colorSpeed, gain, size });
-    // A picture is as the last one was, but for the stray pixel this GPU allows itself (see the glass prism's block).
-    // (Summer's glow is light, and the afterglow's slow tail on it leaves a few dozen pixels a level off for a while after the last step.)
-    const same = (r) => r.diff.n <= 64 && r.diff.max <= 1;
+    // Keep the 64 one-level channel limit between snapshots. Within each
+    // three-frame hold, allow at most that much squared variation per draw.
+    const HOLD = 64;
+    const same = (r) => r.diff.n <= HOLD && r.diff.max <= 1;
     // The sea made again from the arithmetic is the scene's own, to the last digit.
     const remade = (r) => r.model.ok && r.model.gapSent === 0 && r.model.gapState === 0;
     const still = { knobs: { cameraDrift: 0 }, colorSpeed: 0, gain: 1 };
@@ -6776,10 +6878,22 @@ async function main() {
     const idle = await seaRun([{ level: 0.3, idle: true, secs: 8 }, { level: 0.3, idle: true, secs: 0.3, peak: 1 }], still);
     check('summer: with the mic off and Idle animation on the sea swells gently, the bands of depth rising in turn; nothing raises the wave', idle[0].stepsTaken === 480 && idle[0].state.sea > 0.25 && Math.max(...idle[0].state.rows) > 0.1 && idle[1].state.thumps === 0 && idle.every(remade),
       JSON.stringify({ steps: idle[0].stepsTaken, sea: idle[0].state.sea, rows: round3(idle[0].state.rows) }));
-    const off = await seaRun([...talking(1.2), { level: 0, off: true, secs: 2 }, { level: 0, off: true, secs: 0.5 }, { level: 0, off: true, secs: 0.3, peak: 1 }, Object.assign({ secs: 1 }, hush)], Object.assign({}, still, { knobs: { cameraDrift: 100 } })), offAt = (k) => off[off.length - 4 + k];
-    check('summer: with the mic and Idle animation off, nothing moves (not even the camera\'s drift): once the afterglow of the last moment has faded the picture does not change (but for a few dozen pixels a level off as its slow tail on the sun\'s glow fades); it goes on when the mic is back',
-      offAt(0).state.live === false && offAt(1).stepsTaken === 0 && offAt(2).stepsTaken === 0 && same(offAt(1)) && same(offAt(2)) && offAt(2).state.thumps === 0 && offAt(3).stepsTaken === 60 && off.every(remade),
-      JSON.stringify({ live: off.map((r) => r.state.live), steps: off.map((r) => r.stepsTaken), diff: off.slice(-4).map((r) => r.diff), thumps: offAt(2).state.thumps, model: off.map((r) => r.model) }));
+    const off = await seaRun([...talking(1.2),
+      { level: 0, off: true, secs: 2, median: true },
+      { level: 0, off: true, secs: 0.5, median: true },
+      { level: 0, off: true, secs: 0.3, peak: 1, median: true },
+      { level: 0, secs: 1, median: true },
+    ], { ...still, knobs: { cameraDrift: 100 } });
+    const [lastLive, mutedStart, held, peakOff, resumed] = off.slice(-5);
+    const pose = r => [r.state.clock, r.state.time, r.state.orbit, ...r.kitCam, ...r.view, ...r.proj];
+    const beforeMute = pose(lastLive);
+    const frozen = r => !r.state.live && r.stepsTaken === 0 && r.state.thumps === 0 &&
+      r.diff.spread <= 3 * HOLD && pose(r).every((v, i) => Number.isFinite(v) && v === beforeMute[i]);
+    check('summer: with the mic and Idle animation off, the clock and camera stop and the picture holds after the glow fades, even on a peak',
+      [mutedStart, held, peakOff].every(frozen) && same(held) && same(peakOff) && off.every(remade),
+      JSON.stringify(off.slice(-5).map(r => ({ clock: r.state.clock, orbit: r.state.orbit, steps: r.stepsTaken, diff: r.diff, model: r.model }))));
+    check('summer: the same comparison detects motion when the microphone comes back',
+      resumed.state.live && resumed.stepsTaken === 60 && !same(resumed) && resumed.diff.n > 1000, JSON.stringify(resumed.diff));
     const offWait = await seaRun([Object.assign({ secs: 0.5 }, hush), thump, Object.assign({ secs: 0.5 }, hush), { level: 0, off: true, secs: 5 }, Object.assign({ secs: 0.3 }, hush)], still), backOn = offWait[offWait.length - 1];
     check('summer: with the mic and Idle animation off the calm wait waits too: five seconds off a moment after a thump (Settle seconds 3), and back on the sea has not been told to settle and the wave goes on from where it stopped',
       backOn.state.returns === 0 && !backOn.state.settleWanted && backOn.state.waveOn && Math.abs(backOn.state.waveT - (0.05 + 0.5 + 0.3)) < 0.05 && offWait[3].stepsTaken === 0 && offWait.every(remade),
@@ -10230,7 +10344,7 @@ async function main() {
       } finally { gl.createTexture = create; gl.deleteTexture = del; }
       return out;
     }, T.VIZ_SCENES);
-    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 2, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5, 'easter-eggs': 7, 'dia-de-muertos-calavera': 5 };
+    const TEXTURES = { 'thanksgiving-harvest': 9, 'winter-aurora': 8, 'pride-ribbon': 5, 'bi-pride-ribbon': 5, 'ace-pride-ribbon': 5, 'trans-pride-ribbon': 5, 'july-fourth-stripes': 7, 'sunburst-3d': 5, 'mountains-3d': 5, 'phosphor': 4, 'chladni': 4, 'glass-prism': 4, 'metaball': 3, 'ink': 3, 'shards': 3, 'jelly': 3, 'school-of-fish': 2, 'boids': 2, 'rose': 2, 'christmas-tree': 6, 'halloween-jack': 9, 'spring-blossoms': 7, 'summer-tide': 3, 'autumn-leaves': 7, 'new-year-fireworks': 5, 'lunar-new-year-lanterns': 5, 'valentines-hearts': 5, 'st-patricks-shamrocks': 5, 'easter-eggs': 7, 'dia-de-muertos-calavera': 5 };
     check('a scene deletes every GL texture it made, whichever scene ran before it',
       Object.keys(texturesLeft).length === T.VIZ_SCENES.length ** 2 && Object.entries(texturesLeft).every(([pair, [made, left]]) => made >= TEXTURES[pair.split(' then ')[1]] && left === 0), JSON.stringify(texturesLeft));
 

@@ -10,6 +10,27 @@ traceability.
 
 ## [Unreleased]
 
+Sprint 18 changes tests and documentation. No page refresh or action update
+is needed for this sprint alone.
+
+### Added
+
+- [Setup and effect checks](docs/ACCEPTANCE.md) cover two clean installations,
+  all 52 effects on three page sizes and the remaining operator review.
+- Run `npm run verify:tree` to check 65 deliberate changes
+  to the [Christmas Tree scene and shaders](docs/superpowers/plans/2026-11-23-christmas-tree-scene.md#scene-and-shader-mutations).
+
+### Changed
+
+- The regular render suite checks the tree’s boughs, snow, tilt, lights,
+  palette and response to muting the microphone. It now requires at least
+  six live textures and zero left after exit.
+- Summer Tide’s stillness check now compares three consecutive frames at
+  each step. It checks for brief flashes and verifies that the clock and
+  camera stop and motion returns. See [the test record](docs/ACCEPTANCE.md#summer-tide-stillness).
+- The [remediation plan](docs/REMEDIATION-PLAN.md#implementation-status)
+  separates the original audit from the changes and deployment steps.
+
 ## [1.0.498] — 2026-12-31
 
 Sprint 17 changes `control`. Refresh the dock. Keep the existing overlay

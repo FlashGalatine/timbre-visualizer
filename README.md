@@ -37,19 +37,23 @@ control.html ── DoAction "Timbre Push" {config} ──► Streamer.bot (C# c
 
 First, get the code — either `git clone https://github.com/FlashGalatine/timbre-visualizer.git`
 or click **<> Code → Download ZIP** on the repo page and extract it. You need Node.js 20
-or later. Then, inside the folder:
+or later. Inside the folder, run `npm install` (or `npm ci` for a clean install from
+the lockfile).
 
+The mock uses Streamer.bot's default ports. If both are free and no live pages use
+them, run `npm start` and open `http://127.0.0.1:7474/`. Otherwise choose two unused
+ports for the mock. For example, in a new PowerShell window, run
+
+```powershell
+$env:SB_HTTP_PORT = '17418'
+$env:SB_WS_PORT = '18418'
+npm start
 ```
-npm install
-npm start          # mock Streamer.bot on :7474 (HTTP) + :8080 (WS)
-```
 
-Open `http://127.0.0.1:7474/` and launch the control panel + an overlay from the index.
-The overlay will ask for mic permission in a normal browser.
-
-The mock uses Streamer.bot's own default ports, so it cannot start while Streamer.bot is
-running on them. Close Streamer.bot first, or give the mock other ports with the
-`SB_HTTP_PORT` and `SB_WS_PORT` environment variables.
+In this example, open `http://127.0.0.1:17418/`. Launch the dock and an overlay from
+the index so both use the selected WebSocket port. Grant microphone access in your
+browser. Pick Waveform in the dock and speak to see the line move. When finished,
+close the pages, stop the mock with Ctrl+C and close that PowerShell window.
 
 ## Quick start (real Streamer.bot)
 
@@ -58,7 +62,11 @@ running on them. Close Streamer.bot first, or give the mock other ports with the
 > the microphone settings. [Compare each installation](docs/INSTALLATION-CHECK.md)
 > to check the embedded `Timbre Push` separately from the served pages.
 
-See **[docs/SETUP.md](docs/SETUP.md)**. Summary: map four HTTP-server folders
+Follow **[docs/SETUP.md](docs/SETUP.md)**. The example URLs below assume one bot on
+the default ports. If two bots share a port, add [`sbinstance`](docs/SETUP.md#choosing-the-right-bot)
+to every dock and source, including sources that follow the dock.
+
+Map four HTTP-server folders
 (`timbre-overlay`, `timbre-shared`, `timbre-control`, `timbre-spike`), create one action
 named exactly **`Timbre Push`** with the C# in [actions/timbre-push.cs](actions/timbre-push.cs),
 put that action in a blocking action queue (the setup guide says why),
@@ -87,6 +95,9 @@ lanterns your voice lights while a paper dragon chases its pearl through them, a
 
 ## Verification
 
+See [the clean setup and effect checklist](docs/ACCEPTANCE.md) for the off-air results
+and [OBS capacity measurements](docs/OBS-CAPACITY.md) for the limits of that test setup.
+
 ```
 npm run verify           # under Node, no browser: the settings tables, config handling, the effects' arithmetic, the transport and the dock's logic, against a mock of Streamer.bot
 npm run verify:render    # in the Edge or Chrome on the machine, with a fake microphone: what the pages draw, and the dock operated by mouse and keyboard
@@ -96,6 +107,10 @@ npm run verify:cs        # Windows only: compiles the C# action and runs its acc
 `npm install` brings `playwright-core`, which `verify:render` drives. It uses the Edge or Chrome
 already on the machine and downloads no browser. `verify:cs` needs `csc.exe` from the .NET
 Framework and is not part of `npm run verify`.
+
+For the optional [Christmas Tree regression check](docs/superpowers/plans/2026-11-23-christmas-tree-scene.md#scene-and-shader-mutations),
+run `npm run verify:tree`. This runs the tree tests once unchanged
+and then with each of 65 deliberate changes. It leaves the checkout untouched.
 
 `verify` and `verify:render` run against `mock-sb-server.mjs`, not against Streamer.bot.
 Each starts its own mock on side ports (7476 and 8090), and stops with a message if

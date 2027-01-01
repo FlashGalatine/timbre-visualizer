@@ -17,6 +17,7 @@
     "start": "node mock-sb-server.mjs",
     "verify": "node verify.mjs",
     "verify:render": "node verify-render.mjs",
+    "verify:tree": "node verify-render.mjs --mutate-tree",
     "verify:cs": "node verify-cs.mjs"
   },
   "dependencies": {
