@@ -55,7 +55,8 @@ running on them. Close Streamer.bot first, or give the mock other ports with the
 
 > [Review the known issues and off-air checks](docs/REMEDIATION-PLAN.md) before switching
 > between bots. A source address can pin the look, but the connected bot still supplies
-> the microphone settings. Check the installed `Timbre Push` separately from the pages.
+> the microphone settings. [Compare each installation](docs/INSTALLATION-CHECK.md)
+> to check the embedded `Timbre Push` separately from the served pages.
 
 See **[docs/SETUP.md](docs/SETUP.md)**. Summary: map four HTTP-server folders
 (`timbre-overlay`, `timbre-shared`, `timbre-control`, `timbre-spike`), create one action

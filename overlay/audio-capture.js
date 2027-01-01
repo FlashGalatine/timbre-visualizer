@@ -280,6 +280,7 @@
   let wantLabel = '';
   let wantProcessing = true;      // config.micProcessing: the browser's processing, on until a config says off
   let running = false;
+  let usingFallback = false;
   // One microphone request at a time (TIM-14). Every acquire() takes the next number, and so
   // does stop(); a request whose number is no longer `gen` was overtaken while it waited (by a
   // later start(), setDevice(), retry or stop()). An overtaken request owns nothing: it stops
@@ -295,6 +296,7 @@
   }
 
   function teardownStream() {
+    usingFallback = false;
     if (sampleTimer) { clearInterval(sampleTimer); sampleTimer = null; }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
@@ -317,25 +319,37 @@
     if (HAS_SLICES) slices = null;
   }
 
-  // Build getUserMedia constraints for the configured device. `ideal` (not
-  // `exact`) so a stale/foreign deviceId still falls back to the default mic
-  // instead of throwing OverconstrainedError. Returns the device part only (null for
-  // the default microphone): acquire() makes the shape to ask with.
+  // Chromium can choose the system default for an ideal ID even when the
+  // requested input is present. Require a match we can see. Keep the soft
+  // preference when the list is unavailable or the saved device is absent.
   async function buildConstraints() {
     if (!wantDeviceId && !wantLabel) return null;
-    let deviceId = wantDeviceId;
     // deviceIds are origin/profile-scoped and churn; if we also know the
     // human label, re-match it against the current device list.
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
       const inputs = devices.filter((d) => d.kind === 'audioinput');
-      const byId = inputs.find((d) => d.deviceId === wantDeviceId);
-      if (!byId && wantLabel) {
-        const byLabel = inputs.find((d) => d.label && d.label === wantLabel);
-        if (byLabel) deviceId = byLabel.deviceId;
-      }
+      const match = inputs.find(d => d.deviceId && d.deviceId === wantDeviceId)
+        || inputs.find(d => d.label && d.label === wantLabel && d.deviceId);
+      if (match) return { deviceId: { exact: match.deviceId } };
     } catch { /* enumerateDevices unavailable — just try what we have */ }
-    return deviceId ? { deviceId: { ideal: deviceId } } : null;
+    return wantDeviceId ? { deviceId: { ideal: wantDeviceId } } : null;
+  }
+
+  // A returning USB microphone does not end the default track. Recheck only
+  // during fallback and let an intervening selection or stop win the race.
+  async function recheckFallback() {
+    if (!running || !usingFallback) return;
+    const session = gen;
+    const device = await buildConstraints();
+    if (session !== gen || !usingFallback || !device?.deviceId?.exact) return;
+    const track = stream.getTracks()[0];
+    if (track?.getSettings?.().deviceId === device.deviceId.exact) usingFallback = false;
+    else acquire(device);
+  }
+
+  if (typeof navigator !== 'undefined') {
+    navigator.mediaDevices?.addEventListener?.('devicechange', recheckFallback);
   }
 
   // The two shapes for one device. plainShape is what the capture has always asked with
@@ -344,14 +358,14 @@
   const plainShape = (device) => ({ audio: device || true });
   const rawShape = (device) => ({ audio: Object.assign({}, device, RAW) });
 
-  async function acquire() {
+  async function acquire(matchedDevice) {
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     if (!running) return;
     const my = ++gen;
     teardownStream();
     emit('acquiring');
     try {
-      const device = await buildConstraints();
+      const device = matchedDevice || await buildConstraints();
       if (my !== gen) return;     // overtaken before the microphone was asked for
       // With the processing on (the default) this is one request, with the shape it has
       // always had. A change of the setting is a new acquire(), so `raw` holds for this one.
@@ -375,6 +389,7 @@
         return;
       }
       stream = got;
+      usingFallback = !!(wantDeviceId || wantLabel) && !device?.deviceId?.exact;
       audioCtx = new AudioContext();
       // Autoplay policy can start the context 'suspended' when there was no user
       // gesture (OBS Browser Sources never have one). Resume explicitly, and keep
@@ -449,6 +464,9 @@
         micActive = true;
       }, SAMPLE_MS);
       emit('listening');
+      // The first grant can reveal labels without firing devicechange.
+      // Reuse an exact match so this can only reopen capture once.
+      if (usingFallback) recheckFallback();
       // For a microphone asked for raw: which of the two shapes opened it, and what the device
       // says it is doing. (With the processing on nothing is said, as before the setting.)
       if (raw) {
