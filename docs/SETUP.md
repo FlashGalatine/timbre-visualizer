@@ -176,13 +176,32 @@ The parameters, all optional:
 - The button includes the instance name and any configured `sbport`. The
   preview also inherits `sbdebug=1`. These parameters do not pin a look.
 
-**Several at once are heavy.** Tried in OBS, several pinned sources ran together but the
-frame time suffered. Each source opens its own microphone capture and loads every effect,
-and each WebGL visualizer has its own GL context, so several at once cost more GPU than
-one. How many a machine can carry, and with which visualizers, has not been measured: add
-them one at a time and watch OBS's frame rate before building a scene around them.
+**Measure the scene off air.** Start empty and add one source at a time. In
+OBS Stats, check render time and missed frames. Watch each effect too. A
+source can slow down while OBS still meets its output rate. Check with the
+preview open and closed. Each loaded page has its own microphone session.
+Hiding a source can keep it loaded. Enable **Shutdown source when not visible**
+to release it and allow time for the next load. See the
+[capacity results and repeatable test](OBS-CAPACITY.md) for one machine.
 
-**Not known yet:** a very long address (a lot of Matrix text, especially non-Latin text) has not been tried with Streamer.bot's server or OBS's URL box; the dock's note says when an address is long.
+### Long Matrix messages
+
+If the dock warns that the address is long, shorten the text or keep it in
+Streamer.bot. A long address can be cut off in the OBS URL field or rejected
+by the server (HTTP 414). Encoding can expand one character into nine or
+more characters in the address. The warning at over 8,000 characters is
+an early warning. It does not define the server limit.
+
+1. Select Matrix in the dock, choose **Messages (one per line)**, enter the
+   message and click **Apply text**. Wait for the save to finish.
+2. Pin the effect and mode but leave `matrix.messages` out of the address.
+   For example, on a single bot with the default ports, use
+   `http://127.0.0.1:7474/timbre-overlay/mic-visualizers-1440x1080.html?visualizer=matrix&matrix.mode=messages`.
+   Keep `sbport` and [`sbinstance`](#choosing-the-right-bot) where required.
+3. Reload the source. Check the picture, then change the dock's effect. The
+   pinned source stays on Matrix and takes any later message edits from
+   that bot. To keep different text in each pin, use shorter messages and
+   verify each complete address after saving and restarting OBS.
 
 ## 5. Drive it
 

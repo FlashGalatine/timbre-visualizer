@@ -218,7 +218,7 @@
     const i = info || {};
     let s = copied ? 'Copied.' : 'Select the address and copy it.';
     if (!i.ready) s += ' The saved settings have not arrived yet, so this is the look shown here now.';
-    if (i.length > 8000) s += ' This address is long; check that the source loads it.';
+    if (i.length > 8000) s += ' This address is long. Streamer.bot may reject it or OBS may cut it short. Shorten the text or let the source follow the dock.';
     return s;
   }
 
