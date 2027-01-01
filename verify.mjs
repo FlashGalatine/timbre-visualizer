@@ -18151,6 +18151,24 @@ function fakeWorld() {
   };
   const pushed = (m) => (m && m.args && typeof m.args.config === 'string' ? JSON.parse(m.args.config).v : (m && m.args && m.args.reason) || '?');
 
+  // Streamer.bot 1.0.7 changes literal dates during JSON broadcasting.
+  // Prefer the exact snapshot when present and fail closed on a bad one.
+  {
+    const { w, t } = start();
+    const socket = w.sockets[0];
+    socket.open();
+    socket.ack();
+    const config = { perViz: { matrix: { messages: '2027-01-01T00:00:00.000Z' } } };
+    socket.custom({ type: 'timbre:config', config: { perViz: { matrix: { messages: '2027-01-01T00:00:00Z' } } }, configJson: J(config) });
+    socket.custom({ type: 'timbre:config', configJson: '{"gain":127}' });
+    const snapshots = () => t.of('svc:message').map(m => m.config);
+    ok(J(snapshots()) === J([config, { gain: 127 }]), 'the page gets exact Matrix text and can read a text-only snapshot');
+    for (const invalid of ['{', 'null', '[]', '0', 123, ' '.repeat(65535) + '{}']) {
+      socket.custom({ type: 'timbre:config', configJson: invalid, config: { gain: 5 } });
+    }
+    ok(snapshots().length === 2, 'bad or oversized exact data never authorizes the alternate snapshot');
+  }
+
   // A raw socket is not a subscription. Exercise the real transport and its retry clock.
   {
     const { w, t, push } = start({ search: '?sbinstance=Studio%20A' });
@@ -20002,8 +20020,8 @@ console.log('\n[4] transport seam vs mock');
       const sent = b.frames.length === 1 && a.frames.length === 2 && b.frames[0] === a.frames.find((f) => f === b.frames[0]) ? b.frames[0] : null;
       const data = sent === null ? null : sent.slice(sent.indexOf(',"data":') + 8, -1);   // the text the action handed to the broadcast
       let good = !!reply && reply.status === 'ok' && data !== null;
-      if (c.expect === 'accept') good = good && data === table.wire(kept) && after.cachedConfig === kept && run.did === 'push' && JSON.stringify(event.data) === JSON.stringify({ type: 'timbre:config', config: JSON.parse(kept) });
-      else if (c.expect === 'replay') good = good && c.where === 'cache' && data === table.wire(kept) && after.cachedConfig === c.text && run.did === 'sync';
+      if (c.expect === 'accept') good = good && data === table.wire(kept, c.wire) && after.cachedConfig === kept && run.did === 'push' && JSON.stringify(c.wire ? parsed(event.data.configJson) : event.data.config) === JSON.stringify(JSON.parse(kept));
+      else if (c.expect === 'replay') good = good && c.where === 'cache' && data === table.wire(kept, c.wire) && after.cachedConfig === c.text && run.did === 'sync';
       else if (c.expect === 'bad-cache') good = good && c.where === 'cache' && data === table.errorWire('bad-cache') && after.cachedConfig === c.text && run.did === 'refused' && run.code === 'bad-cache';
       else good = good && c.where === 'push' && typeof table.errors[c.expect] === 'string' && data === table.errorWire(c.expect) && after.cachedConfig === base && run.did === 'refused' && run.code === c.expect;
       ran++;

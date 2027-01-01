@@ -291,6 +291,15 @@
         let d = m.data;
         if (typeof d === 'string') { try { d = JSON.parse(d); } catch { /* leave as string */ } }
         if (!d || typeof d !== 'object' || !d.type) { log('General.Custom with no data.type — ignored'); return; }
+        // A literal timestamp may have been rewritten in the object by the
+        // bot. The exact JSON also carries snapshots beyond its depth limit.
+        if (d.type === 'timbre:config' && Object.prototype.hasOwnProperty.call(d, 'configJson')) {
+          if (typeof d.configJson !== 'string' || d.configJson.length > 65536) return;
+          let config;
+          try { config = JSON.parse(d.configJson); } catch { return; }
+          if (!config || typeof config !== 'object' || Array.isArray(config)) return;
+          d = { type: 'timbre:config', config };
+        }
         log('General.Custom →', d.type);
         // The release comes before the page hears of the broadcast: a send that a
         // listener makes in answer to it is a new run, which this broadcast does not end.
