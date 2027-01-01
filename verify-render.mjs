@@ -3985,8 +3985,11 @@ async function main() {
       }
     }, { id: JELLY, steps, fps, knobs, hue, colorSpeed, gain });
     const gap = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
-    // A picture is as the last one was, but for the stray pixel this GPU allows itself (see the glass prism's block).
-    const same = (r) => r.diff.n <= 8 && r.diff.max <= 1;
+    // Jelly only. On D3D11 the same stationary scene varied by 9–13 individual RGBA
+    // values, each by one level, with or without dithering. Allow up to 32 of the
+    // 4,313,088 values in this frame (<8 ppm), never a two-level change. Keep the
+    // exact camera, clock, lattice and buffer checks below and test actual motion.
+    const same = (r) => r.diff.n <= 32 && r.diff.max <= 1;
     // And a picture that has moved differs from the last step's in more of its numbers than this.
     const MOVES = 1000;
     const remade = (r) => r.model.ok && r.model.gapU < 1e-12 && r.model.gapSq < 1e-12 && r.model.gapBands < 1e-12 && r.model.gapPos < 1e-6 && r.model.gapNorm < 1e-5 && r.model.gapReach < 1e-6 && r.model.gapBub < 1e-6 && r.model.gapLit < 1e-6 && r.stale === 0;
@@ -4149,9 +4152,10 @@ async function main() {
       && Math.max(...idle2.state.bands) < 0.47 && idle2.diff.n > MOVES && idle2.state.phase === 'whole' && remade(idle1) && remade(idle2),
       JSON.stringify({ most: [idle1.state.most, idle2.state.most], corners: [idle1.corners, idle2.corners], bands: idle2.state.bands }));
     const [off1, off2] = await jellyRun([{ level: null, off: true, secs: 3 }, { level: null, off: true, secs: 1 }], still);
+    check('jelly: the stillness test detects the idle animation as movement', !same(idle2), JSON.stringify(idle2.diff));
     check('jelly: with the mic and Idle animation off the cube is at rest and the picture holds still', off2.state.live === false && off2.state.clock === 0 && off2.latticeMost === 0 && off2.state.most === 0 && off2.state.shift === 0 && same(off2) && Math.abs(off2.jelly - jeHush.jelly) < 0.01 * jeHush.jelly
-      && off2.state.shaped === off1.state.shaped && off2.state.uploads.join() === off1.state.uploads.join(),
-      JSON.stringify({ differs: off2.diff, clock: off2.state.clock, jelly: off2.jelly, shaped: [off1.state.shaped, off2.state.shaped] }));
+      && gap(off2.kitCam, off1.kitCam) === 0 && off2.state.shaped === off1.state.shaped && off2.state.uploads.join() === off1.state.uploads.join(),
+      JSON.stringify({ differs: off2.diff, canvas: off2.canvas, camera: [off1.kitCam, off2.kitCam], clock: off2.state.clock, jelly: off2.jelly, lattice: off2.latticeMost, shaped: [off1.state.shaped, off2.state.shaped], uploads: [off1.state.uploads, off2.state.uploads] }));
     const [, live1, muted1, muted2, muted3] = await jellyRun([{ level: 0.05, all: 0.8, secs: 0.5 }, { level: 0.9, all: 0.8, secs: 1 }, { level: null, off: true, secs: 0.3 }, { level: null, off: true, secs: 14 }, { level: null, off: true, secs: 1 }], still);
     check('jelly: muted in the middle of a wobble, the cube rings on, comes to rest, and then nothing moves', live1.state.most > 0.1 && live1.state.beats >= 1 && muted1.state.live === false && muted1.state.clock === live1.state.clock && muted1.latticeMost > 0.01 && muted1.diff.n > MOVES && muted2.latticeMost === 0 && muted2.state.most === 0
       && muted2.state.sq[0] === 0 && muted2.state.sq[1] === 0 && muted2.state.flame === 0 && muted2.state.kick === 0 && muted2.state.lift === 0 && muted2.state.bands.every((b) => b === 0) && same(muted3) && muted3.state.shaped === muted2.state.shaped && remade(muted2),

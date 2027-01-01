@@ -10,6 +10,17 @@ traceability.
 
 ## [Unreleased]
 
+## [1.0.488] — 2026-12-31
+
+Sprint 12 updates the test tools. Run `npm ci` to refresh an existing test checkout.
+OBS sources and the Streamer.bot action need no changes.
+
+### Fixed
+
+- The mock server and tests now require `ws` 8.23.4 or later in the 8.x line.
+- Jelly's stillness check now distinguishes sparse one-level differences in rendered
+  frames from animation. The test also checks the camera and rejects a moving control.
+
 ## [1.0.484] — 2026-12-08
 
 St Patrick's Day, Easter Eggs and Día de Muertos are rebuilt as floating 3D scenes. Copy `overlay`
@@ -1614,7 +1625,8 @@ StreamService / ControlPanel toolkit. (`ee5c34a`)
 
 Verified offline: `verify` 28/28, `verify:render` 14/14.
 
-[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...main
+[Unreleased]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.488...main
+[1.0.488]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.484...v1.0.488
 [1.0.484]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.424...v1.0.484
 [1.0.424]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.406...v1.0.424
 [1.0.406]: https://github.com/FlashGalatine/timbre-visualizer/compare/v1.0.372...v1.0.406
