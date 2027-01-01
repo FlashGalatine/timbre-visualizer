@@ -22,6 +22,8 @@ before refreshing any pages. Follow the [update order](docs/SETUP.md#updating).
 - A named OBS source retries a lost first reply. Refreshed pages avoid
   stale transport scripts and wait for a verified match before capture.
   Preview and copied addresses use the effective local WebSocket port.
+  A new preview waits for verification. A known identity mismatch blocks
+  copying an address until the original bot returns.
 - Streamer.bot can replay literal timestamps in Matrix messages and valid
   settings that exceed its broadcast parser's depth or number limits.
 - A missing effect no longer erases the working canvas on resize. Failed

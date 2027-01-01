@@ -708,6 +708,18 @@
     link.problem = evt.detail?.problem;
     const known = !!window.sbTargetName?.();
     link.connected = !!evt.detail?.connected && known;
+    // A copied URL can carry the name but has no record of the ID this
+    // dock saw. Withhold it after a mismatch until the original bot returns.
+    const copy = $('btnCopySource');
+    if (link.problem === 'identity-mismatch') {
+      copy.disabled = true;
+      $('txtSourceAddress').value = '';
+      $('sourceCopyNote').textContent = 'Wait for the original Streamer.bot instance before copying a source address.';
+    } else if (link.connected && copy.disabled) {
+      copy.disabled = false;
+      $('sourceCopyNote').textContent = '';
+    }
+    if (link.connected && previewOpen && $('previewFrame').src === 'about:blank') loadPreview();
     // With no explicit target, allow editing only once the first identity
     // is known. Thereafter offline edits always belong to that bot.
     for (const section of document.querySelectorAll('section, details')) section.inert = !known;
@@ -755,10 +767,15 @@
   document.querySelector('details').addEventListener('toggle', function () {
     if (this.open === previewOpen) return;
     previewOpen = this.open;
-    const f = $('previewFrame');
-    const search = targetSearch();
-    f.src = previewOpen && search ? f.dataset.src + previewQuery(search) : 'about:blank';
+    loadPreview();
   });
+  function loadPreview() {
+    // A new frame must wait for the dock's identity check. Leave an
+    // already loaded frame alone on disconnect so it keeps its own ID.
+    const f = $('previewFrame');
+    const search = previewOpen && link.connected && targetSearch();
+    f.src = search ? f.dataset.src + previewQuery(search) : 'about:blank';
+  }
 
   // Copy source address: the address of a Browser Source that keeps the look shown now.
   $('btnCopySource').addEventListener('click', async () => {

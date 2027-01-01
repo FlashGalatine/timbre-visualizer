@@ -8,7 +8,7 @@ export async function verifyHandoff(context, controlUrl, overlayUrl, check) {
   const pin = '&sbinstance=' + encodeURIComponent(A);
   const first = { activeViz: 'matrix', gain: 140, bars: 12, micProcessing: false };
   const foreign = { activeViz: 'waveform', gain: 42, bars: 19, micProcessing: true };
-  let name = A, mode = 'silent', saved = first;
+  let name = A, mode = 'silent', saved = first, identity = 'same';
   const wait = async (fn, ms = 8000) => {
     const end = Date.now() + ms;
     do { if (await fn()) return true; await sleep(40); } while (Date.now() < end);
@@ -39,13 +39,13 @@ export async function verifyHandoff(context, controlUrl, overlayUrl, check) {
       };
     });
     await page.routeWebSocket('**', peer => {
-      const owner = name;
+      const owner = name, token = identity;
       hellos.push(owner);
       peers.add(peer);
       peer.onClose(() => peers.delete(peer));
       peer.onMessage(raw => {
         const message = JSON.parse(raw);
-        calls.push({ owner, message });
+        calls.push({ owner, token, message });
         const { request, id, args } = message;
         if (request === 'Subscribe') {
           if (mode !== 'no-ack') peer.send(JSON.stringify({ id, status: mode === 'refuse' ? 'error' : 'ok' }));
@@ -60,7 +60,7 @@ export async function verifyHandoff(context, controlUrl, overlayUrl, check) {
         else if (mode === 'empty') emit(peer, { type: 'timbre:empty' });
         else if (mode === 'damaged') emit(peer, { type: 'timbre:error', code: 'bad-cache' });
       });
-      peer.send(JSON.stringify({ request: 'Hello', info: { name: owner, instanceId: 'same' } }));
+      peer.send(JSON.stringify({ request: 'Hello', info: { name: owner, instanceId: token } }));
       if (owner === B) emit(peer, { type: 'timbre:config', config: foreign });
     });
     await setup?.(page);
@@ -305,6 +305,37 @@ export async function verifyHandoff(context, controlUrl, overlayUrl, check) {
     const prior = pushes().length;
     await editGain(damaged, 154);
     check('an explicit edit after the damaged-cache warning can recover', warned && await wait(() => pushes().length === prior + 1 && saved.gain === 154));
+
+    // An installation can be replaced without changing its name. New pages
+    // have no previous ID to compare with the replacement's Hello.
+    await damaged.close();
+    peers.clear();
+    mode = 'ready';
+    saved = first;
+    const ownerDock = await open(controlUrl + pin, true);
+    const bound = await wait(() => connected(ownerDock));
+    await ownerDock.click('#btnCopySource');
+    const priorAddress = await ownerDock.inputValue('#txtSourceAddress');
+    identity = 'replacement';
+    await switchTo(A, 'ready');
+    await wait(async () => /offline/.test(await line(ownerDock)));
+    await ownerDock.clock.fastForward(3000);
+    const mismatch = await wait(async () => /wrong.*instance/i.test(await line(ownerDock)), 2000);
+    await ownerDock.click('details summary');
+    await ownerDock.evaluate(() => document.querySelector('#btnCopySource').click());
+    const child = () => ownerDock.frames().find(f => f.url().includes('/timbre-overlay/'));
+    await wait(() => calls.some(c => c.token === 'replacement' && c.message.request === 'DoAction'), 3000);
+    const wrongCalls = calls.filter(c => c.token === 'replacement').length;
+    const newAddress = await ownerDock.inputValue('#txtSourceAddress');
+    check('a known wrong ID under the same name cannot start a fresh preview or issue a new address',
+      bound && priorAddress && mismatch && !wrongCalls && !child() && !newAddress, JSON.stringify({ wrongCalls, child: !!child(), mismatch, issued: !!newAddress }));
+    identity = 'same';
+    await switchTo(A, 'ready');
+    await ownerDock.clock.fastForward(6000);
+    const resumedPreview = await wait(async () => child() && await child().evaluate(() => window.__timbre?.micActive), 5500);
+    await ownerDock.evaluate(() => document.querySelector('#btnCopySource').click());
+    check('the pending preview and Copy resume when the original ID is verified again',
+      resumedPreview && await connected(ownerDock) && await ownerDock.inputValue('#txtSourceAddress') === priorAddress);
     check('no page exceptions in the handoff checks', !errors.length, errors.join(' | '));
   } finally {
     await Promise.all(pages.filter(p => !p.isClosed()).map(p => p.close()));

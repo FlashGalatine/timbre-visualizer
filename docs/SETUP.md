@@ -42,7 +42,11 @@ give them distinct names.
 On a dedicated address you can omit the name. A page remembers the first
 valid Hello name and ID until reload. An unnamed dock enables edits only
 after the subscription succeeds. Both the preview and **Copy source address**
-carry the verified or explicitly requested name.
+carry the verified or explicitly requested name. Opening a new preview
+while disconnected waits for the dock to verify the connection. After an
+identity mismatch the dock clears the address field and disables Copy until
+the original instance returns. A previously copied address carries only the
+name. Check the active profile before using it.
 
 If the profile changes, open pages keep their existing picture, microphone
 and pending edits. Before switching, wait for the dock to confirm the last
