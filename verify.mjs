@@ -18520,7 +18520,8 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
     see("startOverlay()");   // as the page's own bootstrap does
     const send = (config) => { for (const fn of listeners['svc:message'] || []) fn({ detail: { type: 'timbre:config', config } }); };
     const shown = () => ({ H: see('H'), h2d: canvas2d.height, stack: stack.style.height, label: label.style.display, status: els.vizStatus.style.display, chevrons: tracks.map((t) => t.style.display).join(), ticks: els.vizTicks.style.display, noBorder: box.classList.on.has('no-border') });
-    return { see, send, log, shown, pen, canvas2d, BOX };
+    const empty = () => { for (const fn of listeners['svc:message'] || []) fn({ detail: { type: 'timbre:empty' } }); };
+    return { see, send, empty, log, shown, pen, canvas2d, BOX };
   };
   const has = (c, name) => c.see(`typeof ${name} !== 'undefined'`);
   const cfgWith = (over) => Object.assign(T.defaultConfig(), over);
@@ -18581,6 +18582,32 @@ console.log('\n[29] overlay core: one canvas height, equal configs, a config tha
     const c = loadCore({ search: '?visualizer=matrix' });
     c.send(T.defaultConfig());
     ok(c.see('currentVizName') === 'matrix' && c.log.devices === 1, 'a pinned bootstrap never consumes the first capture configuration');
+  }
+
+  {
+    const page = loadCore();
+    page.send(cfgWith({ activeViz: 'matrix' }));
+    const history = page.log.sets2d, current = page.see('currentViz');
+    page.send(cfgWith({ activeViz: 'rose', showBorder: false }));
+    ok(page.see('currentViz') === current && page.see('currentVizName') === 'matrix' &&
+      page.log.sets2d === history && !page.log.resizes,
+      'a missing factory cannot resize or erase the working effect before falling back');
+  }
+  {
+    const page = loadCore({ search: '?visualizer=rose&gain=123' });
+    const table = page.see('VIZ_FACTORIES');
+    table.rose = table.matrix;
+    page.empty();
+    const recovered = page.see('currentViz');
+    page.empty();
+    ok(page.see('currentVizName') === 'rose' && page.see('cfgGain') === 1.23 &&
+      recovered === page.see('currentViz') && !page.log.devices,
+      'an explicit empty read retries a failed URL pin once without changing the microphone');
+    page.send(cfgWith({ activeViz: 'matrix', micProcessing: false, bars: 14 }));
+    page.empty();
+    ok(page.see('currentViz') === recovered && page.log.devices === 1 &&
+      page.see('timbreConfig').bars === 14 && !page.see('timbreConfig').micProcessing,
+      'a later empty read leaves the current overlay settings and capture untouched');
   }
 
   // ── TIM-15: one canvas height, set once; an equal config is not applied ──

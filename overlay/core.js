@@ -251,14 +251,19 @@ function stopViz(effect) {
   }
 }
 
-function setActiveViz(name) {
+function setActiveViz(name, settings) {
   if (!ACTIVE_VIZ_NAMES.includes(name)) return false;
-  if (currentViz && name === currentVizName) return true;
+  const retained = currentViz && name === currentVizName;
   const factory = VIZ_FACTORIES[name];
-  if (typeof factory !== 'function') {
+  if (!retained && typeof factory !== 'function') {
     console.warn('Timbre: missing effect factory for ' + name + '. A replay will retry.');
     return false; // the previous effect can keep drawing
   }
+
+  // Resizing clears both canvases. Stage the knobs only once we know
+  // the requested factory is available, before it reads them in start().
+  if (settings) applyVisualSettings(settings);
+  if (retained) return true;
 
   const previous = currentViz;
   currentViz = null;
@@ -348,6 +353,10 @@ const pinned = Object.keys(addressLook).length > 0;
    gets it from the first config the dock sends. */
 function startOverlay() {
   setActiveViz('visualizer');
+  applyAddressLook();
+}
+
+function applyAddressLook() {
   if (!pinned) return;
   try {
     applyConfig({}, { capture: false });
@@ -365,8 +374,7 @@ function applyConfig(raw, opts) {
   // Constructors read the shared knobs. Stage them first and roll them back on
   // failure, leaving the last good snapshot and the microphone untouched.
   configApplied = false;
-  applyVisualSettings(cfg);
-  if (!setActiveViz(cfg.activeViz)) {
+  if (!setActiveViz(cfg.activeViz, cfg)) {
     applyVisualSettings(timbreConfig);
     return;
   }
@@ -449,6 +457,8 @@ window.addEventListener('svc:message', (evt) => {
   if (msg?.type === 'timbre:error' && msg.code === 'bad-cache') return stopSyncRetry();
   if (msg?.type === 'timbre:empty') {
     stopSyncRetry();
+    // For a fresh bot, empty may be the only replay a failed pin gets.
+    if (addressLook.activeViz && currentVizName !== addressLook.activeViz) applyAddressLook();
     return startCapture();
   }
   if (msg?.type !== 'timbre:config' || !msg.config || typeof msg.config !== 'object' || Array.isArray(msg.config)) return;
