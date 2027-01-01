@@ -4485,9 +4485,26 @@ DoAction "Timbre Push"  args: { reason: "…" }                      — re-broa
 
 On Streamer.bot's WebSocket Server that is one frame,
 `{ "request": "DoAction", "id": "<an id of yours>", "action": { "name": "Timbre Push" }, "args": { … } }`.
-To receive the broadcasts, subscribe first:
+Wait for Streamer.bot's `Hello`. Compare `info.name` exactly with the intended
+instance (`?sbinstance=Studio%20A`). Require a nonblank `info.instanceId` too.
+Cloned installations can share an ID. Choose distinct names or separate endpoints.
+If no name is specified, a page binds to the first valid name it sees. It retains
+the name and ID across reconnects until reload. Set the name on every page at a
+shared address, including the dock, to protect the first connection and reloads.
+This check helps prevent profile mix-ups. It does not authenticate either party.
+
+On a matching connection, send
 `{ "request": "Subscribe", "id": "<an id>", "events": { "general": ["Custom"] } }`. The key
 is lowercase `general` in the request; the events arrive with the source `General`.
+Wait for the matching `status: "ok"` before requesting a replay or accepting events.
+Discard traffic from a superseded socket.
+
+**First save.** A sync with no saved value should broadcast `{"type":"timbre:empty"}`
+to allow a new dock to start from defaults. Only a dock still waiting for its first
+snapshot uses this signal. An older action may stay silent. A receipt, an error
+or a timeout cannot prove that the cache is empty. Keep edits local and retry the
+read until a snapshot or an explicit empty response arrives. After `bad-cache`,
+require a fresh operator edit to replace the damaged value.
 
 Send one `Timbre Push` per change, and keep the action in a blocking queue
 ([SETUP.md](SETUP.md), step 2). Two requests for the action that overlap in the default
@@ -4495,8 +4512,8 @@ queue share one set of arguments, so one of them is lost.
 
 Do not send the next request until the last one has run. Timbre's own pages
 (`shared/panel-client-sb.js`) keep one request in flight each: the next is sent when the
-reply and a `timbre:config` or `timbre:error` broadcast have both arrived, in either
-order, or after 800 ms, because a sync with nothing saved broadcasts nothing. While a
+reply and a `timbre:config`, `timbre:empty` or `timbre:error` broadcast have both arrived, in either
+order, or after 800 ms. That timer only frees the transport queue. While a
 push waits its turn, a newer push takes its place. This orders one sender's own
 requests. Only the blocking queue orders two senders.
 

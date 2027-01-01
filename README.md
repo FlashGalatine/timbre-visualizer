@@ -27,8 +27,9 @@ control.html ── DoAction "Timbre Push" {config} ──► Streamer.bot (C# c
   whether the browser processes it. **Microphone processing** on (the default) is the browser's
   echo cancellation, noise suppression and automatic gain; off is the raw microphone, which
   is truer to the sound but lets room noise through in quiet moments.
-- **Sync-on-connect:** when a page connects it fires `DoAction "Timbre Push"`, and the
-  C# action re-broadcasts the saved config — a source added mid-stream paints correctly.
+- After checking Streamer.bot's identity and subscription, each page asks
+  `Timbre Push` to replay the saved config. If profiles share a port, set
+  [`sbinstance`](docs/SETUP.md#choosing-the-right-bot) on every dock and source.
 - All names/defaults/ranges live in one file (`shared/viz-config.js`) used by the overlay,
   the control panel, and the verify suites.
 
@@ -104,9 +105,9 @@ Streamer.bot 1.0.7:
   it names the queue the action is in.
 - An action that does not exist gets Streamer.bot's error reply.
 - A sync replay is broadcast to every connected page, not only to the one that asked.
-- The action's checks: the mock runs a line-for-line copy of `actions/timbre-push.cs`,
-  refuses what the action refuses with the same error codes, and stores a config as it
-  was sent.
+- The mock mirrors the action's checks and error codes. It models the new
+  `timbre:empty` response so the dock can distinguish a first save from a slow
+  replay. Older actions stay silent on an empty cache.
 - An overlap mode, off by default: two requests for `Timbre Push` that arrive together
   run with one request's arguments, which is what Streamer.bot's default queue does.
 

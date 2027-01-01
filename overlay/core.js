@@ -405,10 +405,23 @@ function applyVisualSettings(cfg) {
   }
 }
 
+/* A named instance must provide its settings before the very first capture.
+   Later disconnects keep that session and picture unchanged (TIM-19). */
+const awaitInstance = typeof location !== 'undefined' &&
+  (new URLSearchParams(location.search).has('sbinstance') || window.__SB_INSTANCE != null);
+let awaitingCapture = awaitInstance;
+
+function startCapture() {
+  if (!awaitingCapture) return;
+  awaitingCapture = false;
+  window.timbreCapture.start();
+}
+
 /* ── Wiring: transport (svc:message) + local mic state (timbre:mic) ── */
 window.addEventListener('svc:message', (evt) => {
   const msg = evt.detail;
-  if (!msg || msg.type !== 'timbre:config' || !msg.config) return;
+  if (msg?.type === 'timbre:empty') return startCapture();
+  if (msg?.type !== 'timbre:config' || !msg.config || typeof msg.config !== 'object' || Array.isArray(msg.config)) return;
   // Streamer.bot stores a config as it was sent and sends it again on every connect. One
   // that makes this throw must not stop the page: it keeps drawing with the settings it has.
   // A broadcast is the whole config, so it is merged over the DEFAULTS, as the dock merges
@@ -417,6 +430,7 @@ window.addEventListener('svc:message', (evt) => {
   // is the default on every page. applyConfig itself still merges over the config in force.
   try {
     applyConfig(TIMBRE.sanitizeConfig(msg.config));
+    if (configApplied) startCapture();
   } catch (e) {
     console.warn('Timbre: a config that came in could not be applied; the overlay keeps the settings it has.', e);
   }
