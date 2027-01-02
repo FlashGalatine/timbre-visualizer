@@ -2,7 +2,9 @@
 
 ## Installed checks
 
-**1 January 2027 · NFC and Galatine passed off air.** Both installations ran [main at bbcace3](https://github.com/FlashGalatine/timbre-visualizer/commit/bbcace3f24086e0074de49b7ac95ed87dab64677) with Streamer.bot 1.0.7 and OBS 33.0.3. This includes the review fixes after v1.0.500. The [remediation plan](REMEDIATION-PLAN.md#nfc-and-galatine) records the upgrades and the procedure for switching bots. The [clean setup](#clean-setup) below used separate, disposable installations.
+**1 January 2027 · NFC and Galatine passed the off-air deployment checks.** Both installations ran [main at bbcace3](https://github.com/FlashGalatine/timbre-visualizer/commit/bbcace3f24086e0074de49b7ac95ed87dab64677) with Streamer.bot 1.0.7 and OBS 33.0.3. This includes the review fixes after v1.0.500. The [remediation plan](REMEDIATION-PLAN.md#nfc-and-galatine) records the upgrades and the procedure for switching bots. The [clean setup](#clean-setup) below used separate, disposable installations.
+
+The later checks cover [framing and Fireflies](#framing-and-fireflies) and [OBS render skips](#obs-render-skips). Technical review passed for all 52 effects on each bot. [Operator sign-off](#effect-review) is still pending.
 
 Checksums verified the pre-deployment backups of both bots, the shared checkout, dependencies and OBS, plus a second snapshot of both bots after shutdown. We tested one bot at a time on the shared endpoint with the intended `sbinstance` on every URL. Each control page and its fold-out preview ran in a temporary OBS browser source. The permanent dock layout stayed unchanged.
 
@@ -40,7 +42,66 @@ Timbre uses microphone input to draw and normally sends no sound to the mixer. A
 
 Background playback complicated early readings. The 40 ms Windows microphone meter missed parts of the pattern. The browser analyser used a 341 ms window with processing disabled on the probe. It detected the first NFC pulse outside the timing window on the first attempt. An unchanged repeat passed. These results confirm local playback and acoustic pickup. They do not measure latency, speech quality, headphone balance or the audience mix.
 
-**Restoration.** Streaming, recording and the virtual camera stayed off. OBS reported the replay buffer unavailable. No audio was saved. We removed the test sources, unloaded the pages and verified the original OBS program, preview, transition, Studio Mode, profile, collection, mixer and device settings. Both saved configurations matched their backups. NFC and its original helpers were running again and Galatine was stopped. Final framing and [operator sign-off for all 52 effects](#effect-review) remain open for each installation.
+**Restoration.** Streaming, recording and the virtual camera stayed off. OBS reported the replay buffer unavailable. No audio was saved. We removed the test sources, unloaded the pages and verified the original OBS program, preview, transition, Studio Mode, profile, collection, mixer and device settings. Both saved configurations matched their backups. NFC and its original helpers were running again and Galatine was stopped.
+
+## Framing and Fireflies
+
+**1 January 2027, Eastern time (1–2 January UTC).** After the deployment we checked all 52 effects on each installation with microphone processing on and off. We set the WebGL camera size to 90% on both bots, down from 120% on NFC and 200% on Galatine. This affects the 30 WebGL scenes. The 22 Canvas 2D effects ignore that setting.
+
+- **NFC.** Repositioning and scaling the parent group cleared the 43 previously flagged crops. All 832 preview captures across Widget Dump and Desktop kept AudioWave inside the canvas. The TEST pins retained their separate views.
+- **Galatine.** Reducing the camera size brought the sampled subjects into view. The locked 1920 × 1080 source already fit the canvas. The collection file stayed unchanged.
+
+### Fireflies visibility
+
+In an initial comparison of 45 speech frames at Widget Dump size, the median lit pixel count was 285 without filters, 81 with chroma key alone and 17 through the installed group. Doubling Density from 50 to 100 raised the group median to 36 but left one blank frame.
+
+We tested [Glow Boost](EFFECTS.md#fireflies-swarm-timbreswarm) on top of [47d292c](https://github.com/FlashGalatine/timbre-visualizer/commit/47d292cd150404ee10fad0eb41b2d804fb05ce26). We set it to 80 on NFC’s shared AudioWave source. The [source override](REMEDIATION-PLAN.md#fireflies-on-small-sources) leaves the effect picker live. Galatine kept the default of 0.
+
+With processing on and off, both installations passed a live microphone check and a separate test with controlled speech and a hard peak. Each installed `Timbre Push` action replayed its original settings afterward.
+
+| NFC placement | Speech frames with at least three glows, before → after | Median lit pixels during speech, before → after | Blank speech frames, before → after | Frames with a lit edge after |
+| --- | ---: | ---: | ---: | ---: |
+| Widget Dump · 268 × 201 | 12 → 116 of 120 | 20 → 346.5 | 2 → 0 | 0 of 208 |
+| Desktop · 399 × 299 | 14 → 118 of 120 | 46 → 774 | 2 → 0 | 0 of 208 |
+
+We compared the original renderer and the boosted version in a temporary OBS scene. For each placement we sampled eight seeded swarms at 26 instants with identical reference audio, palette timing, filters and Density 50. Particle count, first firefly position, flashes and startles matched across all 416 pairs.
+
+At the displayed size, a lit pixel had an RGB channel of at least 32 out of 255. A glow required at least three connected lit pixels (diagonals included), one with a channel of at least 80.
+
+Both placements met the local target of three glows in at least 75% of speech frames, twice the median lit pixels, no blank speech frames, brighter peaks than quiet and no lit edges. Check contrast over the intended background. The sibling avatar page returned HTTP 404 during this check.
+
+**Compatibility.** At the default boost of 0, all 36 isolated browser renders matched the original pixels at 1440 × 1080 and 1920 × 1080 across Density 0, 50 and 100. In seven dock checks against the mock server, one source kept 80 while the other followed the dock from 0 to 35. Both followed effect and density changes across reloads.
+
+## OBS render skips
+
+**Neither installation repeated a skip on the same effect in both orders.** Each bot ran all 52 effects forward and backward in eight-second windows after settling. Both tests kept NFC’s usual program on screen in the same 60 fps OBS process. Galatine’s preview reproduced its installed source. [OBS counts missed render slots across the process](https://github.com/obsproject/obs-websocket/blob/master/src/utils/Obs_ObjectHelper.cpp#L22-L38). Browser draw calls measure a different step.
+
+| Active bot | Forward, skips / frames | Reverse, skips / frames | Combined | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| NFC | 4 / 24,960 | 5 / 24,960 | 9 / 49,920 | 0.018% |
+| Galatine | 4 / 24,964 | 9 / 24,957 | 13 / 49,921 | 0.026% |
+
+The 208 windows averaged about 60 browser draws per second. All four short Fireflies windows had zero OBS skips. One additional NFC skip occurred during initial setup. In a longer NFC comparison, boosted Fireflies had three skips in 10,800 frames. The empty preview, Calavera and Waveform each had five in the same number of frames.
+
+Fast and slow polling produced the same skip count on each bot. Screenshot tests gave mixed results. NFC recorded four skips during capture and zero in plain preview. Galatine recorded zero during capture and three in plain preview. The NFC background video comparison recorded 16 skips paused and 18 playing across 28,320 frames each.
+
+### Recurring process activity
+
+With Timbre unloaded, OBS still skipped 37 of 129,601 frames across four controls (16 of 64,800 on NFC and 21 of 64,801 on Galatine). Two controls omitted GPU polling by the test. All 37 skips fell near bursts of activity in two NVIDIA processes. The median interval between measured bursts outside the startup trial was 72.5 seconds.
+
+We chose a timing rule during the first NFC control. We counted Windows [I/O operations other than reads and writes](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-io_counters) in half-second samples. We marked bursts when `NVDisplay.Container` exceeded 100 operations per second and `nvcontainer` exceeded 35 in the same or an adjacent sample. We grouped display readings within 1.5 seconds and included 250 ms before and after each burst.
+
+Across the four sweeps and two longer comparisons with the order changed, those intervals covered 48.49 of 3,104 seconds. They contained **all 55 skips during steady runs**, including the 22 in the table. Moving the intervals 10, 20 or 30 seconds earlier or later caught none. Only 24 of 45 bursts coincided with a skip.
+
+In two further NFC checks the desktop-session processes alone met the thresholds for all 12 measured bursts. The registered services alone never met both thresholds. This timing does not establish causation.
+
+### What remains unresolved
+
+- **Larger bursts.** Three adjacent windows spanning Waveform, Fireflies and Calavera accounted for 98 of 121 skips in the first NFC comparison. The paired process counters were unavailable then. A separate launch of a second OBS instance coincided with 14 skips in the original process.
+- **Separate Galatine process.** A muted portable copy with synthetic input skipped 0 of 31,230 frames in its own 52-effect sweep. It recorded 98 skips after the sweep around an application restart. Both portable runs reported two memory leaks on exit, including a run with no skips. The shutdown reports did not identify a responsible component.
+- **Broadcast load.** Streaming, recording, replay and virtual camera stayed inactive. These results cannot establish encoder or network performance or change the [multi-source capacity findings](OBS-CAPACITY.md). The [remediation plan](REMEDIATION-PLAN.md#open-work) tracks follow-up.
+
+**Restoration after the follow-up.** We verified both installation backups and the checkpoint taken with both bots closed. Each bot served 96/96 expected files. The only saved OBS change for Fireflies was AudioWave’s URL. Both bots’ saved Timbre configurations matched their post-framing backups, and neither C# action changed. We removed the temporary sources and portable copy, verified the original OBS state and mixer, and restored NFC and its helpers with Galatine stopped. In the last four minutes with no Timbre page loaded, OBS skipped six of 14,400 frames.
 
 ## Issue #3 reconciliation
 

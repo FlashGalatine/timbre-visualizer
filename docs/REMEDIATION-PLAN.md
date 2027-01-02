@@ -1,6 +1,8 @@
 # Timbre remediation plan
 
-**1 January 2027 · Deployed and verified off air.** NFC and Galatine passed the [installed checks](ACCEPTANCE.md#installed-checks) on [main at bbcace3](https://github.com/FlashGalatine/timbre-visualizer/commit/bbcace3f24086e0074de49b7ac95ed87dab64677) after PRs #20–#27 merged. This revision includes the untagged review fixes after v1.0.500. NFC was restored as the running bot. Galatine was stopped.
+**1 January 2027 · Off-air follow-up.** [Glow Boost](#fireflies-on-small-sources) improved Fireflies visibility in NFC’s Widget Dump. Both installations passed the [technical framing checks](ACCEPTANCE.md#framing-and-fireflies). [Intermittent OBS render skips](ACCEPTANCE.md#obs-render-skips) remain open. They also occurred with Timbre unloaded. We restored NFC as the running bot and stopped Galatine.
+
+NFC and Galatine passed the [original deployment checks](ACCEPTANCE.md#installed-checks) on [main at bbcace3](https://github.com/FlashGalatine/timbre-visualizer/commit/bbcace3f24086e0074de49b7ac95ed87dab64677) after PRs #20–#27 merged. That revision includes the review fixes after v1.0.500. [PR #28](https://github.com/FlashGalatine/timbre-visualizer/pull/28) recorded the deployment before the Fireflies change.
 
 - [Implementation status](#implementation-status) maps the sprint tags and later fixes to the files they changed.
 - [NFC and Galatine](#nfc-and-galatine) records what changed in Streamer.bot and OBS and how to switch bots.
@@ -30,7 +32,7 @@ The follow-up commits on [PR #27](https://github.com/FlashGalatine/timbre-visual
 - The [broadcast format](EFFECTS.md#wire-format-for-driving-timbre-from-elsewhere) preserves literal dates and supports settings beyond the bot's JSON broadcast limits.
 - Missing factories no longer clear the working canvas on a resize. Failed pins retry on empty replay, scene cleanup continues after a disposal error and a returning microphone ID takes priority over an identical label.
 
-The [clean rehearsals on 1 January](ACCEPTANCE.md#review-on-1-january-2027) cover both profiles, including three switches on a shared endpoint, all 52 effects and Matrix message recovery after restart. On merged main, the isolated Windows checks passed for Node (2,339/2,339), C# (184/184) and browser rendering with synthetic input (1,508/1,508).
+The [clean rehearsals on 1 January](ACCEPTANCE.md#review-on-1-january-2027) cover both profiles, including three switches on a shared endpoint, all 52 effects and Matrix message recovery after restart. At the original deployment revision, the isolated Windows checks passed for Node (2,339/2,339), C# (184/184) and browser rendering with synthetic input (1,508/1,508).
 
 ## NFC and Galatine
 
@@ -46,6 +48,18 @@ The [clean rehearsals on 1 January](ACCEPTANCE.md#review-on-1-january-2027) cove
 The bots share the same local endpoints, instance ID and action ID. Their names differ. Set [`sbinstance`](SETUP.md#choosing-the-right-bot) on every source and control URL. [Look pins](SETUP.md#several-visualizers-in-one-scene) cover individual settings such as gain. The microphone and processing always follow the selected bot.
 
 Both installations serve `overlay`, `shared` and `control` from one checkout through `timbre-overlay`, `timbre-shared` and `timbre-control`. Neither uses the setup-only `timbre-spike` map. Develop in a separate worktree. For future updates, follow the [installation checklist](INSTALLATION-CHECK.md) on each bot and verify the [OBS and monitoring results](ACCEPTANCE.md#installed-checks) separately.
+
+### Fireflies on small sources
+
+The framing review put both NFC group placements inside the canvas and set the WebGL camera size to 90% on each bot. Fireflies uses Canvas 2D, so camera size cannot make its dots easier to see. In Widget Dump, scaling and filtering left few visible dots. Increasing Density to 100 still left a blank frame. We kept Density at 50 and added [Glow Boost](EFFECTS.md#fireflies-swarm-timbreswarm). It brightens the dots and flashes, then tapers the extra light near the edges. Flight and startle sensitivity stay the same.
+
+The off-air check used the change on top of [47d292c](https://github.com/FlashGalatine/timbre-visualizer/commit/47d292cd150404ee10fad0eb41b2d804fb05ce26). Only [the Fireflies renderer](../overlay/factories/fireflies.js) and [shared settings](../shared/viz-config.js) changed in the served files. The existing dock builds the slider from those settings. Both installed `Timbre Push` actions and queues stayed unchanged.
+
+With Glow Boost included, the isolated Windows checks passed for Node (2,341/2,341), C# (184/184) and browser rendering (1,509/1,509).
+
+- **NFC.** We appended `&fireflies.glowBoost=80` to AudioWave’s existing URL. Widget Dump and Desktop share the input. Both still follow the dock’s effect selection. Speech samples with at least three distinct glows rose from 12 to 116 of 120 in Widget Dump and from 14 to 118 of 120 on Desktop.
+- **Galatine.** Its follower kept the default of 0. The installed OBS collection was unchanged. Older saved settings also default to 0.
+- **Rollback.** To return both NFC placements to the dock’s value, remove only `fireflies.glowBoost`, keep `sbinstance` and refresh the source off air. A dock value of 0 restores the original appearance. Recheck both placements and the other bot after a shared page update.
 
 ## November reconciliation
 
@@ -72,7 +86,9 @@ Preserve the [audio changes](../CHANGELOG.md#10194--2026-11-23). The sampler sup
 
 ## Open work
 
-**Still open.** Operators need to confirm final scene framing and [review each of the 52 effects](ACCEPTANCE.md#effect-review) on both installations. The maintainer retains the [lazy-loading decision](OBS-CAPACITY.md) under O-09. Authentication (TIM-04) remains deferred. Choosing a bot by name does not authenticate it.
+- **Operator review.** The technical checks covered all 52 effects on each installation with processing on and off. [Operator sign-off](ACCEPTANCE.md#effect-review) remains pending on both. Review contrast over the intended backgrounds and recheck NFC’s group with its sibling avatar available. That page returned HTTP 404 during the visibility check.
+- **OBS render skips.** Neither installation repeated a skip on the same effect in both sweep orders. Small skips clustered near bursts of NVIDIA desktop process activity about 73 seconds apart. The [measurements](ACCEPTANCE.md#obs-render-skips) leave causation and the larger bursts unresolved. Repeat the unloaded baseline off air, then vary one desktop overlay or GPU monitoring feature at a time. Compare the activity and the OBS counter together. Keep application launches and updates separate from steady runs.
+- **Maintainer decisions.** The [source capacity and lazy-loading decision](OBS-CAPACITY.md) remains with the maintainer under O-09. The single-preview checks do not establish a new source limit. Authentication (TIM-04) remains deferred. Choosing a bot by name does not authenticate it.
 
 ### Original findings and sprint criteria
 
@@ -191,4 +207,5 @@ Repeat these steps independently for NFC and Galatine. Record **pass, fail or un
 3. **Prove delivery.** Change the effect, gain and processing. Check the matching echo, a second source joining during an edit, refresh and a cold restart. Require the expected saved settings and visible pixels. In the disposable setup, check empty and damaged caches, a partial update, a failed save, recovery and two-way handoff with different settings. Verify refusals preserve the last good snapshot. Require isolation between the two bots.
 4. **Check the picture and microphone.** Confirm AudioWave in its parent group, the TEST trio and the intended Galatine placement separately. Compare pins with a follower. Check actual levels on both large pages with default and explicit device selection and processing on and off. Test denial, loss, fallback and return with simulated input. Close the control preview, hide and show sources, switch preview away and confirm that all tracks end and audio contexts close. Record [effect reviews](ACCEPTANCE.md#effect-review) separately.
 5. **Check local monitoring.** Follow the [isolated cue test](ACCEPTANCE.md#audible-monitoring) with all outputs idle. Keep the visualizers silent. Verify playback and physical pickup with monitoring on. Check that the cue disappears at both points with monitoring off before and after the test. Never feed the microphone back to the speakers.
-6. **Restore.** Remove temporary sources and restore the saved settings, services and OBS state. Recheck the original picture, mixer and idle outputs. If an upgrade fails, revert the affected pages and action together, restore that bot’s own queue and settings and recheck both bots sharing the pages. Keep failed or untested combinations out of the accepted list.
+6. **Check visibility and timing.** Compare [Fireflies](ACCEPTANCE.md#framing-and-fireflies) at the saved placement sizes with the same audio and filters. Check speech, peak response and the edges. Measure OBS with Timbre unloaded, then repeat the effects in both orders. Log setup, browser draw intervals and [OBS render skips](ACCEPTANCE.md#obs-render-skips) separately.
+7. **Restore.** Remove temporary sources and restore the saved settings, services and OBS state. Recheck the original picture, mixer and idle outputs. If an upgrade fails, revert the affected pages and action together, restore that bot’s own queue and settings and recheck both bots sharing the pages. Keep failed or untested combinations out of the accepted list.

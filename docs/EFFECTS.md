@@ -527,6 +527,16 @@ All its timing comes from `dt` and all its randomness from the `random` it is gi
 `window.__firefliesSeed` seeds the effect. Like `helix.js`, the file must stay loadable under
 Node, because `npm run verify` imports it.
 
+**Glow Boost** runs from 0 to 100 and defaults to 0. On a small OBS source, raise
+it to keep the dots visible after scaling and chroma keying. The dots grow with
+the bass and the flashes brighten. Density, flight and startle sensitivity stay
+the same.
+
+To set this for one browser source, append `&fireflies.glowBoost=80` to a URL that
+already has a query, or `?fireflies.glowBoost=80` to one without a query. The source
+still follows the effect picker. The URL overrides the dock's Glow Boost value for
+every scene that reuses this source. Remove the parameter to follow the dock again.
+
 ## Planets (`TimbrePlanets`)
 
 `overlay/planets.js` holds what the ringed-planet Pulse Rings and the other planet effects share,

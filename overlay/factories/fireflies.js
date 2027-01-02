@@ -34,15 +34,24 @@ VIZ_FACTORIES['fireflies'] = function () {
   // A firefly's brightness as drawn: its flash, dimmed by the flicker and by fading in or out.
   const shine = (f) => f.env * f.born * (1 - FLICKER * high * (0.5 + 0.5 * Math.sin(clock * FLICKER_RATE + f.pA)));
 
-  function drawFly(f, colorT) {
+  function drawFly(f, colorT, boost) {
     const c = getColor(colorT + f.col), core = (1.0 + 1.5 * f.z) * SCALE, lit = shine(f);
+    // Fade the extra light out as a firefly turns near the edge. Measure in core
+    // radii so large, near fireflies leave more room for the bright part of the glow.
+    if (boost) {
+      const room = Math.min(f.x, W - f.x, f.y, H - f.y) / core;
+      boost *= Math.max(0, Math.min(1, (room - 5) / 5));
+    }
+    // Help small, keyed sources retain the dots. Let them breathe with the same bass
+    // envelope as the halo, leaving its outer radius and the swarm's motion intact.
+    const dot = core * (1 + boost * (0.55 + 0.55 * low + lit));
     // The body: always there, faint, so the swarm shows even when no one is lit. A bright flash
     // hides it under its core, so it is skipped then.
     if (lit < 0.5) {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = rgba(c, (BODY + BODY_NEAR * f.z) * f.born);
+      ctx.fillStyle = rgba(c, (BODY + BODY_NEAR * f.z + (0.30 + 0.22 * low) * boost) * f.born);
       ctx.beginPath();
-      ctx.arc(f.x, f.y, core * 0.55, 0, TURN);
+      ctx.arc(f.x, f.y, dot * 0.55, 0, TURN);
       ctx.fill();
     }
     if (lit < DARK) return;
@@ -72,17 +81,18 @@ VIZ_FACTORIES['fireflies'] = function () {
     }
     // The glow, swelling with the low end, and a bright core.
     const R = core * (haloScale() + 3 * f.z) * (0.55 + 0.45 * lit);
+    const light = lit + boost * (Math.sqrt(lit) - lit);
     const halo = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
-    halo.addColorStop(0, rgba(whiten(c, 0.6), 0.9 * lit));
-    halo.addColorStop(0.25, rgba(c, 0.42 * lit));
+    halo.addColorStop(0, rgba(whiten(c, 0.6), 0.9 * light));
+    halo.addColorStop(0.25, rgba(c, (0.42 + 0.38 * boost) * light));
     halo.addColorStop(1, rgba(c, 0));
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(f.x, f.y, R, 0, TURN);
     ctx.fill();
-    ctx.fillStyle = rgba(WHITE, lit);
+    ctx.fillStyle = rgba(WHITE, light);
     ctx.beginPath();
-    ctx.arc(f.x, f.y, core * (0.55 + 0.4 * lit), 0, TURN);
+    ctx.arc(f.x, f.y, dot * (0.55 + 0.4 * lit), 0, TURN);
     ctx.fill();
   }
 
@@ -123,7 +133,8 @@ VIZ_FACTORIES['fireflies'] = function () {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      for (const f of order) drawFly(f, colorT);
+      const boost = (knobs.glowBoost ?? 0) / 100; // an older cached viz-config.js has no Glow Boost
+      for (const f of order) drawFly(f, colorT, boost);
       ctx.restore();
     },
 

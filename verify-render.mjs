@@ -67,7 +67,7 @@
 //           calm, and with the idle animation only the glow breathes; the low end swells the glow
 //           and the high end is heard; Density sets how many; a config push and a size change keep
 //           the swarm; a seeded run repeats; the canvas state is left as found; a draw stays inside
-//           its time budget; and the control panel shows its two sliders •
+//           its time budget, Glow Boost preserves flight and startles, and the control panel shows all three sliders •
 //           pulse rings: a whole ringed planet inside the frame on all three pages; a syllable
 //           ripples outward through the rings; a voice lights the rings and the glow; the low end
 //           swells the planet and the high end makes the ice glitter; a peak blows the planet into
@@ -10964,6 +10964,19 @@ async function main() {
     await wide.evaluate(() => applyConfig({ perViz: { fireflies: { density: 50 } } }));
     check('fireflies: Density moved mid-flight adds and removes fireflies, and all of them are drawn',
       fGrowFrom.n === 35 && fGrowFrom.drawn === 35 && fGrown.n === 60 && fGrown.drawn === 60 && fShrunk.n === 10 && fShrunk.drawn === 10, ff(fGrowFrom, fGrown, fShrunk));
+    // Identical sound, palette and swarm at 4:3. Only the painted dots should change.
+    const fFlight = async (glowBoost) => fliesRun(p43, [
+      { secs: 2, ...silence, config: { perViz: { fireflies: { glowBoost } } } },
+      { secs: 2, ...talk },
+      { secs: 0.1, ...talk, peak: 1 },
+    ], { still: true });
+    const fNormal = await fFlight(0), fBoosted = await fFlight(100), fResetBoost = await fFlight(0);
+    check('fireflies: Glow Boost brightens quiet and speaking frames without changing motion or startles',
+      fBoosted.every((r, i) => r.alpha > fNormal[i].alpha && r.n === fNormal[i].n
+        && r.firstX === fNormal[i].firstX && r.firstY === fNormal[i].firstY
+        && r.flashes === fNormal[i].flashes && r.startles === fNormal[i].startles)
+      && fBoosted[2].startles === 1 && fResetBoost.every((r, i) => r.alpha === fNormal[i].alpha),
+      ff(...fNormal, ...fBoosted, ...fResetBoost));
     const [, fPushFrom, fPushTo] = await fliesRun(wide, [{ secs: 2, ...talk }, { secs: 1 / 60, ...talk }, { secs: 1 / 60, ...talk, config: { bounce: 70 } }]);
     await wide.evaluate(() => applyConfig({ bounce: 50 }));
     check('fireflies: a config push keeps the swarm',
@@ -12684,9 +12697,13 @@ async function main() {
       ['Trail', 'Flare Sensitivity'].every((t) => [...document.querySelectorAll('#perVizKnobs label')].some((l) => l.textContent === t))
       && !!document.getElementById('pv-comet-flareSensitivity')));
     await ctlPage.selectOption('#activeViz', 'fireflies');
-    check('Fireflies shows its two sliders', await ctlPage.evaluate(() =>
-      ['Density', 'Startle Sensitivity'].every((t) => [...document.querySelectorAll('#perVizKnobs label')].some((l) => l.textContent === t))
-      && !!document.getElementById('pv-fireflies-startleSensitivity')));
+    check('Fireflies shows three sliders with Glow Boost off by default', await ctlPage.evaluate(() => {
+      const labels = [...document.querySelectorAll('#perVizKnobs label')].map((l) => l.textContent);
+      const boost = document.getElementById('pv-fireflies-glowBoost');
+      return labels.length === 3 && ['Density', 'Startle Sensitivity', 'Glow Boost'].every((t) => labels.includes(t))
+        && !!document.getElementById('pv-fireflies-startleSensitivity')
+        && boost?.type === 'range' && boost.min === '0' && boost.max === '100' && boost.value === '0';
+    }));
     await ctlPage.selectOption('#activeViz', 'pulse-rings');
     check('Pulse Rings shows its four sliders', await ctlPage.evaluate(() =>
       ['Sensitivity', 'Flow', 'Explode Sensitivity', 'Reconnect Seconds'].every((t) => [...document.querySelectorAll('#perVizKnobs label')].some((l) => l.textContent === t))
