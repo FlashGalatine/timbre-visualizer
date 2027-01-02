@@ -90,7 +90,7 @@
     'black-hole':    { density: 50, gulpSensitivity: 50 },
     'spectrogram':   { scrollSpeed: 50 },
     'dna':           { helixFreq: 50, shatterSensitivity: 50, reconnectSeconds: 3 },
-    'fireflies':     { density: 50, startleSensitivity: 50 },
+    'fireflies':     { density: 50, startleSensitivity: 50, glowBoost: 0 },
     'matrix':        {
       flow: 50,
       mode: 'pool',

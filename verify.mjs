@@ -453,12 +453,20 @@ ok(JSON.stringify(T.defaultConfig().perViz.comet) === JSON.stringify({ trail: 50
   const old = T.sanitizeConfig({ perViz: { comet: { trail: 80 } } });   // a config saved before this change
   ok(old.perViz.comet.trail === 80 && old.perViz.comet.flareSensitivity === 50, 'an old saved comet config gains the new default');
 }
-ok(JSON.stringify(T.defaultConfig().perViz.fireflies) === JSON.stringify({ density: 50, startleSensitivity: 50 }), 'fireflies defaults: density 50, startleSensitivity 50');
+ok(JSON.stringify(T.defaultConfig().perViz.fireflies) === JSON.stringify({ density: 50, startleSensitivity: 50, glowBoost: 0 }),
+  'fireflies defaults preserve the original look');
 {
-  const c = T.sanitizeConfig({ perViz: { fireflies: { density: 250, startleSensitivity: -4 } } });
-  ok(c.perViz.fireflies.density === 100 && c.perViz.fireflies.startleSensitivity === 0, 'fireflies knobs clamp to 0..100');
-  const old = T.sanitizeConfig({ perViz: { fireflies: { density: 80 } } });   // a config saved before this change
-  ok(old.perViz.fireflies.density === 80 && old.perViz.fireflies.startleSensitivity === 50, 'an old saved fireflies config gains the new default');
+  const c = T.sanitizeConfig({ perViz: { fireflies: { density: 250, startleSensitivity: -4, glowBoost: 135 } } });
+  ok(c.perViz.fireflies.density === 100 && c.perViz.fireflies.startleSensitivity === 0 && c.perViz.fireflies.glowBoost === 100,
+    'fireflies knobs clamp to 0..100');
+  const old = T.sanitizeConfig({ perViz: { fireflies: { density: 80 } } });
+  ok(old.perViz.fireflies.density === 80 && old.perViz.fireflies.startleSensitivity === 50 && old.perViz.fireflies.glowBoost === 0,
+    'an old saved fireflies config retains its density with no boost');
+  const pinned = T.sanitizeConfig(T.lookFromQuery('?fireflies.glowBoost=72'), old);
+  ok(pinned.activeViz === old.activeViz && pinned.perViz.fireflies.density === 80 && pinned.perViz.fireflies.glowBoost === 72
+    && old.perViz.fireflies.glowBoost === 0, 'a source can boost fireflies while following the effect picker and density');
+  const roundTrip = T.lookFromQuery(T.lookToQuery({ ...pinned, activeViz: 'fireflies' }));
+  ok(roundTrip.perViz?.fireflies?.glowBoost === 72, 'a copied fireflies look carries Glow Boost');
 }
 ok(JSON.stringify(T.defaultConfig().perViz['pulse-rings']) === JSON.stringify({ sensitivity: 50, flow: 0, explodeSensitivity: 50, reconnectSeconds: 3 }),
   'pulse-rings defaults: sensitivity 50, flow 0, explodeSensitivity 50, reconnectSeconds 3');
